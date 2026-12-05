@@ -99,6 +99,7 @@
  function details(name){
    const data=find(name);
    if(!data){
+     if(/^(?:進階)?寵物(?:蘭特克力斯的頭冠|神聖裝甲|達納托斯的斗篷|共鳴徽章|魔王夢羅克的鎖鍊|銀月項鍊|絕望之神的領結|夢境耳環)$/.test(canonical(name)))return {sources:['製作區 → 寵物裝備｜繁星城座標 (259,217)']};
      if(canonical(name)==='星座之印碎片')return {sources:['拆解任一 (JRO) 星座之印（力量、體力、集中、創造、魔力、智慧）取得']};
      // The six constellation accessories are selected from the same verified box, not direct egg drops.
      if(/^\(jro\)星座之印\((?:力量|體力|集中|創造|魔力|智慧)\)\[1\]$/.test(canonical(name))){
