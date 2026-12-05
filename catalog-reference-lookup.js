@@ -99,15 +99,16 @@
  function details(name){
    const data=find(name);
    if(!data){
+     if(canonical(name)==='星座之印碎片')return {sources:['分解任一 (JRO) 星座之印（力量、體力、集中、創造、魔力、智慧）取得']};
      // The six constellation accessories are selected from the same verified box, not direct egg drops.
      if(/^\(jro\)星座之印\((?:力量|體力|集中|創造|魔力|智慧)\)\[1\]$/.test(canonical(name))){
        const box=global.StarroReferenceIndex?.items?.['65741'];
-       if(box)return {sources:dedupeSources(['(JRO)星座之印自選箱｜編號 65741',...(box.gacha||[]).filter(x=>x.name).map(x=>'自選箱來源：'+x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:''))])};
+       if(box)return {sources:dedupeSources(['(JRO)星座之印自選箱｜編號 65741',...(box.gacha||[]).filter(x=>x.name).map(x=>'自選箱（來源）：'+x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:''))])};
      }
      return {};
    }
    const gacha=Array.isArray(data.gacha)?data.gacha:[];
-   const sources=dedupeSources(gacha.filter(x=>x&&x.name).map(x=>x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:'')));
+   const sources=dedupeSources([...gacha.filter(x=>x&&x.name).map(x=>x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:'')),...(/^6574[2-7]$/.test(String(data.itemId))?['(JRO)星座之印自選箱｜編號 65741',...(global.StarroReferenceIndex.items['65741']?.gacha||[]).filter(x=>x.name).map(x=>'自選箱（來源）：'+x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:''))]:[])]);
    return {itemId:data.itemId||'',type:data.type||'',alias:data.alias||'',image:data.image||'',stats:data.stats||'',description:data.description||'',effect:data.effect||'',socketNote:socketNote(name),
      sourceLabel:data.sourceLabel||'',sourceUrl:data.sourceUrl||'',referenceSite:global.StarroReferenceIndex.site||site,sources,gacha};
  }
