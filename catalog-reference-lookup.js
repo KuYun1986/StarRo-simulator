@@ -98,7 +98,10 @@
  }
  function details(name){
    const data=find(name);
+   const jroCard=/^\(jro\).*卡片(?:\[\d+\])?$/.test(canonical(name));
+   const cardSources=jroCard?['(JRO)黃金卡冊｜編號 60763','(JRO)王卡自選冊｜編號 60800']:[];
    if(!data){
+     if(jroCard)return {type:'卡片',sources:cardSources};
      if(/^(?:進階)?寵物(?:蘭特克力斯的頭冠|神聖裝甲|達納托斯的斗篷|共鳴徽章|魔王夢羅克的鎖鍊|銀月項鍊|絕望之神的領結|夢境耳環)$/.test(canonical(name)))return {sources:['製作區 → 寵物裝備｜繁星城座標 (259,217)']};
      if(canonical(name)==='星座之印碎片')return {sources:['拆解任一 (JRO) 星座之印（力量、體力、集中、創造、魔力、智慧）取得']};
      // The six constellation accessories are selected from the same verified box, not direct egg drops.
@@ -109,7 +112,7 @@
      return {};
    }
    const gacha=Array.isArray(data.gacha)?data.gacha:[];
-   const sources=dedupeSources([...gacha.filter(x=>x&&x.name).map(x=>x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:'')),...(/^6574[2-7]$/.test(String(data.itemId))?['(JRO)星座之印自選箱｜編號 65741',...(global.StarroReferenceIndex.items['65741']?.gacha||[]).filter(x=>x.name).map(x=>'自選箱（來源）：'+x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:''))]:[])]);
+   const sources=dedupeSources([...cardSources,...gacha.filter(x=>x&&x.name).map(x=>x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:'')),...(/^6574[2-7]$/.test(String(data.itemId))?['(JRO)星座之印自選箱｜編號 65741',...(global.StarroReferenceIndex.items['65741']?.gacha||[]).filter(x=>x.name).map(x=>'自選箱（來源）：'+x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:''))]:[])]);
    return {itemId:data.itemId||'',type:data.type||'',alias:data.alias||'',image:data.image||'',stats:data.stats||'',description:data.description||'',effect:data.effect||'',socketNote:socketNote(name),
      sourceLabel:data.sourceLabel||'',sourceUrl:data.sourceUrl||'',referenceSite:global.StarroReferenceIndex.site||site,sources,gacha};
  }
