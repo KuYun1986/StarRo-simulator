@@ -30,7 +30,7 @@ const imageHtml=(src,icon='🎁')=>{
   const url=safeImage(src);
   return '<div class="catalog-cover">'+(url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
-const state={tab:'all',view:'items',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaTypes:[]};
+const state={tab:'special',view:'items',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaTypes:[]};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const normalizeSavedKey=k=>typeof k==='string'?k.replace(/^JRO收藏\|/,'特殊收藏|'):'';
 const keyOf=it=>(it.group==='JRO收藏'?'特殊收藏':it.group)+'|'+it.row+'|'+it.name;
@@ -159,7 +159,7 @@ function allItems(){
   return [...map.values()];
 }
 function collectionFilters(item){
-  if(state.tab==='special' ? !['特殊收藏','JRO收藏'].includes(item.group) : state.groups.length&&!state.groups.includes(item.group))return false;
+  if(state.tab==='special' ? !['特殊收藏','JRO收藏'].includes(item.group) : state.groups.length ? !state.groups.includes(item.group) : state.tab==='collection' && item.group!=='普通收藏')return false;
   const chosen=selected.has(keyOf(item));
   if(state.progress==='saved'&&!chosen)return false;
   if(state.progress==='unsaved'&&chosen)return false;
@@ -791,6 +791,7 @@ function init(){
   document.addEventListener('starro-config-applied',render);
   window.addEventListener('storage',e=>{if(e.key===progressKey){selected=loadSaved();render()}});
   const params=new URLSearchParams(location.search);
+  if(params.get('tab')==='all')state.tab='all';
   if(params.get('tab')==='collection')state.tab='collection';
   if(params.get('tab')==='special')state.tab='special';
   if(params.get('tab')==='gacha')state.tab='gacha';
