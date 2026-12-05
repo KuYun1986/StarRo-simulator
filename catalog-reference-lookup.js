@@ -99,7 +99,7 @@
  function details(name){
    const data=find(name);
    if(!data){
-     if(canonical(name)==='星座之印碎片')return {sources:['分解任一 (JRO) 星座之印（力量、體力、集中、創造、魔力、智慧）取得']};
+     if(canonical(name)==='星座之印碎片')return {sources:['拆解任一 (JRO) 星座之印（力量、體力、集中、創造、魔力、智慧）取得']};
      // The six constellation accessories are selected from the same verified box, not direct egg drops.
      if(/^\(jro\)星座之印\((?:力量|體力|集中|創造|魔力|智慧)\)\[1\]$/.test(canonical(name))){
        const box=global.StarroReferenceIndex?.items?.['65741'];
