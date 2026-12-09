@@ -153,3 +153,9 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 .catalog-network-search a{border:1px solid #d2e1e0;border-radius:9px;padding:8px 12px;background:#e9f1ee;color:#466c65;text-decoration:none;font-weight:850;overflow-wrap:anywhere}
 .catalog-network-search a:hover{border-color:#adcebb;background:#ddebe5;color:#386457}
 @media(max-width:520px){.catalog-dialog .starro-online-links{display:grid;grid-template-columns:1fr 1fr}.catalog-source-line .catalog-cover{width:24px;height:24px;flex-basis:24px}.catalog-network-search{align-items:stretch}.catalog-network-search a{width:100%;text-align:center}}
+
+.catalog-save-note {
+  margin: 0 0 12px;
+  color: #294657;
+  font-size: .875rem;
+}

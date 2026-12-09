@@ -4,10 +4,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      check_public_supabase:
+        description: Run a read-only deployment diagnostic against public Supabase endpoints
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   collection-cloud-readiness:
+    if: github.event_name == 'workflow_dispatch' && inputs.check_public_supabase
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

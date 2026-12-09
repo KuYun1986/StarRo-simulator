@@ -1,6 +1,7 @@
 'use strict';
 /* Automated site-wide color contrast audit. Runs desktop, mobile and expanded UI.
    WCAG AA 4.5:1 for normal text, 3:1 for large text (axe-core). */
+const {allowLocalRequests}=require('./local-browser-requests.cjs');
 const {chromium,devices}=require('playwright');
 const axe=require('axe-core');
 const fs=require('node:fs');
@@ -56,6 +57,7 @@ async function clickIf(p,selector){
    const ctx=await browser.newContext(mode==='mobile'
     ?{...devices['iPhone 13'],locale:'zh-TW'}
     :{viewport:{width:1440,height:900},locale:'zh-TW'});
+   await allowLocalRequests(ctx,base);
    const p=await ctx.newPage();
    try{
     await p.goto(base+'/'+file,{waitUntil:'domcontentloaded',timeout:25000});

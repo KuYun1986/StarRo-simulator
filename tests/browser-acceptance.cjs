@@ -1,4 +1,5 @@
 'use strict';
+const { allowLocalRequests } = require('./local-browser-requests.cjs');
 const { chromium, devices } = require('playwright');
 const http = require('node:http');
 const fs = require('node:fs');
@@ -51,6 +52,7 @@ const server=http.createServer((req,res)=>{
   }
   async function check(url,mode){
     const ctx=await browser.newContext(mode==='mobile'?{...devices['iPhone 13'],locale:'zh-TW'}:{viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'zh-TW'});
+    await allowLocalRequests(ctx,base);
     const p=await ctx.newPage();
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
     try{
@@ -158,6 +160,9 @@ const server=http.createServer((req,res)=>{
         await p.locator('#search').fill('');
       }
       if(url==='catalog.html'||url==='collection.html'){
+        assert.equal(await p.locator('#catalogTabSpecial').getAttribute('aria-selected'),'true');
+        assert.ok(await p.locator('.catalog-save-note').isVisible(),'inline save reminder missing');
+        await p.locator('#catalogTabCollection').click();
         const ref=await p.evaluate(()=>{
           const lookup=window.StarroReferenceLookup;
           const info=lookup?.details('破壞斧[2]')||{};
@@ -277,7 +282,6 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#catalogGroupMenu').isVisible(),false);
         assert.ok(await p.locator('#catalogResults .catalog-card').count()>0);
         assert.ok((await p.locator('#catalogResults .catalog-card').allTextContents()).every(t=>t.includes('特殊收藏')),'special shortcut must show special collections only');
-        await p.locator('#catalogTabCollection').click();
         await p.locator('#catalogSearch').fill(legacyName);
         assert.equal(await p.locator('#catalogResults input[data-pick-key]:checked').count(),1,'Legacy Special collection progress missing in gallery');
         assert.ok((await p.locator('#catalogResults').textContent()).includes('特殊收藏'),'Special collection display name missing');
@@ -286,6 +290,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogResults input[data-pick-key]:checked').click();
         assert.equal(await p.locator('#simSelected').textContent(),'0');
         await p.locator('#catalogSearch').fill('');
+        await p.locator('#catalogTabCollection').click();
         assert.ok(await p.locator('#simSelectAll').isDisabled(),'Unfiltered select-all must be disabled');
         await p.locator('#catalogGroupMenu summary').click();
         await p.locator('#catalogGroups input[value="普通收藏"]').check();
@@ -322,13 +327,16 @@ const server=http.createServer((req,res)=>{
     await ctx.close();
   }
   for(const mode of ['desktop','mobile'])for(const page of pages)await check(page,mode);
-  const redirectPage=await browser.newPage();
+  const redirectContext=await browser.newContext();
+  await allowLocalRequests(redirectContext,base);
+  const redirectPage=await redirectContext.newPage();
   await redirectPage.goto(base+'/collection-advanced.html?tab=special',{waitUntil:'domcontentloaded'});
   await redirectPage.waitForURL('**/collection.html?tab=special');
   await redirectPage.locator('#catalogTabSpecial[aria-selected="true"]').waitFor();
-  await redirectPage.close();
+  await redirectContext.close();
   // Admin preview requires no credentials; must not perform a cloud save.
   const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+  await allowLocalRequests(ctx,base);
   const admin=await ctx.newPage();const adminErrors=[];
   admin.on('pageerror',e=>adminErrors.push(e.message));
   try{
