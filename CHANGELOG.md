@@ -1,0 +1,704 @@
+# CHANGELOG.md｜StarRo-simulator
+
+日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
+
+## 2026-08-18～09-07｜網站建立與各模擬頁
+- Git 歷史自 2026-08-18 起（Create index.html，81e01cfdf）；首頁、精煉/評級、裝備、收藏、洗詞鑑定、附魔、shadow、GAME/CASH 等功能迭代。早期大量 Update *.html 提交，具體改動以 diff 驗證，不從檔名推斷公式。
+- 歷史產品需求：繁星精煉、SSS 評級、+20→+30 模擬與成本/機率參考；保留當時遊戲規則及試算，不宣稱伺服器實際機率。
+
+## 2026-09-08～10-25｜導覽、管理後台與資料校正
+- 2026-09-08 歷史要求：移除精簡版及隱藏遊戲/百家樂，SPATK→SMATK，未知 XR→待確認，期望值兩位小數，統一導覽；兩種華金一條龍移入洗詞鑑定區，移除獨立洗詞區。曾發現競標針入口消失，後續以現行程式核實。
+- Supabase 後台與 GAME/CASH 設定、管理權限、連線診斷逐步加入；原有資料與管理配置保留。XR27–33 資料修正（f278117da）；符石成本設定遷移修正（b6601ad5c）。
+- 獨立 StarRo-lite 活動專案不應與本模擬器混合。
+
+## 2026-11-05～23｜雲端收藏與費用試算
+- Google OAuth + 個人收藏雲端同步（899d33953）：未登入本機儲存、登入後跨裝置資料、衝突處理；需 Google provider 與 collection_progress RLS 實際配置。
+- PR #1（11/15）：代敲／代評可複製純文字材料清單；11/17 Bios talisman PT 星級材料參考（c534c7d08）；PR #2（11/23）：總計順序 +20 → S → SS，保留原費用/材料及公式。
+- 歷史個別裝備試算價格與材料不是全站預設，需依明確報價和當前配置區分。
+
+## 2026-11-24～25｜統一百科、收藏與驗收
+- 導覽、統一前台/後台響應式設計（ea1755cb5）、收藏/gacha CRUD 和照片管理（8a0d621f7）、任意搜尋及外部資料來源（04ca4557b），多選篩選、gacha/UR/XR 標籤標準化。
+- 公開參考 item ID、圖示、來源、TWRO 官方效果；精確 LT 家族比對、繼承原始轉蛋來源（7f3536fc1），未驗證資料標註，逐項來源註記。
+- 整合收藏模擬、來源及條件效果，特殊收藏容量 800、統一收藏專區並退役獨立模擬（bb1b8dfda）；Google 登入提醒、明確篩選全選/取消、真實 XLSX、JSON 備份/還原、flush pending saves 與保護還原（d071e85af、397b7ab6f、91c86c74c）。OAuth 與 RLS readiness 診斷；曾出現 provider 未啟用及 table 缺少，不能由一般 CI 推定正式已修復。
+- 移除傷害測試、卡片分解模擬、首頁宣傳 banner；柔和背景與 WCAG AA 桌面手機驗收，強制 contrast audit（a3bf4a81f），導覽與舊頁相容。
+
+## 2026-12-05～09｜資料驗證與無障礙
+- JRO 特殊收藏預設（bb8288dc2、6eaab116e）；校正 JRO 名稱與來源、星座印圖示/選箱來源與拆解碎片、XR 裝備匹配與 THRO 浮空太極玉 LT 要求；16 項寵物裝備製作地繁星城 259,217（faa8758d1）；JRO 卡冊來源（af32eba0b、4f9bd002d）。具體道具分類看現行 catalog/collection data，不能用未登錄名稱猜測。
+- 12/09 Codex 修復收藏控制可存取性與手機符文文字對比（1d19ab2c2）；Actions 48265081659 SUCCESS。Codex 回報 32 unit、19 browser scenarios、36 contrast scans；實際 CI 結果以日誌為準。正式 Google 登入和個人雲端資料未在此次建檔實測。
+- 12/09 建立永久開發紀錄，僅四份文件。
+
+## 已取消或被替代
+舊獨立收藏模擬入口、傷害測試、卡片分解模擬、隱藏遊戲/百家樂、精簡版、獨立洗詞區、首頁促銷 banner；普通收藏不是預設。保留歷史不等於恢復功能。
+
+## 完整 Git 提交索引（建檔前 669 筆）
+範圍 2026-08-18～2026-12-09；從 main 基準 1d19ab2c2b49a4a18b55baecb5d7d9b73bc21b2b 逐頁查到末頁。可能含秘密或識別資訊的標題省略；原始 diff 可用 `git show <sha>` 或 [GitHub commits](https://github.com/KuYun1986/StarRo-simulator/commits/main/) 查詢。歷史對話只納入已知產品需求，未保存的資訊不杜撰。
+
+- 2026-08-18 `81e01cfdf3` Create index.html
+- 2026-08-18 `a061504782` Update index.html
+- 2026-08-18 `e3fb869933` Update index.html
+- 2026-08-18 `440efe8dbc` Update index.html
+- 2026-08-18 `b827a6bc27` Update index.html
+- 2026-08-18 `d6765a39d4` Update index.html
+- 2026-08-18 `e71fab99ae` Update index.html
+- 2026-08-18 `dc413a15f3` Update index.html
+- 2026-08-18 `e859becc0c` Update index.html
+- 2026-08-18 `73baca3a56` Update index.html
+- 2026-08-18 `9a7cb44d04` Update index.html
+- 2026-08-18 `670948acd5` Update index.html
+- 2026-08-18 `0fbd87bbbf` Update index.html
+- 2026-08-18 `5b446c7d6b` Update index.html
+- 2026-08-18 `6f500a19e9` Update index.html
+- 2026-08-18 `04a955faa7` Update index.html
+- 2026-08-18 `e3dcc1c92e` Update index.html
+- 2026-08-18 `797c938912` Update index.html
+- 2026-08-18 `3be951e346` Update index.html
+- 2026-08-18 `a6789fa1b8` Update index.html
+- 2026-08-18 `76090ea926` Update index.html
+- 2026-08-18 `3af62ba235` Update index.html
+- 2026-08-18 `c2baaee229` Update index.html
+- 2026-08-18 `5792d8e74c` Update index.html
+- 2026-08-18 `765f1f0ab5` Update index.html
+- 2026-08-18 `e7e03ef555` Update index.html
+- 2026-08-18 `67e66e4c9d` Update preview image
+- 2026-08-18 `5b3c46bda1` Update index.html
+- 2026-08-18 `d15afa291e` Update index.html
+- 2026-08-18 `f9e9d07ab4` Update index.html
+- 2026-08-18 `848da9c14a` Update index.html
+- 2026-08-18 `5a28c0f823` Update index.html
+- 2026-08-18 `947c8a0c42` Update index.html
+- 2026-08-18 `c079a2202c` Update index.html
+- 2026-08-18 `c3f74fa298` Update index.html
+- 2026-08-18 `f17d63cad8` Update index.html
+- 2026-08-18 `27dba9cfef` Update index.html
+- 2026-08-18 `4be9d23440` Update index.html
+- 2026-08-18 `12e40e738a` Update index.html
+- 2026-08-18 `50cde3a06b` Update index.html
+- 2026-08-18 `2a911fa91d` Update index.html
+- 2026-08-18 `7899ab1d5a` Update index.html
+- 2026-08-18 `7e68e9af7c` Update index.html
+- 2026-08-18 `7967c9a27f` Update index.html
+- 2026-08-18 `63db1c3c0f` Update index.html
+- 2026-08-18 `e816e7d4b6` Update index.html
+- 2026-08-18 `8cbd00786e` Update index.html
+- 2026-08-19 `47d7b63fc9` Update index.html
+- 2026-08-19 `89441b9a2a` Update index.html
+- 2026-08-19 `25359126c8` Update index.html
+- 2026-08-19 `c60ee4a79d` Update index.html
+- 2026-08-19 `2e4a11080e` Update index.html
+- 2026-08-20 `331481fc0b` Update index.html
+- 2026-08-20 `099f83e912` Update index.html
+- 2026-08-20 `a78009bcb9` Update index.html
+- 2026-08-20 `5b32c47904` Update index.html
+- 2026-08-20 `63d9ad6963` Update index.html
+- 2026-08-20 `d65cddab22` Update index.html
+- 2026-08-20 `c31c34c4c1` Update index.html
+- 2026-08-20 `34575f793d` 新增遊戲區分頁
+- 2026-08-20 `854d8b644e` Update game.html
+- 2026-08-21 `a6652f6897` Update game.html
+- 2026-08-21 `a47cee3646` Update index.html
+- 2026-08-21 `657c2a8835` Update game.html
+- 2026-08-21 `a52dc4d8cd` Update game.html
+- 2026-08-21 `01cc196d85` Update game.html
+- 2026-08-22 `eaed94bb0f` Update index.html
+- 2026-08-22 `98b190676e` Create enchant.html
+- 2026-08-22 `a07b724c28` Update index.html
+- 2026-08-22 `7953f6a546` Create identify.html
+- 2026-08-22 `059ac56523` Update enchant.html
+- 2026-08-22 `110fcf34d4` Update index.html
+- 2026-08-22 `726aa37177` Update identify.html
+- 2026-08-22 `18d563d10e` Update enchant.html
+- 2026-08-22 `aa00183b7a` Update index.html
+- 2026-08-22 `fd885883e9` Update identify.html
+- 2026-08-22 `cc95b0dc13` Update enchant.html
+- 2026-08-22 `74715e233c` Update index.html
+- 2026-08-22 `48c4b7a3fa` Update identify.html
+- 2026-08-22 `c3a765b456` Update identify.html
+- 2026-08-22 `b424038b56` Update index.html
+- 2026-08-22 `a6d44668b2` Create wash.html
+- 2026-08-22 `9b626ffc20` Update index.html
+- 2026-08-22 `1552615da3` Update wash.html
+- 2026-08-22 `c861316aa1` Update wash.html
+- 2026-08-22 `5bcdb01d9d` Update wash.html
+- 2026-08-25 `6bc59bded1` Update index.html
+- 2026-08-25 `47354573f4` Update index.html
+- 2026-08-25 `a9e52c5d88` Update index.html
+- 2026-08-25 `b3d31d5a4f` Update index.html
+- 2026-08-25 `7d7fae1f70` Update index.html
+- 2026-08-25 `6864f88b85` Update index.html
+- 2026-08-25 `7411790c63` Update index.html
+- 2026-08-25 `d0e6749cfd` Update index.html
+- 2026-08-25 `78e6d4478a` Update index.html
+- 2026-08-25 `b985c00cc4` Update index.html
+- 2026-08-25 `daa2a1bfcc` Update index.html
+- 2026-08-25 `263a0f8a5b` Update index.html
+- 2026-08-26 `9ac291cf50` Update index.html
+- 2026-08-26 `2d474926e8` Update index.html
+- 2026-08-26 `e0b77621b5` Update index.html
+- 2026-08-26 `d3e8695736` Update index.html
+- 2026-08-26 `58f4276352` Update index.html
+- 2026-08-26 `43c9ef3720` Update index.html
+- 2026-08-27 `c2e1bd4ed5` Update index.html
+- 2026-08-27 `4bb049f557` Update index.html
+- 2026-08-29 `fe611f9194` Create collection.html
+- 2026-08-29 `7cf7f60f32` Update enchant.html
+- 2026-08-29 `8403c967d2` Update game.html
+- 2026-08-29 `42a972a067` Update identify.html
+- 2026-08-29 `17a02fcb69` Update index.html
+- 2026-08-29 `139ec84cfb` Update wash.html
+- 2026-08-29 `6226935702` Update collection.html
+- 2026-08-29 `9cbdad8418` Update collection.html
+- 2026-08-29 `21b9584b1b` Update collection.html
+- 2026-08-29 `1fe8126074` Update collection.html
+- 2026-08-29 `d8836cb4bf` Update collection.html
+- 2026-08-29 `6d1b755c4f` Update collection.html
+- 2026-08-29 `1969916b17` Update collection.html
+- 2026-08-29 `2a977f52a2` Update collection.html
+- 2026-08-29 `25b4306bda` Update collection.html
+- 2026-08-29 `9b2367bf51` Update collection.html
+- 2026-08-29 `b51cfda3bc` Update collection.html
+- 2026-08-29 `b1de542495` Update collection.html
+- 2026-08-29 `b342edd35a` Update collection.html
+- 2026-08-29 `65019ed5f8` Update collection.html
+- 2026-08-29 `d856965b98` Update collection.html
+- 2026-08-29 `c3c6fb95fe` Update collection.html
+- 2026-08-29 `5c3ff9e9e9` Update collection.html
+- 2026-08-30 `c475f74ae4` Update index.html
+- 2026-08-30 `6e265b8fac` Update index.html
+- 2026-08-31 `03416aeac0` Update index.html
+- 2026-08-31 `c04ef210f8` Update index.html
+- 2026-08-31 `fbff097ffa` Update index.html
+- 2026-08-31 `1dc39432eb` Update index.html
+- 2026-08-31 `55f5f22fc7` Create equipment.html
+- 2026-08-31 `db1aff0e27` Update index.html
+- 2026-08-31 `c72c343877` Update index.html
+- 2026-08-31 `c56f6dfa2e` Update equipment.html
+- 2026-08-31 `1530779835` Update equipment.html
+- 2026-08-31 `75e0996749` Update equipment.html
+- 2026-08-31 `5c88c0d0f1` Update equipment.html
+- 2026-08-31 `5c06ebde9c` Update equipment.html
+- 2026-08-31 `68cf7383ac` Update equipment.html
+- 2026-08-31 `b582fc3cdb` Update equipment.html
+- 2026-08-31 `c43d0fa366` Update equipment.html
+- 2026-08-31 `d12eb1d39b` Update equipment.html
+- 2026-08-31 `f9e822f5aa` Update equipment.html
+- 2026-08-31 `fedfaa52a7` Update equipment.html
+- 2026-08-31 `d922f0cf5f` Create shadow.html
+- 2026-08-31 `0bab07a978` Update equipment.html
+- 2026-08-31 `3187c2cde1` Update shadow.html
+- 2026-08-31 `2b64f216aa` Update shadow.html
+- 2026-08-31 `bc83bc382f` Update shadow.html
+- 2026-08-31 `e1b6f84767` Update index.html
+- 2026-08-31 `84d7c2bfc1` Update shadow.html
+- 2026-08-31 `7ac56de6f0` Update shadow.html
+- 2026-08-31 `efe4cbf003` Update shadow.html
+- 2026-08-31 `92dd5886cc` Update shadow.html
+- 2026-08-31 `a34c37cedf` Update shadow.html
+- 2026-08-31 `3535f6f99f` Update shadow.html
+- 2026-08-31 `c26e7ab3d7` Update shadow.html
+- 2026-09-01 `83411e6a6f` Update shadow.html
+- 2026-09-01 `c0deffc4f8` Update shadow.html
+- 2026-09-01 `d44d1a9158` Update shadow.html
+- 2026-09-01 `c9cee3ee3f` Update shadow.html
+- 2026-09-01 `2dfce6146a` Update shadow.html
+- 2026-09-01 `7f746e3597` Update shadow.html
+- 2026-09-01 `9ea7fbc865` Update shadow.html
+- 2026-09-01 `05a03a22ac` Update shadow.html
+- 2026-09-02 `3c043abc18` Update shadow.html
+- 2026-09-02 `785e43285f` Update shadow.html
+- 2026-09-02 `7912d5c873` Update collection.html
+- 2026-09-02 `06bbf69a12` Update enchant.html
+- 2026-09-02 `2f5cdb9e9a` Update equipment.html
+- 2026-09-02 `1d96dfc4f3` Update game.html
+- 2026-09-02 `c6825c908a` Update identify.html
+- 2026-09-02 `0fd1808546` Update index.html
+- 2026-09-02 `a81db6709f` Update wash.html
+- 2026-09-02 `1898603fcf` Update shadow.html
+- 2026-09-02 `c15c3a1509` Update shadow.html
+- 2026-09-02 `1f9f347796` Update shadow.html
+- 2026-09-02 `960e281d53` Update shadow.html
+- 2026-09-02 `0509e819b1` Update shadow.html
+- 2026-09-02 `221493f0ca` Update shadow.html
+- 2026-09-02 `129ba4f9cc` Update shadow.html
+- 2026-09-02 `2bb26a3f19` Update shadow.html
+- 2026-09-02 `3c802c444e` Update shadow.html
+- 2026-09-02 `f00ad53e9f` Update shadow.html
+- 2026-09-02 `ad7fc313d4` Update shadow.html
+- 2026-09-02 `76b32588bc` Update shadow.html
+- 2026-09-02 `5526c29d89` Update index.html
+- 2026-09-02 `723499f475` Update enchant.html
+- 2026-09-02 `fe50ac0fef` Update equipment.html
+- 2026-09-02 `a241ff9907` Update identify.html
+- 2026-09-02 `897f773e2a` Update index.html
+- 2026-09-02 `bf44ac7268` Update collection.html
+- 2026-09-02 `86c5c4f0d3` Update enchant.html
+- 2026-09-02 `ba4809e31c` Update equipment.html
+- 2026-09-02 `6faf09e315` Update game.html
+- 2026-09-02 `6242b8d3e7` Update identify.html
+- 2026-09-02 `81e53e26bf` Update index.html
+- 2026-09-02 `448955efb0` Update wash.html
+- 2026-09-02 `82b861671f` Update shadow.html
+- 2026-09-02 `fc960bb6a8` Update shadow.html
+- 2026-09-02 `7cd8acdacb` Update shadow.html
+- 2026-09-03 `fdee3dad28` Update shadow.html
+- 2026-09-03 `3f5fee5b41` Update shadow.html
+- 2026-09-03 `d0200dd425` Update shadow.html
+- 2026-09-03 `14b109e5c9` Update shadow.html
+- 2026-09-03 `00e9854105` Update shadow.html
+- 2026-09-03 `3e56201941` Update shadow.html
+- 2026-09-03 `ee3696658a` Update shadow.html
+- 2026-09-03 `5c3e957288` Update shadow.html
+- 2026-09-03 `4a31ea03d0` Update equipment.html
+- 2026-09-03 `0077c9664d` Update equipment.html
+- 2026-09-03 `ec57e73372` Update equipment.html
+- 2026-09-03 `574edb33dd` Update equipment.html
+- 2026-09-03 `766300a156` Update equipment.html
+- 2026-09-03 `9c28f3cc3e` Update equipment.html
+- 2026-09-04 `e2645feb5d` Update enchant.html
+- 2026-09-04 `e84b040d18` Update enchant.html
+- 2026-09-04 `289430ffca` Update enchant.html
+- 2026-09-05 `9741896b69` Update collection.html
+- 2026-09-06 `f51b578bb5` Update collection.html
+- 2026-09-06 `1c30252d5e` Update collection.html
+- 2026-09-06 `1f150c1379` Update collection.html
+- 2026-09-06 `0af98363ec` Update collection.html
+- 2026-09-06 `6a70b47d42` Update collection.html
+- 2026-09-06 `b2e47fd2e4` Create recharge.html
+- 2026-09-06 `5b7f478a83` Update index.html
+- 2026-09-06 `e4289ce432` Update recharge.html
+- 2026-09-06 `06feb07236` Update recharge.html
+- 2026-09-06 `c70f953dad` Update recharge.html
+- 2026-09-06 `8b74920534` Update recharge.html
+- 2026-09-06 `e0f015f2ee` Update recharge.html
+- 2026-09-06 `3b2c6931f6` Update recharge.html
+- 2026-09-07 `cc05a7277f` Update collection.html
+- 2026-09-07 `8e96482b38` Update recharge.html
+- 2026-09-07 `2ccac3ceb6` Update enchant.html
+- 2026-09-07 `48c402644b` Update recharge.html
+- 2026-09-07 `c312d46a73` Update recharge.html
+- 2026-09-07 `2ce2825597` Delete recharge.html
+- 2026-09-07 `bd35fea2cb` Create CASH.html
+- 2026-09-07 `fcf07e9ec0` Update collection.html
+- 2026-09-07 `365e9a053b` Update index.html
+- 2026-09-07 `d7b3c987d7` Update CASH.html
+- 2026-09-08 `4c85d903cb` Update CASH.html
+- 2026-09-08 `ba687fed9e` Update collection.html
+- 2026-09-08 `6716b00c40` Update enchant.html
+- 2026-09-08 `da9946f541` Update equipment.html
+- 2026-09-08 `10c0c8abb5` Update game.html
+- 2026-09-08 `a5517eea55` Update identify.html
+- 2026-09-08 `01e0a7e039` Update index.html
+- 2026-09-08 `41fa4ccfd2` Update shadow.html
+- 2026-09-08 `797bad98af` Update wash.html
+- 2026-09-08 `ba216b51e3` Delete wash.html
+- 2026-09-08 `14490c876d` Update shadow.html
+- 2026-09-08 `ecacbfb090` Update index.html
+- 2026-09-08 `d5f4699a76` Update identify.html
+- 2026-09-08 `5b6b50b867` Update game.html
+- 2026-09-08 `4257ead930` Update equipment.html
+- 2026-09-08 `118f5533e6` Update CASH.html
+- 2026-09-08 `5de81824be` Update enchant.html
+- 2026-09-08 `c97c1522f2` Update collection.html
+- 2026-09-08 `ffc1437636` Update identify.html
+- 2026-09-08 `7f638068ee` Update enchant.html
+- 2026-09-08 `ff27192444` Update identify.html
+- 2026-09-08 `b122303e69` admin
+- 2026-09-08 `f9aec8b298` admin
+- 2026-09-08 `81727b0312` fix
+- 2026-09-08 `44f0c8b2ee` AD
+- 2026-09-08 `f2e760434d` Update supabase-config.js
+- 2026-09-09 `f08ae9c156` SH
+- 2026-09-09 `88f72489f8` B
+- 2026-09-09 `4d9bfc8e91` Update ro-front-theme.js
+- 2026-09-09 `65bfbccc8f` back
+- 2026-09-09 `4b1a74a9b4` fu
+- 2026-09-09 `0a3d4ef149` Update collection.html
+- 2026-09-09 `afbed3f2c5` back
+- 2026-09-09 `f1a1feb83d` CAS
+- 2026-09-09 `022503f3c8` Update CASH.html
+- 2026-09-10 `14656bef24` Update collection.html
+- 2026-09-12 `66790dc7b5` Update equipment.html
+- 2026-09-12 `b80da536c5` Update equipment.html
+- 2026-09-14 `f225863389` Update collection.html
+- 2026-09-14 `60d014bee1` Update equipment.html
+- 2026-09-14 `ec18079c74` Update equipment.html
+- 2026-09-14 `a85dcbe4a9` Update collection.html
+- 2026-09-14 `546eab6c40` Update collection.html
+- 2026-09-14 `41ae0c6122` Update collection.html
+- 2026-09-14 `0836dfe32d` Update collection.html
+- 2026-09-14 `ee3d91ccd4` fix
+- 2026-09-14 `62e53870d7` fix
+- 2026-09-20 `fe4b2cfcc6` fix
+- 2026-10-06 `7e2274165d` Update equipment.html
+- 2026-10-06 `c4a97d9b60` Update equipment.html
+- 2026-10-06 `ad5e44f87e` Update equipment.html
+- 2026-10-06 `e7a59734ad` Update equipment.html
+- 2026-10-10 `da9bfb0907` Update index.html
+- 2026-10-16 `05fc57f7ad` Update index.html
+- 2026-10-16 `123a23b6d5` Update index.html
+- 2026-10-16 `47bfa22c07` Update index.html
+- 2026-10-16 `426a86e6ea` Update index.html
+- 2026-10-16 `716d6d383f` Add XR 27-33 collection placeholders
+- 2026-10-16 `76a11fa953` Add XR27-33 and red54-67 JRO equipment sources
+- 2026-10-16 `51e3f237f7` Fix Atequi mapping to red52 XR26 XR33
+- 2026-10-16 `ad55df02af` Fix XR27-33 UR source mappings in JRO collections
+- 2026-10-16 `f278117da7` Fix collection data syntax after XR27-33 additions
+- 2026-10-16 `83199058f4` Force refresh collection data asset
+- 2026-10-17 `ea3a8a7c67` Add rune set rental service to equipment cost page
+- 2026-10-18 `af63bd835d` Fix XR12 required item to 剛勇無雙的護盾
+- 2026-10-25 `2a3369c201` Add extreme tower rune material ranges
+- 2026-10-25 `8f643b55d1` Integrate Extreme Tower into rune monument simulator
+- 2026-10-25 `acee3556de` Add current and target refine levels to rune simulator
+- 2026-10-25 `cb68eb475f` Fix Extreme Tower as fourth rune series
+- 2026-10-25 `566c72a5fd` Fix rune monument Extreme Tower fourth tab and clarify per-attempt refinement materials
+- 2026-10-25 `0a74ca1ca6` Document Extreme Tower 10-50 four set effects in rune simulator
+- 2026-10-25 `fb084ed285` Add scaling Extreme Tower set effects for all 10 floor ranges
+- 2026-10-25 `598c06e16d` Aggregate Extreme Tower recipe activation and simulated refinement materials
+- 2026-10-25 `0fb5263acf` Move Extreme Tower fragment requirements beneath activation materials
+- 2026-10-25 `ff7cba44c1` Add configurable 0–10 blessing powder groups to talisman grade probability and cost simulations
+- 2026-10-25 `3b29348e86` Optimize talisman blessing powder CP by expected grade cost across 0 to 10 groups
+- 2026-10-25 `f748835f68` Correct talisman grade base probabilities to 25/15/10/5 percent
+- 2026-10-25 `9ebe05a5e4` Clarify fixed talisman advancement stone costs per grade attempt, separate from blessing powder
+- 2026-10-25 `aeb20fd333` Add sky dungeon energy ore and tempering-stone costs for talisman advancement
+- 2026-10-25 `f7878eccb5` Fix literal newline escapes in talisman sky dungeon cost output
+- 2026-10-25 `d0a173ec51` Correct talisman cost currencies and CP recommendations using 1 red = 160P
+- 2026-10-25 `b6601ad5c3` Migrate stale talisman cost settings to correct P and red defaults
+- 2026-10-25 `ac8a5c819d` Label talisman red currency as bonus points, not red jade
+- 2026-10-25 `01691bbcc4` Complete bonus point currency wording in talisman CP summary
+- 2026-10-26 `0bfc2e5705` Add editable UR costume random spellbook box valuation with 19 outcomes
+- 2026-10-26 `3babbbb11d` Add editable daily cumulative reward detail list with yellow recommended highlighting
+- 2026-10-26 `062d4965dd` Fix malformed CASH HTML where inserted script text rendered below page
+- 2026-10-26 `067af547c1` Repair JS NT price formatter after removing duplicated HTML tail
+- 2026-10-26 `491e6e739f` Restore valid cash page and add editable daily bonus-to-NT conversion at 1.7
+- 2026-10-26 `30614a85f2` Rebuild clean cash HTML with UR box and daily bonus NT conversion
+- 2026-10-26 `d0a724a69a` Fix cash JavaScript syntax and enable red bonus value to NT$ /1.7 for daily rewards
+- 2026-10-26 `60f3d74185` Import complete 65 UR spellbooks and 38 daily cumulative reward tiers with recommended marks
+- 2026-10-26 `b6eea2e3d4` Correct UR spellbook count to 64 and preserve 16000 NT total
+- 2026-10-26 `9edd926ede` Add editable UR spellbook bonus prices, NT conversion and explicit save button
+- 2026-10-26 `6ec8abef56` Add cloud-managed UR costume spellbook pricing editor
+- 2026-10-26 `45dd21aa36` Sync UR costume frontend prices from admin-managed cloud config
+- 2026-11-05 `c1299478a1` Persist collection checkmarks locally and add Google cloud sync controls
+- 2026-11-05 `899d339535` Add Google Supabase OAuth and per-user collection sync
+- 2026-11-05 `11fd852b66` Add RLS-protected table for collection checkmark cloud sync
+- 2026-11-15 `4c9995e831` Show copyable plain-text service materials (#1)
+- 2026-11-15 `39ef0c77f0` Add Bios Talisman materials and probabilistic simulator; rename Air Talisman simulator
+- 2026-11-17 `c534c7d08d` Add Bios talisman PT star-tier material reference table
+- 2026-11-22 `e1c39d200a` Clarify +20 refine and refine-grade service labels in copied material checklist
+- 2026-11-22 `9a908e792c` Correct level 2 armor and level 5 weapon service label from S refine to +20
+- 2026-11-22 `7bc294e3ee` Fix high-level armor weapon +20 then grade S then refine S ordering and copy labels
+- 2026-11-22 `d22c05d892` Append mailing recipient Gu Yun to copied service material checklist
+- 2026-11-22 `b438d11958` Match copied material checklist spacing with user format
+- 2026-11-23 `687223cdd9` Order +20 before S and SS in equipment service summary
+- 2026-11-23 `227b94166e` Merge pull request #2 from KuYun1986/fix/equipment-plus20-before-s
+- 2026-11-24 `f99552652a` Add config validation, local version history and safe cloud-first admin save
+- 2026-11-24 `920e6b4cdf` Centralize Bios simulator stage probabilities and recipes in site configuration
+- 2026-11-24 `b90aaed3b9` Make Bios simulator react to validated cloud-configured stages and material recipes
+- 2026-11-24 `259b72a86f` Add dedicated Bios stage probability and material recipe editor to admin panel
+- 2026-11-24 `38656dd40b` Store service refine and grade recipes in central admin site configuration
+- 2026-11-24 `cacdfa75bf` Apply cloud-managed equipment service materials and fees dynamically
+- 2026-11-24 `247106b8f2` Add editable equipment service recipes, validation and +16A regression comparison
+- 2026-11-24 `5d522a9c8b` Refresh simulator editors when importing site configuration
+- 2026-11-24 `4dc96a9871` Expose Air and Bios talisman sections in full CMS page block management
+- 2026-11-24 `9d3620cbf1` Add regression checks for Bios recipes and equipment service totals
+- 2026-11-24 `c6b70b24d6` Centralize default Air Talisman prices and dungeon material cost assumptions
+- 2026-11-24 `a5b3b5469d` Make Air Talisman prices follow admin-configured defaults while preserving player overrides
+- 2026-11-24 `b24c9482c0` Add Air Talisman default price editor to site admin settings
+- 2026-11-24 `ea1755cb56` Add unified accessible responsive design system for StarRo front end and admin
+- 2026-11-24 `48b8f14f07` Apply shared responsive design system to index.html
+- 2026-11-24 `434a1a21d0` Apply shared responsive design system to game.html
+- 2026-11-24 `316d7a2376` Apply shared responsive design system to enchant.html
+- 2026-11-24 `23c19fe3b6` Apply shared responsive design system to identify.html
+- 2026-11-24 `bf900eb510` Apply shared responsive design system to collection.html
+- 2026-11-24 `7b39e1b2c4` Apply shared responsive design system to equipment.html
+- 2026-11-24 `ff94157bef` Apply shared responsive design system to CASH.html
+- 2026-11-24 `7a5f55a30e` Apply shared responsive design system to shadow.html
+- 2026-11-24 `bb2a88ae69` Apply shared responsive design system to admin.html
+- 2026-11-24 `6cc550ae05` Add quick-jump navigation and accessible back-to-top control to simulator pages
+- 2026-11-24 `36931a4a8c` Enable quick navigation and back-to-top UX on index.html
+- 2026-11-24 `164f8440b7` Enable quick navigation and back-to-top UX on game.html
+- 2026-11-24 `99abca90cd` Enable quick navigation and back-to-top UX on enchant.html
+- 2026-11-24 `fe7d945628` Enable quick navigation and back-to-top UX on identify.html
+- 2026-11-24 `08aec5eaa3` Enable quick navigation and back-to-top UX on collection.html
+- 2026-11-24 `cebf2b8ec8` Enable quick navigation and back-to-top UX on equipment.html
+- 2026-11-24 `67833367f5` Enable quick navigation and back-to-top UX on CASH.html
+- 2026-11-24 `409714fc85` Enable quick navigation and back-to-top UX on shadow.html
+- 2026-11-24 `b8f4b865df` Handle nested page layouts safely in quick navigation
+- 2026-11-24 `d4276319b8` Add searchable admin command center and unsaved edits warning
+- 2026-11-24 `0e1cc9ed18` Polish responsive admin workspace, simulator parameter cards, search and dialog
+- 2026-11-24 `beed673935` Tie unsaved-change warning to actual admin save completion
+- 2026-11-24 `a4c6b3cc44` Enable searchable styled admin workspace and save warning
+- 2026-11-24 `7c53d7232c` Collapse long admin configuration editors with accessible details and shortcut expansion
+- 2026-11-24 `cd95b4e213` Style collapsible admin simulator settings panels
+- 2026-11-24 `1713cb5535` Add search to quick navigation on pages with many simulators
+- 2026-11-24 `ea15252bf9` Style search input for front-end simulator quick links
+- 2026-11-24 `7d75258efc` Add real Chromium desktop/mobile acceptance tests for public pages and admin preview
+- 2026-11-24 `5461fcc9d0` Run Node regressions and Chromium UI acceptance with screenshot artifacts on every update
+- 2026-11-24 `9f4c7870c8` Use supported Ubuntu 24.04 runner for Chromium browser acceptance
+- 2026-11-24 `fcad485810` Include public GitHub Pages status and latest stylesheet deployment in acceptance report
+- 2026-11-24 `84fddd1911` Inspect provided public collection/gacha reference for feature parity
+- 2026-11-24 `ca0e57ab1b` Add editable collection image and gacha catalog configuration
+- 2026-11-24 `701885d8cf` Add dedicated collection and gacha visual catalog with search and images
+- 2026-11-24 `06978a0ca4` Add responsive visual cards, gallery and details for collection and gacha catalog
+- 2026-11-24 `1349a7f049` Implement collection gallery, gacha item/pool searches, imagery and cross-linked details
+- 2026-11-24 `afb6839c57` Add collection and gacha CRUD management with image uploads in StarRo admin
+- 2026-11-24 `0e9a87b460` Style admin image uploader and collection/gacha data editors
+- 2026-11-24 `8a0d621f72` Integrate collection/gacha CRUD and photo manager into existing admin
+- 2026-11-24 `d5806b78c4` Link visual collection and gacha catalog from collection.html
+- 2026-11-24 `9617e1c135` Add collection and gacha visual lookup to navigation
+- 2026-11-24 `f6bd53742b` Add collection and gacha visual lookup to navigation
+- 2026-11-24 `938e91f041` Add collection and gacha visual lookup to navigation
+- 2026-11-24 `e86b0801a9` Add collection and gacha visual lookup to navigation
+- 2026-11-24 `3d7a06c3f7` Extend desktop/mobile browser acceptance to collection gallery, gacha search, admin create/edit
+- 2026-11-24 `2a5e49c0d3` Reuse existing verified JRO enchant icons as catalog image defaults
+- 2026-11-24 `36d2c4451e` Allow detailed equipment records linked to collections and gacha sources
+- 2026-11-24 `21e0659118` Synchronize added catalog collections and uploaded images with original collection simulator
+- 2026-11-24 `3942ce0377` Include newly added collections in Google-cloud progress key validation
+- 2026-11-24 `3cf52220a3` Add equipment encyclopedia mode and clearer catalog search navigation
+- 2026-11-24 `0de94d3e7f` Build equipment encyclopedia, detailed item panels and reverse collection/gacha cross-links
+- 2026-11-24 `7a9371b088` Test newly added custom collections and images in legacy collection simulator
+- 2026-11-24 `74ee365536` Redesign catalog with light warm palette, category accents and detailed equipment relationships
+- 2026-11-24 `45fb7bc8c4` Add editable equipment descriptions, stats, IDs and images to StarRo admin
+- 2026-11-24 `038c9f3982` Enable equipment detail editor in management console
+- 2026-11-24 `ea0760f330` Verify clickable equipment details, reverse collection sources and admin equipment editor
+- 2026-11-24 `1d0d65f914` Preserve original detailed collection simulator under collection-advanced.html
+- 2026-11-24 `8b44e3ee6f` Make visual collection and gacha catalog the primary 收藏區 page; preserve advanced simulator separately
+- 2026-11-24 `f0e2731342` Link visual catalog back to preserved advanced collection simulator
+- 2026-11-24 `22ae806fcb` Promote new visual collection/gacha gallery as main homepage feature and preserve advanced simulator
+- 2026-11-24 `0af3d203fe` Acceptance: new collection page is visual gallery; legacy advanced calculator remains tested
+- 2026-11-25 `6f405ffd38` Unify collection, equipment and gacha search controls in collection.html
+- 2026-11-25 `ab85562c02` Unify collection, equipment and gacha search controls in catalog.html
+- 2026-11-25 `fb553a2174` Integrate single search across collections, equipment, gacha prizes and pools
+- 2026-11-25 `49fd5e82a8` Extract JRO enchant and MVP card lookup dataset for enchant section
+- 2026-11-25 `4b6d746621` Remove JRO MVP card lookup from advanced collection page after migration
+- 2026-11-25 `d5ddd5ac89` Move JRO enchant × MVP card search into enchant area
+- 2026-11-25 `00408a640f` Move JRO enchant × MVP card search into enchant area
+- 2026-11-25 `c4d1ca4602` Place full JRO enchant × MVP card lookup in enchant area with compact search
+- 2026-11-25 `d77d5f4103` Make collection and equipment categories compact checkbox dropdown filters
+- 2026-11-25 `b61ec92f0f` Make collection and equipment categories compact checkbox dropdown filters
+- 2026-11-25 `9a4b567a5e` Support compact multi-select checkbox filters in unified collection and gacha catalog
+- 2026-11-25 `066d31eb16` Style compact checkbox dropdown category filters for collection and gacha search
+- 2026-11-25 `43e8a5bf6f` Acceptance test unified search, compact checkbox filters and migrated JRO enchant lookup
+- 2026-11-25 `ac18d734d4` Correct category dropdown count in automated browser acceptance
+- 2026-11-25 `87d9f7f689` Prevent mobile header overlap blocking JRO MVP lookup controls
+- 2026-11-25 `a8cdc90170` Use compact checkbox multi-select menu for gacha categories in collection.html
+- 2026-11-25 `8397d93e8d` Use compact checkbox multi-select menu for gacha categories in catalog.html
+- 2026-11-25 `18cac12e94` Implement multiselect gacha categories matching collection and equipment dropdowns
+- 2026-11-25 `b6b617d71b` Test compact multi-select gacha filters and reset in desktop/mobile acceptance
+- 2026-11-25 `da2b077f91` Test JRO clear action after centering its control in mobile viewport
+- 2026-11-25 `6158f61846` Place JRO MVP lookup after enchant calculators to avoid mobile navigation overlap
+- 2026-11-25 `5778ff4695` Attach source bundle to Chromium acceptance artifacts for mobile layout debugging
+- 2026-11-25 `ca3dcc2fbe` Fix mobile JRO table intrinsic width overflowing viewport and blocking controls
+- 2026-11-25 `29fe5a2f2a` Compact subcategories and special filters into multi-select checkbox dropdowns
+- 2026-11-25 `a1a12b2c35` Bind collection filter clear buttons once at page initialization
+- 2026-11-25 `acfa79bdd4` Verify compact multi-select subcategory and special category menus on desktop/mobile
+- 2026-11-25 `141475e89b` Show known acquisition sources for checked collections and clickable required-item details
+- 2026-11-25 `d06ab9fc9e` Show item sources on checked collection cards and open detailed item dialogs
+- 2026-11-25 `774b7146cd` Style checked collection sources, item details and quick-select controls
+- 2026-11-25 `afb3b1ff4f` Unify all StarRo page colors, panels, controls and navigation with collection catalog theme
+- 2026-11-25 `15184721f2` Manage verified item acquisition sources and details from StarRo admin
+- 2026-11-25 `a98a24f60d` Add verified acquisition sources to existing item encyclopedia admin editor
+- 2026-11-25 `f095ef0dee` Avoid duplicate item admin editor; acquisition sources now maintained in equipment encyclopedia
+- 2026-11-25 `ae90e49f0f` Cache equipment-source index per catalog render for fast checked collection cards
+- 2026-11-25 `f4d9ee2ce2` Acceptance test catalog theme, checked-item sources, detail dialog and admin source editor
+- 2026-11-25 `b2224bd24d` Check unsaved admin editor state when verifying item source write
+- 2026-11-25 `8c6ca76879` Refresh catalog-theme and source detail asset versions in index.html
+- 2026-11-25 `e66ab71872` Refresh catalog-theme and source detail asset versions in game.html
+- 2026-11-25 `5bb7842fdd` Refresh catalog-theme and source detail asset versions in enchant.html
+- 2026-11-25 `64a2c84d91` Refresh catalog-theme and source detail asset versions in identify.html
+- 2026-11-25 `2a0f7c00f1` Refresh catalog-theme and source detail asset versions in collection.html
+- 2026-11-25 `41374c84d1` Refresh catalog-theme and source detail asset versions in collection-advanced.html
+- 2026-11-25 `76703ab785` Refresh catalog-theme and source detail asset versions in catalog.html
+- 2026-11-25 `7f82513eb5` Refresh catalog-theme and source detail asset versions in equipment.html
+- 2026-11-25 `b687c1de5e` Refresh catalog-theme and source detail asset versions in CASH.html
+- 2026-11-25 `afd9fc4c40` Refresh catalog-theme and source detail asset versions in shadow.html
+- 2026-11-25 `de63d844f4` Rename JRO collection category to Special while retaining historical collection identity
+- 2026-11-25 `40c0fb213b` Rename JRO collection category to Special while retaining historical collection identity
+- 2026-11-25 `f124e3de71` Rename JRO collection category to Special while retaining historical collection identity
+- 2026-11-25 `4516a85ea0` Rename JRO collection category to Special while retaining historical collection identity
+- 2026-11-25 `98bc825d72` Rename JRO collection category to Special while retaining historical collection identity
+- 2026-11-25 `def2c8c25f` Display Special collection category while preserving old saved checkboxes
+- 2026-11-25 `ccad27f2b5` Inspect public item reference metadata and image URL structure without copying source data
+- 2026-11-25 `83dfaa21d4` Normalize older cloud JRO collection entries to Special category without changing saved identities
+- 2026-11-25 `a86472adb8` Normalize older cloud JRO collection entries to Special category without changing saved identities
+- 2026-11-25 `047faf46ed` Inspect public item encyclopedia schema for accurate field mapping
+- 2026-11-25 `dbbcade140` Fix public encyclopedia JSON extraction with multiline regex
+- 2026-11-25 `adfb0fa3a8` Inspect embedded encyclopedia tag for precise public JSON extraction
+- 2026-11-25 `526d14293d` Parse reference encyclopedia JSON directly even if script tag lacks closing marker
+- 2026-11-25 `e676c65dc9` Read full public encyclopedia payload instead of truncating multi-byte item records
+- 2026-11-25 `f07ff08b57` Unify Special Collection terminology and apply shared catalog theme
+- 2026-11-25 `14c5ca12ef` Unify Special Collection terminology and apply shared catalog theme
+- 2026-11-25 `42ff230b08` Unify Special Collection terminology and apply shared catalog theme
+- 2026-11-25 `995ddae54f` Add editable item source, ID, description, stats, image and verified reference URL in catalog admin
+- 2026-11-25 `a97f7094a6` Build attributed factual item metadata and remote icon links from public encyclopedia
+- 2026-11-25 `3dafe33fb9` Show verified item reference links and metadata from admin within visual item details
+- 2026-11-25 `f7303be04e` Import public factual item data and remote icon references into StarRo catalog
+- 2026-11-25 `0209fd83fa` Update matched item IDs, sources and remote icon references
+- 2026-11-25 `e8550bea59` Display registered item details, source and citation URL in gacha item view
+- 2026-11-25 `b8fd84a482` Merge verified referenced item IDs, icon links and sources with manual catalog corrections
+- 2026-11-25 `9e16a1eefd` Link validated original item reference pages from advanced collection item details
+- 2026-11-25 `39e2846bd3` Display referenced item IDs, acquisition sources and icon links in advanced collection details
+- 2026-11-25 `397c4d9ca9` Unify StarRo site-wide deep ocean blue and warm gold catalog color palette
+- 2026-11-25 `0dd1509ec6` Load imported factual item reference data before visual catalog renderer
+- 2026-11-25 `700ee70798` Load imported factual item reference data before visual catalog renderer
+- 2026-11-25 `32d5fd8ec8` Test catalog item source metadata editor and reference URL in admin preview
+- 2026-11-25 `f9fea65388` Credit public item encyclopedia and link to full original description from item details
+- 2026-11-25 `aecb1adf25` Inspect public reference item data structures for safe factual source matching
+- 2026-11-25 `1f4d3845a4` Verify public source image URLs before showing imported item icons
+- 2026-11-25 `4045ad316c` Fix public reference inspector syntax for data structure discovery
+- 2026-11-25 `4ea6328b0e` Regression test renamed Special collection category and referenced encyclopedia items
+- 2026-11-25 `8456e88b21` Capture temporary reference site snapshot for verifying public item metadata fields
+- 2026-11-25 `008bfea4d0` Capture current public catalog reference HTML for provenance-aware item details
+- 2026-11-25 `8a42a7c681` Extract public encyclopedia item IDs, images and gacha source metadata for verified matching
+- 2026-11-25 `67fcf98fd9` Preserve historical JRO prefix lookup keys internally while displaying Special category
+- 2026-11-25 `a970b2b1b3` Fetch complete public encyclopedia JSON to map item images and source metadata
+- 2026-11-25 `5ea4ebe477` Match actual 199 Special collection records in category regression
+- 2026-11-25 `8590e8678a` Set up one-time factual item source and image index import from user-provided public reference
+- 2026-11-25 `7b11fd2954` Import public RO reference item IDs, icon URLs and gacha source names
+- 2026-11-25 `b9591d9a1f` Refresh admin cache to unified StarRo catalog color theme
+- 2026-11-25 `7bab72c2c0` Add strict item name and alias reconciliation for public encyclopedia metadata
+- 2026-11-25 `a4ed7fbc8c` Load 1441 verified public reference item IDs, images and gacha sources into catalog.html
+- 2026-11-25 `46774afad2` Load 1441 verified public reference item IDs, images and gacha sources into collection.html
+- 2026-11-25 `4b8dca0792` Load 1441 verified public reference item IDs, images and gacha sources into collection-advanced.html
+- 2026-11-25 `c36ac0ecea` Normalize special collection identifiers and migrate legacy JRO progress safely: collection-data.js
+- 2026-11-25 `96c23f7bda` Merge verified public item icons and named gacha sources with existing and manual catalog metadata
+- 2026-11-25 `f6c0733899` Fill advanced collection item details with verified public item IDs, icons and gacha source metadata
+- 2026-11-25 `a387afe251` Expose verified alternate item names for encyclopedia search and matching
+- 2026-11-25 `9b2b50977c` Migrate Special collection keys without losing previous JRO bookmarks: catalog.js
+- 2026-11-25 `8005ac74ff` Migrate Special collection keys without losing previous JRO bookmarks: collection-advanced.html
+- 2026-11-25 `b3b2a400d9` Migrate Special collection keys without losing previous JRO bookmarks: collection-cloud.js
+- 2026-11-25 `2b09ba38ab` Verify 1441 public item IDs, remote icon links, named gacha sources and Special Collection label
+- 2026-11-25 `e39223a5b9` Make UI acceptance palette-independent and select collection admin tab before editing
+- 2026-11-25 `d114d8f51b` Load verified public item reference lookup in catalog admin
+- 2026-11-25 `50f587da20` Enable one-click verified public item ID, icon and gacha source prefilling in catalog admin
+- 2026-11-25 `06df244cf9` Show confirmed item sources and clickable gacha prizes; handle external image failures
+- 2026-11-25 `2c21329a6c` Verify one-click admin prefill from public item ID, icon and named gacha sources
+- 2026-11-25 `efe1a38f03` Unify site-wide backgrounds, cards, navigation and filter colors with collection gallery theme
+- 2026-11-25 `7b3bfe14d4` Test legacy collection progress migration and clickable source-backed prize details
+- 2026-11-25 `609172c0d0` Add verified external equipment lookup links by item name and ID without unauthenticated API calls
+- 2026-11-25 `b8fe88df2a` Clear narrowed search before testing all advanced collection subcategory choices
+- 2026-11-25 `2d1fd965f4` Wire external equipment research links and reference images into catalog.js
+- 2026-11-25 `f223cfb6b1` Wire external equipment research links and reference images into collection-advanced.html
+- 2026-11-25 `67ae4fc797` Create shared light field-guide palette matching collection gallery for all StarRo pages
+- 2026-11-25 `82ee589091` Wire external equipment research links and reference images into collection.html
+- 2026-11-25 `52c6659486` Wire external equipment research links and reference images into catalog.html
+- 2026-11-25 `0a541abb8e` Apply collection gallery light palette to index.html
+- 2026-11-25 `cc1869500b` Apply collection gallery light palette to game.html
+- 2026-11-25 `e62c05b027` Apply collection gallery light palette to enchant.html
+- 2026-11-25 `d6e5c97841` Apply collection gallery light palette to identify.html
+- 2026-11-25 `a1f62fe3da` Unify all StarRo pages with catalog navy/gold palette and style online item lookup
+- 2026-11-25 `7196a88517` Apply collection gallery light palette to collection-advanced.html
+- 2026-11-25 `278d79882e` Apply collection gallery light palette to equipment.html
+- 2026-11-25 `235691a40b` Apply collection gallery light palette to CASH.html
+- 2026-11-25 `1194ac5d73` Apply collection gallery light palette to shadow.html
+- 2026-11-25 `46fd0040cb` Apply collection gallery light palette to admin.html
+- 2026-11-25 `e01920a9ac` Align equipment details, provenance and selected item pictures with dark atlas style
+- 2026-11-25 `a898637a4f` Validate unified light gallery style and restored Special collection bookmarks on desktop/mobile
+- 2026-11-25 `0f60f5b3d4` Publish unified atlas navy-gold styling with refreshed CSS on game.html
+- 2026-11-25 `05027c86c4` Publish unified atlas navy-gold styling with refreshed CSS on enchant.html
+- 2026-11-25 `db25e3bcf6` Publish unified atlas navy-gold styling with refreshed CSS on identify.html
+- 2026-11-25 `d691997d91` Publish unified atlas navy-gold styling with refreshed CSS on equipment.html
+- 2026-11-25 `e4d993b285` Publish unified atlas navy-gold styling with refreshed CSS on collection.html
+- 2026-11-25 `82bf2c1cc1` Publish unified atlas navy-gold styling with refreshed CSS on catalog.html
+- 2026-11-25 `5da1a33c29` Publish unified atlas navy-gold styling with refreshed CSS on collection-advanced.html
+- 2026-11-25 `49d4b3d613` Publish unified atlas navy-gold styling with refreshed CSS on admin.html
+- 2026-11-25 `8ff92fdc8b` Publish unified atlas navy-gold styling with refreshed CSS on CASH.html
+- 2026-11-25 `8c59a6d104` Refresh cache version for unified navy-gold theme on index.html
+- 2026-11-25 `0e68f77a2b` Refresh atlas color theme cache on shadow.html
+- 2026-11-25 `3507cfb068` Acceptance verify clickable external equipment searches, source provenance and special collections
+- 2026-11-25 `c6b4bfc569` Offer online item research fallback for search terms missing from catalog
+- 2026-11-25 `ba24383535` Offer online item research fallback for search terms missing from catalog
+- 2026-11-25 `04ca4557b9` Connect arbitrary equipment search terms to online item databases
+- 2026-11-25 `b4557a07ab` Style external RO database search fallback in visual collection catalog
+- 2026-11-25 `edf697fcce` Bust client cache for new equipment web research and item details
+- 2026-11-25 `e1718864d3` Fix contrast of legacy simulator cards, statistics and controls in light gallery theme
+- 2026-11-25 `3867cf9abc` Bust client cache for new equipment web research and item details
+- 2026-11-25 `c6cad4dee3` Add browser regression for arbitrary web item search and Special Collection filter
+- 2026-11-25 `b3f2be6127` Load unified gallery stylesheet in actual advanced collection document head
+- 2026-11-25 `408638d94f` Resolve gallery color conflict by using light online-lookup styling and shared field-guide palette
+- 2026-11-25 `048164bd35` Unify item details, selected sources and external search with bright atlas gallery colors
+- 2026-11-25 `ccd369d4e6` Match admin sidebar and collection/gacha editors to light encyclopedia palette
+- 2026-11-25 `5f79bd12e4` Deduplicate collection gacha sources and normalize XR labels
+- 2026-11-25 `6eb9b5b616` Style all StarRo pages with gentle blue-grey backgrounds, preserve text and cost accents
+- 2026-11-25 `dd98806e4c` Remove card decomposition simulator and improve PT/drop-rate contrast
+- 2026-11-25 `d12df43d8f` Improve JRO enchant and MVP table readability on soft backgrounds
+- 2026-11-25 `12ac6b535c` Remove damage-test tab; rename catalog heading and collection homepage shortcut
+- 2026-11-25 `a6619e6725` Remove homepage collection and gacha promo banner
+- 2026-11-25 `3d9503e134` Repair collection Google OAuth and safe cloud progress synchronization
+- 2026-11-25 `00a634aa8a` Unify every page to ten common entrances with separate collection atlas and simulator
+- 2026-11-25 `e84f88a017` Assert all ten shared navigation links on desktop, mobile and admin pages
+- 2026-11-25 `fc8251d2e7` Add Google collection sync regression tests and OAuth setup guide
+- 2026-11-25 `df8efe60ce` Probe production Supabase Google provider and progress table from GitHub Actions
+- 2026-11-25 `c4fc51d1f0` Run Supabase production readiness probe as a quick parallel CI job
+- 2026-11-25 `ab7214b5c4` Prevent legacy RO nav builder from overwriting unified ten-section navigation
+- 2026-11-25 `da05471ef7` Diagnose disabled Google provider and missing Supabase collection table in collection simulator
+- 2026-11-25 `3384e57b99` Test Google cloud readiness errors and local progress preservation
+- 2026-11-25 `4c6192c7fb` Surface collection cloud readiness clearly and refresh deployed OAuth script cache
+- 2026-11-25 `057d1fa381` Improve search input, category checkbox and collection option contrast on light theme
+- 2026-11-25 `a548e0965e` Increase collection source-item text contrast and add mobile contrast regression
+- 2026-11-25 `7eb5c152f7` Audit all page text contrast in desktop and mobile with axe WCAG AA
+- 2026-11-25 `764b935f53` Apply systemic WCAG AA contrast fixes across eleven StarRo pages
+- 2026-11-25 `d75911f04f` Resolve final verified color-contrast cases in results and special panels
+- 2026-11-25 `a3bf4a81f8` Block future UI releases when audited text contrast violates WCAG AA
+- 2026-11-25 `8cd6533c2e` Add verified official equipment effect notes and strict LT base-item family matching
+- 2026-11-25 `0c7bd856d7` Match LT collection sources through verified original gacha items and show official equipment effect extracts
+- 2026-11-25 `40c5a9402a` Apply non-LT gacha origin and official equipment effects to collection simulator
+- 2026-11-25 `7f3536fc1a` Validate LT original gacha inheritance and official effect source notes across both collection UIs
+- 2026-11-25 `47b0bce45b` Add verified official TWRO equipment-effect summaries and exact LT/base-name helpers
+- 2026-11-25 `e3a9b056cb` Integrate 14 additional verified TWRO effect records and append official source reference at item detail end
+- 2026-11-25 `ceea1c0a93` Move equipment source citations to final item-detail footer and link each official announcement
+- 2026-11-25 `72843158f8` Fix duplicate test variable shadowing in official LT effect assertions
+- 2026-11-25 `abf5d43912` Keep unverified items clearly labeled and test official LT effects with citations at detail footer
+- 2026-11-25 `4acc304e5a` Include indexed official item names when mapping LT equipment to non-LT gacha sources
+- 2026-11-25 `600355f932` Expand verified official equipment-effect summaries for nine more LT items
+- 2026-11-25 `8113fbfe15` Add item-specific official RO query link to final source credit for every equipment
+- 2026-11-25 `cdbd732b08` Refresh LT official lookup scripts and assert per-item official source link
+- 2026-11-25 `4105dccd62` Add three more official TWRO LT effect summaries with per-item source credits
+- 2026-11-25 `e1842a691a` Group collection acquisition sources by item and consolidate LT notes
+- 2026-11-25 `7fc9ef1aec` Refresh grouped collection source UI
+- 2026-11-25 `374870d04a` Refresh grouped collection source UI
+- 2026-11-25 `02b597a572` Fix StarRO-first equipment lookup, shared details and verified fallback; import factual effects
+- 2026-11-25 `3bfa79f4b7` Import public RO reference item IDs, icon URLs and gacha source names
+- 2026-11-25 `236ef41515` Use representative UR/XR item icons for special collections
+- 2026-11-25 `be676186fc` Assign globally unique collection equipment covers with UR/XR priority
+- 2026-11-25 `4408e9ca7f` Use second UR representative for ascended special collections
+- 2026-11-25 `6aeb56a2a5` Normalize duplicate UR/XR and all gacha source labels across catalog views
+- 2026-11-25 `c7709565ab` Resolve zero-slot collection names by StarRO item ID and repair custom cover regression
+- 2026-11-25 `265cd51289` Inherit original JRO equipment sources for StarRO drilled one-slot variants
+- 2026-11-25 `ffae46df04` Add direct Special Collection tab to catalog navigation
+- 2026-11-25 `cf50fdf78b` Integrate collection simulation totals and conditional effects into gallery
+- 2026-11-25 `29661ab83b` Increase special collection capacity to 800 in gallery and legacy simulator
+- 2026-11-25 `bb1b8dfdac` Unify Collection Zone and retire standalone simulator with migrated tools
+- 2026-11-25 `d071e85afb` Add local save, genuine XLSX export, JSON backup and restore to Collection Zone
+- 2026-11-25 `a28bd70553` Add public privacy and terms pages for Google OAuth branding
+- 2026-11-25 `397b7ab6f6` Add select-all and clear controls; protect cloud restore and verify stored progress
+- 2026-11-25 `cccced58f1` Limit bulk collection selection to explicit active filters across all result pages
+- 2026-11-25 `13b540e35d` Add filtered deselection while preserving other collection progress
+- 2026-11-25 `545dbb1128` Promote Google sign-in and admin access to top-right account actions
+- 2026-11-25 `aa385f9eeb` Show Google cloud save reminder when entering collection zone
+- 2026-11-25 `91c86c74c5` Flush pending collection saves before restore and guard verified snapshots
+- 2026-12-05 `f04ca9369f` Fix JRO headgear requirement for 黑暗的祝聖信仰
+- 2026-12-05 `ddba4ffd5c` Refresh collection data cache for corrected JRO ribbon and source lookup
+- 2026-12-05 `0a660df2d8` Correct JRO 惡靈的呻吟 and register verified source
+- 2026-12-05 `ae52925fc9` Correct JRO 惡靈的呻吟 and register verified source
+- 2026-12-05 `8552e25dd3` Refresh source data cache for corrected JRO item
+- 2026-12-05 `bb8288dc2e` Default collection catalog to JRO special collections
+- 2026-12-05 `6eaab116e8` Show JRO collection tab active by default and refresh catalog cache
+- 2026-12-05 `e1d87368ac` Correct JRO 死亡使者 name to match verified source records
+- 2026-12-05 `315deb1a1c` Refresh collection source correction cache
+- 2026-12-05 `c39fd49e61` Correct imperial helmet and register constellation selection box sources
+- 2026-12-05 `e99d7db66b` Correct imperial helmet and register constellation selection box sources
+- 2026-12-05 `1a6174ce8e` Correct imperial helmet and register constellation selection box sources
+- 2026-12-05 `96e9f2ef25` Add verified constellation seal images, item details and selection box sources
+- 2026-12-05 `95ec8359bb` Add verified constellation seal images, item details and selection box sources
+- 2026-12-05 `3e59ee7ccb` Add verified constellation seal images, item details and selection box sources
+- 2026-12-05 `3ec27a4a5e` Fix four special collection requirement names to match verified in-game items
+- 2026-12-05 `8f40335bd7` Refresh corrected special collection requirements
+- 2026-12-05 `95d943e2f1` Match XR collection equipment and clarify constellation fragment dismantling
+- 2026-12-05 `cb9d343d38` Match XR collection equipment and clarify constellation fragment dismantling
+- 2026-12-05 `e4932760a4` Match XR collection equipment and clarify constellation fragment dismantling
+- 2026-12-05 `eec00acf80` Correct THRO floating taiji jade LT collection requirement
+- 2026-12-05 `6d2e0b5da3` Refresh corrected XR equipment cache
+- 2026-12-05 `faa8758d1e` Register all 16 pet equipment crafting sources at StarRO city 259,217
+- 2026-12-05 `f3db759a3e` Refresh pet crafting source lookup cache
+- 2026-12-05 `af32eba0bf` Register verified JRO card album sources for all JRO cards
+- 2026-12-05 `4f9bd002d2` Refresh JRO card source lookup cache
+- 2026-12-09 `1d19ab2c2b` Keep collection controls accessible and fix mobile rune contrast
