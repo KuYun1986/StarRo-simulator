@@ -7,18 +7,26 @@ const A='普通收藏|1|甲',B='特殊收藏|2|乙';
 function mock({local=[],remote=null,logged=true,error=null,backend=null}={}){
  const ids=['collectionGoogleLogin','collectionGoogleLogout','collectionCloudSave','collectionCloudLoad','collectionCloudStatus'];
  const els=Object.fromEntries(ids.map(id=>[id,{style:{},dataset:{},disabled:false,textContent:'',listeners:{},addEventListener(e,fn){this.listeners[e]=fn}}]));
- const selected=new Set(local),storage=new Map();let row=remote,writes=0;
+ const selected=new Set(local),storage=new Map();let row=remote?{updated_at:'2026-11-25T00:00:00Z',...remote}:null,writes=0,sessionHandler,oauthOptions,logoutOptions,beforeWrite;
  const user={id:'unit-test-account',email:'test@example.com'};
  const client={
   from(){return{
    select(){return{eq(){return{async maybeSingle(){return{data:row,error}}}}}},
-   async upsert(data){writes++;if(!error)row={selected:data.selected};return{error}}
+   insert(data){return{select(){return{async maybeSingle(){
+    beforeWrite?.();if(row)return{error:{code:'23505'}};
+    writes++;row={selected:data.selected,updated_at:data.updated_at};return{data:row,error};
+   }}}}},
+   update(data){return{eq(){return{eq(_column,version){return{select(){return{async maybeSingle(){
+    beforeWrite?.();if(!row||row.updated_at!==version)return{data:null,error};
+    writes++;row=data;return{data:row,error};
+   }}}}}}}}}
+
   }},
   auth:{
-   onAuthStateChange(){},
+   onAuthStateChange(fn){sessionHandler=fn},
    async getSession(){return{data:{session:logged?{user}:null},error:null}},
-   async signInWithOAuth(){return{error:null}},
-   async signOut(){return{error:null}}
+   async signInWithOAuth(options){oauthOptions=options;return{error:null}},
+   async signOut(options){logoutOptions=options;sessionHandler('SIGNED_OUT',null);return{error:null}}
   }
  };
  const context={
@@ -43,6 +51,9 @@ function mock({local=[],remote=null,logged=true,error=null,backend=null}={}){
  vm.runInNewContext(source,context,{filename:'collection-cloud.js'});
  return{els,selected,storage,context,remote:()=>row,writes:()=>writes,
   click:id=>els[id].listeners.click(),
+  updateRemote:(data)=>{row={updated_at:'2026-12-10T00:00:00Z',...data}},
+  beforeWrite:(fn)=>{beforeWrite=fn},oauthOptions:()=>oauthOptions,logoutOptions:()=>logoutOptions,
+  signIn:()=>sessionHandler('SIGNED_IN',{user}),
   async settle(){for(let i=0;i<40;i++)await Promise.resolve()}};
 }
 test('existing checkmarks require opt-in before uploading to a new cloud account',async()=>{
@@ -118,3 +129,42 @@ test('bulk simulation pauses cloud until explicit save',async()=>{
 });
 test('immediate restore after adding a collection flushes pending autosave first',async()=>{const h=mock({local:[A],remote:{selected:[A]}});await h.settle();h.selected.add(B);h.context.window.StarroCollectionCloud.scheduleSave();h.click('collectionCloudLoad');await h.settle();assert.deepEqual([...h.remote().selected],[A,B].sort());assert.ok(h.selected.has(B));});
 test('manual save followed by restore preserves new selection',async()=>{const h=mock({local:[A],remote:{selected:[A]}});await h.settle();h.selected.add(B);h.click('collectionCloudSave');await h.settle();h.click('collectionCloudLoad');await h.settle();assert.ok(h.selected.has(B));assert.equal(h.remote().selected.length,2);});
+
+test('automatic saves cannot overwrite a newer device; loading it remains available',async()=>{
+ const h=mock({local:[A],remote:{selected:[A]}});await h.settle();
+ h.updateRemote({selected:[A,B]});
+ h.context.window.StarroCollectionCloud.scheduleSave();await h.settle();
+ assert.equal(h.writes(),0);
+ assert.match(h.els.collectionCloudStatus.textContent,/其他裝置/);
+ h.click('collectionCloudLoad');await h.settle();
+ assert.deepEqual([...h.selected],[A,B]);
+});
+test('a concurrent write after manual confirmation is preserved',async()=>{
+ const h=mock({local:[A],remote:{selected:[A]}});await h.settle();
+ h.beforeWrite(()=>h.updateRemote({selected:[B]}));
+ await h.click('collectionCloudSave');
+ assert.equal(h.writes(),0);
+ assert.deepEqual(h.remote().selected,[B]);
+ assert.ok(h.selected.has(A));
+});
+test('a concurrent first save does not overwrite an existing row',async()=>{
+ const h=mock();await h.settle();
+ h.beforeWrite(()=>h.updateRemote({selected:[B]}));
+ h.selected.add(A);h.context.window.StarroCollectionCloud.scheduleSave();await h.settle();
+ assert.equal(h.writes(),0);
+ assert.deepEqual(h.remote().selected,[B]);
+});
+test('Google sign-in uses the current route; logout flushes saves and preserves device data',async()=>{
+ const h=mock({logged:false});await h.settle();
+ await h.click('collectionGoogleLogin');
+ assert.equal(h.oauthOptions().provider,'google');
+ assert.ok(h.oauthOptions().options.redirectTo.endsWith('/collection-advanced.html'));
+ h.signIn();await h.settle();
+ h.selected.add(B);h.context.window.StarroCollectionCloud.scheduleSave();
+ await h.click('collectionGoogleLogout');
+ assert.equal(h.logoutOptions().scope,'local');
+ assert.deepEqual([...h.remote().selected],[B]);
+ assert.deepEqual([...h.selected],[B]);
+ h.signIn();await h.settle();
+ assert.match(h.els.collectionCloudStatus.textContent,/一致/);
+});

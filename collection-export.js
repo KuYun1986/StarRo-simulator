@@ -38,6 +38,35 @@ function workbook(sheets){
  sheets.forEach((s,i)=>entries.push(['xl/worksheets/sheet'+(i+1)+'.xml',sheet(s.rows)]));
  return zip(entries);
 }
-root.StarroCollectionExport=Object.freeze({workbook});
+// StarRo exports use stored UTF-8 entries and inline strings.
+function readSelection(buffer){
+ const data=new Uint8Array(buffer),view=new DataView(buffer),decoder=new TextDecoder('utf-8',{fatal:true});
+ const invalid=()=>Error('請選擇本站匯出且未經試算表另存的 XLSX，或使用 JSON 備份');
+ let entry;
+ for(let offset=0;offset+30<=data.length&&view.getUint32(offset,true)===0x04034b50;){
+  const size=view.getUint32(offset+18,true),nameEnd=offset+30+view.getUint16(offset+26,true);
+  const start=nameEnd+view.getUint16(offset+28,true),end=start+size;
+  if(end>data.length||view.getUint16(offset+6,true)!==0||view.getUint16(offset+8,true)!==0||
+    size!==view.getUint32(offset+22,true))throw invalid();
+  if(decoder.decode(data.subarray(offset+30,nameEnd))==='xl/worksheets/sheet2.xml'){
+   if(entry)throw invalid();
+   const content=data.subarray(start,end);
+   if(crc(content)!==view.getUint32(offset+14,true))throw invalid();
+   entry=decoder.decode(content);
+  }
+  offset=end;
+ }
+ if(!entry||/<!(DOCTYPE|ENTITY)/i.test(entry))throw invalid();
+ const doc=new DOMParser().parseFromString(entry,'application/xml');
+ const rows=[...doc.getElementsByTagNameNS(ns,'row')];
+ const keyCell=(row,i)=>[...row.getElementsByTagNameNS(ns,'c')].find(
+  cell=>cell.getAttribute('r')==='F'+(i+1)&&cell.getAttribute('t')==='inlineStr'
+ )?.getElementsByTagNameNS(ns,'t')[0]?.textContent;
+ if(!rows.length||keyCell(rows[0],0)!=='收藏識別碼')throw invalid();
+ const selected=rows.slice(1).map((row,i)=>keyCell(row,i+1));
+ if(selected.some(key=>!key))throw invalid();
+ return {selected};
+}
+root.StarroCollectionExport=Object.freeze({workbook,readSelection});
 if(typeof module!=='undefined'&&module.exports)module.exports=root.StarroCollectionExport;
 })(typeof window==='undefined'?globalThis:window);

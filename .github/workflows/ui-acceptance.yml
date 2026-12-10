@@ -9,9 +9,35 @@ on:
         description: Run a read-only deployment diagnostic against public Supabase endpoints
         type: boolean
         default: false
+      verify_public_pages:
+        description: Verify that the public Pages files match this workflow's Git revision
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
+  published-pages:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_public_pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify public Pages serves this revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          SITE="https://kuyun1986.github.io/StarRo-simulator/"
+          files=(index.html collection.html collection-cloud.js catalog.js identify.html shadow.html starro-polish.css)
+          for file in "${files[@]}"; do
+            url="${SITE}${file}"
+            if [ "$file" = "index.html" ]; then url="$SITE"; fi
+            curl --fail --silent --show-error --location --max-time 15 \
+              "$url?verify=${GITHUB_SHA}" -o /tmp/starro-published
+            if ! cmp -s "$file" /tmp/starro-published; then
+              echo "::error::Published file does not match the tested revision: $file"
+              exit 1
+            fi
+          done
   collection-cloud-readiness:
     if: github.event_name == 'workflow_dispatch' && inputs.check_public_supabase
     runs-on: ubuntu-24.04
@@ -72,7 +98,13 @@ jobs:
           SITE="https://kuyun1986.github.io/StarRo-simulator/"
           CODE=$(curl -L --max-time 20 -sS -o /tmp/starro-live.html -w '%{http_code}' "$SITE" || true)
           CSS=$(curl -L --max-time 20 -sS -o /tmp/starro-live.css -w '%{http_code}' "${SITE}starro-polish.css" || true)
+          COLLECTION=$(curl -L --max-time 20 -sS -o /tmp/starro-live-collection.html -w '%{http_code}' "${SITE}collection.html" || true)
           {
+            echo "Collection HTTP: $COLLECTION"
+            if [ "$COLLECTION" = "200" ]; then
+              VERSION=$(grep -o 'collection-cloud.js?v=[^"]*' /tmp/starro-live-collection.html || true)
+              echo "Published collection cloud asset: $VERSION"
+            fi
             echo "Checked URL: $SITE"
             echo "Index HTTP: $CODE"
             echo "Shared style HTTP: $CSS"

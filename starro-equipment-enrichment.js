@@ -18,8 +18,7 @@ function baseCandidates(s){
   const seen=new Set();
   return variants.filter(n=>n&&!seen.has(key(n))&&seen.add(key(n)));
 }
-function findBase(target,knownNames){
-  if(!isLT(target))return null;
+function indexBaseNames(knownNames){
   const byKey=new Map();
   for(const raw of knownNames||[]){
     const name=stripQuantity(raw);
@@ -27,7 +26,13 @@ function findBase(target,knownNames){
     const k=key(name);
     if(!byKey.has(k))byKey.set(k,name);
   }
-  for(const candidate of baseCandidates(target)){
+  return byKey;
+}
+function findBase(target,knownNames){
+  const candidates=baseCandidates(target);
+  if(!candidates.length)return null;
+  const byKey=knownNames instanceof Map?knownNames:indexBaseNames(knownNames);
+  for(const candidate of candidates){
     const match=byKey.get(key(candidate));
     if(match)return match;
   }
@@ -133,7 +138,7 @@ function isGachaSource(source){
   return /轉蛋|扭蛋/.test(String(source||''));
 }
 const conversionNote='轉蛋取得的是非 LT 原版裝備，需再改造升級成 LT。';
-const api={key,isLT,withoutLT,baseCandidates,findBase,matchesBase,officialEffect,sourceFooter,isGachaSource,conversionNote};
+const api={key,isLT,withoutLT,baseCandidates,findBase,indexBaseNames,matchesBase,officialEffect,sourceFooter,isGachaSource,conversionNote};
 root.StarroEquipmentEnrichment=Object.freeze(api);
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
