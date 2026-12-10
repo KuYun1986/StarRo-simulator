@@ -2,6 +2,14 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-10｜收藏同步、資料稽核與模擬回歸
+
+- 從 `fc1f9a3` 維護。新增完成率、本站原始 XLSX 勾選還原及備份識別碼檢查。普通與 JRO 各用獨立分頁，全部結果仍可依收藏分類篩選。
+- 雲端保存加入版本條件及首次建立碰撞保護。登出在本機會話生效，並嘗試先保存已排程的進度。新增兩裝置衝突與重新登入回歸。
+- 快取圖鑑與 LT 原裝備索引，切換分頁時略過其他分類搜尋。華金理論機率與期望成本使用模擬所用的階段機率。用假亂數驗競標針詞序與兩種華金，以本機設定驗代敲材料、P／紅換算與剪貼簿。
+- 固定掃描 `origin/main` 歷史，公開前端移除未使用的管理員電郵欄位，新安裝 SQL 改用管理員 Auth UUID。正式 policy 仍以既有 Auth 電郵 claim 授權。
+- 發布驗證使用 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml) 與 [GitHub Pages 部署紀錄](https://github.com/KuYun1986/StarRo-simulator/deployments/github-pages)。道具疑義與價格差異見 PROJECT_STATUS.md、TODO.md。
+
 ## 2026-08-18～09-07｜網站建立與各模擬頁
 - Git 歷史自 2026-08-18 起（Create index.html，81e01cfdf）；首頁、精煉/評級、裝備、收藏、洗詞鑑定、附魔、shadow、GAME/CASH 等功能迭代。早期大量 Update *.html 提交，具體改動以 diff 驗證，不從檔名推斷公式。
 - 歷史產品需求：繁星精煉、SSS 評級、+20→+30 模擬與成本/機率參考；保留當時遊戲規則及試算，不宣稱伺服器實際機率。

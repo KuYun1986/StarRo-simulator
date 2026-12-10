@@ -124,8 +124,41 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#specialChips input:checked').count(),0,'special category clear failed');
       }
       if(url==='equipment.html'){
-        assert.ok(await p.locator('#serviceMultiOptions').count());
-        assert.ok(await p.locator('#serviceMaterialsText').count());
+        await p.locator('#autoCurrentRefine').selectOption('13');
+        await p.locator('#autoTargetRefine').selectOption('20');
+        await p.locator('#autoApplyService').click();
+        assert.equal(await p.locator('#multiRedFee').textContent(),'160 紅');
+        assert.equal(await p.locator('#multiChecks').textContent(),'109 張');
+        assert.equal(await p.locator('#multiTotalP').textContent(),'117,682 P');
+        const materials=await p.locator('#serviceMaterialsText').inputValue();
+        assert.match(materials,/敲\+20 → 評 S → 敲 S → 評 SS → 敲 SS/);
+        assert.match(materials,/支票：109張/);
+        assert.match(materials,/鐵匠的祝福：750個/);
+        await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
+        await p.locator('#copyServiceMaterials').click();
+        assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),materials);
+        assert.match(await p.locator('#quickCalcRedResult').textContent(),/35\.56 紅/);
+      }
+      if(url==='identify.html'){
+        await p.evaluate(()=>{Math.random=()=>0.9;});
+        await p.locator('button[onclick="auctionNeedleBatch(10)"]').click();
+        assert.match(await p.locator('#auctionNeedleNow').textContent(),/190 紅利/);
+        assert.doesNotMatch(await p.locator('#auctionNeedleNow').textContent(),/第?2\./);
+        await p.evaluate(()=>{Math.random=()=>0;});
+        await p.locator('button[onclick="auctionNeedleBatch(1)"]').click();
+        assert.match(await p.locator('#auctionNeedleNow').textContent(),/3\. 無視魔法效果解除/);
+        for(const [feature,button,stats] of [
+          ['huajinArmor','runHuajinOnce','#huajinStats'],['huajinAccessory','runAccessoryOnce','#accessoryStats']
+        ]){
+          await p.evaluate(key=>{
+            const config=window.StarroConfig.all();
+            Object.assign(config.features[key],{stage1Rate:80,stage2Rate:25});
+            window.StarroConfig.replace(config);
+          },feature);
+          await p.locator('button[onclick="'+button+'()"]').click();
+          assert.match(await p.locator(stats).textContent(),/理論進入抽值率20%/);
+          assert.match(await p.locator(stats).textContent(),/理論平均成功成本245\.00 紅利/);
+        }
       }
       if(url==='collection-advanced.html'){
         await p.evaluate(()=>{
@@ -292,9 +325,10 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogSearch').fill('');
         await p.locator('#catalogTabCollection').click();
         assert.ok(await p.locator('#simSelectAll').isDisabled(),'Unfiltered select-all must be disabled');
-        await p.locator('#catalogGroupMenu summary').click();
-        await p.locator('#catalogGroups input[value="普通收藏"]').check();
-        await p.locator('#catalogGroupMenu summary').click();
+        assert.ok(await p.locator('#catalogGroupMenu').isHidden());
+        assert.ok((await p.locator('#catalogResults input[data-pick-key]').evaluateAll(
+          nodes=>nodes.map(node=>node.dataset.pickKey)
+        )).every(key=>key.startsWith('普通收藏|')));
         const ordinary=await p.locator('#catalogResults input[data-pick-key]').first().getAttribute('data-pick-key');
         await p.locator('#catalogResults input[data-pick-key]').first().click();
         assert.equal(await p.locator('#simSelected').textContent(),'1');
@@ -316,9 +350,33 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#simSelected').textContent(),'0');
         await p.locator('summary').filter({hasText:'收藏保存與匯出'}).click();
         assert.ok(await p.locator('#collectionGoogleLogin').count());
-        const download= p.waitForEvent('download');
-        await p.locator('#simExportExcel').click();
-        assert.match((await download).suggestedFilename(),/\.xlsx$/);
+        await p.locator('#catalogTabCollection').click();
+        await p.locator('#catalogResults input[data-pick-key]').first().click();
+        const rate=(100/Number((await p.locator('#simTotal').textContent()).replaceAll(',',''))).toFixed(2)+'%';
+        assert.equal(await p.locator('#simRate').textContent(),rate);
+        const originalStats=await p.locator('#simStats').textContent();
+        for(const [button,extension] of [['simExportExcel','.xlsx'],['simExportBackup','.json']]){
+          const downloading=p.waitForEvent('download');
+          await p.locator('#'+button).click();
+          const download=await downloading;
+          const filename=download.suggestedFilename();
+          assert.ok(filename.endsWith(extension));
+          const buffer=fs.readFileSync(await download.path());
+          p.once('dialog',d=>d.accept());
+          await p.locator('#simClearAll').click();
+          assert.equal(await p.locator('#simSelected').textContent(),'0');
+          p.once('dialog',d=>d.accept());
+          await p.locator('#simBackupFile').setInputFiles({name:filename,mimeType:'application/octet-stream',buffer});
+          await p.getByText('已還原 1 項本機收藏', {exact:false}).waitFor();
+          assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected'))),[ordinary]);
+          assert.equal(await p.locator('#simStats').textContent(),originalStats);
+        }
+        await p.locator('#simBackupFile').setInputFiles({
+          name:'invalid.json',mimeType:'application/json',
+          buffer:Buffer.from(JSON.stringify({selected:[ordinary,'不存在的收藏']}))
+        });
+        await p.getByText('有 1 項收藏未對應', {exact:false}).waitFor();
+        assert.equal(await p.locator('#simSelected').textContent(),'1');
       }
       await p.screenshot({path:path.join(screenshots,url.replace('.html','')+'-'+mode+'.png'),fullPage:false});
       details.push({page:url,mode,nav,viewport:extent.window,pageWidth:extent.scroll,errors:errors.slice(0,8)});

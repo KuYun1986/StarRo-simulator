@@ -197,7 +197,7 @@ a{color:#77a9ff}
 <div class="grid">
 <section class="card" data-starro-feature="huajinArmor">
 <h2>🔥 華金一條龍(鎧甲/戰靴)</h2>
-<p class="tiny">每次按一次：先判定 50% → 成功再判定 10% → 再依四區間機率抽終傷 +1%～+15%。</p>
+<p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽終傷 +1%～+15%。</p>
 <div class="row"><span>每次洗詞花費</span><input id="huajinCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="runHuajinOnce()">🎲 洗一次華金</button>
@@ -218,7 +218,7 @@ a{color:#77a9ff}
 </section>
 <section class="card" data-starro-feature="huajinAccessory">
 <h2>💎 華金一條龍(耳環/飾品)</h2>
-<p class="tiny">每次按一次：先判定 50% → 成功再判定 10% → 再依四區間機率抽「全技能傷害 +1%～+20%」。</p>
+<p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽「全技能傷害 +1%～+20%」。</p>
 <div class="row"><span>每次洗詞花費</span><input id="accessoryCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="runAccessoryOnce()">🎲 洗一次華金</button>
@@ -636,15 +636,28 @@ function weightedFinalDamage(){
  for(const g of groups){r-=g.w;if(r<0){chosen=g;break}}
  return Math.floor(Math.random()*(chosen.max-chosen.min+1))+chosen.min;
 }
+function huajinStageRates(feature){
+ return [1,2].map((stage,index)=>
+  Math.min(100,Math.max(0,Number(window.StarroConfig?.get('features.'+feature+'.stage'+stage+'Rate',[50,10][index]))||0))
+ );
+}
+function huajinExpected(feature,cost){
+ const [first,second]=huajinStageRates(feature);
+ const chance=first*second/100;
+ const rate=chance.toLocaleString('zh-TW',{maximumFractionDigits:4})+'%';
+ const expected=chance?(cost*100/chance).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 紅利':'—';
+ return {rate,expected,first,second};
+}
 function huajinTrial(show=true){
+ const [first,second]=huajinStageRates('huajinArmor');
  hj.tries++;
- if(Math.random()>=((window.StarroConfig?.get("features.huajinArmor.stage1Rate",50)||0)/100)){
-   if(show) huajinNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">❌ 50% 失敗</b></div>`;
+ if(Math.random()>=first/100){
+   if(show) huajinNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">❌ ${first}% 失敗</b></div>`;
    return;
  }
  hj.pass50++;
- if(Math.random()>=((window.StarroConfig?.get("features.huajinArmor.stage2Rate",10)||0)/100)){
-   if(show) huajinNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">✅ 50% → ❌ 10% 失敗</b></div>`;
+ if(Math.random()>=second/100){
+   if(show) huajinNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">✅ ${first}% → ❌ ${second}% 失敗</b></div>`;
    return;
  }
  hj.pass10++;
@@ -666,17 +679,18 @@ function runHuajinBatch(n){
 }
 function renderHuajin(){
  let t=hj.tries||1;
+ const {rate,expected,first,second}=huajinExpected('huajinArmor',Math.max(0,+huajinCost.value||0));
  huajinStats.innerHTML=
  card("總洗詞次數",hj.tries.toLocaleString())+
  card("累計花費",(hj.tries*Math.max(0,+huajinCost.value||0)).toLocaleString()+" 紅利")+
- card("通過 50%",hj.pass50.toLocaleString(),"ok")+
- card("通過 10%",hj.pass10.toLocaleString(),"ok")+
- card("50% 實際通過率",pct(hj.pass50/t*100))+
+ card("通過 "+first+"%",hj.pass50.toLocaleString(),"ok")+
+ card("通過 "+second+"%",hj.pass10.toLocaleString(),"ok")+
+ card("第一階段實際通過率",pct(hj.pass50/t*100))+
  card("最終進入抽值率",pct(hj.pass10/t*100))+
- card("理論進入抽值率","5%")+
+ card("理論進入抽值率",rate)+
  card("每次洗詞",Math.max(0,+huajinCost.value||0).toLocaleString()+" 紅利")+
  card("每次成功平均花費",hj.pass10?Math.round(hj.tries*Math.max(0,+huajinCost.value||0)/hj.pass10).toLocaleString()+" 紅利":"—")+
- card("理論平均成功成本",(Math.max(0,+huajinCost.value||0)/0.05).toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2})+" 紅利");
+ card("理論平均成功成本",expected);
  let parts=[];
  for(let v=1;v<=15;v++) if(hj.values[v]) parts.push(`+${v}%：${hj.values[v]} 次`);
  let top10=(hj.top3||[]).slice().sort((a,b)=>b.value-a.value).slice(0,10);
@@ -699,14 +713,15 @@ function weightedSkillDamage(){
  return Math.floor(Math.random()*(chosen.max-chosen.min+1))+chosen.min;
 }
 function accessoryTrial(show=true){
+ const [first,second]=huajinStageRates('huajinAccessory');
  acc.tries++;
- if(Math.random()>=((window.StarroConfig?.get("features.huajinAccessory.stage1Rate",50)||0)/100)){
-   if(show) accessoryNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">❌ 50% 失敗</b></div>`;
+ if(Math.random()>=first/100){
+   if(show) accessoryNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">❌ ${first}% 失敗</b></div>`;
    return;
  }
  acc.pass50++;
- if(Math.random()>=((window.StarroConfig?.get("features.huajinAccessory.stage2Rate",10)||0)/100)){
-   if(show) accessoryNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">✅ 50% → ❌ 10% 失敗</b></div>`;
+ if(Math.random()>=second/100){
+   if(show) accessoryNow.innerHTML=`<div class="stat"><span class="label">本次結果</span><b class="bad">✅ ${first}% → ❌ ${second}% 失敗</b></div>`;
    return;
  }
  acc.pass10++;
@@ -727,17 +742,18 @@ function runAccessoryBatch(n){
 }
 function renderAccessory(){
  let t=acc.tries||1,c=Math.max(0,+accessoryCost.value||0);
+ const {rate,expected,first,second}=huajinExpected('huajinAccessory',Math.max(0,+accessoryCost.value||0));
  accessoryStats.innerHTML=
  card("總洗詞次數",acc.tries.toLocaleString())+
  card("累計花費",(acc.tries*c).toLocaleString()+" 紅利")+
- card("通過 50%",acc.pass50.toLocaleString(),"ok")+
- card("通過 10%",acc.pass10.toLocaleString(),"ok")+
- card("50% 實際通過率",pct(acc.pass50/t*100))+
+ card("通過 "+first+"%",acc.pass50.toLocaleString(),"ok")+
+ card("通過 "+second+"%",acc.pass10.toLocaleString(),"ok")+
+ card("第一階段實際通過率",pct(acc.pass50/t*100))+
  card("最終進入抽值率",pct(acc.pass10/t*100))+
- card("理論進入抽值率","5%")+
+ card("理論進入抽值率",rate)+
  card("每次洗詞",c.toLocaleString()+" 紅利")+
  card("每次成功平均花費",acc.pass10?Math.round(acc.tries*c/acc.pass10).toLocaleString()+" 紅利":"—")+
- card("理論平均成功成本",(c/0.05).toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2})+" 紅利");
+ card("理論平均成功成本",expected);
  let parts=[];
  for(let v=1;v<=20;v++) if(acc.values[v]) parts.push(`+${v}%：${acc.values[v]} 次`);
  let top10=(acc.top3||[]).slice().sort((a,b)=>b.value-a.value).slice(0,10);
@@ -2224,7 +2240,7 @@ const auctionNeedlePool2Default=[
 ];
 
 // 第3詞普通池：特殊兩詞不放在等機率池內。
-// 規則：先判定第3詞是否出現（10%），若出現，再各自以0.01%判定兩個特殊詞。
+// 規則：先判定第3詞是否出現（10%），若出現，再各自以 0.1%（預設）判定兩個特殊詞。
 // 若兩個特殊詞都沒中，再從普通第3詞池等機率抽一條。
 const auctionNeedlePool3NormalDefault=[
   ["對首領類魔物的物理攻擊增加",1,15,"%"],

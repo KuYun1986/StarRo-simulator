@@ -6,7 +6,7 @@ const login=el('collectionGoogleLogin'),logout=el('collectionGoogleLogout');
 const saveBtn=el('collectionCloudSave'),loadBtn=el('collectionCloudLoad'),status=el('collectionCloudStatus');
 if(!login||!logout||!saveBtn||!loadBtn||!status)return;
 const KEY='starro_collection_selected';
-let db=null,user=null,epoch=0,busy=false,writing=false,autosave=false,timer=null,revision=0,pending=false,providerDisabled=false,dirty=false,verified=null;
+let db=null,user=null,epoch=0,busy=false,writing=false,autosave=false,timer=null,revision=0,pending=false,providerDisabled=false,dirty=false,remoteVersion=null,signingOut=false;
 function say(message,level='info'){status.textContent=message;status.dataset.state=level;}
 function errMessage(e){
  const s=String(e?.message||e||'未知錯誤'),code=String(e?.code||'');
@@ -43,7 +43,8 @@ function show(){
  logout.style.display=logged?'':'none';
  saveBtn.style.display=logged?'':'none';
  loadBtn.style.display=logged?'':'none';
- saveBtn.disabled=busy||writing;loadBtn.disabled=busy||writing;
+ saveBtn.disabled=busy||writing||signingOut;loadBtn.disabled=saveBtn.disabled;
+ logout.disabled=busy||writing||signingOut;
  login.disabled=providerDisabled||busy;
 }
 function applyCloud(progress){
@@ -62,6 +63,19 @@ async function getRemote(){
  if(error)throw error;return data;
 }
 function pauseAutosave(){dirty=true;autosave=false;pending=false;revision++;clearDelay();if(user)say('本機收藏已變更；雲端存檔保留，請手動儲存或載入。');}
+async function writeRemote(account,copy){
+ const previousTime=remoteVersion===null?0:Date.parse(remoteVersion);
+ const updatedAt=new Date(Math.max(Date.now(),previousTime+1)).toISOString();
+ const table=db.from('collection_progress');
+ const request=remoteVersion===null
+  ?table.insert({user_id:account,selected:copy,updated_at:updatedAt})
+  :table.update({selected:copy,updated_at:updatedAt}).eq('user_id',account).eq('updated_at',remoteVersion);
+ const {data,error}=await request.select('selected,updated_at').maybeSingle();
+ if(error&&error.code!=='23505')throw error;
+ if(!data)throw Error('其他裝置已變更雲端進度。請載入最新進度，或確認後重新儲存');
+ if(!equal(copy,data.selected))throw Error('雲端寫入後核對不一致，請保留本機備份');
+ return data.updated_at;
+}
 async function persist(allowEmpty=false){
  if(!db||!user||busy){pending=true;return;}
  if(writing){pending=true;return;}
@@ -73,16 +87,12 @@ async function persist(allowEmpty=false){
    pending=false;captured=revision;
    const copy=checkedList(snapshot());
    if(!copy.length&&!allowEmpty){pauseAutosave();say('本機收藏為 0 項，已暫停自動同步，避免覆蓋雲端存檔。');return;}
-   const {error}=await db.from('collection_progress').upsert({
-    user_id:account,selected:copy,updated_at:new Date().toISOString()
-   },{onConflict:'user_id'});
-   if(error)throw error;
-   if(epoch!==version||!user||user.id!==account||!autosave)return;
-   const saved=await getRemote();
-   if(!saved||!equal(copy,saved.selected))throw Error('雲端寫入後核對不一致，請保留本機備份並重新儲存');
-   if(epoch!==version||!user||user.id!==account||!autosave)return;
+   const savedVersion=await writeRemote(account,copy);
+   if(epoch!==version||!user||user.id!==account)return;
+   remoteVersion=savedVersion;
+   if(!autosave)return;
    if(!pending&&revision===captured){
-    autosave=true;dirty=false;verified=copy;
+    dirty=false;
     say('✅ Google 雲端已儲存 '+copy.length+' 項（'+
       new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'）','success');
    }
@@ -102,19 +112,20 @@ function scheduleSave(){
 async function activate(session){
  const next=session?.user||null;
  if(!next){
-  if(user){epoch++;clearDelay();user=null;autosave=false;}
+  if(user){epoch++;clearDelay();user=null;autosave=false;busy=false;}
   show();return;
  }
  if(user?.id===next.id)return;
- user=next;autosave=false;dirty=false;verified=null;
+ user=next;autosave=false;dirty=false;remoteVersion=null;
  const version=++epoch;busy=true;clearDelay();show();
  say('Google 已登入：'+(next.email||'使用者')+'，正在核對收藏進度…');
  try{
   const remote=await getRemote();
   if(epoch!==version)return;
   const local=snapshot();
-  if(remote)verified=checkedList(remote.selected);
-  dirty=!equal(local,verified||[]);
+  const cloud=remote?checkedList(remote.selected):[];
+  remoteVersion=remote?.updated_at??null;
+  dirty=!equal(local,cloud);
   if(!remote){
    if(local.length)say('Google 已登入，雲端目前無資料。本機有 '+local.length+' 項，按「儲存到雲端」建立備份。');
    else{autosave=true;say('✅ Google 已登入；首次勾選將自動儲存。','success');}
@@ -131,7 +142,7 @@ async function activate(session){
  }finally{if(epoch===version){busy=false;show();}}
 }
 async function loadCloud(){
- if(!user||busy||writing)return;
+ if(!user||busy||writing||signingOut)return;
  if(timer!==null&&autosave&&dirty){clearDelay();await persist();if(dirty)return;}
  clearDelay();autosave=false;pending=false;busy=true;show();const version=epoch,startRevision=revision;
  try{
@@ -145,34 +156,24 @@ async function loadCloud(){
      !confirm('雲端有 '+next.length+' 項、本機有 '+local.length+' 項。確定用雲端進度取代本機勾選嗎？')){
     say('已取消載入，保留本機進度');return;
   }
-  if(verified&&equal(local,verified)&&!equal(next,verified)){say('雲端存檔與本次已核對的保存結果不同，已保留本機進度；請重新儲存。','error');return;}
-  revision++;applyCloud(next);autosave=true;dirty=false;verified=next;
+  revision++;applyCloud(next);autosave=true;dirty=false;remoteVersion=remote.updated_at;
   say('✅ 成功還原 Google 雲端 '+snapshot().length+' 項收藏','success');
  }catch(e){
   if(epoch===version)say('❌ 雲端載入失敗：'+errMessage(e)+' 本機進度仍保留','error');
- }finally{busy=false;show();}
+ }finally{if(epoch===version){busy=false;show();}}
 }
 // Read only public project capability metadata; never access private data or credentials.
 async function checkPublicBackend(){
  if(typeof fetch!=='function'||!cfg.url||!cfg.anonKey)return;
  const base=cfg.url.replace(/\/$/,'');
- let googleDisabled=false,tableMissing=false;
- try{
-  const response=await fetch(base+'/auth/v1/settings',{headers:{apikey:cfg.anonKey},cache:'no-store'});
-  if(response.ok){
-   const settings=await response.json();
-   googleDisabled=settings?.external?.google===false;
-  }
- }catch(e){/* Offline clients may still have a valid cached session. */}
- try{
-  const response=await fetch(base+'/rest/v1/collection_progress?select=user_id&limit=0',{
-   headers:{apikey:cfg.anonKey,Accept:'application/json'},cache:'no-store'
-  });
-  if(response.status===404){
-   const result=await response.json().catch(()=>({}));
-   tableMissing=result?.code==='PGRST205';
-  }
- }catch(e){/* Authenticated operations report any real errors separately. */}
+ const options={headers:{apikey:cfg.anonKey},cache:'no-store'};
+ const [settings,tableError]=await Promise.all([
+  fetch(base+'/auth/v1/settings',options).then(r=>r.ok?r.json():null).catch(()=>null),
+  fetch(base+'/rest/v1/collection_progress?select=user_id&limit=0',options)
+   .then(r=>r.status===404?r.json():null).catch(()=>null)
+ ]);
+ const googleDisabled=settings?.external?.google===false;
+ const tableMissing=tableError?.code==='PGRST205';
  providerDisabled=googleDisabled;
  show();
  if(!user&&(googleDisabled||tableMissing)){
@@ -196,18 +197,33 @@ login.addEventListener('click',async()=>{
  finally{show();}
 });
 logout.addEventListener('click',async()=>{
- if(!db)return;clearDelay();
+ if(!db||!user||busy||writing||signingOut)return;
+ signingOut=true;show();
  try{
-  const {error}=await db.auth.signOut();if(error)throw error;
-  epoch++;user=null;autosave=false;show();say('已登出 Google，本機勾選依然保留。');
+  if(autosave&&dirty)await persist();
+  const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;
+  await activate(null);
+  say('已登出 Google，本機勾選依然保留。');
  }catch(e){say('❌ 登出失敗：'+errMessage(e),'error');}
+ finally{signingOut=false;show();}
 });
-saveBtn.addEventListener('click',()=>{
- if(!user||busy||writing)return;
- let count;try{count=checkedList(snapshot()).length;}catch(e){say(errMessage(e),'error');return;}
- if(!confirm('將本機 '+count+' 項收藏儲存到 Google 雲端？如原本有雲端資料將被覆蓋。'))return;
- if(count===0&&!confirm('再次確認：這會清空雲端收藏存檔，確定繼續？'))return;
- autosave=true;dirty=true;say('正在儲存 '+count+' 項收藏，請等待雲端核對完成…');void persist(count===0);
+saveBtn.addEventListener('click',async()=>{
+ if(!user||busy||writing||signingOut)return;
+ const version=epoch,startRevision=revision;
+ busy=true;clearDelay();show();
+ try{
+  const remote=await getRemote();
+  if(epoch!==version)return;
+  if(revision!==startRevision){say('核對期間本機收藏有變更，請重新儲存。');return;}
+  const count=checkedList(snapshot()).length;
+  const cloudCount=remote?checkedList(remote.selected).length:0;
+  if(!confirm('將本機 '+count+' 項收藏儲存到 Google 雲端？目前雲端共有 '+cloudCount+' 項。'))return;
+  if(count===0&&!confirm('再次確認：這會清空雲端收藏存檔，確定繼續？'))return;
+  remoteVersion=remote?.updated_at??null;
+  autosave=true;dirty=true;busy=false;
+  say('正在儲存 '+count+' 項收藏，請等待雲端核對完成…');await persist(count===0);
+ }catch(e){if(epoch===version)say('❌ 雲端儲存失敗：'+errMessage(e),'error');}
+ finally{if(epoch===version){busy=false;show();}}
 });
 loadBtn.addEventListener('click',()=>{void loadCloud();});
 window.StarroCollectionCloud={scheduleSave,pauseAutosave,save:()=>persist(false),load:loadCloud};

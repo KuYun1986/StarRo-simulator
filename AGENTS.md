@@ -19,3 +19,7 @@
 ## 驗收
 - Node 22，按 .github/workflows/ui-acceptance.yml 執行 unit tests、service-config-regression、browser-acceptance（Chromium、桌面/手機）與 contrast-audit（CONTRAST_ENFORCE=1）。要保留測試資料與實際 CI 結果；公網 Pages 確認是額外驗證。
 - Google OAuth / RLS / 真實跨裝置同步另行只讀 readiness 或使用授權測試帳戶；不可將一般 CI 成功視為正式 Supabase provider、資料表或登入一定正常。只有合法權限才修改平台設定。
+
+## 收藏與同步維護
+- 自動寫入只可更新上次讀取或寫入成功的雲端版本。首次建立使用 INSERT，現有列依本人 `user_id` 與 `updated_at` 條件更新。同時寫入時保留本機，待玩家選擇載入或再次確認儲存。驗收含兩裝置同時新增、同時更新及登出前保存。
+- 備份包含無法辨識的收藏時停止整筆還原並保留本機。本站原始 XLSX 可還原收藏勾選；JSON 另包含缺少道具清單。道具稽核清單以需求名稱及索引編號記錄證據，打洞、精煉、評級及外部版本差異待核對。

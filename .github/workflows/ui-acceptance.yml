@@ -72,7 +72,13 @@ jobs:
           SITE="https://kuyun1986.github.io/StarRo-simulator/"
           CODE=$(curl -L --max-time 20 -sS -o /tmp/starro-live.html -w '%{http_code}' "$SITE" || true)
           CSS=$(curl -L --max-time 20 -sS -o /tmp/starro-live.css -w '%{http_code}' "${SITE}starro-polish.css" || true)
+          COLLECTION=$(curl -L --max-time 20 -sS -o /tmp/starro-live-collection.html -w '%{http_code}' "${SITE}collection.html" || true)
           {
+            echo "Collection HTTP: $COLLECTION"
+            if [ "$COLLECTION" = "200" ]; then
+              VERSION=$(grep -o 'collection-cloud.js?v=[^"]*' /tmp/starro-live-collection.html || true)
+              echo "Published collection cloud asset: $VERSION"
+            fi
             echo "Checked URL: $SITE"
             echo "Index HTTP: $CODE"
             echo "Shared style HTTP: $CSS"

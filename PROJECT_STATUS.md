@@ -1,23 +1,30 @@
 # PROJECT_STATUS.md｜StarRo-simulator
 
-基準 2026-12-09，文件前 main [1d19ab2c2](https://github.com/KuYun1986/StarRo-simulator/commit/1d19ab2c2b49a4a18b55baecb5d7d9b73bc21b2b)。公開儲存庫，不記個人資料或憑證值。
+維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
-- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、GAME、CASH、collection、catalog、admin；十入口統一導覽（starro-global-navigation.*），以現行頁面標題為準。
+- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、game、CASH、collection、catalog、admin；十個頁面共用九個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
 - UI 共享主題與 contrast AA CSS，桌面/手機、瀏覽器及資料 regression。
 
 ## 資料與登入（從 SQL/程式確認）
-- localStorage 支援未登入設定及收藏；匯出真實 XLSX 與 JSON 備份/還原。Google OAuth 與 Supabase 個人進度同步、版本/衝突保護；詳細設定見 COLLECTION_GOOGLE_SETUP.md。
+- localStorage 支援未登入設定及收藏；支援 XLSX 匯出及勾選還原、JSON 備份及還原。Google OAuth 與 Supabase 個人進度同步、版本/衝突保護；詳細設定見 COLLECTION_GOOGLE_SETUP.md。
 - supabase_setup.sql：public.site_config(id text PK, config jsonb, updated_at timestamptz)，RLS 公開讀、授權管理員寫。勿複製既有識別資訊或 key。
 - collection_progress_setup.sql：public.collection_progress(user_id uuid PK 對 auth.users, selected jsonb array, updated_at timestamptz)，RLS authenticated 僅自己的列，anon 無權；實際正式 schema/policies 需另查。
 - 禁止將 service_role/secret key 放進任何公開前端，或把使用者收藏與私人資料寫進文件。SQL 是版本化初始化規格，非正式 DB 已驗證狀態。
 
+## 2026-12-10 資料稽核與換算
+
+- 靜態預設共 1,276 筆收藏（普通 1,077、JRO 199）及 3,825 個相異需求名稱。收藏效果欄均非空白。已登錄來源標示涵蓋 SSS、SS、S、UR、XR，分別為 459、575、79、67、25 個需求名稱，單項可同時屬於多個來源等級。
+- 2,381 個需求名稱無已登錄來源，2,929 個欠缺圖片及道具編號。保留 16 項寵物裝備的繁星城製作來源、六款星座之印的自選箱與碎片拆解來源。六款星座之印使用既有對應圖示。CSV 的同 ID 異名包含可能的打洞、原版名稱或版本差異。逐項待核對項目見 [收藏資料稽核表](docs/collection-data-audit.csv)。以已納入版控的索引和公開參考百科建立，正式 CMS 的額外內容不在本次靜態數字內。
+- 1 紅＝160 P 是空中護身符內建預設，也是歷史試算值。裝備區快速換算預設 180 P／紅，代敲紅利材料價 220 P／紅。支票內建 18 P／張，正式公開設定 15 P／張。上述為不同欄位或環境的現行值，遊戲報價需另取證。
+- 華金的後台數值範圍與目前程式內抽值權重需由遊戲方核對。此版用現行階段率計算理論成功率及成本，維持現行詞池與抽值權重。
+
 ## 部署及測試
-- 專案設定所指 Pages：https://kuyun1986.github.io/StarRo-simulator/；main；本次未直接更改 Pages 或 Supabase。
-- [Actions 48265081659](https://github.com/KuYun1986/StarRo-simulator/actions/runs/48265081659) completed SUCCESS；workflow .github/workflows/ui-acceptance.yml：Node 22、Playwright 1.56.1、axe-core 4.10.3、unit/材料/瀏覽器及 contrast enforce。Codex 先前報告 32 unit、19 browser scenarios、36 contrast scans；此次未重跑，計數以日誌為準。
-- collection-cloud-readiness.cjs 的正式公網探測是選用 workflow_dispatch；CI 通過不代表 Google OAuth/RLS 的正式實測成功。Pages HTTP 檢查亦為 informational，仍應核對實際結果。
-- 2026-12-05 曾多次 UI/contrast CI 失敗，12-09 最新提交已通過。早期 disabled Google provider / missing progress table 需在正式環境另驗收。
-- 本次只建立文件，未測正式寫入、未更改價格、功能或資料。見 TODO。
+
+- 正式網址 [GitHub Pages](https://kuyun1986.github.io/StarRo-simulator/)，來源 `main` 根目錄。維護基準的 [Actions](https://github.com/KuYun1986/StarRo-simulator/actions/runs/48271747566) 與 [Pages](https://github.com/KuYun1986/StarRo-simulator/actions/runs/48271747186) 皆成功。新版以實際提交對應的 [Actions](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml) 與 [部署紀錄](https://github.com/KuYun1986/StarRo-simulator/deployments/github-pages) 為準。
+- Node 22 單元 36 項。Chromium 驗收桌面與手機、收藏與裝備回歸。axe-core 強制對比掃描 36 次，零自動違規、1,204 筆需人工判定的節點記錄。自動檢查無法判定的背景疊色需目視抽查。
+- 正式 Auth 設定回 200，Google provider 啟用，OAuth authorize 回 302 到 Google。匿名收藏表請求回 401／42501。正式資料庫的收藏 policy 用本人 `user_id` 限制讀取、新增及更新，管理 policy 使用 Auth JWT 的電郵 claim。隔離 PostgreSQL 用兩個測試身分驗證本人寫入及跨身分拒絕。正式 Google 登入完成、跨裝置同步與管理員登入需隔離 Google 帳號實測。
+- 本次查閱 940 個可追蹤的文字 blob 及常見私鑰、service-role JWT、供應商 token 特徵，未檢出符合的私密金鑰。歷史管理員郵件仍可能公開，清理歷史及更改正式管理 policy 需另行授權。正式測試全程唯讀。
