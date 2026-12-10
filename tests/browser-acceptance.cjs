@@ -88,6 +88,16 @@ const server=http.createServer((req,res)=>{
         await p.locator('#jroMvpClear').click();
         assert.ok(await p.locator('#jroMvpSearch').inputValue()==='','JRO clear failed');
       }
+      if(url==='shadow.html'){
+        await p.locator('#attackTypeMagic').click();
+        assert.ok(await p.locator('#damageSmatkRow').isVisible());
+        assert.ok(await p.locator('#damagePatkRow').isHidden());
+        await p.locator('button[onclick="findBestCrystalBuild(6)"]').click();
+        assert.equal(await p.locator('#bestAttackStatHeader').textContent(),'SMATK');
+        await p.locator('#attackTypePhysical').click();
+        assert.ok(await p.locator('#damagePatkRow').isVisible());
+        assert.equal(await p.locator('#bestAttackStatHeader').textContent(),'PATK');
+      }
       if(url==='collection-advanced.html'){
         assert.equal(await p.locator('#jroMvpBox').count(),0,'JRO search should be moved out of collection');
         assert.ok((await p.locator('#groupFilter').textContent()).includes('特殊收藏'),'Special Collection terminology missing');
@@ -137,7 +147,7 @@ const server=http.createServer((req,res)=>{
         await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
         await p.locator('#copyServiceMaterials').click();
         assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),materials);
-        assert.match(await p.locator('#quickCalcRedResult').textContent(),/35\.56 紅/);
+        assert.equal(await p.locator('#quickCalcRedResult').textContent(),'= 35.5556 紅');
       }
       if(url==='identify.html'){
         await p.evaluate(()=>{Math.random=()=>0.9;});
