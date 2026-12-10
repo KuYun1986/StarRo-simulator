@@ -24,7 +24,7 @@
 
 ## 部署及測試
 
-- 正式網址 [GitHub Pages](https://kuyun1986.github.io/StarRo-simulator/)，來源 `main` 根目錄。維護基準的 [Actions](https://github.com/KuYun1986/StarRo-simulator/actions/runs/48271747566) 與 [Pages](https://github.com/KuYun1986/StarRo-simulator/actions/runs/48271747186) 皆成功。新版以實際提交對應的 [Actions](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml) 與 [部署紀錄](https://github.com/KuYun1986/StarRo-simulator/deployments/github-pages) 為準。
+- 正式網址 [GitHub Pages](https://kuyun1986.github.io/StarRo-simulator/)，來源 `main` 根目錄。維護基準的 [Actions](https://github.com/KuYun1986/StarRo-simulator/actions/runs/48271747566) 與 [Pages](https://github.com/KuYun1986/StarRo-simulator/actions/runs/48271747186) 皆成功。新版用 UI Acceptance 的 `verify_public_pages` 驗證公開網址提供的資源與發布提交一致。以實際提交對應的 [Actions](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml) 與 [部署紀錄](https://github.com/KuYun1986/StarRo-simulator/deployments/github-pages) 為準。
 - Node 22 單元 36 項。Chromium 驗收桌面與手機、收藏與裝備回歸。axe-core 強制對比掃描 36 次，零自動違規、1,204 筆需人工判定的節點記錄。自動檢查無法判定的背景疊色需目視抽查。
 - 正式 Auth 設定回 200，Google provider 啟用，OAuth authorize 回 302 到 Google。匿名收藏表請求回 401／42501。正式資料庫的收藏 policy 用本人 `user_id` 限制讀取、新增及更新，管理 policy 使用 Auth JWT 的電郵 claim。隔離 PostgreSQL 用兩個測試身分驗證本人寫入及跨身分拒絕。正式 Google 登入完成、跨裝置同步與管理員登入需隔離 Google 帳號實測。
 - 本次查閱 940 個可追蹤的文字 blob 及常見私鑰、service-role JWT、供應商 token 特徵，未檢出符合的私密金鑰。歷史管理員郵件仍可能公開，清理歷史及更改正式管理 policy 需另行授權。正式測試全程唯讀。
