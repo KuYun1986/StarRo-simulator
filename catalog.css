@@ -169,13 +169,25 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 .catalog-exchange p{line-height:1.55}
 .catalog-exchange__fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .catalog-exchange__fields label{display:grid;gap:6px;min-width:0;font-weight:700}
-body .catalog-app .catalog-exchange__fields :is(input,select){
+body .catalog-app .catalog-exchange__fields :is(input,select,textarea){
   box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px;
   border:1px solid #829bab;border-radius:8px;font:inherit;
   background:#fff!important;color:#203d52!important;-webkit-text-fill-color:#203d52!important;caret-color:#203d52;
 }
 .catalog-exchange__result{margin:16px 0;padding:12px;border-radius:8px;background:#dfeee9;color:#185139;font-weight:750;overflow-wrap:anywhere}
-.catalog-exchange summary{cursor:pointer;font-weight:700;min-height:44px;line-height:44px}
+.catalog-exchange summary{cursor:pointer;font-weight:700;min-height:44px;padding:10px 0;line-height:1.5}
 .catalog-exchange__group h3{font-size:1rem;margin:10px 0 6px}
 .catalog-exchange__group ul{margin:0 0 14px;padding-left:24px;columns:2 240px}
 .catalog-exchange__group li{break-inside:avoid;padding:2px 0}
+
+.catalog-exchange__data{margin-top:12px}
+.catalog-exchange__data textarea{resize:vertical}
+.catalog-exchange form button{min-height:44px;border:1px solid #769a95;border-radius:8px;padding:8px 14px;background:#dfeee9;color:#185139;font-weight:750}
+#exchangeSetStock{align-self:end}
+#exchangeCalculate{margin-top:10px}
+.catalog-exchange__route{border-top:1px solid #c4d5dc;padding:0 8px;overflow-wrap:anywhere}
+.catalog-exchange__route summary span{display:inline-block;margin-left:8px;font-weight:500}
+.catalog-exchange__route p,.catalog-exchange__route ol{margin:0 0 8px}
+
+.catalog-exchange__boss{border-top:1px solid #c4d5dc;padding:8px 0;overflow-wrap:anywhere}
+.catalog-exchange__boss h3,.catalog-exchange__boss p,.catalog-exchange__boss ul{margin:4px 0}
