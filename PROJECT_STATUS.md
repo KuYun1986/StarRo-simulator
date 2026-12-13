@@ -15,6 +15,11 @@
 - collection_progress_setup.sql：public.collection_progress(user_id uuid PK 對 auth.users, selected jsonb array, updated_at timestamptz)，RLS authenticated 僅自己的列，anon 無權；實際正式 schema/policies 需另查。
 - 禁止將 service_role/secret key 放進任何公開前端，或把使用者收藏與私人資料寫進文件。SQL 是版本化初始化規格，非正式 DB 已驗證狀態。
 
+## 2026-12-13 轉蛋與 5 換 1
+
+- 收藏專區的轉蛋查詢讀取既有公開索引的 278 個普通獎池及後台商城轉蛋設定。相同編號的後台獎品可增補既有資料，同名不同編號分開。獎品可按 SSS、SS、S 及待確認篩選，並保留各池原標示。例如「奇蹟的藍玫瑰」在奇蹟轉蛋 62397 標 SS，在占卜轉蛋 62416 標 SSS。
+- `collection.html?tab=gacha&view=exchange` 提供 5:1 數量試算，含 10 項頭飾、6 項寶箱、2 項席琳基米掉落、10 項目標材料與自訂目標。各轉蛋實際兌換資格、是否可混用及對應產物待遊戲證據核對。
+
 ## 2026-12-10 資料稽核與換算
 
 - 靜態預設共 1,276 筆收藏（普通 1,077、JRO 199）及 3,825 個相異需求名稱。收藏效果欄均非空白。已登錄來源標示涵蓋 SSS、SS、S、UR、XR，分別為 459、575、79、67、25 個需求名稱，單項可同時屬於多個來源等級。

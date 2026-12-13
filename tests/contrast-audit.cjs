@@ -72,6 +72,13 @@ async function clickIf(p,selector){
      try{await pick.check({timeout:3500});await runAxe(p,report,file,mode,'picked-source-list')}catch(e){report.errors.push(file+' '+mode+' pick: '+e.message)}
      await clickIf(p,'.catalog-source-line button');
      if(await p.locator('#catalogDialog[open]').count())await runAxe(p,report,file,mode,'detail-dialog');
+     await clickIf(p,'#catalogDialogClose');
+     await p.locator('#catalogTabGacha').click();
+     await p.locator('#catalogViewSwitch [data-view="exchange"]').click();
+     await p.locator('#exchangeTarget').selectOption('custom');
+     await p.locator('#exchangeInputList summary').click();
+     await runAxe(p,report,file,mode,'gacha-exchange');
+
     }else if(file==='collection-advanced.html'){
      await clickIf(p,'#subcatMenu>summary');await clickIf(p,'#specialMenu>summary');
      await runAxe(p,report,file,mode,'expanded-filter-choices');

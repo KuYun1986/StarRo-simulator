@@ -1,0 +1,59 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const {buildPools,rankFilter,rankLabel,exchange,exchangeInputs,exchangeTargets}=require('../catalog-gacha.js');
+
+test('all ordinary reference pools are indexed by ID and each prize retains its original rank',()=>{
+ const context={window:{}};
+ vm.runInNewContext(readFileSync(path.join(__dirname,'../catalog-reference-data.js'),'utf8'),context);
+ const pools=buildPools(context.window.StarroReferenceIndex.items);
+ assert.equal(pools.length,278);
+ assert.equal(pools.filter(pool=>pool.name==='回憶轉蛋').length,2);
+ for(const [id,tier] of [['62397','SS'],['62416','SSS']]){
+  const pool=pools.find(pool=>pool.id===id);
+  assert.equal(pool.items.find(item=>item.name.includes('奇蹟的藍玫瑰')).tier,tier);
+  assert.equal(rankFilter(tier),tier);
+ }
+ assert.ok(pools.every(pool=>pool.type==='商城轉蛋'&&!pool.name.includes('紅利')));
+ assert.ok(!pools.some(pool=>['62156','62195','67985'].includes(pool.id)));
+ assert.equal(rankLabel(''),'獎級待確認');
+ assert.equal(rankFilter(''),'unknown');
+});
+
+test('manual pool data supplements the matching ID without guessing rank or probability',()=>{
+ const reference={
+  123:{itemId:'123',name:'道具甲',image:'test.png',gacha:[
+   {boxId:'11',name:'同名轉蛋',channel:'shop',tier:'SSS'},
+   {boxId:'12',name:'同名轉蛋',channel:'shop',tier:'SS'},
+   {boxId:'13',name:'紅利轉蛋',channel:'bonus',tier:'SS'}
+  ]},
+  456:{itemId:'456',name:'道具乙',gacha:[{boxId:'11',name:'同名轉蛋',channel:'shop',tier:'S'}]}
+ };
+ const manual=[
+  {id:'11',name:'同名轉蛋',type:'商城轉蛋',items:[{name:'道具甲',rate:'2%'},{name:'道具丙'}]},
+  {id:'13',name:'商城誤標測試',type:'商城轉蛋',items:[{name:'道具甲'}]},
+  {id:'14',name:'自訂紅利轉蛋',type:'紅利轉蛋',items:[{name:'道具乙'}]}
+ ];
+ const pools=buildPools(reference,manual);
+ assert.equal(pools.length,2);
+ const updated=pools.find(pool=>pool.id==='11');
+ assert.deepEqual(updated.items.map(({name,tier,rate})=>[name,tier,rate]),[
+  ['道具甲','SSS','2%'],['道具乙','S',undefined],['道具丙',undefined,undefined]
+ ]);
+ assert.equal(pools.find(pool=>pool.id==='12').items[0].tier,'SS');
+ assert.equal(reference[123].gacha[0].tier,'SSS');
+});
+
+test('exchange counts only full sets of five and keeps the remainder',()=>{
+ for(const [quantity,received,remaining] of [[0,0,0],[4,0,4],[5,1,0],[12,2,2]]){
+  assert.deepEqual(exchange(quantity),{received,remaining});
+ }
+ for(const quantity of [NaN,Infinity,1.5,-1,'5',Number.MAX_SAFE_INTEGER+1])assert.equal(exchange(quantity),null);
+ const ids=exchangeInputs.flatMap(group=>group.items.map(item=>item[1]));
+ assert.equal(ids.length,18);
+ assert.equal(new Set(ids).size,18);
+ assert.equal(exchangeTargets.length,10);
+});

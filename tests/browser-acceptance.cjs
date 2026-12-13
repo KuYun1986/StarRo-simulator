@@ -290,25 +290,63 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#catalogResults button[data-action="collection"]').count()>=1,'unified search did not include related collection');
         await p.locator('#catalogReset').click();
         await p.locator('#catalogTabGacha').click();
-        assert.ok((await p.locator('#catalogGachaMenu').isVisible()),'gacha filter missing');
-        await p.locator('#catalogGachaMenu summary').click();
-        await p.locator('#catalogGachaTypes input[value="XR"]').check();
-        await p.locator('#catalogGachaTypes input[value="紅利轉蛋"]').check();
-        assert.ok((await p.locator('#catalogGachaLabel').textContent()).includes('XR'),'gacha multiselect missing');
+        await p.locator('#catalogViewSwitch [data-view="pools"]').click();
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 278 筆/);
+        assert.ok(await p.locator('#catalogNext').isEnabled());
+        await p.locator('#catalogSearch').fill('62397');
+        await p.getByRole('button',{name:'查看獎品'}).click();
+        assert.ok(await p.locator('#catalogDialogContent button').filter({hasText:'奇蹟的藍玫瑰'}).getByText('SS 獎',{exact:true}).isVisible());
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('62416');
+        await p.getByRole('button',{name:'查看獎品'}).click();
+        assert.ok(await p.locator('#catalogDialogContent button').filter({hasText:'奇蹟的藍玫瑰'}).getByText('SSS 獎',{exact:true}).isVisible());
+        await p.locator('#catalogDialogClose').click();
+
+        await p.locator('#catalogViewSwitch [data-view="items"]').click();
+        await p.locator('#catalogSearch').fill('62397');
+        assert.ok(await p.locator('#catalogResults article').filter({hasText:'奇蹟的藍玫瑰'}).isVisible());
+        await p.locator('#catalogRankMenu summary').click();
+        await p.locator('#catalogRankOptions input[value="SSS"]').check();
+        assert.equal(await p.locator('#catalogResults article').filter({hasText:'奇蹟的藍玫瑰'}).count(),0);
         await p.locator('#catalogReset').click();
-        assert.equal(await p.locator('#catalogGachaTypes input:checked').count(),0,'gacha filters not cleared');
+        assert.equal(await p.locator('#catalogRankOptions input:checked').count(),0);
+
+        await p.locator('#catalogViewSwitch [data-view="exchange"]').click();
+        assert.ok(await p.locator('#catalogExchange').isVisible());
+        assert.ok(await p.locator('#catalogResults').isHidden());
+        assert.equal(await p.locator('#exchangeInput option').count(),18);
+        assert.equal(await p.locator('#exchangeTarget option').count(),11);
+        await p.locator('#exchangeInputList summary').click();
+        assert.ok(await p.getByText('達納托斯的寶箱（60604 · 魔劍副本）',{exact:true}).last().isVisible());
+        assert.ok(await p.getByText('基米的胸針[1]（32237）',{exact:true}).last().isVisible());
+        await p.locator('#exchangeInput').selectOption('32237');
+        await p.locator('#exchangeQuantity').fill('12');
+        assert.equal(await p.locator('#exchangeResult').textContent(),'可試算 曙光之心 × 2，剩餘 基米的胸針[1] × 2。');
+        await p.locator('#exchangeTarget').selectOption('custom');
+        await p.locator('#exchangeCustom').fill('<測試材料>');
+        assert.equal(await p.locator('#exchangeResult').textContent(),'可試算 <測試材料> × 2，剩餘 基米的胸針[1] × 2。');
+        await p.locator('#exchangeQuantity').fill('6.5');
+        assert.match(await p.locator('#exchangeResult').textContent(),/非負整數/);
+        await p.locator('#catalogViewSwitch [data-view="items"]').click();
+        await p.locator('#catalogSearch').fill('紅利轉蛋');
+        assert.equal(await p.locator('#catalogResults article').count(),0);
         await p.evaluate(()=>{
           const cfg=window.StarroConfig.all();
-          cfg.features.catalog.gachaPools=[{key:'test-pool',name:'XR測試轉蛋',type:'XR',id:'XR-TEST',items:[{name:'翡翠戒指-LT[1]',rate:'1%',image:''}]}];
+          cfg.features.catalog.gachaPools=[
+            {key:'test-pool',name:'商城測試轉蛋',type:'商城轉蛋',id:'SHOP-TEST',items:[{name:'翡翠戒指-LT[1]',rate:'1%',image:''}]},
+            {key:'bonus-pool',name:'紅利測試轉蛋',type:'紅利轉蛋',id:'BONUS-TEST',items:[{name:'紅利測試獎品'}]}
+          ];
           window.StarroConfig.replace(cfg);
         });
-        await p.locator('.catalog-card').first().waitFor({timeout:10000});
-        assert.ok((await p.locator('#catalogResults').textContent()).includes('翡翠戒指-LT[1]'));
-        await p.locator('button[data-action="drop"]').first().click();
+        await p.locator('#catalogSearch').fill('BONUS-TEST');
+        assert.equal(await p.locator('#catalogResults article').count(),0);
+        await p.locator('#catalogSearch').fill('SHOP-TEST');
+        const manualPrize=p.locator('#catalogResults article').filter({hasText:'翡翠戒指-LT[1]'});
+        await manualPrize.getByRole('button',{name:'查看來源'}).click();
         assert.ok((await p.locator('#catalogDialog').isVisible()),'detail dialog did not open');
         await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogViewSwitch [data-view="pools"]').click();
-        assert.ok((await p.locator('#catalogResults').textContent()).includes('XR測試轉蛋'));
+        assert.ok((await p.locator('#catalogResults').textContent()).includes('商城測試轉蛋'));
         await p.locator('button[data-action="pool"]').first().click();
         assert.ok(await p.locator('#catalogDialogContent button[data-equipment-name]').count()>=1,'Gacha prize buttons missing');
         await p.locator('#catalogDialogContent button[data-equipment-name]').first().click();

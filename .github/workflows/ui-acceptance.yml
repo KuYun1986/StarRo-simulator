@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           SITE="https://kuyun1986.github.io/StarRo-simulator/"
-          files=(index.html collection.html collection-cloud.js catalog.js identify.html shadow.html starro-polish.css)
+          files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js identify.html shadow.html starro-polish.css)
           for file in "${files[@]}"; do
             url="${SITE}${file}"
             if [ "$file" = "index.html" ]; then url="$SITE"; fi
@@ -85,7 +85,7 @@ jobs:
       - name: Run collection Google sync and navigation unit tests
         run: node --test tests/collection-cloud.test.cjs
       - name: Test strict LT source matching and official effect data
-        run: node --test tests/equipment-enrichment.test.cjs tests/collection-simulation-core.test.cjs tests/collection-export.test.cjs
+        run: node --test tests/equipment-enrichment.test.cjs tests/collection-simulation-core.test.cjs tests/collection-export.test.cjs tests/catalog-gacha.test.cjs
       - name: Run materials regression tests
         run: node --test tests/service-config-regression.test.cjs
       - name: Run Chromium desktop/mobile acceptance tests
