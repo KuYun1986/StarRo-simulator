@@ -127,6 +127,22 @@ const exchangeTargetIds={
  '伊美樂心臟能量石':'1001174','影子純淨手套':'24880','影子清澈神盾':'1270047'
 };
 const exchangeTargets=Object.keys(exchangeTargetIds);
+// The player confirmed the Energy Stone is only obtained through gacha.
+const gachaOnlyTargets=new Set(['1001174']);
+function exchangeEvidence(id,reference={}){
+ const ordinary=reference[id]?.gacha?.filter(source=>source.channel==='shop')||[];
+ const poolIds=new Set(ordinary.map(source=>source.boxId).filter(Boolean));
+ const bossItems=new Set(bossExchangeReferences.flatMap(group=>[group.id,...(group.prizes||[])]).filter(Boolean));
+ const shared=new Map();
+ for(const bossId of bossItems){
+  for(const source of reference[bossId]?.gacha||[]){
+   if(source.channel!=='shop'||!poolIds.has(source.boxId))continue;
+   if(!shared.has(source.boxId))shared.set(source.boxId,new Set());
+   shared.get(source.boxId).add(bossId);
+  }
+ }
+ return {shared,listedBossDrop:bossItems.has(id),gachaOnly:gachaOnlyTargets.has(id)};
+}
 // The user confirmed both directions and the amount consumed per exchange.
 const confirmedExchanges=[
  {id:'480024',name:'思念者斗篷',aliases:['思念斗篷'],input:'100547'},
@@ -161,7 +177,7 @@ function exchange(quantity){
  return {received:Math.floor(quantity/5),remaining:quantity%5};
 }
 
-const api={buildPools,ranks,rankLabel,rankFilter,exchangeInputs,exchangeTargets,exchangeTargetIds,exchange,bossExchangeReferences,confirmedExchanges,exchangeGachaPools};
+const api={buildPools,ranks,rankLabel,rankFilter,exchangeInputs,exchangeTargets,exchangeTargetIds,exchange,bossExchangeReferences,confirmedExchanges,exchangeGachaPools,exchangeEvidence};
 root.StarroCatalogGacha=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
