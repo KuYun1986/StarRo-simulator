@@ -169,7 +169,11 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 .catalog-exchange p{line-height:1.55}
 .catalog-exchange__fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .catalog-exchange__fields label{display:grid;gap:6px;min-width:0;font-weight:700}
-.catalog-exchange__fields :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid #829bab;border-radius:8px;background:#fff;color:#203d52;font:inherit}
+body .catalog-app .catalog-exchange__fields :is(input,select){
+  box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px;
+  border:1px solid #829bab;border-radius:8px;font:inherit;
+  background:#fff!important;color:#203d52!important;-webkit-text-fill-color:#203d52!important;caret-color:#203d52;
+}
 .catalog-exchange__result{margin:16px 0;padding:12px;border-radius:8px;background:#dfeee9;color:#185139;font-weight:750;overflow-wrap:anywhere}
 .catalog-exchange summary{cursor:pointer;font-weight:700;min-height:44px;line-height:44px}
 .catalog-exchange__group h3{font-size:1rem;margin:10px 0 6px}
