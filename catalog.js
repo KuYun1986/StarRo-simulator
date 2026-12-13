@@ -807,7 +807,7 @@ function initExchange(){
   if(params.get('view')==='exchange'&&confirmed.some(rule=>rule.id===requestedTarget))target.value=requestedTarget;
 
   const count=value=>value.toLocaleString('zh-TW');
-  const status=$('exchangeResult'),targetSources=$('exchangeTargetSources');
+  const status=$('exchangeResult'),targetSources=$('exchangeTargetSources'),routeList=$('exchangeRouteList');
   function calculate(){
     const isCustom=target.value==='custom',selectedTarget=isCustom?custom.value.trim():target.value;
     const goalKey=planner.itemKey(selectedTarget);
@@ -815,6 +815,7 @@ function initExchange(){
       .some(alias=>planner.itemKey(alias)===goalKey));
     const output=knownGoal?.name||selectedTarget;
     $('exchangeCustomField').hidden=!isCustom;
+    routeList.hidden=true;
     routes.replaceChildren();
     targetSources.replaceChildren();
     if(!output){status.textContent='請輸入目標名稱。';return;}
@@ -888,6 +889,8 @@ function initExchange(){
           (steps.length?'<ol>'+steps.join('')+'</ol>':'')+missing+recipeNote+source+related+
           (directRecipe?'':'<p>全數用於兌換時剩餘 '+count(route.remainder)+' 個投入道具。</p>')+'</details>';
       }).join('');
+      $('exchangeRouteLabel').textContent='查看製作路線（'+count(rows.length)+' 筆）';
+      routeList.hidden=!rows.length;
       try{localStorage.setItem(storageKey,JSON.stringify({
         stock:inventory.value,recipes:recipes.value,target:target.value,custom:custom.value,goal:goal.value
       }));}catch(e){/* Calculation remains available when browser storage is blocked. */}

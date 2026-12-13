@@ -352,6 +352,14 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogViewSwitch [data-view="exchange"]').click();
         assert.ok(await p.locator('#catalogExchange').isVisible());
         assert.ok(await p.locator('#catalogResults').isHidden());
+        const routeSummary=p.getByText('查看製作路線（18 筆）',{exact:true});
+        assert.ok(await routeSummary.isVisible());
+        assert.ok(await p.locator('#exchangeRoutes').isHidden());
+        assert.ok(await p.locator('#exchangeResult').isVisible());
+        await routeSummary.click();
+        assert.equal(await p.locator('#exchangeRoutes > details:visible').count(),18);
+        await routeSummary.click();
+        assert.ok(await p.locator('#exchangeRoutes').isHidden());
         assert.equal(await p.locator('#exchangeInput option').count(),19);
         assert.equal(await p.locator('#exchangeTarget option').count(),13);
         await p.locator('#exchangeInputList summary').click();

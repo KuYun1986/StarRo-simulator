@@ -5,6 +5,7 @@
 ## 2026-12-13｜簡化普通轉蛋入口
 
 - 以 `fd69e4d` 為基準，移除重複的「所有普通轉蛋」按鈕。「🥚普通轉蛋」直接開啟清單，下方仍可切換「依獎品」與「5 換 1」。桌面及手機回歸涵蓋獎池入口與檢視切換。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 5 換 1 的製作路線預設收合，顯示筆數，展開後可逐項查看。
 
 ## 2026-12-13｜轉蛋圖片與目標材料核對
 
