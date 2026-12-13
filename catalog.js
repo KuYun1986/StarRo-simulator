@@ -758,11 +758,13 @@ function initExchange(){
   }
   const knownItems=[...referenceIds].filter(id=>index[id]).map(id=>[index[id].name,id]);
   const exchangeNames=new Map([...inputOptions.map(([name,id])=>[id,name]),...confirmed.map(rule=>[rule.id,rule.name])]);
-  $('exchangeChain').innerHTML=confirmed.map(rule=>'<li><a href="?tab=gacha&amp;view=exchange&amp;target='+
-    encodeURIComponent(rule.id)+'#catalogExchange">'+esc(exchangeNames.get(rule.input))+' × 5 → '+
-    esc(rule.name)+' × 1</a></li>').join('');
+  const chainRules=new Map(confirmed.map(rule=>[rule.id,rule]));
+  $('exchangeChain').innerHTML=confirmed.map(rule=>'<li><strong>'+esc(exchangeNames.get(rule.input))+
+    '（'+esc(rule.input)+'） × 5 → '+esc(rule.name)+'（'+esc(rule.id)+'） × 1</strong> · '+
+    '<a href="?tab=gacha&amp;view=exchange&amp;target='+encodeURIComponent(rule.id)+'#exchangeResult">'+
+    '試算'+esc(rule.name)+'</a></li>').join('');
   const prizeLinks=ids=>ids.filter(id=>index[id]?.gacha?.some(pool=>pool.channel==='shop')).map(id=>
-    '<a href="?tab=gacha&amp;q='+encodeURIComponent(id)+'#catalogResults">'+esc(index[id].name)+'</a>').join('、');
+    '<a href="?tab=gacha&amp;view=items&amp;q='+encodeURIComponent(id)+'#catalogResults">'+esc(index[id].name)+'</a>').join('、');
   const bossPrizes=new Map(gachaCatalog.bossExchangeReferences.filter(group=>group.id&&group.prizes)
     .map(group=>[group.id,group.prizes]));
   $('exchangeBossList').innerHTML=gachaCatalog.bossExchangeReferences.map(group=>{
@@ -808,6 +810,29 @@ function initExchange(){
 
   const count=value=>value.toLocaleString('zh-TW');
   const status=$('exchangeResult'),targetSources=$('exchangeTargetSources'),routeList=$('exchangeRouteList');
+  const ladder=$('exchangeLadder');
+  function renderExchangeLadder(goalRule,targetCount,route,data){
+    const steps=new Map(route.steps.map(step=>[step.id,step.batches]));
+    steps.set(goalRule.id,targetCount);
+    const rows=[];
+    for(let rule=goalRule;rule;rule=chainRules.get(rule.input)){
+      const times=steps.get(rule.id)||0n;
+      const required=data.recipes.get(rule.id).materials.get(rule.input)*times;
+      const inStock=data.stock.get(rule.input)||0n;
+      const used=inStock<required?inStock:required;
+      const inputName=exchangeNames.get(rule.input);
+      const fromPrevious=chainRules.has(rule.input);
+      const step=times?' × '+count(required)+' → '+esc(rule.name)+' × '+count(times)+
+        '</strong><br>需兌換 '+count(times)+' 次 · 使用庫存 '+count(used)+'／'+count(inStock)+
+        ' · '+(fromPrevious?'前階需補 ':'尚需籌備 ')+count(required-used):
+        ' → '+esc(rule.name)+'</strong><br>已可由庫存供應下一階，這階可跳過。';
+      rows.unshift('<li><strong>'+esc(inputName)+step+'</li>');
+    }
+    const missing=[...route.missing].map(([id,amount])=>esc(data.names.get(id))+' × '+count(amount));
+    ladder.innerHTML='<h3>本次兌換階梯</h3><ol class="catalog-exchange__gacha">'+rows.join('')+'</ol><p>'+
+      (missing.length?'需補齊 '+missing.join('、')+'。':'目前庫存與已填配方可完成此路線。')+'</p>';
+    ladder.hidden=false;
+  }
   function calculate(){
     const isCustom=target.value==='custom',selectedTarget=isCustom?custom.value.trim():target.value;
     const goalKey=planner.itemKey(selectedTarget);
@@ -815,6 +840,7 @@ function initExchange(){
       .some(alias=>planner.itemKey(alias)===goalKey));
     const output=knownGoal?.name||selectedTarget;
     $('exchangeCustomField').hidden=!isCustom;
+    ladder.hidden=true;
     routeList.hidden=true;
     routes.replaceChildren();
     targetSources.replaceChildren();
@@ -860,6 +886,7 @@ function initExchange(){
         if(!knownGoal)status.textContent='兌換資格待核對。5:1 試算 · '+status.textContent;
       }
       if(data.replaced.length)status.textContent+=' '+data.replaced.join('、')+'採用已確認配方，自訂內容保留在配方欄。';
+      if(knownGoal)renderExchangeLadder(knownGoal,targetCount,rows[0],data);
       routes.innerHTML=rows.map(route=>{
         const steps=route.steps.map(step=>{
           const recipe=data.recipes.get(step.id);
