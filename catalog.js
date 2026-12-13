@@ -131,6 +131,16 @@ function poolLink({id,name,channel='shop'},label){
   return '<a href="?tab=gacha&amp;view=pools&amp;channel='+encodeURIComponent(channel)+'&amp;'+filter+
     '#catalogResults">'+esc(label||name+(id?'（'+id+'）':''))+'</a>';
 }
+function registeredSourceHtml(source){
+  const id=source.match(/｜編號\s+([^｜\s（]+)/)?.[1];
+  const prefix=source.match(/^(?:非LT原版「[^」]+」｜|自選箱（來源）：)/)?.[0]||'';
+  const title=source.slice(prefix.length).split('｜')[0]
+    .replace(/（取得後需改造升級為 LT）$/,'').replace(/（\d+(?:\.\d+)?%）$/,'');
+  const matches=['shop','bonus','xr'].flatMap(channel=>pools(channel)
+    .filter(pool=>pool.name===title&&(!id||String(pool.id)===id)).map(pool=>({id:pool.id,name:pool.name,channel})));
+  if(matches.length!==1)return esc(source);
+  return esc(prefix)+poolLink(matches[0],title)+esc(source.slice(prefix.length+title.length));
+}
 function equipmentDetailHtml(item){
   const info=equipDetail(item.name),src=imageFor(item.name,info.image||item.sources[0]?.image);
   const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供'],['裝備描述',info.description||'尚未登錄裝備描述'],
@@ -139,14 +149,14 @@ function equipmentDetailHtml(item){
   const ref=typeof info.referenceUrl==='string'&&/^https:\/\//i.test(info.referenceUrl)?info.referenceUrl:'';
   const sourceSite=typeof info.referenceSite==='string'&&/^https:\/\//i.test(info.referenceSite)?info.referenceSite:'';
   const online=window.StarroOnlineLookup?.render(item.name,info.itemId,ref||sourceSite)||'';
+  const sources=registeredSources(item.name);
   return detailHeader(item.name,src,'equipment')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
     rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+online+
     confirmedExchangeLink(info.itemId)+
     '<div class="catalog-detail-section"><h3>被哪些收藏需要？（'+item.collections.length+'）</h3>'+relatedCollectionHtml(item.collections)+'</div>'+
-    detailSection('已登錄取得來源',registeredSources(item.name).length?registeredSources(item.name):['尚未登錄取得方式或轉蛋來源，不代表沒有其他取得途徑'])+
-    '';
+    detailSection('已登錄取得來源',sources.length?sources:['尚未登錄取得方式或轉蛋來源，不代表沒有其他取得途徑'],registeredSourceHtml);
 }
 function collectionEquipmentHtml(items){
   return items.length?'<div class="catalog-equipment-list">'+items.map(name=>{
@@ -612,9 +622,9 @@ function detailHeader(name,src,kind){
   return '<div class="catalog-detail-head">'+imageHtml(src,kind==='collection'?'📚':'🎁','eager')+
     '<div><h2 id="catalogDialogTitle">'+esc(name)+'</h2><p>'+esc(kind==='collection'?'收藏效果、需求與轉蛋來源':'轉蛋獎品與來源')+'</p></div></div>';
 }
-function detailSection(title,items){
+function detailSection(title,items,format=esc){
   return '<div class="catalog-detail-section"><h3>'+esc(title)+'</h3>'+(items.length?
-  '<ul class="catalog-detail-list">'+items.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':
+  '<ul class="catalog-detail-list">'+items.map(s=>'<li>'+format(s)+'</li>').join('')+'</ul>':
   '<p class="catalog-notpicked">目前沒有已建立的資料</p>')+'</div>';
 }
 function groupedRequiredSources(req){
@@ -625,10 +635,27 @@ function groupedRequiredSources(req){
     const socketNote=window.StarroReferenceLookup.socketNote(name);
     return '<section style="margin:14px 0;padding:14px;border:1px solid #b8c8d8;border-radius:10px;background:#f4f7fb;color:#24384c;overflow-wrap:anywhere"><h4 style="margin:0 0 8px;font-size:1.08rem;color:#173653">'+esc(name)+'</h4>'+
       (derived?'<p style="margin:0 0 8px;color:#42566b">原始道具：'+esc(derived.base)+'</p>':'')+
-      (rows.length?'<ul style="margin:0;padding-left:1.3em;line-height:1.65">'+rows.map(s=>'<li style="margin:4px 0;color:#24384c">'+esc(s)+'</li>').join('')+'</ul>':'<p>尚未登錄取得來源</p>')+
+      (rows.length?'<ul style="margin:0;padding-left:1.3em;line-height:1.65">'+rows.map(s=>'<li style="margin:4px 0;color:#24384c">'+registeredSourceHtml(s)+'</li>').join('')+'</ul>':'<p>尚未登錄取得來源</p>')+
       (socketNote?'<p style="margin:10px 0 0;color:#42566b">※ '+esc(socketNote)+'</p>':'')+
       (derived?'<p style="margin:10px 0 0;color:#42566b">※ 取得原始道具後，需改造升級為 LT。</p>':'')+'</section>';
   }).join('')+'</div>';
+}
+function poolPrizesHtml(prizes){
+  const tiers=new Map(['XR','UR','SSS','SS','S'].map(tier=>[tier,[]]));
+  for(const prize of prizes){
+    const tier=prize.tier||'';
+    if(!tiers.has(tier))tiers.set(tier,[]);
+    tiers.get(tier).push(prize);
+  }
+  return '<div class="catalog-detail-section"><h3>轉蛋獎品</h3>'+[...tiers].filter(([,items])=>items.length)
+    .map(([tier,items])=>'<section class="catalog-prize-tier" data-tier="'+esc(tier)+'"><h4>'+esc(gachaCatalog.rankLabel(tier))+
+      '</h4><div class="catalog-equipment-list">'+items.map(prize=>{
+        const name=prize.catalogName||prize.name;
+        return '<button type="button" class="catalog-equipment-row" data-equipment-name="'+esc(name)+'">'+
+          imageHtml(imageFor(name,equipDetail(name).image||prize.image),'🛡️')+
+          '<span><b>'+esc(prize.name)+'</b>'+(prize.rate?'<small>'+esc(prize.rate)+'</small>':'')+
+          '</span><span aria-hidden="true">›</span></button>';
+      }).join('')+'</div></section>').join('')+'</div>';
 }
 function openDetail(kind,i,row=rendered[i]){
   if(!row)return;
@@ -649,10 +676,7 @@ function openDetail(kind,i,row=rendered[i]){
   }else if(kind==='pool'){
     html=detailHeader(entry.name,imageFor(entry.name,entry.image),'gacha')+
       detailSection('轉蛋類型／編號',[entry.type||'其他',entry.id||'未提供編號'])+
-      '<div class="catalog-detail-section"><h3>轉蛋獎品（點選可看圖片、來源與詳細內容）</h3><div class="catalog-equipment-list">'+
-      entry.items.map(x=>'<button type="button" class="catalog-equipment-row" data-equipment-name="'+esc(x.catalogName||x.name)+'">'+
-        imageHtml(imageFor(x.catalogName||x.name,equipDetail(x.catalogName||x.name).image||x.image),'🛡️')+
-        '<span><b>'+esc(x.name)+'</b><small>'+esc(gachaCatalog.rankLabel(x.tier)+(x.rate?' · '+x.rate:''))+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</div></div>';
+      poolPrizesHtml(entry.items);
   }else{
     const catalogName=entry.catalogName||entry.name;
     html=detailHeader(entry.name,imageFor(catalogName,entry.image),'gacha')+

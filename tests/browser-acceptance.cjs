@@ -333,11 +333,18 @@ const server=http.createServer((req,res)=>{
         await verifyGachaCover(p,'#catalogResults .catalog-cover img','62397');
         await p.getByRole('button',{name:'查看獎品'}).click();
         await verifyGachaCover(p,'#catalogDialog .catalog-detail-head img','62397');
-        assert.ok(await p.locator('#catalogDialogContent button').filter({hasText:'奇蹟的藍玫瑰'}).getByText('SS 獎',{exact:true}).isVisible());
+        const prizeGroups=p.locator('#catalogDialogContent .catalog-prize-tier');
+        assert.deepEqual(await prizeGroups.locator('h4').allTextContents(),['SSS 獎','SS 獎']);
+        const columns=await prizeGroups.first().locator('.catalog-equipment-list').evaluate(
+          grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+        assert.equal(columns,mode==='mobile'?1:2);
+        assert.ok(await prizeGroups.filter({has:p.getByRole('heading',{name:'SS 獎',exact:true})})
+          .getByRole('button',{name:/奇蹟的藍玫瑰/}).isVisible());
         await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogSearch').fill('62416');
         await p.getByRole('button',{name:'查看獎品'}).click();
-        assert.ok(await p.locator('#catalogDialogContent button').filter({hasText:'奇蹟的藍玫瑰'}).getByText('SSS 獎',{exact:true}).isVisible());
+        assert.ok(await prizeGroups.filter({has:p.getByRole('heading',{name:'SSS 獎',exact:true})})
+          .getByRole('button',{name:/奇蹟的藍玫瑰/}).isVisible());
         await p.locator('#catalogDialogClose').click();
 
         await p.locator('#catalogViewSwitch [data-view="items"]').click();
@@ -430,6 +437,19 @@ const server=http.createServer((req,res)=>{
           await sourcePage.goto(base+'/collection.html?tab=gacha&view=pools&channel=xr&pool=62212');
           assert.ok(await sourcePage.locator('#catalogDialog').isVisible());
           assert.match(await sourcePage.locator('#catalogDialogContent').textContent(),/紅利轉蛋-XR（36）.*62212/);
+          await sourcePage.getByRole('button',{name:/影子清澈神盾/}).click();
+          const registered=sourcePage.locator('.catalog-detail-section').filter({
+            has:sourcePage.getByRole('heading',{name:'已登錄取得來源',exact:true})
+          });
+          for(const [name,channel,id] of [['格蕾西亞轉蛋','shop','62435'],['清澈轉蛋','shop','62406'],
+            ['紅利轉蛋-XR（2）','xr','62178'],['紅利轉蛋-XR（36）','xr','62212']]){
+            assert.match(await registered.getByRole('link',{name,exact:true}).getAttribute('href'),
+              new RegExp('channel='+channel+'&pool='+id+'#catalogResults$'));
+          }
+          await registered.getByRole('link',{name:'清澈轉蛋',exact:true}).click();
+          await sourcePage.waitForURL('**/*pool=62406*');
+          await sourcePage.locator('#catalogDialog').waitFor();
+          assert.match(await sourcePage.locator('#catalogDialogTitle').textContent(),/^清澈轉蛋$/);
         }finally{await sourcePage.close();}
         await p.locator('#exchangeInventory').fill('測試波士箱 | 5');
         await p.locator('#exchangeRecipes').fill('1001413 | 1 | 測試波士箱 | 5');
