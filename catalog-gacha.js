@@ -74,6 +74,16 @@ const exchangeInputs=[
   ['席琳的沾血黑禮服[1]','450135'],['基米的胸針[1]','32237']
  ]}
 ];
+// Boss-instance exchange references supplied by the user.
+const bossExchangeReferences=[
+ {id:'60604',name:'達納托斯的寶箱'},
+ {id:'60619',name:'凱薩祝福防具盒'},
+ {id:'60777',name:'R001-Bestia的寶箱',prizes:['20940','410016','420003','410091']},
+ {id:'60778',name:'變異救世主凱美拉的寶箱'},
+ {id:'60779',name:'死亡女巫的寶箱',note:'封印的鎖鏈 [1]（1 洞）不可換此寶箱。'},
+ {id:'100547',name:'生體研究頭飾箱',prizes:['100547','480024'],note:'另有影子猛瑪箱關聯，兌換方向與比例待確認。'},
+ {name:'席琳基米掉落',prizes:['450135','32237']}
+];
 const exchangeTargets=[
  '曙光之心','正義女神寶石','晨曦之心','魔星石','憤怒武器箱子','狂怒武器箱子',
  '伊美樂心臟能量碎片','伊美樂心臟能量石','影子純淨手套','影子清澈神盾'
@@ -83,7 +93,7 @@ function exchange(quantity){
  return {received:Math.floor(quantity/5),remaining:quantity%5};
 }
 
-const api={buildPools,ranks,rankLabel,rankFilter,exchangeInputs,exchangeTargets,exchange};
+const api={buildPools,ranks,rankLabel,rankFilter,exchangeInputs,exchangeTargets,exchange,bossExchangeReferences};
 root.StarroCatalogGacha=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

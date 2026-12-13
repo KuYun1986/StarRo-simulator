@@ -1,0 +1,60 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readPlanner,planRoutes}=require('../catalog-exchange-planner.js');
+const inputs=[['精靈王冠','19019'],['基米的胸針[1]','32237'],['死亡女巫的寶箱','60779','波士O']];
+
+test('shortest route prefers available stock and re-evaluates the requested goal',()=>{
+ const data=readPlanner('精靈王冠 | 1\n#32237 | 5\n纖維 | 30',
+  '19019 | 2 | 布 | 4\n布 | 2 | 纖維 | 3',inputs);
+ const one=planRoutes(inputs,1n,data);
+ assert.equal(one.best.id,'32237');
+ assert.equal(one.best.batches,0n);
+ const two=planRoutes(inputs,2n,data);
+ assert.equal(two.best.id,'19019');
+ assert.equal(two.needed,10n);
+ assert.deepEqual(two.best.steps,[
+  {id:'布',batches:10n,produced:20n},
+  {id:'19019',batches:5n,produced:10n}
+ ]);
+ assert.equal(two.best.craftable,10n);
+ assert.equal(two.best.exchanges,2n);
+ assert.equal(two.best.remainder,1n);
+});
+
+test('shared ingredients are counted once and report the exact shortage',()=>{
+ const data=readPlanner('礦石 | 24','精靈王冠 | 1 | 甲 | 1 | 乙 | 1\n甲 | 1 | 礦石 | 2\n乙 | 1 | 礦石 | 3',inputs);
+ const plan=planRoutes(inputs,1n,data);
+ const row=plan.rows.find(route=>route.id==='19019');
+ assert.equal(plan.best,null);
+ assert.equal(row.craftable,4n);
+ assert.deepEqual([...row.missing],[['礦石',1n]]);
+ assert.equal(row.batches,15n);
+ assert.equal(row.steps.at(-1).id,'19019');
+});
+
+test('batches and exact item IDs account for holdings without inventing recipes',()=>{
+ const data=readPlanner('20940 | 25\n基米的胸針 [1] | 3',
+  '精靈王冠 | 2 | 暗紫之翼 [1] | 5',inputs,[['暗紫之翼 [1]','20940']]);
+ const plan=planRoutes(inputs,1n,data);
+ assert.equal(plan.best.id,'19019');
+ assert.equal(plan.best.batches,3n);
+ assert.equal(plan.best.available,10n);
+ assert.equal(plan.rows.find(route=>route.id==='32237').missing.get('32237'),2n);
+ assert.equal(plan.rows.find(route=>route.id==='60779').craftable,0n);
+});
+
+test('quantities remain exact beyond floating point integer precision',()=>{
+ const data=readPlanner('布 | 9007199254740993','19019 | 5 | 布 | 1',inputs);
+ const plan=planRoutes(inputs,9007199254740993n,data);
+ assert.equal(plan.best.available,45035996273704965n);
+ assert.equal(plan.best.batches,9007199254740993n);
+});
+
+test('incomplete recipes, cycles and a prohibited one-slot chain are rejected',()=>{
+ assert.throws(()=>readPlanner('精靈王冠 | -3','',inputs),/非負整數/);
+ assert.throws(()=>readPlanner('','精靈王冠 | 1 | 材料',inputs),/配方第 1 行/);
+ assert.throws(()=>readPlanner('','60779 | 1 | 封印的鎖鏈［1］ | 5',inputs),/不可兌換/);
+ const cycle=readPlanner('','精靈王冠 | 1 | 甲 | 1\n甲 | 1 | 19019 | 1',inputs);
+ assert.throws(()=>planRoutes(inputs,1n,cycle),/配方有循環/);
+});

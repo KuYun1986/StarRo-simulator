@@ -704,26 +704,107 @@ function bulkSelect(all,filteredClear=false){
   $('simBulkStatus').textContent=(all?'已新增勾選 '+additions.length+' 項符合條件的收藏；目前共 '+next.size+' 項。':filteredClear?'已取消 '+removals.size+' 項符合條件的收藏；目前共 '+next.size+' 項。':'已清除本機收藏。')+' 雲端存檔保留，需手動儲存才會覆蓋。';
 }
 function initExchange(){
-  const input=$('exchangeInput'),target=$('exchangeTarget'),custom=$('exchangeCustom'),quantity=$('exchangeQuantity');
+  const planner=window.StarroExchangePlanner;
+  const form=$('exchangePlanner'),input=$('exchangeInput'),quantity=$('exchangeQuantity');
+  const target=$('exchangeTarget'),goal=$('exchangeGoalCount'),custom=$('exchangeCustom');
+  const inventory=$('exchangeInventory'),recipes=$('exchangeRecipes'),routes=$('exchangeRoutes');
+  const inputs=gachaCatalog.exchangeInputs.flatMap(group=>group.items.map(([name,id,source])=>
+    [name,id,source||(group.label.startsWith('席琳')?group.label:'')]));
   const inputLabel=([name,id,source])=>name+'（'+id+(source?' · '+source:'')+'）';
-  const inputNames=new Map(gachaCatalog.exchangeInputs.flatMap(group=>group.items.map(([name,id])=>[id,name])));
   input.innerHTML=gachaCatalog.exchangeInputs.map(group=>'<optgroup label="'+esc(group.label)+'">'+
     group.items.map(item=>'<option value="'+esc(item[1])+'">'+esc(inputLabel(item))+'</option>').join('')+
     '</optgroup>').join('');
   $('exchangeInputs').innerHTML=gachaCatalog.exchangeInputs.map(group=>'<div class="catalog-exchange__group"><h3>'+esc(group.label)+
     '</h3><ul>'+group.items.map(item=>'<li>'+esc(inputLabel(item))+'</li>').join('')+'</ul></div>').join('');
+  const index=window.StarroReferenceIndex?.items||{};
+  const referenceIds=new Set(gachaCatalog.bossExchangeReferences.flatMap(group=>group.prizes||[]));
+  for(const [,id] of inputs)if(index[id])referenceIds.add(id);
+  const knownItems=[...referenceIds].filter(id=>index[id]).map(id=>[index[id].name,id]);
+  const prizeLinks=ids=>ids.filter(id=>index[id]?.gacha?.some(pool=>pool.channel==='shop')).map(id=>
+    '<a href="?tab=gacha&amp;q='+encodeURIComponent(id)+'#catalogResults">'+esc(index[id].name)+'</a>').join('、');
+  const bossPrizes=new Map(gachaCatalog.bossExchangeReferences.filter(group=>group.id&&group.prizes)
+    .map(group=>[group.id,group.prizes]));
+  $('exchangeBossList').innerHTML=gachaCatalog.bossExchangeReferences.map(group=>{
+    const rows=(group.prizes||[]).map(id=>{
+      const item=index[id];
+      if(!item)return '<li>道具編號 '+esc(id)+'</li>';
+      const pools=(item.gacha||[]).filter(pool=>pool.channel==='shop')
+        .map(pool=>pool.name+'（'+gachaCatalog.rankLabel(pool.tier)+'）');
+      return '<li><strong>'+esc(item.name)+'（'+esc(id)+'）</strong>'+
+        (pools.length?'<br>'+esc([...new Set(pools)].join('、')):'')+'</li>';
+    });
+    return '<div class="catalog-exchange__boss"><h3>'+esc(group.name)+(group.id?'（'+esc(group.id)+'）':'')+'</h3>'+
+      (group.note?'<p>'+esc(group.note)+'</p>':'')+(rows.length?'<ul>'+rows.join('')+'</ul>':'')+'</div>';
+  }).join('');
   target.innerHTML=gachaCatalog.exchangeTargets.map(name=>'<option>'+esc(name)+'</option>').join('')+
     '<option value="custom">自行輸入</option>';
-  const update=()=>{
-    const isCustom=target.value==='custom';
-    const output=isCustom?custom.value.trim():target.value;
+
+  const storageKey='starro_exchange_planner_v1';
+  try{
+    const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
+    for(const [field,key] of [[inventory,'stock'],[recipes,'recipes'],[custom,'custom'],[goal,'goal']]){
+      if(typeof saved[key]==='string')field.value=saved[key];
+    }
+    if([...target.options].some(option=>option.value===saved.target))target.value=saved.target;
+  }catch(e){/* A blocked or invalid local store does not affect the calculation. */}
+
+  const count=value=>value.toLocaleString('zh-TW');
+  const status=$('exchangeResult');
+  function calculate(){
+    const isCustom=target.value==='custom',output=isCustom?custom.value.trim():target.value;
     $('exchangeCustomField').hidden=!isCustom;
-    const result=gachaCatalog.exchange(quantity.valueAsNumber);
-    $('exchangeResult').textContent=!result?'請輸入有效的持有數量（非負整數）。':!output?'請輸入目標名稱。':
-      '可試算 '+output+' × '+result.received.toLocaleString('zh-TW')+'，剩餘 '+inputNames.get(input.value)+' × '+result.remaining+'。';
-  };
-  for(const field of [input,target,custom,quantity])field.addEventListener('input',update);
-  update();
+    routes.replaceChildren();
+    if(!output){status.textContent='請輸入目標名稱。';return;}
+    if(!Number.isSafeInteger(goal.valueAsNumber)||goal.valueAsNumber<1){
+      status.textContent='目標數量請填正整數。';return;
+    }
+    try{
+      const targetCount=BigInt(goal.valueAsNumber);
+      const data=planner.readPlanner(inventory.value,recipes.value,inputs,knownItems);
+      const {needed,rows,best}=planner.planRoutes(inputs,targetCount,data);
+      const preferred=best||rows.find(route=>route.hasRecipe||route.owned>0n);
+      const goalLabel=output+' × '+count(targetCount);
+      status.textContent=best
+        ? '最短路線：'+best.name+' × '+count(needed)+' → '+goalLabel+
+          '（製作 '+count(best.batches)+' 批＋兌換 '+count(targetCount)+' 次）'
+        : '要取得 '+goalLabel+'，需同一投入道具 '+count(needed)+' 個。可在下方查看各路線缺料。';
+      routes.innerHTML=rows.map(route=>{
+        const steps=route.steps.length?'<ol>'+route.steps.map(step=>{
+          const materials=[...data.recipes.get(step.id).materials].map(([id,amount])=>
+            esc(data.names.get(id))+' × '+count(amount*step.batches));
+          return '<li>製作 '+esc(data.names.get(step.id))+' × '+count(step.produced)+
+            '（'+count(step.batches)+' 批）<br>使用 '+materials.join('、')+'</li>';
+        }).join('')+'</ol>':'';
+        const missing=route.missing.size?'<p>還缺 '+[...route.missing].map(([id,amount])=>
+          esc(data.names.get(id))+' × '+count(amount)).join('、')+'。</p>':'';
+        const recipeNote=!route.hasRecipe&&!route.ready?'<p>尚無此道具的製作配方。</p>':'';
+        const source=route.source?'<p>來源 '+esc(route.source)+'</p>':'';
+        const links=prizeLinks(bossPrizes.get(route.id)||(referenceIds.has(route.id)?[route.id]:[]));
+        const related=links?'<p>普通轉蛋來源 '+links+'</p>':'';
+        return '<details class="catalog-exchange__route" data-route-id="'+esc(route.id)+'"'+(route===preferred?' open':'')+
+          '><summary><strong>'+esc(route.name)+'</strong><span>持有 '+count(route.owned)+' · 可製作 '+
+          count(route.craftable)+' · 可換 '+count(route.exchanges)+'</span></summary>'+
+          '<p>'+(route.ready?'可完成目標，製作 '+count(route.batches)+' 批＋': '補齊下列材料後，製作 '+count(route.batches)+' 批＋')+
+          '兌換 '+count(targetCount)+' 次。</p>'+steps+missing+recipeNote+source+related+
+          '<p>全數用於兌換時剩餘 '+count(route.remainder)+' 個投入道具。</p></details>';
+      }).join('');
+      try{localStorage.setItem(storageKey,JSON.stringify({
+        stock:inventory.value,recipes:recipes.value,target:target.value,custom:custom.value,goal:goal.value
+      }));}catch(e){/* Calculation remains available when browser storage is blocked. */}
+    }catch(error){status.textContent=error.message;}
+  }
+  $('exchangeSetStock').addEventListener('click',()=>{
+    const amount=quantity.valueAsNumber,[name,id]=inputs.find(item=>item[1]===input.value);
+    if(!Number.isSafeInteger(amount)||amount<0){status.textContent='持有數量請填非負整數。';return;}
+    const aliases=new Set([name,id,'#'+id,index[id]?.name||name].map(planner.itemKey));
+    const lines=inventory.value.split(/\r?\n/).filter(line=>
+      line.trim()&&!aliases.has(planner.itemKey(line.split(/[|｜]/)[0])));
+    inventory.value=[...lines,id+' | '+amount].join('\n');
+    calculate();
+  });
+  form.addEventListener('submit',event=>{event.preventDefault();calculate();});
+  for(const field of [target,goal,custom])field.addEventListener('change',calculate);
+  calculate();
 }
 function init(){
   initExchange();
