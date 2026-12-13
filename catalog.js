@@ -34,7 +34,7 @@ const imageHtml=(src,icon='🎁',loading='lazy')=>{
   const url=safeImage(src);
   return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
-const state={tab:'special',view:'items',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop'};
+const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop'};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const normalizeSavedKey=k=>typeof k==='string'?k.replace(/^JRO收藏\|/,'特殊收藏|'):'';
 const keyOf=it=>(it.group==='JRO收藏'?'特殊收藏':it.group)+'|'+it.row+'|'+it.name;
@@ -554,9 +554,9 @@ function render(){
   }
   $('catalogRedFilter').hidden=!gacha||state.gachaChannel==='shop';
   $('catalogRedFilter').value=state.gachaChannel==='shop'?'red':state.gachaChannel;
-  $('catalogViewSwitch').querySelector('[data-view="pools"]').textContent={
-    shop:'所有普通轉蛋',red:'所有紅利轉蛋與XR',bonus:'所有紅利轉蛋',xr:'所有紅利 XR'
-  }[state.gachaChannel];
+  const redPools=$('catalogViewSwitch').querySelector('[data-view="pools"]');
+  redPools.hidden=state.gachaChannel==='shop';
+  redPools.textContent={red:'所有紅利轉蛋與XR',bonus:'所有紅利轉蛋',xr:'所有紅利 XR'}[state.gachaChannel]||'';
   for(const control of $('catalogRankOptions').querySelectorAll('input')){
     control.parentElement.hidden=state.gachaChannel==='shop'&&['XR','UR'].includes(control.value);
   }
@@ -995,8 +995,13 @@ function init(){
   }
   $('catalogGachaChannel').addEventListener('click',event=>{
     const button=event.target.closest('button[data-channel]');
+    if(!button)return;
     const displayed=state.gachaChannel==='shop'?'shop':'red';
-    if(button&&displayed!==button.dataset.channel)changeGachaChannel(button.dataset.channel);
+    if(displayed!==button.dataset.channel)changeGachaChannel(button.dataset.channel);
+    else if(displayed==='shop'&&state.view!=='pools'){
+      Object.assign(state,{view:'pools',page:1});
+      render();
+    }
   });
   $('catalogRedFilter').addEventListener('change',event=>changeGachaChannel(event.target.value));
   $('catalogViewSwitch').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){state.view=b.dataset.view;state.page=1;render()}});
@@ -1080,9 +1085,7 @@ function init(){
   if(params.get('tab')==='special')state.tab='special';
   if(params.get('tab')==='gacha'){
     state.tab='gacha';
-    if(['red','bonus','xr'].includes(params.get('channel'))){
-      state.gachaChannel=params.get('channel');state.view='pools';
-    }
+    if(['red','bonus','xr'].includes(params.get('channel')))state.gachaChannel=params.get('channel');
     if(['items','pools','exchange'].includes(params.get('view')))state.view=params.get('view');
   }
   if(params.get('tab')==='equipment')state.tab='equipment';
