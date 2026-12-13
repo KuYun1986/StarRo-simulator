@@ -4,7 +4,23 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const {buildPools,rankFilter,rankLabel,exchange,exchangeInputs,exchangeTargets,exchangeGachaPools}=require('../catalog-gacha.js');
+const {buildPools,rankFilter,rankLabel,exchange,exchangeInputs,exchangeTargets,exchangeTargetIds,exchangeEvidence,exchangeGachaPools}=require('../catalog-gacha.js');
+
+test('target evidence keeps shared pools separate from exchange eligibility',()=>{
+ const context={window:{}};
+ vm.runInNewContext(readFileSync(path.join(__dirname,'../catalog-reference-data.js'),'utf8'),context);
+ const reference=context.window.StarroReferenceIndex.items;
+ const audited=[['1001413',12,2],['1001797',10,1],['1001786',5,0],['1001438',6,2],['68768',9,0],
+  ['68767',12,2],['1001256',14,3],['1001174',7,2],['24880',4,1],['1270047',2,0]];
+ assert.deepEqual(new Set(audited.map(([id])=>id)),new Set(Object.values(exchangeTargetIds)));
+ for(const [id,pools,shared] of audited){
+  assert.equal(new Set(reference[id].gacha.filter(source=>source.channel==='shop').map(source=>source.boxId)).size,pools);
+  const evidence=exchangeEvidence(id,reference);
+  assert.equal(evidence.shared.size,shared);
+  assert.equal(evidence.listedBossDrop,false);
+  assert.equal(evidence.gachaOnly,id==='1001174');
+ }
+});
 
 test('all ordinary reference pools are indexed by ID and each prize retains its original rank',()=>{
  const context={window:{}};

@@ -366,7 +366,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.getByText('達納托斯的寶箱（60604 · 魔劍副本）',{exact:true}).last().isVisible());
         assert.ok(await p.getByText('基米的胸針[1]（32237）',{exact:true}).last().isVisible());
         await p.locator('#exchangeBossSources summary').click();
-        assert.match(await p.locator('#exchangeBossList').textContent(),/R001-Bestia的寶箱（60777）.*暗紫之翼.*光芒轉蛋（SSS 獎）/);
+        assert.match(await p.locator('#exchangeBossList').textContent(),/R001-Bestia的寶箱（60777）.*暗紫之翼.*光芒轉蛋（\d+ · SSS 獎）/);
         assert.match(await p.locator('#exchangeBossList').textContent(),/封印的鎖鏈 \[1\].*不可換此寶箱/);
         await p.locator('#exchangePlannerSettings summary').click();
         await p.locator('#exchangeInput').selectOption('32237');
@@ -414,10 +414,23 @@ const server=http.createServer((req,res)=>{
         await p.locator('#exchangeXrSources summary').click();
         assert.equal(await p.locator('#exchangeXrList > li').count(),24);
 
+        await p.locator('#exchangeTarget').selectOption('伊美樂心臟能量石');
+        assert.match(await ladder.textContent(),/僅透過轉蛋取得。伊美樂心臟能量碎片無法加工成能量石。.*普通轉蛋（7 池）/);
+        assert.ok(await p.locator('#exchangeRouteList').isHidden());
         await p.locator('#exchangeTarget').selectOption('曙光之心');
-        assert.ok(await ladder.isHidden());
-        assert.match(await p.locator('#exchangeTargetSources').textContent(),
-          /曙光之心（1001413）.*普通轉蛋（12 池）.*紅利轉蛋與 XR（2 池）/);
+        assert.match(await ladder.textContent(),/曙光之心（1001413）.*投入道具 待確認 · 數量待確認.*兌換順序 待確認/);
+        await ladder.getByText('普通轉蛋（12 池）',{exact:true}).click();
+        const shortcut=ladder.locator('a[href*="pool=62432"]');
+        assert.ok(await shortcut.isVisible());
+        const sourcePage=await ctx.newPage();
+        try{
+          await sourcePage.goto(new URL(await shortcut.getAttribute('href'),p.url()).href);
+          assert.ok(await sourcePage.locator('#catalogDialog').isVisible());
+          assert.match(await sourcePage.locator('#catalogDialogContent').textContent(),/62432.*曙光之心/);
+          await sourcePage.goto(base+'/collection.html?tab=gacha&view=pools&channel=xr&pool=62212');
+          assert.ok(await sourcePage.locator('#catalogDialog').isVisible());
+          assert.match(await sourcePage.locator('#catalogDialogContent').textContent(),/紅利轉蛋-XR（36）.*62212/);
+        }finally{await sourcePage.close();}
         await p.locator('#exchangeInventory').fill('測試波士箱 | 5');
         await p.locator('#exchangeRecipes').fill('1001413 | 1 | 測試波士箱 | 5');
         await p.locator('#exchangeCalculate').click();
