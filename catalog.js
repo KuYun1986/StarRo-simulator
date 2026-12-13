@@ -30,9 +30,9 @@ const equipDetail=name=>{
   equipmentDetails.set(name,result);
   return result;
 };
-const imageHtml=(src,icon='🎁')=>{
+const imageHtml=(src,icon='🎁',loading='lazy')=>{
   const url=safeImage(src);
-  return '<div class="catalog-cover">'+(url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
+  return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
 const state={tab:'special',view:'items',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop'};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
@@ -604,7 +604,7 @@ function render(){
 }
 
 function detailHeader(name,src,kind){
-  return '<div class="catalog-detail-head">'+imageHtml(src,kind==='collection'?'📚':'🎁')+
+  return '<div class="catalog-detail-head">'+imageHtml(src,kind==='collection'?'📚':'🎁','eager')+
     '<div><h2 id="catalogDialogTitle">'+esc(name)+'</h2><p>'+esc(kind==='collection'?'收藏效果、需求與轉蛋來源':'轉蛋獎品與來源')+'</p></div></div>';
 }
 function detailSection(title,items){
