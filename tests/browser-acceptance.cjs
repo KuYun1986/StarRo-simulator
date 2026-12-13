@@ -50,9 +50,24 @@ const server=http.createServer((req,res)=>{
     }).length);
     assert.equal(notVisible,0,url+' has hidden navigation entrances');
   }
+  async function verifyGachaCover(page,selector,id){
+    const cover=page.locator(selector);
+    await cover.scrollIntoViewIfNeeded();
+    const src='https://ro-collectitem-yuno.netlify.app/gacha-art/'+id+'.webp';
+    assert.equal(await cover.getAttribute('src'),src);
+    await page.waitForFunction(({selector,src})=>{
+      const image=document.querySelector(selector);
+      return image?.getAttribute('src')===src&&image.complete&&image.naturalWidth===2&&image.naturalHeight===3;
+    },{selector,src},{timeout:5000});
+  }
   async function check(url,mode){
     const ctx=await browser.newContext(mode==='mobile'?{...devices['iPhone 13'],locale:'zh-TW'}:{viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'zh-TW'});
     await allowLocalRequests(ctx,base);
+    if(url==='catalog.html'||url==='collection.html'){
+      const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAYAAAAdQkUa1r/+BiOh/AAA=','base64');
+      await ctx.route('https://ro-collectitem-yuno.netlify.app/gacha-art/*.webp',
+        route=>route.fulfill({contentType:'image/webp',body:webp}));
+    }
     const p=await ctx.newPage();
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
     try{
@@ -290,10 +305,19 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#catalogResults button[data-action="collection"]').count()>=1,'unified search did not include related collection');
         await p.locator('#catalogReset').click();
         await p.getByRole('tab',{name:/轉蛋道具/}).click();
-        await p.locator('#catalogGachaChannel [data-channel="xr"]').click();
+        await p.getByRole('button',{name:'🔴紅利轉蛋與XR'}).click();
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 99 筆/);
+        await p.locator('#catalogRedFilter').selectOption('bonus');
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 63 筆/);
+        await p.locator('#catalogSearch').fill('62176');
+        await verifyGachaCover(p,'#catalogResults .catalog-cover img','62176');
+        await p.locator('#catalogReset').click();
+        await p.locator('#catalogRedFilter').selectOption('xr');
         assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 36 筆/);
         await p.locator('#catalogSearch').fill('62212');
+        await verifyGachaCover(p,'#catalogResults .catalog-cover img','62212');
         await p.getByRole('button',{name:'查看獎品'}).click();
+        await verifyGachaCover(p,'#catalogDialog .catalog-detail-head img','62212');
         assert.equal(await p.locator('#catalogDialogContent button[data-equipment-name]').count(),23);
         assert.ok(await p.locator('#catalogDialogContent').getByText('XR 獎',{exact:true}).isVisible());
         assert.ok(await p.locator('#catalogDialogContent').getByText('UR 獎',{exact:true}).first().isVisible());
@@ -304,7 +328,9 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 280 筆/);
         assert.ok(await p.locator('#catalogNext').isEnabled());
         await p.locator('#catalogSearch').fill('62397');
+        await verifyGachaCover(p,'#catalogResults .catalog-cover img','62397');
         await p.getByRole('button',{name:'查看獎品'}).click();
+        await verifyGachaCover(p,'#catalogDialog .catalog-detail-head img','62397');
         assert.ok(await p.locator('#catalogDialogContent button').filter({hasText:'奇蹟的藍玫瑰'}).getByText('SS 獎',{exact:true}).isVisible());
         await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogSearch').fill('62416');
@@ -363,7 +389,16 @@ const server=http.createServer((req,res)=>{
         await p.locator('#exchangeGachaSources summary').click();
         assert.equal(await p.locator('#exchangeGachaList > li').count(),144);
         await p.locator('#exchangeXrSources summary').click();
-        assert.equal(await p.locator('#exchangeXrList > li').count(),5);
+        assert.equal(await p.locator('#exchangeXrList > li').count(),24);
+
+        await p.locator('#exchangeTarget').selectOption('曙光之心');
+        assert.match(await p.locator('#exchangeTargetSources').textContent(),
+          /曙光之心（1001413）.*普通轉蛋（12 池）.*紅利轉蛋與 XR（2 池）/);
+        await p.locator('#exchangeInventory').fill('測試波士箱 | 5');
+        await p.locator('#exchangeRecipes').fill('1001413 | 1 | 測試波士箱 | 5');
+        await p.locator('#exchangeCalculate').click();
+        assert.match(await p.locator('#exchangeResult').textContent(),/依自填配方，可取得 曙光之心 × 1/);
+        assert.match(await p.locator('[data-route-id="1001413"] ol').textContent(),/製作 曙光之心 × 1.*使用 測試波士箱 × 5/);
 
         await p.locator('#catalogViewSwitch [data-view="items"]').click();
         await p.locator('#catalogSearch').fill('紅利轉蛋');

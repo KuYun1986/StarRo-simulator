@@ -11,6 +11,7 @@ test('all ordinary reference pools are indexed by ID and each prize retains its 
  vm.runInNewContext(readFileSync(path.join(__dirname,'../catalog-reference-data.js'),'utf8'),context);
  const pools=buildPools(context.window.StarroReferenceIndex.items);
  assert.equal(pools.length,280);
+ assert.ok(pools.every(pool=>pool.image.endsWith('/gacha-art/'+pool.id+'.webp')));
  assert.equal(pools.reduce((sum,pool)=>sum+pool.items.length,0),4474);
  assert.equal(pools.filter(pool=>pool.name==='回憶轉蛋').length,2);
  for(const [id,tier] of [['62397','SS'],['62416','SSS']]){
@@ -79,4 +80,20 @@ test('all 36 bonus XR pools preserve prize IDs and their source grades',()=>{
  assert.ok(related.some(pool=>pool.id==='62433'&&pool.prizes.some(prize=>prize.id==='60480')));
  assert.ok(related.every(pool=>!pool.name.includes('紅利')));
  assert.ok(exchangeGachaPools(reference,'xr').every(pool=>pool.name.startsWith('紅利轉蛋-XR')));
+});
+
+
+test('bonus pool artwork and per-pool prize names use their documented IDs',()=>{
+ const context={window:{}};
+ vm.runInNewContext(readFileSync(path.join(__dirname,'../catalog-reference-data.js'),'utf8'),context);
+ const reference=context.window.StarroReferenceIndex.items;
+ const bonus=buildPools(reference,[],'bonus'),xr=buildPools(reference,[],'xr');
+ assert.equal(bonus.length,63);
+ assert.equal(bonus.reduce((count,pool)=>count+pool.items.length,0),1397);
+ assert.ok([...bonus,...xr].every(pool=>pool.image.endsWith('/gacha-art/'+pool.id+'.webp')));
+ const prize=buildPools(reference).find(pool=>pool.id==='62433').items.find(item=>item.itemId==='60480');
+ assert.equal(prize.name,'影子猛瑪箱子');
+ assert.equal(prize.catalogName,'影子神力猛瑪之力箱子');
+ const custom=buildPools(reference,[{id:'62397',name:'奇蹟轉蛋',type:'商城轉蛋',image:'https://example.com/pool.webp',items:[]}]);
+ assert.equal(custom.find(pool=>pool.id==='62397').image,'https://example.com/pool.webp');
 });

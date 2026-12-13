@@ -55,7 +55,7 @@ function readPlanner(stockText,recipeText,inputs,knownItems=[],confirmedExchange
   if(recipes.has(id))replaced.push(names.get(id));
   recipes.set(id,{yieldCount:1n,materials:new Map([[input,5n]]),exchange:true});
  }
- return {names,stock,recipes,replaced};
+ return {names,stock,recipes,replaced,identify};
 }
 
 function dependencyOrder(inputs,{recipes,names}){
@@ -137,7 +137,18 @@ function planRoutes(inputs,targetCount,data){
  return {needed,rows,best:rows.find(route=>route.ready)||null};
 }
 
-const api={readPlanner,planRoutes,itemKey};
+function planTarget(id,needed,data){
+ if(!data.recipes.has(id))return null;
+ const stock=new Map(data.stock),owned=stock.get(id)||0n;
+ stock.delete(id); // The goal is the quantity the player wants to obtain.
+ const next={...data,stock};
+ const order=dependencyOrder([[data.names.get(id),id]],next),limits=stockUpperBounds(order,next);
+ const route=requirementPlan(id,needed,order,next);
+ return {id,name:data.names.get(id),owned,craftable:maxAvailable(id,0n,limits.get(id),order,next),
+  ...route,ready:route.missing.size===0,hasRecipe:true};
+}
+
+const api={readPlanner,planRoutes,planTarget,itemKey};
 root.StarroExchangePlanner=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
