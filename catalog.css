@@ -162,7 +162,7 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 
 /* Collection prize pool filters and exchange calculator. */
 .catalog-view-switch{flex-wrap:wrap}
-#catalogViewSwitch[hidden],#catalogGachaChannel[hidden],#catalogBrowseControls[hidden],#catalogExchange[hidden],
+#catalogViewSwitch[hidden],#catalogGachaChannel[hidden],#catalogRedFilter[hidden],#catalogBrowseControls[hidden],#catalogExchange[hidden],
 #exchangeCustomField[hidden],#catalogResults[hidden],#catalogPagination[hidden]{display:none}
 .catalog-exchange{margin-top:14px;padding:clamp(14px,3vw,24px);border:1px solid #c4d5dc;border-radius:14px;background:#f4f8f9;color:#294657}
 .catalog-exchange h2{margin:0;font-size:1.2rem;color:#203d52}

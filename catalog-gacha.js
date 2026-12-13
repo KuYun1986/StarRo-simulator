@@ -7,8 +7,44 @@ const key=text=>String(text??'').normalize('NFKC').replace(/\s+/g,'').toLowerCas
 const rankLabel=tier=>tier?tier+' 獎':'獎級待確認';
 const rankFilter=tier=>ranks.includes(tier)?tier:'unknown';
 
+// The reference encyclopedia's gacha-data lists artwork separately from its item icons.
+const poolArtOrigin='https://ro-collectitem-yuno.netlify.app/gacha-art/';
+const poolArtIds=new Set([
+ '61901','61902','61903','61904','61905','61906','61907','61908','61909','61910','61911','61912',
+ '61913','61914','61915','61916','61917','61918','61919','61920','61921','61922','61923','61924',
+ '61925','61926','61927','61928','61929','61930','61931','61932','61933','61934','61935','61936',
+ '61937','61938','61939','61940','61941','61942','61943','61944','61945','61946','61947','61948',
+ '61949','61950','61951','61952','61953','61954','61955','61956','61957','61958','61959','61960',
+ '61961','61962','61963','61964','61965','61966','61967','61968','61969','61970','61971','61972',
+ '61973','61974','61975','61976','61977','61978','61979','61980','61981','61982','61983','61984',
+ '61985','61986','61987','61988','61989','61990','61991','61992','61993','61994','61995','61996',
+ '61997','61998','61999','62114','62115','62116','62117','62118','62119','62120','62121','62122',
+ '62123','62124','62125','62126','62127','62128','62129','62130','62131','62132','62133','62134',
+ '62135','62136','62137','62138','62139','62140','62141','62142','62143','62144','62145','62146',
+ '62147','62148','62149','62150','62151','62152','62153','62154','62155','62156','62157','62158',
+ '62159','62160','62161','62162','62163','62164','62165','62166','62167','62168','62169','62170',
+ '62171','62172','62173','62174','62175','62176','62177','62178','62179','62180','62181','62182',
+ '62183','62184','62185','62186','62187','62188','62189','62190','62191','62192','62193','62194',
+ '62195','62196','62197','62198','62199','62200','62201','62202','62203','62204','62205','62206',
+ '62207','62208','62209','62210','62211','62212','62301','62302','62303','62304','62305','62306',
+ '62307','62308','62309','62310','62311','62312','62313','62314','62315','62316','62317','62318',
+ '62319','62320','62321','62322','62323','62324','62325','62326','62327','62328','62329','62330',
+ '62331','62332','62333','62334','62335','62336','62337','62338','62339','62340','62341','62342',
+ '62343','62344','62345','62346','62347','62348','62349','62350','62351','62352','62353','62354',
+ '62355','62356','62357','62358','62359','62360','62361','62362','62363','62364','62365','62366',
+ '62367','62368','62369','62370','62371','62372','62373','62374','62375','62376','62377','62378',
+ '62379','62380','62381','62382','62383','62384','62385','62386','62387','62388','62389','62390',
+ '62391','62392','62393','62394','62395','62396','62397','62398','62399','62400','62401','62402',
+ '62403','62404','62405','62406','62407','62408','62409','62410','62411','62412','62413','62414',
+ '62415','62416','62417','62418','62419','62420','62421','62422','62423','62424','62425','62426',
+ '62427','62428','62429','62430','62431','62432','62433','62434','62435','62436','62437','62438',
+ '62439','62440','62441','62442','62443','62444','62445','62446','62447','62448','62449','62450',
+ '62451','62452','62453','62454','62455','62456','62457','62458','62459','62460','62461','62462',
+ '62463','62464','62465','62466','62467','62468','62469','62470','62471','62472','62473','62474',
+ '62475','62476','62477','62478','62479','62480','62481',
+]);
 function buildPools(reference={},configured=[],channel='shop'){
- const type=channel==='xr'?'XR':'商城轉蛋';
+ const type={shop:'商城轉蛋',bonus:'紅利轉蛋',xr:'XR'}[channel];
  const byId=new Map(),otherIds=new Set();
  for(const item of Object.values(reference)){
   if(!item?.name)continue;
@@ -22,11 +58,11 @@ function buildPools(reference={},configured=[],channel='shop'){
    const poolKey=id?'id:'+id:'name:'+key(source.name);
    if(!byId.has(poolKey))byId.set(poolKey,{
     id,name:source.name,type,reference:true,
-    image:reference[id]?.image||'',items:[]
+    image:poolArtIds.has(id)?poolArtOrigin+id+'.webp':reference[id]?.image||'',items:[]
    });
    const pool=byId.get(poolKey),tier=source.tier||'';
    if(!pool.items.some(drop=>drop.itemId===item.itemId&&drop.tier===tier)){
-    pool.items.push({name:item.name,itemId:item.itemId,image:item.image,tier});
+    pool.items.push({name:source.prizeName||item.name,catalogName:item.name,itemId:item.itemId,image:item.image,tier});
    }
   }
  }
@@ -45,7 +81,7 @@ function buildPools(reference={},configured=[],channel='shop'){
   }
   const items=[...matched.items];
   for(const prize of pool.items.filter(drop=>drop?.name)){
-   const indices=items.flatMap((drop,i)=>key(drop.name)===key(prize.name)&&
+   const indices=items.flatMap((drop,i)=>[drop.name,drop.catalogName].some(name=>key(name)===key(prize.name))&&
     (!prize.tier||drop.tier===prize.tier)?[i]:[]);
    if(indices.length===1){
     const i=indices[0],match=items[i];
@@ -85,10 +121,12 @@ const bossExchangeReferences=[
  {id:'100547',name:'生體研究頭飾箱',prizes:['100547','480024','60480']},
  {name:'席琳基米掉落',prizes:['450135','32237']}
 ];
-const exchangeTargets=[
- '曙光之心','正義女神寶石','晨曦之心','魔星石','憤怒武器箱子','狂怒武器箱子',
- '伊美樂心臟能量碎片','伊美樂心臟能量石','影子純淨手套','影子清澈神盾'
-];
+const exchangeTargetIds={
+ '曙光之心':'1001413','正義女神寶石':'1001797','晨曦之心':'1001786','魔星石':'1001438',
+ '憤怒武器箱子':'68768','狂怒武器箱子':'68767','伊美樂心臟能量碎片':'1001256',
+ '伊美樂心臟能量石':'1001174','影子純淨手套':'24880','影子清澈神盾':'1270047'
+};
+const exchangeTargets=Object.keys(exchangeTargetIds);
 // The user confirmed both directions and the amount consumed per exchange.
 const confirmedExchanges=[
  {id:'480024',name:'思念者斗篷',aliases:['思念斗篷'],input:'100547'},
@@ -98,21 +136,20 @@ function exchangeGachaPools(reference={},channel='shop'){
  const ids=new Set([
   ...exchangeInputs.flatMap(group=>group.items.map(item=>item[1])),
   ...bossExchangeReferences.flatMap(group=>group.prizes||[]),
-  ...confirmedExchanges.map(rule=>rule.id)
+  ...confirmedExchanges.map(rule=>rule.id),
+  ...Object.values(exchangeTargetIds)
  ]);
- const targetNames=new Set(exchangeTargets.map(key));
- for(const item of Object.values(reference))if(targetNames.has(key(item.name)))ids.add(item.itemId);
 
  const pools=new Map();
  for(const id of ids){
   const item=reference[id];
   for(const source of item?.gacha||[]){
-   if(source.channel!==channel||!source.name)continue;
+   if(!source.name||(channel==='red'?!['bonus','xr'].includes(source.channel):source.channel!==channel))continue;
    const poolKey=source.boxId||key(source.name);
-   if(!pools.has(poolKey))pools.set(poolKey,{id:source.boxId,name:source.name,prizes:[]});
+   if(!pools.has(poolKey))pools.set(poolKey,{id:source.boxId,name:source.name,channel:source.channel,prizes:[]});
    const pool=pools.get(poolKey);
    if(!pool.prizes.some(prize=>prize.id===id&&prize.tier===source.tier)){
-    pool.prizes.push({id,name:item.name,tier:source.tier});
+    pool.prizes.push({id,name:source.prizeName||item.name,tier:source.tier});
    }
   }
  }
@@ -124,7 +161,7 @@ function exchange(quantity){
  return {received:Math.floor(quantity/5),remaining:quantity%5};
 }
 
-const api={buildPools,ranks,rankLabel,rankFilter,exchangeInputs,exchangeTargets,exchange,bossExchangeReferences,confirmedExchanges,exchangeGachaPools};
+const api={buildPools,ranks,rankLabel,rankFilter,exchangeInputs,exchangeTargets,exchangeTargetIds,exchange,bossExchangeReferences,confirmedExchanges,exchangeGachaPools};
 root.StarroCatalogGacha=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {readPlanner,planRoutes}=require('../catalog-exchange-planner.js');
+const {readPlanner,planRoutes,planTarget}=require('../catalog-exchange-planner.js');
 const {confirmedExchanges}=require('../catalog-gacha.js');
 const inputs=[['精靈王冠','19019'],['基米的胸針[1]','32237'],['死亡女巫的寶箱','60779','波士O']];
 
@@ -84,4 +84,19 @@ test('stored custom rules cannot silently change the confirmed conversion',()=>{
  assert.deepEqual(data.replaced,['思念者斗篷']);
  assert.equal(data.recipes.get('480024').exchange,true);
  assert.equal(data.recipes.get('480024').materials.get('100547'),5n);
+});
+
+
+test('a target recipe follows its specific input and reports a shortage',()=>{
+ const data=readPlanner('測試波士箱 | 9\n曙光之心 | 2',
+  '1001413 | 1 | 測試波士箱 | 5',inputs,[['曙光之心','1001413']]);
+ const id=data.identify('曙光之心');
+ assert.equal(id,'1001413');
+ const plan=planTarget(id,2n,data);
+ assert.equal(plan.owned,2n);
+ assert.equal(plan.craftable,1n);
+ assert.equal(plan.ready,false);
+ assert.deepEqual([...plan.missing],[['測試波士箱',1n]]);
+ assert.equal(planTarget(id,1n,data).ready,true);
+ assert.equal(planTarget('60779',1n,data),null);
 });
