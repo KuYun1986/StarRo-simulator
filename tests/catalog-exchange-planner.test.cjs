@@ -2,6 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {readPlanner,planRoutes}=require('../catalog-exchange-planner.js');
+const {confirmedExchanges}=require('../catalog-gacha.js');
 const inputs=[['精靈王冠','19019'],['基米的胸針[1]','32237'],['死亡女巫的寶箱','60779','波士O']];
 
 test('shortest route prefers available stock and re-evaluates the requested goal',()=>{
@@ -57,4 +58,30 @@ test('incomplete recipes, cycles and a prohibited one-slot chain are rejected',(
  assert.throws(()=>readPlanner('','60779 | 1 | 封印的鎖鏈［1］ | 5',inputs),/不可兌換/);
  const cycle=readPlanner('','精靈王冠 | 1 | 甲 | 1\n甲 | 1 | 19019 | 1',inputs);
  assert.throws(()=>planRoutes(inputs,1n,cycle),/配方有循環/);
+});
+
+
+test('the confirmed box and cloak conversions consume stock at each stage',()=>{
+ const available=[['生體研究頭飾箱','100547'],['思念者斗篷','480024']];
+ const plan=(stock,qty=1n)=>planRoutes([available[1]],qty,
+  readPlanner(stock,'',available,[],confirmedExchanges));
+ const exact=plan('100547 | 25');
+ assert.equal(exact.best.id,'480024');
+ assert.equal(exact.best.batches,5n);
+ assert.equal(exact.best.exchanges,1n);
+ assert.deepEqual(exact.best.steps,[{id:'480024',batches:5n,produced:5n}]);
+ assert.deepEqual([...plan('100547 | 24').rows[0].missing],[['100547',1n]]);
+ const mixed=plan('思念斗篷 | 3\n100547 | 10');
+ assert.equal(mixed.best.batches,2n);
+ assert.deepEqual(mixed.best.steps,[{id:'480024',batches:2n,produced:2n}]);
+ assert.equal(plan('思念斗篷 | 5').best.batches,0n);
+ assert.equal(plan('100547 | 50',2n).best.exchanges,2n);
+});
+
+test('stored custom rules cannot silently change the confirmed conversion',()=>{
+ const available=[['生體研究頭飾箱','100547'],['思念者斗篷','480024']];
+ const data=readPlanner('100547 | 4','思念斗篷 | 1 | 100547 | 1',available,[],confirmedExchanges);
+ assert.deepEqual(data.replaced,['思念者斗篷']);
+ assert.equal(data.recipes.get('480024').exchange,true);
+ assert.equal(data.recipes.get('480024').materials.get('100547'),5n);
 });
