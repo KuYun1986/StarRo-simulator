@@ -138,6 +138,11 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 .catalog-dialog :is(.catalog-equipment-row,.catalog-related__item){background:linear-gradient(120deg,#f7faf9,#f2f6fa)!important;color:#455f70!important;border:1px solid #d6e2e5!important}
 .catalog-dialog :is(.catalog-equipment-row,.catalog-related__item):hover{background:#eaf3ed!important;border-color:#accbbc!important}
 .catalog-dialog :is(.catalog-equipment-row,.catalog-related__item) small{color:#718b9a!important}
+.catalog-prize-tier + .catalog-prize-tier{margin-top:18px;padding-top:12px;border-top:1px solid #d6e2e5}
+.catalog-prize-tier h4{margin:0 0 8px;font-size:14px;color:#304a59}
+.catalog-prize-tier .catalog-equipment-row{min-height:66px}
+.catalog-prize-tier .catalog-equipment-row b{font-size:14px}
+.catalog-dialog .catalog-detail-list a{color:#24577b;text-decoration:underline;text-underline-offset:2px}
 .catalog-dialog .catalog-related__mark{background:#e7f0ec;color:#47736e}
 .catalog-selected-sources{background:#f5faf9;border:1px solid #d7e5e1}
 .catalog-selected-sources>b{color:#8d6a51}

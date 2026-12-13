@@ -74,6 +74,10 @@ async function clickIf(p,selector){
      if(await p.locator('#catalogDialog[open]').count())await runAxe(p,report,file,mode,'detail-dialog');
      await clickIf(p,'#catalogDialogClose');
      await p.locator('#catalogTabGacha').click();
+     await p.locator('#catalogSearch').fill('62435');
+     await p.getByRole('button',{name:'查看獎品',exact:true}).click();
+     await runAxe(p,report,file,mode,'gacha-prize-tiers');
+     await clickIf(p,'#catalogDialogClose');
      await p.locator('#catalogViewSwitch [data-view="exchange"]').click();
      await p.locator('#exchangeTarget').selectOption('custom');
      await p.locator('#exchangePlannerSettings summary').click();
