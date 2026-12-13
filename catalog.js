@@ -34,7 +34,7 @@ const imageHtml=(src,icon='🎁')=>{
   const url=safeImage(src);
   return '<div class="catalog-cover">'+(url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
-const state={tab:'special',view:'items',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[]};
+const state={tab:'special',view:'items',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop'};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const normalizeSavedKey=k=>typeof k==='string'?k.replace(/^JRO收藏\|/,'特殊收藏|'):'';
 const keyOf=it=>(it.group==='JRO收藏'?'特殊收藏':it.group)+'|'+it.row+'|'+it.name;
@@ -55,9 +55,13 @@ function allCollections(){
 function configuredPools(){
   return (Array.isArray(catalog().gachaPools)?catalog().gachaPools:[]).filter(p=>p&&p.name&&Array.isArray(p.items));
 }
-let cachedPools,cachedPrizes;
-function pools(){
-  return cachedPools??=gachaCatalog.buildPools(window.StarroReferenceIndex?.items,configuredPools());
+const cachedPools=new Map(),cachedPrizes=new Map();
+function pools(channel='shop'){
+  if(channel==='all')return [...pools('shop'),...pools('xr')];
+  if(!cachedPools.has(channel)){
+    cachedPools.set(channel,gachaCatalog.buildPools(window.StarroReferenceIndex?.items,configuredPools(),channel));
+  }
+  return cachedPools.get(channel);
 }
 function imageFor(name,explicit=''){
   const images=catalog().images||{};
@@ -115,6 +119,12 @@ function relatedCollectionHtml(items){
     '<button type="button" class="catalog-related__item" data-collection-key="'+esc(keyOf(x))+'"><span class="catalog-related__mark">📚</span><span><b>'+esc(x.name)+'</b><small>'+esc(x.effect||'')+'</small></span></button>').join('')+'</div>':
     '<p class="catalog-notpicked">目前沒有找到使用此裝備的收藏</p>';
 }
+function confirmedExchangeLink(itemId){
+  const rules=gachaCatalog.confirmedExchanges;
+  const rule=rules.find(entry=>entry.input===itemId)||rules.find(entry=>entry.id===itemId);
+  return rule?'<p><a href="?tab=gacha&amp;view=exchange&amp;target='+encodeURIComponent(rule.id)+
+    '#catalogExchange">查看 5 換 1 路線<strong> · '+esc(rule.name)+'</strong></a></p>':'';
+}
 function equipmentDetailHtml(item){
   const info=equipDetail(item.name),src=imageFor(item.name,info.image||item.sources[0]?.image);
   const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供'],['裝備描述',info.description||'尚未登錄裝備描述'],
@@ -127,6 +137,7 @@ function equipmentDetailHtml(item){
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
     rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+online+
+    confirmedExchangeLink(info.itemId)+
     '<div class="catalog-detail-section"><h3>被哪些收藏需要？（'+item.collections.length+'）</h3>'+relatedCollectionHtml(item.collections)+'</div>'+
     detailSection('已登錄取得來源',registeredSources(item.name).length?registeredSources(item.name):['尚未登錄取得方式或轉蛋來源，不代表沒有其他取得途徑'])+
     '';
@@ -163,17 +174,19 @@ function collectionSource(item){
   }
   return out;
 }
-function allItems(){
-  if(cachedPrizes)return cachedPrizes;
+function allItems(channel){
+  if(cachedPrizes.has(channel))return cachedPrizes.get(channel);
   const map=new Map();
-  for(const pool of pools())for(const drop of pool.items){
+  for(const pool of pools(channel))for(const drop of pool.items){
     const key=drop.itemId?'id:'+drop.itemId:eqName(drop.name);
     if(!map.has(key))map.set(key,{name:drop.name,id:drop.itemId||'',image:drop.image||'',sources:[]});
     const entry=map.get(key);
     entry.image||=drop.image||'';
     entry.sources.push({pool:pool.name,id:pool.id,type:pool.type||'其他',tier:drop.tier,rate:drop.rate});
   }
-  return cachedPrizes=[...map.values()];
+  const result=[...map.values()];
+  cachedPrizes.set(channel,result);
+  return result;
 }
 function collectionFilters(item){
   if(state.tab==='special'&&!['特殊收藏','JRO收藏'].includes(item.group))return false;
@@ -291,7 +304,7 @@ function unifiedResults(collections,allPools){
   const collectionsFound=collections.filter(collectionFilters);
   const equipmentFound=equipmentEntries().filter(equipmentFilters);
   const poolsFound=allPools.filter(gachaFilters);
-  const dropsFound=allItems().filter(itemFilters);
+  const dropsFound=allItems('all').filter(itemFilters);
   // With no search term, the collection list is the primary browsing view.
   // When searching, merge all matching categories without forcing a tab switch.
   const q=normalize(state.query);
@@ -509,7 +522,7 @@ function renderSimulation(){
   return sim;
 }
 function render(){
-  const collections=allCollections(),allPools=pools();
+  const collections=allCollections(),allPools=pools(state.tab==='all'?'all':state.gachaChannel);
   const sim=renderSimulation();
   renderBulkScope(collections);
   renderRequiredSummary(collections);
@@ -532,6 +545,17 @@ function render(){
   $('catalogGroupMenu').hidden=!unified;
   $('catalogProgress').hidden=gacha||equipment;
   $('catalogViewSwitch').hidden=!gacha;
+  $('catalogGachaChannel').hidden=!gacha;
+  for(const button of $('catalogGachaChannel').querySelectorAll('button')){
+    const active=button.dataset.channel===state.gachaChannel;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  }
+  $('catalogViewSwitch').querySelector('[data-view="pools"]').textContent=
+    state.gachaChannel==='xr'?'所有紅利 XR':'所有普通轉蛋';
+  for(const control of $('catalogRankOptions').querySelectorAll('input')){
+    control.parentElement.hidden=state.gachaChannel==='shop'&&['XR','UR'].includes(control.value);
+  }
   $('catalogViewSwitch').querySelectorAll('button').forEach(button=>{
     const active=button.dataset.view===state.view;
     button.classList.toggle('active',active);
@@ -549,7 +573,7 @@ function render(){
   else if(equipment)results=equipmentEntries().filter(equipmentFilters);
   else if(!gacha)results=collections.filter(collectionFilters);
   else if(state.view==='pools')results=allPools.filter(gachaFilters);
-  else results=allItems().filter(itemFilters);
+  else results=allItems(state.gachaChannel).filter(itemFilters);
   const totalPages=Math.max(1,Math.ceil(results.length/state.pageSize));
   state.page=Math.min(state.page,totalPages);
   const start=(state.page-1)*state.pageSize;
@@ -572,7 +596,7 @@ function render(){
     return renderCollectionCard(entry,i);
   };
   $('catalogResults').innerHTML=rendered.length?rendered.map(card).join(''):
-    '<div class="catalog-empty">'+(gacha&&!allPools.length?'尚未登錄普通轉蛋資料。':'沒有符合條件的項目，請調整關鍵字或分類。')+'</div>';
+    '<div class="catalog-empty">'+(gacha&&!allPools.length?'尚未登錄此類轉蛋資料。':'沒有符合條件的項目，請調整關鍵字或分類。')+'</div>';
 }
 
 function detailHeader(name,src,kind){
@@ -622,7 +646,7 @@ function openDetail(kind,i){
         '<span><b>'+esc(x.name)+'</b><small>'+esc(gachaCatalog.rankLabel(x.tier)+(x.rate?' · '+x.rate:''))+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</div></div>';
   }else{
     html=detailHeader(entry.name,imageFor(entry.name,entry.image),'gacha')+
-      detailSection('各獎池的原始獎級',entry.sources.map(source=>[
+      confirmedExchangeLink(entry.id)+detailSection('各獎池的原始獎級',entry.sources.map(source=>[
         source.pool,source.id&&'編號 '+source.id,gachaCatalog.rankLabel(source.tier),source.rate
       ].filter(Boolean).join(' · ')))+
       detailSection('其他已登錄來源',registeredSources(entry.name).filter(
@@ -708,18 +732,27 @@ function initExchange(){
   const form=$('exchangePlanner'),input=$('exchangeInput'),quantity=$('exchangeQuantity');
   const target=$('exchangeTarget'),goal=$('exchangeGoalCount'),custom=$('exchangeCustom');
   const inventory=$('exchangeInventory'),recipes=$('exchangeRecipes'),routes=$('exchangeRoutes');
+  const confirmed=gachaCatalog.confirmedExchanges;
+  const extraInputs=confirmed.filter(rule=>confirmed.some(next=>next.input===rule.id))
+    .map(rule=>[rule.name,rule.id]);
+  const inputGroups=[...gachaCatalog.exchangeInputs,{label:'已確認兌換階梯',items:extraInputs}];
   const inputs=gachaCatalog.exchangeInputs.flatMap(group=>group.items.map(([name,id,source])=>
     [name,id,source||(group.label.startsWith('席琳')?group.label:'')]));
+  const inputOptions=[...inputs,...extraInputs];
   const inputLabel=([name,id,source])=>name+'（'+id+(source?' · '+source:'')+'）';
-  input.innerHTML=gachaCatalog.exchangeInputs.map(group=>'<optgroup label="'+esc(group.label)+'">'+
+  input.innerHTML=inputGroups.map(group=>'<optgroup label="'+esc(group.label)+'">'+
     group.items.map(item=>'<option value="'+esc(item[1])+'">'+esc(inputLabel(item))+'</option>').join('')+
     '</optgroup>').join('');
   $('exchangeInputs').innerHTML=gachaCatalog.exchangeInputs.map(group=>'<div class="catalog-exchange__group"><h3>'+esc(group.label)+
     '</h3><ul>'+group.items.map(item=>'<li>'+esc(inputLabel(item))+'</li>').join('')+'</ul></div>').join('');
   const index=window.StarroReferenceIndex?.items||{};
   const referenceIds=new Set(gachaCatalog.bossExchangeReferences.flatMap(group=>group.prizes||[]));
-  for(const [,id] of inputs)if(index[id])referenceIds.add(id);
+  for(const [,id] of inputOptions)if(index[id])referenceIds.add(id);
   const knownItems=[...referenceIds].filter(id=>index[id]).map(id=>[index[id].name,id]);
+  const exchangeNames=new Map([...inputOptions.map(([name,id])=>[id,name]),...confirmed.map(rule=>[rule.id,rule.name])]);
+  $('exchangeChain').innerHTML=confirmed.map(rule=>'<li><a href="?tab=gacha&amp;view=exchange&amp;target='+
+    encodeURIComponent(rule.id)+'#catalogExchange">'+esc(exchangeNames.get(rule.input))+' × 5 → '+
+    esc(rule.name)+' × 1</a></li>').join('');
   const prizeLinks=ids=>ids.filter(id=>index[id]?.gacha?.some(pool=>pool.channel==='shop')).map(id=>
     '<a href="?tab=gacha&amp;q='+encodeURIComponent(id)+'#catalogResults">'+esc(index[id].name)+'</a>').join('、');
   const bossPrizes=new Map(gachaCatalog.bossExchangeReferences.filter(group=>group.id&&group.prizes)
@@ -736,7 +769,22 @@ function initExchange(){
     return '<div class="catalog-exchange__boss"><h3>'+esc(group.name)+(group.id?'（'+esc(group.id)+'）':'')+'</h3>'+
       (group.note?'<p>'+esc(group.note)+'</p>':'')+(rows.length?'<ul>'+rows.join('')+'</ul>':'')+'</div>';
   }).join('');
+  for(const [channel,labelId,listId,label] of [
+    ['shop','exchangeGachaLabel','exchangeGachaList','所有關聯普通轉蛋'],
+    ['xr','exchangeXrLabel','exchangeXrList','所有關聯紅利 XR']
+  ]){
+    const associated=gachaCatalog.exchangeGachaPools(index,channel);
+    $(labelId).textContent=label+'（'+associated.length+' 池）';
+    $(listId).innerHTML=associated.map(pool=>{
+      const filter=encodeURIComponent(pool.id||pool.name);
+      return '<li><a href="?tab=gacha&amp;channel='+channel+'&amp;view=pools&amp;q='+filter+'#catalogResults">'+esc(pool.name)+
+        (pool.id?'（'+esc(pool.id)+'）':'')+'</a><br>'+
+        pool.prizes.map(prize=>esc(prize.name+'（'+gachaCatalog.rankLabel(prize.tier)+'）')).join('、')+'</li>';
+    }).join('');
+  }
   target.innerHTML=gachaCatalog.exchangeTargets.map(name=>'<option>'+esc(name)+'</option>').join('')+
+    '<optgroup label="已確認兌換階梯">'+confirmed.map(rule=>
+      '<option value="'+esc(rule.id)+'">'+esc(rule.name)+'</option>').join('')+'</optgroup>'+
     '<option value="custom">自行輸入</option>';
 
   const storageKey='starro_exchange_planner_v1';
@@ -747,11 +795,17 @@ function initExchange(){
     }
     if([...target.options].some(option=>option.value===saved.target))target.value=saved.target;
   }catch(e){/* A blocked or invalid local store does not affect the calculation. */}
+  const params=new URLSearchParams(location.search),requestedTarget=params.get('target');
+  if(params.get('view')==='exchange'&&confirmed.some(rule=>rule.id===requestedTarget))target.value=requestedTarget;
 
   const count=value=>value.toLocaleString('zh-TW');
   const status=$('exchangeResult');
   function calculate(){
-    const isCustom=target.value==='custom',output=isCustom?custom.value.trim():target.value;
+    const isCustom=target.value==='custom',selectedTarget=isCustom?custom.value.trim():target.value;
+    const goalKey=planner.itemKey(selectedTarget);
+    const knownGoal=confirmed.find(rule=>[rule.id,rule.name,...rule.aliases,index[rule.id]?.name||rule.name]
+      .some(alias=>planner.itemKey(alias)===goalKey));
+    const output=knownGoal?.name||selectedTarget;
     $('exchangeCustomField').hidden=!isCustom;
     routes.replaceChildren();
     if(!output){status.textContent='請輸入目標名稱。';return;}
@@ -760,32 +814,48 @@ function initExchange(){
     }
     try{
       const targetCount=BigInt(goal.valueAsNumber);
-      const data=planner.readPlanner(inventory.value,recipes.value,inputs,knownItems);
-      const {needed,rows,best}=planner.planRoutes(inputs,targetCount,data);
+      const data=planner.readPlanner(inventory.value,recipes.value,inputOptions,knownItems,confirmed);
+      const candidates=knownGoal?inputOptions.filter(item=>item[1]===knownGoal.input):inputs;
+      const {needed,rows,best}=planner.planRoutes(candidates,targetCount,data);
+      const actionSummary=route=>{
+        const earlierExchanges=route.steps.filter(step=>data.recipes.get(step.id).exchange)
+          .reduce((sum,step)=>sum+step.batches,0n);
+        return '製作 '+count(route.batches-earlierExchanges)+' 批＋兌換 '+count(targetCount+earlierExchanges)+' 次';
+      };
       const preferred=best||rows.find(route=>route.hasRecipe||route.owned>0n);
       const goalLabel=output+' × '+count(targetCount);
       status.textContent=best
         ? '最短路線：'+best.name+' × '+count(needed)+' → '+goalLabel+
-          '（製作 '+count(best.batches)+' 批＋兌換 '+count(targetCount)+' 次）'
-        : '要取得 '+goalLabel+'，需同一投入道具 '+count(needed)+' 個。可在下方查看各路線缺料。';
+          '（'+actionSummary(best)+'）'
+        : '要取得 '+goalLabel+'，'+(knownGoal?'需 '+candidates[0][0]+' × '+count(needed):'需同一投入道具 '+count(needed)+' 個')+'。可在下方查看缺料。';
+      if(data.replaced.length)status.textContent+=' '+data.replaced.join('、')+'採用已確認配方，自訂內容保留在配方欄。';
       routes.innerHTML=rows.map(route=>{
-        const steps=route.steps.length?'<ol>'+route.steps.map(step=>{
-          const materials=[...data.recipes.get(step.id).materials].map(([id,amount])=>
+        const steps=route.steps.map(step=>{
+          const recipe=data.recipes.get(step.id);
+          const materials=[...recipe.materials].map(([id,amount])=>
             esc(data.names.get(id))+' × '+count(amount*step.batches));
-          return '<li>製作 '+esc(data.names.get(step.id))+' × '+count(step.produced)+
-            '（'+count(step.batches)+' 批）<br>使用 '+materials.join('、')+'</li>';
-        }).join('')+'</ol>':'';
+          return '<li>'+(recipe.exchange?'兌換 ':'製作 ')+esc(data.names.get(step.id))+
+            ' × '+count(step.produced)+'（'+count(step.batches)+(recipe.exchange?' 次':' 批')+
+            '）<br>使用 '+materials.join('、')+'</li>';
+        });
+        if(knownGoal)steps.push('<li>兌換 '+esc(goalLabel)+'<br>使用 '+esc(route.name)+' × '+count(needed)+'</li>');
         const missing=route.missing.size?'<p>還缺 '+[...route.missing].map(([id,amount])=>
           esc(data.names.get(id))+' × '+count(amount)).join('、')+'。</p>':'';
         const recipeNote=!route.hasRecipe&&!route.ready?'<p>尚無此道具的製作配方。</p>':'';
         const source=route.source?'<p>來源 '+esc(route.source)+'</p>':'';
-        const links=prizeLinks(bossPrizes.get(route.id)||(referenceIds.has(route.id)?[route.id]:[]));
+        const relatedIds=new Set(bossPrizes.get(route.id)||[route.id]);
+        for(const step of route.steps){
+          relatedIds.add(step.id);
+          for(const id of data.recipes.get(step.id).materials.keys())relatedIds.add(id);
+        }
+        const links=prizeLinks([...relatedIds]);
         const related=links?'<p>普通轉蛋來源 '+links+'</p>':'';
         return '<details class="catalog-exchange__route" data-route-id="'+esc(route.id)+'"'+(route===preferred?' open':'')+
-          '><summary><strong>'+esc(route.name)+'</strong><span>持有 '+count(route.owned)+' · 可製作 '+
-          count(route.craftable)+' · 可換 '+count(route.exchanges)+'</span></summary>'+
-          '<p>'+(route.ready?'可完成目標，製作 '+count(route.batches)+' 批＋': '補齊下列材料後，製作 '+count(route.batches)+' 批＋')+
-          '兌換 '+count(targetCount)+' 次。</p>'+steps+missing+recipeNote+source+related+
+          '><summary><strong>'+esc(route.name)+'</strong><span>持有 '+count(route.owned)+
+          (data.recipes.get(route.id)?.exchange?' · 由前階可換得 ':' · 可製作 ')+count(route.craftable)+
+          ' · 可換 '+count(route.exchanges)+' 目標</span></summary>'+
+          '<p>'+(route.ready?'可完成目標，':'補齊下列材料後，')+actionSummary(route)+'。</p>'+
+          (steps.length?'<ol>'+steps.join('')+'</ol>':'')+missing+recipeNote+source+related+
           '<p>全數用於兌換時剩餘 '+count(route.remainder)+' 個投入道具。</p></details>';
       }).join('');
       try{localStorage.setItem(storageKey,JSON.stringify({
@@ -794,9 +864,10 @@ function initExchange(){
     }catch(error){status.textContent=error.message;}
   }
   $('exchangeSetStock').addEventListener('click',()=>{
-    const amount=quantity.valueAsNumber,[name,id]=inputs.find(item=>item[1]===input.value);
+    const amount=quantity.valueAsNumber,[name,id]=inputOptions.find(item=>item[1]===input.value);
     if(!Number.isSafeInteger(amount)||amount<0){status.textContent='持有數量請填非負整數。';return;}
-    const aliases=new Set([name,id,'#'+id,index[id]?.name||name].map(planner.itemKey));
+    const aliases=new Set([name,id,'#'+id,index[id]?.name||name,
+      ...(confirmed.find(rule=>rule.id===id)?.aliases||[])].map(planner.itemKey));
     const lines=inventory.value.split(/\r?\n/).filter(line=>
       line.trim()&&!aliases.has(planner.itemKey(line.split(/[|｜]/)[0])));
     inventory.value=[...lines,id+' | '+amount].join('\n');
@@ -887,6 +958,13 @@ function init(){
   $('catalogTabSpecial').onclick=()=>{state.tab='special';state.page=1;render()};
   $('catalogTabGacha').onclick=()=>{state.tab='gacha';state.page=1;render()};
   $('catalogTabEquipment').onclick=()=>{state.tab='equipment';state.page=1;render()};
+  $('catalogGachaChannel').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-channel]');
+    if(!button||state.gachaChannel===button.dataset.channel)return;
+    Object.assign(state,{gachaChannel:button.dataset.channel,gachaRanks:[],view:'pools',page:1});
+    for(const control of $('catalogRankOptions').querySelectorAll('input'))control.checked=false;
+    syncLabels();render();
+  });
   $('catalogViewSwitch').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){state.view=b.dataset.view;state.page=1;render()}});
   $('catalogSearch').addEventListener('input',e=>{state.query=e.target.value;state.page=1;render()});
   for(const [id,key] of [['catalogProgress','progress']]){
@@ -953,8 +1031,8 @@ function init(){
   });
   document.addEventListener('starro-config-applied',()=>{
     cachedCollections=null;
-    cachedPools=null;
-    cachedPrizes=null;
+    cachedPools.clear();
+    cachedPrizes.clear();
     cachedEquipmentEntries=null;
     equipmentDetails.clear();
     ltBaseNames=null;
@@ -968,7 +1046,8 @@ function init(){
   if(params.get('tab')==='special')state.tab='special';
   if(params.get('tab')==='gacha'){
     state.tab='gacha';
-    if(['pools','exchange'].includes(params.get('view')))state.view=params.get('view');
+    if(params.get('channel')==='xr'){state.gachaChannel='xr';state.view='pools';}
+    if(['items','pools','exchange'].includes(params.get('view')))state.view=params.get('view');
   }
   if(params.get('tab')==='equipment')state.tab='equipment';
   if(params.get('q')){state.query=params.get('q');$('catalogSearch').value=state.query}

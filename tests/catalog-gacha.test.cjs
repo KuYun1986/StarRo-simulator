@@ -4,13 +4,14 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const {buildPools,rankFilter,rankLabel,exchange,exchangeInputs,exchangeTargets}=require('../catalog-gacha.js');
+const {buildPools,rankFilter,rankLabel,exchange,exchangeInputs,exchangeTargets,exchangeGachaPools}=require('../catalog-gacha.js');
 
 test('all ordinary reference pools are indexed by ID and each prize retains its original rank',()=>{
  const context={window:{}};
  vm.runInNewContext(readFileSync(path.join(__dirname,'../catalog-reference-data.js'),'utf8'),context);
  const pools=buildPools(context.window.StarroReferenceIndex.items);
- assert.equal(pools.length,278);
+ assert.equal(pools.length,280);
+ assert.equal(pools.reduce((sum,pool)=>sum+pool.items.length,0),4474);
  assert.equal(pools.filter(pool=>pool.name==='回憶轉蛋').length,2);
  for(const [id,tier] of [['62397','SS'],['62416','SSS']]){
   const pool=pools.find(pool=>pool.id===id);
@@ -56,4 +57,26 @@ test('exchange counts only full sets of five and keeps the remainder',()=>{
  assert.equal(ids.length,18);
  assert.equal(new Set(ids).size,18);
  assert.equal(exchangeTargets.length,10);
+});
+
+
+test('all 36 bonus XR pools preserve prize IDs and their source grades',()=>{
+ const context={window:{}};
+ vm.runInNewContext(readFileSync(path.join(__dirname,'../catalog-reference-data.js'),'utf8'),context);
+ const reference=context.window.StarroReferenceIndex.items,pools=buildPools(reference,[],'xr');
+ assert.equal(pools.length,36);
+ assert.equal(pools.reduce((sum,pool)=>sum+pool.items.length,0),827);
+ assert.ok(pools.every(pool=>pool.type==='XR'&&pool.name.startsWith('紅利轉蛋-XR')));
+ const latest=pools.find(pool=>pool.id==='62212');
+ assert.equal(latest.items.length,23);
+ assert.equal(latest.items.find(item=>item.itemId==='50021').tier,'XR');
+ assert.equal(latest.items.find(item=>item.itemId==='420270').tier,'UR');
+ assert.equal(rankFilter('XR'),'XR');
+ assert.equal(rankFilter('UR'),'UR');
+
+ const related=exchangeGachaPools(reference);
+ assert.equal(related.length,144);
+ assert.ok(related.some(pool=>pool.id==='62433'&&pool.prizes.some(prize=>prize.id==='60480')));
+ assert.ok(related.every(pool=>!pool.name.includes('紅利')));
+ assert.ok(exchangeGachaPools(reference,'xr').every(pool=>pool.name.startsWith('紅利轉蛋-XR')));
 });

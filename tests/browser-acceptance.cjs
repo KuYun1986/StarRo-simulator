@@ -289,9 +289,19 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#catalogResults button[data-action="equipment"]').count()>=1,'unified search did not include equipment');
         assert.ok(await p.locator('#catalogResults button[data-action="collection"]').count()>=1,'unified search did not include related collection');
         await p.locator('#catalogReset').click();
-        await p.locator('#catalogTabGacha').click();
+        await p.getByRole('tab',{name:/轉蛋道具/}).click();
+        await p.locator('#catalogGachaChannel [data-channel="xr"]').click();
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 36 筆/);
+        await p.locator('#catalogSearch').fill('62212');
+        await p.getByRole('button',{name:'查看獎品'}).click();
+        assert.equal(await p.locator('#catalogDialogContent button[data-equipment-name]').count(),23);
+        assert.ok(await p.locator('#catalogDialogContent').getByText('XR 獎',{exact:true}).isVisible());
+        assert.ok(await p.locator('#catalogDialogContent').getByText('UR 獎',{exact:true}).first().isVisible());
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogReset').click();
+        await p.locator('#catalogGachaChannel [data-channel="shop"]').click();
         await p.locator('#catalogViewSwitch [data-view="pools"]').click();
-        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 278 筆/);
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 280 筆/);
         assert.ok(await p.locator('#catalogNext').isEnabled());
         await p.locator('#catalogSearch').fill('62397');
         await p.getByRole('button',{name:'查看獎品'}).click();
@@ -314,8 +324,8 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogViewSwitch [data-view="exchange"]').click();
         assert.ok(await p.locator('#catalogExchange').isVisible());
         assert.ok(await p.locator('#catalogResults').isHidden());
-        assert.equal(await p.locator('#exchangeInput option').count(),18);
-        assert.equal(await p.locator('#exchangeTarget option').count(),11);
+        assert.equal(await p.locator('#exchangeInput option').count(),19);
+        assert.equal(await p.locator('#exchangeTarget option').count(),13);
         await p.locator('#exchangeInputList summary').click();
         assert.ok(await p.getByText('達納托斯的寶箱（60604 · 魔劍副本）',{exact:true}).last().isVisible());
         assert.ok(await p.getByText('基米的胸針[1]（32237）',{exact:true}).last().isVisible());
@@ -342,6 +352,19 @@ const server=http.createServer((req,res)=>{
         await p.locator('#exchangeCalculate').click();
         assert.match(await p.locator('#exchangeResult').textContent(),/需同一投入道具 10 個/);
         assert.match(await crown.textContent(),/還缺 測試纖維 × 12/);
+        await p.locator('#exchangeGoalCount').fill('1');
+        await p.locator('#exchangeInventory').fill('100547 | 25');
+        await p.locator('#exchangeRecipes').fill('');
+        await p.locator('#exchangeTarget').selectOption('60480');
+        await p.locator('#exchangeCalculate').click();
+        assert.match(await p.locator('#exchangeResult').textContent(),/思念者斗篷 × 5 → 影子猛瑪箱 × 1（製作 0 批＋兌換 6 次）/);
+        assert.match(await p.locator('[data-route-id="480024"] ol').textContent(),
+          /兌換 思念者斗篷 × 5.*使用 生體研究頭飾箱 × 25.*兌換 影子猛瑪箱 × 1/);
+        await p.locator('#exchangeGachaSources summary').click();
+        assert.equal(await p.locator('#exchangeGachaList > li').count(),144);
+        await p.locator('#exchangeXrSources summary').click();
+        assert.equal(await p.locator('#exchangeXrList > li').count(),5);
+
         await p.locator('#catalogViewSwitch [data-view="items"]').click();
         await p.locator('#catalogSearch').fill('紅利轉蛋');
         assert.equal(await p.locator('#catalogResults article').count(),0);

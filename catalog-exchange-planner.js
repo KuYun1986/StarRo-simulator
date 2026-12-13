@@ -4,11 +4,15 @@
 const itemKey=value=>value.normalize('NFKC').replace(/\s+/g,'').toLowerCase();
 const add=(map,key,amount)=>map.set(key,(map.get(key)||0n)+amount);
 
-function readPlanner(stockText,recipeText,inputs,knownItems=[]){
+function readPlanner(stockText,recipeText,inputs,knownItems=[],confirmedExchanges=[]){
  const names=new Map(),aliases=new Map(),stock=new Map(),recipes=new Map();
  for(const [name,id] of [...knownItems,...inputs]){
   names.set(id,name);
   for(const alias of [name,id,'#'+id])aliases.set(itemKey(alias),id);
+ }
+ for(const {id,name,aliases:otherNames=[]} of confirmedExchanges){
+  names.set(id,name);
+  for(const alias of [id,name,...otherNames])aliases.set(itemKey(alias),id);
  }
  const identify=value=>{
   const normalized=itemKey(value);
@@ -46,7 +50,12 @@ function readPlanner(stockText,recipeText,inputs,knownItems=[]){
   }
   recipes.set(id,{yieldCount,materials});
  });
- return {names,stock,recipes};
+ const replaced=[];
+ for(const {id,input} of confirmedExchanges){
+  if(recipes.has(id))replaced.push(names.get(id));
+  recipes.set(id,{yieldCount:1n,materials:new Map([[input,5n]]),exchange:true});
+ }
+ return {names,stock,recipes,replaced};
 }
 
 function dependencyOrder(inputs,{recipes,names}){

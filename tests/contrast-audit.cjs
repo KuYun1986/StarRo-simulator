@@ -79,6 +79,7 @@ async function clickIf(p,selector){
      await p.locator('#exchangePlannerSettings summary').click();
      await p.locator('#exchangeInputList summary').click();
      await p.locator('#exchangeBossSources summary').click();
+     await p.locator('#exchangeXrSources summary').click();
      await runAxe(p,report,file,mode,'gacha-exchange');
 
     }else if(file==='collection-advanced.html'){
