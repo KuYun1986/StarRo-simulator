@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-13｜顯示逐階兌換試算
+
+- 以 `ed0ce29` 為基準，顯示生體研究頭飾箱、思念者斗篷及影子猛瑪箱的編號與兌換順序。選擇已確認目標後，直接顯示各階投入、產出、兌換次數及庫存缺口。
+- 桌面與手機回歸涵蓋 25 箱完整路線、混合庫存缺 1 箱及中間庫存足夠時跳過上階。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-13｜簡化普通轉蛋入口
 
 - 以 `fd69e4d` 為基準，移除重複的「所有普通轉蛋」按鈕。「🥚普通轉蛋」直接開啟清單，下方仍可切換「依獎品」與「5 換 1」。桌面及手機回歸涵蓋獎池入口與檢視切換。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)

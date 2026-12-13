@@ -394,14 +394,28 @@ const server=http.createServer((req,res)=>{
         await p.locator('#exchangeTarget').selectOption('60480');
         await p.locator('#exchangeCalculate').click();
         assert.match(await p.locator('#exchangeResult').textContent(),/思念者斗篷 × 5 → 影子猛瑪箱 × 1（製作 0 批＋兌換 6 次）/);
+        const ladder=p.locator('#exchangeLadder');
+        assert.ok(await ladder.isVisible());
+        assert.ok(await p.locator('#exchangeRoutes').isHidden());
+        assert.match(await ladder.locator('li').first().textContent(),/生體研究頭飾箱 × 25 → 思念者斗篷 × 5.*需兌換 5 次/);
+        assert.match(await ladder.locator('li').last().textContent(),/思念者斗篷 × 5 → 影子猛瑪箱 × 1.*需兌換 1 次/);
         assert.match(await p.locator('[data-route-id="480024"] ol').textContent(),
           /兌換 思念者斗篷 × 5.*使用 生體研究頭飾箱 × 25.*兌換 影子猛瑪箱 × 1/);
+        await p.locator('#exchangeInventory').fill('100547 | 14\n480024 | 2');
+        await p.locator('#exchangeCalculate').click();
+        assert.match(await ladder.locator('li').first().textContent(),/生體研究頭飾箱 × 15 → 思念者斗篷 × 3.*使用庫存 14／14/);
+        assert.match(await ladder.locator('li').last().textContent(),/使用庫存 2／2 · 前階需補 3/);
+        assert.match(await ladder.textContent(),/需補齊 生體研究頭飾箱 × 1/);
+        await p.locator('#exchangeInventory').fill('480024 | 5');
+        await p.locator('#exchangeCalculate').click();
+        assert.match(await ladder.locator('li').first().textContent(),/這階可跳過/);
         await p.locator('#exchangeGachaSources summary').click();
         assert.equal(await p.locator('#exchangeGachaList > li').count(),144);
         await p.locator('#exchangeXrSources summary').click();
         assert.equal(await p.locator('#exchangeXrList > li').count(),24);
 
         await p.locator('#exchangeTarget').selectOption('曙光之心');
+        assert.ok(await ladder.isHidden());
         assert.match(await p.locator('#exchangeTargetSources').textContent(),
           /曙光之心（1001413）.*普通轉蛋（12 池）.*紅利轉蛋與 XR（2 池）/);
         await p.locator('#exchangeInventory').fill('測試波士箱 | 5');
