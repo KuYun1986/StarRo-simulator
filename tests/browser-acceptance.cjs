@@ -305,8 +305,11 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#catalogResults button[data-action="collection"]').count()>=1,'unified search did not include related collection');
         await p.locator('#catalogReset').click();
         await p.getByRole('tab',{name:/轉蛋道具/}).click();
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 280 筆/);
+        assert.deepEqual(await p.locator('#catalogViewSwitch button:visible').allTextContents(),['依獎品','5 換 1']);
         await p.getByRole('button',{name:'🔴紅利轉蛋與XR'}).click();
         assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 99 筆/);
+        assert.ok(await p.getByRole('button',{name:'所有紅利轉蛋與XR',exact:true}).isVisible());
         await p.locator('#catalogRedFilter').selectOption('bonus');
         assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 63 筆/);
         await p.locator('#catalogSearch').fill('62176');
@@ -324,7 +327,6 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogReset').click();
         await p.locator('#catalogGachaChannel [data-channel="shop"]').click();
-        await p.locator('#catalogViewSwitch [data-view="pools"]').click();
         assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 280 筆/);
         assert.ok(await p.locator('#catalogNext').isEnabled());
         await p.locator('#catalogSearch').fill('62397');
@@ -350,6 +352,14 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogViewSwitch [data-view="exchange"]').click();
         assert.ok(await p.locator('#catalogExchange').isVisible());
         assert.ok(await p.locator('#catalogResults').isHidden());
+        const routeSummary=p.getByText('查看製作路線（18 筆）',{exact:true});
+        assert.ok(await routeSummary.isVisible());
+        assert.ok(await p.locator('#exchangeRoutes').isHidden());
+        assert.ok(await p.locator('#exchangeResult').isVisible());
+        await routeSummary.click();
+        assert.equal(await p.locator('#exchangeRoutes > details:visible').count(),18);
+        await routeSummary.click();
+        assert.ok(await p.locator('#exchangeRoutes').isHidden());
         assert.equal(await p.locator('#exchangeInput option').count(),19);
         assert.equal(await p.locator('#exchangeTarget option').count(),13);
         await p.locator('#exchangeInputList summary').click();
@@ -418,7 +428,7 @@ const server=http.createServer((req,res)=>{
         await manualPrize.getByRole('button',{name:'查看來源'}).click();
         assert.ok((await p.locator('#catalogDialog').isVisible()),'detail dialog did not open');
         await p.locator('#catalogDialogClose').click();
-        await p.locator('#catalogViewSwitch [data-view="pools"]').click();
+        await p.getByRole('button',{name:'🥚普通轉蛋',exact:true}).click();
         assert.ok((await p.locator('#catalogResults').textContent()).includes('商城測試轉蛋'));
         await p.locator('button[data-action="pool"]').first().click();
         assert.ok(await p.locator('#catalogDialogContent button[data-equipment-name]').count()>=1,'Gacha prize buttons missing');
