@@ -169,6 +169,7 @@ const server=http.createServer((req,res)=>{
           const config=window.StarroConfig.all();
           config.features.cash.priceTable=[{name:'測試品二#1002',shop:'',bonus:'',nt:'25'},
             {name:'測試品一#1001',shop:'',bonus:'',nt:'50'},{name:'無價道具#1003',shop:'',bonus:'',nt:''}];
+          config.features.cash.urBox2=[{name:'測試寶石甲',price:50},{name:'測試寶石乙',price:110},{name:'測試寶石丙',price:40}];
           window.StarroConfig.replace(config);
         });
         const priceRows=p.locator('#priceTableBody tr');
@@ -181,6 +182,29 @@ const server=http.createServer((req,res)=>{
         await p.locator('#resetPriceTable').click();
         assert.match(await priceRows.first().textContent(),/^測試品一.*50\.00/);
         assert.match(await priceRows.nth(1).textContent(),/^測試品二.*25\.00/);
+
+        const ur=p.locator('#urGemBox2Details');
+        await ur.locator(':scope > summary').click();
+        const gemNames=ur.locator('#urBoxBody td:first-child');
+        assert.deepEqual(await gemNames.allTextContents(),['測試寶石乙','測試寶石甲','測試寶石丙']);
+        const average=ur.locator('#urBoxAverage');
+        assert.equal(await average.textContent(),'NT$66.67');
+        await ur.locator('[data-cash-order]').selectOption('manual');
+        assert.deepEqual(await gemNames.allTextContents(),['測試寶石甲','測試寶石乙','測試寶石丙']);
+        assert.equal(await average.textContent(),'NT$66.67');
+        await ur.locator('[data-cash-order]').selectOption('price');
+        const gem=ur.getByRole('spinbutton',{name:'測試寶石甲 台幣價',exact:true});
+        await gem.fill('250');
+        await gem.press('Tab');
+        assert.deepEqual(await gemNames.allTextContents(),['測試寶石甲','測試寶石乙','測試寶石丙']);
+        assert.equal(await average.textContent(),'NT$133.33');
+        await p.reload();
+        await ur.locator(':scope > summary').click();
+        assert.equal(await gem.inputValue(),'250');
+        p.once('dialog',dialog=>dialog.accept());
+        await ur.locator('#urBoxReset').click();
+        assert.equal(await gem.inputValue(),'50');
+        assert.deepEqual(await gemNames.allTextContents(),['測試寶石乙','測試寶石甲','測試寶石丙']);
       }
       if(url==='shadow.html'){
         await p.locator('#attackTypeMagic').click();
@@ -669,6 +693,14 @@ const server=http.createServer((req,res)=>{
     await adminPrices.nth(1).getByRole('button',{name:'上移',exact:true}).click();
     assert.equal(await adminPrices.first().locator('[id^="cashPriceName"]').inputValue(),reorderedName);
     assert.equal(await admin.evaluate(()=>{capturePanel('cash');return getFeature('cash').priceTable[0].name;}),reorderedName);
+    await admin.getByText('💎 UR(2)寶石箱子｜台幣價格',{exact:true}).click();
+    const urRows=admin.locator('#cashUrRows > [data-cash-ur-row]');
+    assert.equal(await urRows.count(),16);
+    const gemName=await urRows.nth(1).locator('[id^="cashUrName"]').inputValue();
+    await urRows.nth(1).locator('[id^="cashUrPrice"]').fill('1234');
+    await urRows.nth(1).getByRole('button',{name:'上移',exact:true}).click();
+    assert.deepEqual(await admin.evaluate(()=>{capturePanel('cash');return getFeature('cash').urBox2[0];}),
+      {name:gemName,price:1234});
     await admin.getByText('🎁 累積儲值獎勵｜進階資料',{exact:true}).click();
     await admin.locator('#loadCashCumulative').click();
     await admin.locator('#cashRewardOrderTier option').first().waitFor({state:'attached'});

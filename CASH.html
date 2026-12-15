@@ -186,7 +186,7 @@ h1{margin:0 0 6px;font-size:28px}
 @media(max-width:600px){.starro-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.starro-navigation a{padding:9px 4px;font-size:13px}}
 </style>
 <script src="supabase-config.js"></script>
-<script src="starro-config.js?v=20261215-cash-bonus"></script>
+<script src="starro-config.js?v=20261216-ur2"></script>
 <script src="cms-definitions.js"></script>
 <link rel="stylesheet" href="ro-front-theme.css">
 <link rel="stylesheet" href="front-cms.css">
@@ -323,78 +323,14 @@ h1{margin:0 0 6px;font-size:28px}
     <summary style="cursor:pointer;font-weight:900;font-size:20px">💎 UR(2)寶石箱子</summary>
 
     <div class="urbox-controls">
+      <label class="cash-order">道具排序<select data-cash-order><option value="price">價格由高到低</option><option value="manual">自訂順序</option></select></label>
       <button id="urBoxReset">恢復預設價格</button>
     </div>
 
     <div class="urbox-table-wrap">
       <table class="urbox-table">
         <thead><tr><th>寶石名稱</th><th>台幣價</th></tr></thead>
-        <tbody id="urBoxBody">
-          <tr data-uridx="0">
-  <td>解除石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="1500"></td>
-</tr>
-<tr data-uridx="1">
-  <td>屬性克制石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="1400"></td>
-</tr>
-<tr data-uridx="2">
-  <td>再次施放石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="1000"></td>
-</tr>
-<tr data-uridx="3">
-  <td>再次追加石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="1000"></td>
-</tr>
-<tr data-uridx="4">
-  <td>魔法滲透石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="800"></td>
-</tr>
-<tr data-uridx="5">
-  <td>全屬性魔法終傷石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="500"></td>
-</tr>
-<tr data-uridx="6">
-  <td>爆擊連擊石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="500"></td>
-</tr>
-<tr data-uridx="7">
-  <td>物理連擊石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="500"></td>
-</tr>
-<tr data-uridx="8">
-  <td>莎拉石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="500"></td>
-</tr>
-<tr data-uridx="9">
-  <td>近距離物理終傷石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="500"></td>
-</tr>
-<tr data-uridx="10">
-  <td>遠距離物理終傷石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="500"></td>
-</tr>
-<tr data-uridx="11">
-  <td>魔法連擊石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="500"></td>
-</tr>
-<tr data-uridx="12">
-  <td>無敵石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="300"></td>
-</tr>
-<tr data-uridx="13">
-  <td>物理素質爆發石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="300"></td>
-</tr>
-<tr data-uridx="14">
-  <td>精煉石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="300"></td>
-</tr>
-<tr data-uridx="15">
-  <td>魔法素質爆發石</td>
-  <td><input class="urbox-price-input" type="number" min="0" step="1" value="300"></td>
-</tr>
-        </tbody>
+        <tbody id="urBoxBody"></tbody>
       </table>
     </div>
 
@@ -1078,53 +1014,64 @@ document.querySelectorAll(".quick button").forEach(btn=>{
 
 
 const URBOX2_KEY="starro_recharge_urbox2_v14";
-let URBOX2_DEFAULTS=[{"name": "解除石", "price": 1500}, {"name": "屬性克制石", "price": 1400}, {"name": "再次施放石", "price": 1000}, {"name": "再次追加石", "price": 1000}, {"name": "魔法滲透石", "price": 800}, {"name": "全屬性魔法終傷石", "price": 500}, {"name": "爆擊連擊石", "price": 500}, {"name": "物理連擊石", "price": 500}, {"name": "莎拉石", "price": 500}, {"name": "近距離物理終傷石", "price": 500}, {"name": "遠距離物理終傷石", "price": 500}, {"name": "魔法連擊石", "price": 500}, {"name": "無敵石", "price": 300}, {"name": "物理素質爆發石", "price": 300}, {"name": "精煉石", "price": 300}, {"name": "魔法素質爆發石", "price": 300}];
-
-function loadURBox2(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(URBOX2_KEY)||"null");
-    if(saved && Array.isArray(saved.prices)){
-      document.querySelectorAll("#urBoxBody .urbox-price-input").forEach((el,i)=>{
-        if(saved.prices[i]!==undefined) el.value=saved.prices[i];
-      });
-    }
-  }catch(e){}
-}
+const URBOX2_DEFAULTS=window.StarroConfig.defaults.features.cash.urBox2;
+const urBoxBody=document.getElementById("urBoxBody");
+let urBox2Settings={};
+try{
+  const saved=JSON.parse(localStorage.getItem(URBOX2_KEY)||"null");
+  if(saved&&typeof saved==="object")urBox2Settings=saved;
+}catch(e){}
 
 function saveURBox2(){
-  const prices=[...document.querySelectorAll("#urBoxBody .urbox-price-input")].map(el=>el.value);
-  try{localStorage.setItem(URBOX2_KEY,JSON.stringify({prices}));}catch(e){}
+  try{localStorage.setItem(URBOX2_KEY,JSON.stringify(urBox2Settings));}catch(e){}
 }
 
-function renderURBox2(){
-  const vals=[...document.querySelectorAll("#urBoxBody .urbox-price-input")].map(el=>Math.max(0,Number(el.value)||0));
-  const total=vals.reduce((a,b)=>a+b,0);
-  const avg=vals.length?total/vals.length:0;
+function reorderCashTable(body,rows){
+  orderCashRows(rows).forEach(({row},index)=>{
+    if(body.rows[index]!==row)body.insertBefore(row,body.rows[index]||null);
+  });
+}
+
+function renderURBox2(reorder=true){
+  const rows=Array.from(urBoxBody.rows,row=>{
+    const input=row.querySelector("input");
+    const value=Number.isFinite(input.valueAsNumber)?Math.max(0,input.valueAsNumber):null;
+    return {row,index:Number(row.dataset.uridx),value};
+  });
+  const total=rows.reduce((sum,{value})=>sum+(value??0),0);
+  const avg=rows.length?total/rows.length:0;
   document.getElementById("urBoxTotal").textContent="NT$"+total.toLocaleString("zh-TW",{maximumFractionDigits:2});
   document.getElementById("urBoxAverage").textContent="NT$"+avg.toLocaleString("zh-TW",{maximumFractionDigits:2});
+  if(reorder)reorderCashTable(urBoxBody,rows);
 }
 
-function initURBox2(){
-  loadURBox2();
-  document.querySelectorAll("#urBoxBody .urbox-price-input").forEach(el=>{
-    el.addEventListener("input",()=>{
-      renderURBox2();
-      saveURBox2();
-    });
-  });
-  document.getElementById("urBoxReset").addEventListener("click",()=>{
-    if(!confirm("恢復 UR寶石箱子(2) 預設價格？")) return;
-    document.querySelectorAll("#urBoxBody .urbox-price-input").forEach((el,i)=>{
-      el.value=URBOX2_DEFAULTS[i]?.price??0;
-    });
-    renderURBox2();
-    saveURBox2();
-  });
+function applyURBox2Config(config){
+  const gems=Array.isArray(config.urBox2)&&config.urBox2.length?config.urBox2:URBOX2_DEFAULTS;
+  const usesDefaultOrder=gems.length===URBOX2_DEFAULTS.length&&
+    gems.every(({name},index)=>name===URBOX2_DEFAULTS[index].name);
+  urBoxBody.innerHTML=gems.map(({name,price},index)=>{
+    const value=urBox2Settings.overrides?.[priceItemKey(name)]??
+      (usesDefaultOrder?urBox2Settings.prices?.[index]:null)??price;
+    return `<tr data-uridx="${index}"><td>${escapePriceHtml(name)}</td><td><input class="urbox-price-input" type="number" min="0" step="0.01" aria-label="${escapePriceHtml(name)} 台幣價" value="${escapePriceHtml(value)}"></td></tr>`;
+  }).join("");
+}
+
+urBoxBody.addEventListener("input",event=>{
+  const row=event.target.closest("tr");
+  if(!row)return;
+  urBox2Settings.overrides??={};
+  urBox2Settings.overrides[priceItemKey(row.cells[0].textContent)]=event.target.value;
+  saveURBox2();
+  renderURBox2(false);
+});
+urBoxBody.addEventListener("change",()=>renderURBox2());
+document.getElementById("urBoxReset").addEventListener("click",()=>{
+  if(!confirm("恢復 UR寶石箱子(2) 預設價格？"))return;
+  urBox2Settings={};
+  saveURBox2();
+  applyURBox2Config(window.StarroConfig.get("features.cash",{}));
   renderURBox2();
-}
-
-initURBox2();
-
+});
 
 const UR_COSTUME_KEY='starro_cash_urcostume_v5';
 const UR_COSTUME_OLD_KEY='starro_cash_urcostume_v4';
@@ -1591,9 +1538,7 @@ function calcPriceTable(reorder=true){
     });
     return {row,index:Number(row.dataset.idx),value};
   });
-  if(reorder)orderCashRows(rows).forEach(({row},index)=>{
-    if(priceTableBody.rows[index]!==row)priceTableBody.insertBefore(row,priceTableBody.rows[index]||null);
-  });
+  if(reorder)reorderCashTable(priceTableBody,rows);
 }
 
 function escapePriceHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
@@ -1617,6 +1562,7 @@ function updateCashOrder(){
   }
   calcPriceTable();
   renderCumulativeRewards();
+  renderURBox2();
 }
 
 function initPriceTable(){
@@ -1662,11 +1608,7 @@ function applyStarroCashConfig(){
   const tbody=document.querySelector('.rate-table tbody');
   if(tbody)tbody.innerHTML=tiers.map(x=>`<tr class="rate-row" data-min="${Number(x.min)||0}" data-max="${Number.isFinite(Number(x.max))?Number(x.max):999999999999}"><td>${x.label||''}</td><td>1：${x.rate}</td><td>${rpt}紅＋${x.rate}P</td></tr>`).join('');
   const amt=document.getElementById('amount');if(amt&&c.defaultAmount!=null&&document.activeElement!==amt)amt.value=Math.max(0,Math.floor(Number(c.defaultAmount)||0));
-  if(Array.isArray(c.urBox2)&&c.urBox2.length){
-    URBOX2_DEFAULTS=c.urBox2.map(x=>({name:x.name,price:Number(x.price)||0}));
-    document.querySelectorAll('#urBoxBody tr').forEach((tr,i)=>{const x=URBOX2_DEFAULTS[i];if(!x)return;const name=tr.querySelector('td:first-child'),inp=tr.querySelector('.urbox-price-input');if(name)name.textContent=x.name;if(inp)inp.value=x.price});
-    if(typeof renderURBox2==='function')renderURBox2();
-  }
+  applyURBox2Config(c);
   if(Array.isArray(c.urCostumeBooks)&&c.urCostumeBooks.length){
     const prices=new Map(c.urCostumeBooks.map(x=>[x.name,Math.max(0,Number(x.bonus)||0)]));
     const rows=[...document.querySelectorAll('#urCostumeRandomBody tr')];
