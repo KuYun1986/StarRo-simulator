@@ -79,6 +79,7 @@ h1{margin:0 0 6px;font-size:28px}
 .price-actions button{
   border:1px solid #354762;background:#141e2c;color:#eaf2ff;border-radius:8px;padding:7px 11px;cursor:pointer
 }
+.cash-order select{margin-inline-start:6px;padding:6px 8px;border:1px solid #617280;border-radius:6px;background:#fff;color:#273e4c}
 </style>
 
 
@@ -283,6 +284,7 @@ h1{margin:0 0 6px;font-size:28px}
       <label>預計再儲值
         <input id="plannedRechargeAmount" type="number" min="0" step="1000" value="0">
       </label>
+      <label class="cash-order">道具排序<select data-cash-order><option value="price">價格由高到低</option><option value="manual">自訂順序</option></select></label>
     </div>
 
     <div class="cum-summary">
@@ -515,6 +517,7 @@ h1{margin:0 0 6px;font-size:28px}
     </div>
 
     <div class="price-actions">
+      <label class="cash-order">道具排序<select data-cash-order><option value="price">價格由高到低</option><option value="manual">自訂順序</option></select></label>
       <button id="resetPriceTable">恢復預設價格</button>
     </div>
 
@@ -1223,19 +1226,10 @@ function priceLookupMap(){
   const map=new Map();
   const shopRatio=Math.max(0.000001,Number(document.getElementById("shopRatio").value)||280);
   const bonusRatio=currentBonusRatio();
-  document.querySelectorAll("#priceTableBody tr").forEach(tr=>{
-    const name=(tr.children[0]?.textContent||"").trim();
+  priceTableRows().sort((a,b)=>Number(a.dataset.idx)-Number(b.dataset.idx)).forEach(tr=>{
+    const {name,shop,bonus,nt:manual}=readPriceRow(tr);
     if(!name)return;
-    const shopRaw=tr.querySelector(".shop-price")?.value?.trim()||"";
-    const bonusRaw=tr.querySelector(".bonus-price")?.value?.trim()||"";
-    const manualRaw=tr.querySelector(".direct-nt")?.value?.trim()||"";
-    const shop=Number(shopRaw);
-    const bonus=Number(bonusRaw);
-    const manual=Number(manualRaw);
-    let nt=null;
-    if(shopRaw!=="" && shop>0) nt=shop/shopRatio;
-    else if(bonusRaw!=="" && bonus>0) nt=bonus/bonusRatio;
-    else if(manualRaw!=="" && Number.isFinite(manual)) nt=manual;
+    const nt=priceInNt({shop,bonus,nt:manual},shopRatio,bonusRatio);
     if(nt!==null){
       map.set(name,nt);
       map.set(normalizePriceName(name),nt);
@@ -1281,9 +1275,15 @@ function highestValueChoiceIndex(tier,map){
 
 function selectedChoiceIndex(tier,map){
   const saved=cumulativeState.choices[tier.amount];
-  if(saved!==undefined && tier.choices[saved]) return Number(saved);
+  if(saved!==undefined){
+    const index=tier.choices.findIndex((reward,i)=>typeof saved==="number"
+      ?saved===(reward.legacyIndex??i):saved===rewardChoiceKey(reward));
+    if(index>=0)return index;
+  }
   return highestValueChoiceIndex(tier,map);
 }
+
+function rewardChoiceKey(reward){return JSON.stringify([reward.name,Number(reward.qty||0)]);}
 
 function money(v){
   return "NT$"+Number(v||0).toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1396,7 +1396,7 @@ function tierValue(tier,map){
 }
 
 function rewardRowsHtml(list,map,tier=null){
-  return list.map(r=>{
+  const rows=list.map((r,index)=>{
     let total=null;
     let note="";
     let shownQty=Number(r.qty||0);
@@ -1426,12 +1426,13 @@ function rewardRowsHtml(list,map,tier=null){
       total=u===null?null:u*Number(r.qty||0);
     }
 
-    return `<tr>
+    return {index,value:total,html:`<tr>
       <td>${r.name}${note}</td>
       <td>× ${Number(shownQty||0).toLocaleString("zh-TW")}</td>
       <td class="${total===null?"cum-price-missing":"cum-tier-value"}">${total===null?"物價表未設定":money(total)}</td>
-    </tr>`;
-  }).join("");
+    </tr>`};
+  });
+  return orderCashRows(rows).map(row=>row.html).join("");
 }
 
 function renderCumulativeRewards(){
@@ -1470,17 +1471,19 @@ function renderCumulativeRewards(){
       projectedNow?'預計達成':nextNow?'未儲值 · 下一階':'未儲值';
     const fixed=rewardRowsHtml(tier.fixed,map,tier);
     const selected=selectedChoiceIndex(tier,map);
+    const highest=highestValueChoiceIndex(tier,map);
+    const choices=orderCashRows(tier.choices.map((reward,index)=>{
+      const unit=rewardUnitValue(reward.name,map);
+      return {reward,index,value:unit===null?null:unit*Number(reward.qty||0)};
+    }));
 
     const choice=tier.choices.length?`
       <div class="cum-choice">
         <div class="cum-choice-title">多選一</div>
-        ${tier.choices.map((r,i)=>{
-          const u=rewardUnitValue(r.name,map);
-          const total=u===null?null:u*Number(r.qty||0);
-          const highest=i===highestValueChoiceIndex(tier,map);
+        ${choices.map(({reward:r,index:i,value:total})=>{
           return `<label class="cum-choice-row">
             <input type="radio" name="cum-choice-${tier.amount}" data-tier="${tier.amount}" data-choice="${i}" ${i===selected?"checked":""}>
-            <span>${r.name}${highest?'<b class="cum-choice-highest">（最高價）</b>':""}</span>
+            <span>${r.name}${total!==null&&i===highest?'<b class="cum-choice-highest">（最高價）</b>':""}</span>
             <span>× ${Number(r.qty||0).toLocaleString("zh-TW")}</span>
             <span class="${total===null?"cum-price-missing":"cum-tier-value"}">${total===null?"物價表未設定":money(total)}</span>
           </label>`;
@@ -1508,7 +1511,8 @@ function renderCumulativeRewards(){
 
   document.querySelectorAll('input[data-tier][data-choice]').forEach(el=>{
     el.addEventListener("change",()=>{
-      cumulativeState.choices[el.dataset.tier]=Number(el.dataset.choice);
+      const tier=CUMULATIVE_REWARD_TIERS.find(entry=>String(entry.amount)===el.dataset.tier);
+      cumulativeState.choices[el.dataset.tier]=rewardChoiceKey(tier.choices[Number(el.dataset.choice)]);
       saveCumulativeState();
       renderCumulativeRewards();
     });
@@ -1539,90 +1543,117 @@ function loadPriceTableState(){
   return null;
 }
 
-function priceRowUsesAuto(shop,bonus){return Number(shop)>0||Number(bonus)>0}
-function syncPriceManualInputs(){document.querySelectorAll("#priceTableBody tr").forEach(tr=>{const shop=tr.querySelector(".shop-price")?.value??"",bonus=tr.querySelector(".bonus-price")?.value??"",manual=tr.querySelector(".direct-nt");if(!manual)return;const auto=priceRowUsesAuto(shop,bonus);if(auto){manual.value="";manual.disabled=true;manual.placeholder="自動換算";}else{manual.disabled=false;manual.placeholder="手動台價值";}})}
+const priceSettings=loadPriceTableState()||{};
+const priceTableBody=document.getElementById("priceTableBody");
 
-function savePriceTableState(){
-  const rows=[...document.querySelectorAll("#priceTableBody tr")].map(tr=>{const shop=tr.querySelector(".shop-price").value,bonus=tr.querySelector(".bonus-price").value;return {
-    shop,
-    bonus,
-    nt:priceRowUsesAuto(shop,bonus)?"":tr.querySelector(".direct-nt").value
-  }});
-  const state={
-    shopRatio:document.getElementById("shopRatio").value,
-    bonusRatio:document.getElementById("bonusRatio").value,
-    rows
-  };
-  try{localStorage.setItem(PRICE_TABLE_KEY,JSON.stringify(state));}catch(e){}
+function priceTableRows(){return Array.from(priceTableBody.rows);}
+function priceRowUsesAuto(shop,bonus){return Number(shop)>0||Number(bonus)>0;}
+function priceItemKey(name){
+  const id=name.match(/#(\d+)\s*$/)?.[1];
+  return id?"id:"+id:"name:"+name.trim().normalize("NFKC");
 }
-
-function calcPriceTable(){
-  syncPriceManualInputs();
+function readPriceRow(row){
+  return {
+    name:row.cells[0].textContent.trim(),
+    shop:row.querySelector(".shop-price").value,
+    bonus:row.querySelector(".bonus-price").value,
+    nt:row.querySelector(".direct-nt").value
+  };
+}
+function priceInNt({shop,bonus,nt},shopRatio,bonusRatio){
+  if(Number(shop)>0)return Number(shop)/shopRatio;
+  if(Number(bonus)>0)return Number(bonus)/bonusRatio;
+  return nt!==""&&nt!=null&&Number.isFinite(Number(nt))?Number(nt):null;
+}
+function orderCashRows(rows){
+  return rows.sort((a,b)=>{
+    if(priceSettings.order==="manual"||a.value===b.value)return a.index-b.index;
+    if(a.value===null)return 1;
+    if(b.value===null)return -1;
+    return b.value-a.value;
+  });
+}
+function savePriceSettings(){
+  try{localStorage.setItem(PRICE_TABLE_KEY,JSON.stringify(priceSettings));}catch(e){}
+}
+function calcPriceTable(reorder=true){
   const shopRatio=Math.max(0.000001,Number(document.getElementById("shopRatio").value)||280);
   const bonusRatio=currentBonusRatio();
-
-  document.querySelectorAll("#priceTableBody tr").forEach(tr=>{
-    const shop=Number(tr.querySelector(".shop-price").value);
-    const bonus=Number(tr.querySelector(".bonus-price").value);
-    const manual=Number(tr.querySelector(".direct-nt").value);
-    let nt=0;
-    if(shop>0) nt=shop/shopRatio;
-    else if(bonus>0) nt=bonus/bonusRatio;
-    else if(Number.isFinite(manual)) nt=manual;
-    tr.querySelector(".calc-nt").textContent=nt.toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const rows=priceTableRows().map(row=>{
+    const price=readPriceRow(row);
+    const manual=row.querySelector(".direct-nt");
+    manual.disabled=priceRowUsesAuto(price.shop,price.bonus);
+    if(manual.disabled)manual.value="";
+    manual.placeholder=manual.disabled?"自動換算":"手動台價值";
+    const value=priceInNt(price,shopRatio,bonusRatio);
+    row.querySelector(".calc-nt").textContent=value===null?"—":value.toLocaleString("zh-TW",{
+      minimumFractionDigits:2,maximumFractionDigits:2
+    });
+    return {row,index:Number(row.dataset.idx),value};
+  });
+  if(reorder)orderCashRows(rows).forEach(({row},index)=>{
+    if(priceTableBody.rows[index]!==row)priceTableBody.insertBefore(row,priceTableBody.rows[index]||null);
   });
 }
 
 function escapePriceHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
-function bindPriceTableInputs(){
-  document.querySelectorAll("#priceTableBody input,#shopRatio,#bonusRatio").forEach(el=>{
-    el.oninput=()=>{syncPriceManualInputs();calcPriceTable();savePriceTableState();renderCumulativeRewards();};
-  });
-}
-function applyCloudPriceTableRows(rows){
-  if(!Array.isArray(rows)||!rows.length)return;
-  const tbody=document.getElementById("priceTableBody");if(!tbody)return;
-  tbody.innerHTML=rows.map((x,i)=>{const auto=priceRowUsesAuto(x.shop,x.bonus),nt=auto?"":(x.nt??"");return `<tr data-idx="${i}"><td>${escapePriceHtml(x.name||"")}</td><td><input class="price-input shop-price" type="number" step="0.01" value="${escapePriceHtml(x.shop??"")}"></td><td><input class="price-input bonus-price" type="number" step="0.01" value="${escapePriceHtml(x.bonus??"")}"></td><td><input class="price-input direct-nt" type="number" step="0.01" value="${escapePriceHtml(nt)}" ${auto?'disabled placeholder="自動換算"':'placeholder="手動台價值"'}></td><td class="price-nt calc-nt">0.00</td></tr>`}).join("");
-  bindPriceTableInputs();syncPriceManualInputs();
-}
-
-function initPriceTable(){
-  const saved=loadPriceTableState();
-  if(saved){
-    if(saved.shopRatio!==undefined) document.getElementById("shopRatio").value=saved.shopRatio;
-    if(saved.bonusRatio!==undefined) document.getElementById("bonusRatio").value=saved.bonusRatio;
-    if(Array.isArray(saved.rows)){
-      document.querySelectorAll("#priceTableBody tr").forEach((tr,i)=>{
-        const x=saved.rows[i];
-        if(!x) return;
-        tr.querySelector(".shop-price").value=x.shop??"";
-        tr.querySelector(".bonus-price").value=x.bonus??"";
-        tr.querySelector(".direct-nt").value=priceRowUsesAuto(x.shop,x.bonus)?"":(x.nt??"");
-      });
-    }
-  }
-
-  bindPriceTableInputs();
-  syncPriceManualInputs();
-
-  document.getElementById("resetPriceTable").addEventListener("click",()=>{
-    if(!confirm("恢復預設價格？")) return;
-    document.getElementById("shopRatio").value="280";
-    document.getElementById("bonusRatio").value=DEFAULT_BONUS_RATIO;
-    document.querySelectorAll("#priceTableBody tr").forEach((tr,i)=>{
-      const x=PRICE_TABLE_DEFAULTS[i];
-      tr.querySelector(".shop-price").value=x?.shop??"";
-      tr.querySelector(".bonus-price").value=x?.bonus??"";
-      tr.querySelector(".direct-nt").value=priceRowUsesAuto(x?.shop,x?.bonus)?"":(x?.nt??"");
-    });
-    calcPriceTable();
-    savePriceTableState();
-    renderCumulativeRewards();
-  });
-
+function applyPriceTableConfig(config){
+  const cloudRows=Array.isArray(config.priceTable)&&config.priceTable.length;
+  const rows=cloudRows?config.priceTable:PRICE_TABLE_DEFAULTS;
+  document.getElementById("shopRatio").value=priceSettings.shopRatio??config.shopRatio??280;
+  document.getElementById("bonusRatio").value=priceSettings.bonusRatio??config.bonusRatio??DEFAULT_BONUS_RATIO;
+  priceTableBody.innerHTML=rows.map((entry,index)=>{
+    const override=priceSettings.overrides?.[priceItemKey(entry.name||"")]||
+      (!cloudRows?priceSettings.rows?.[index]:null);
+    const {shop,bonus,nt}=override||entry;
+    return `<tr data-idx="${index}"><td>${escapePriceHtml(entry.name)}</td><td><input class="price-input shop-price" type="number" step="0.01" value="${escapePriceHtml(shop)}"></td><td><input class="price-input bonus-price" type="number" step="0.01" value="${escapePriceHtml(bonus)}"></td><td><input class="price-input direct-nt" type="number" step="0.01" value="${escapePriceHtml(nt)}"></td><td class="price-nt calc-nt">—</td></tr>`;
+  }).join("");
   calcPriceTable();
 }
 
+function updateCashOrder(){
+  for(const control of document.querySelectorAll("[data-cash-order]")){
+    control.value=priceSettings.order==="manual"?"manual":"price";
+  }
+  calcPriceTable();
+  renderCumulativeRewards();
+}
+
+function initPriceTable(){
+  priceTableBody.addEventListener("input",event=>{
+    const row=event.target.closest("tr");
+    if(!row)return;
+    const {name,shop,bonus,nt}=readPriceRow(row);
+    priceSettings.overrides??={};
+    priceSettings.overrides[priceItemKey(name)]={shop,bonus,nt:priceRowUsesAuto(shop,bonus)?"":nt};
+    calcPriceTable(false);
+    savePriceSettings();
+    renderCumulativeRewards();
+  });
+  priceTableBody.addEventListener("change",()=>calcPriceTable());
+  for(const id of ["shopRatio","bonusRatio"]){
+    document.getElementById(id).addEventListener("input",event=>{
+      priceSettings[id]=event.target.value;
+      savePriceSettings();
+      calcPriceTable();
+      renderCumulativeRewards();
+    });
+  }
+  for(const control of document.querySelectorAll("[data-cash-order]")){
+    control.addEventListener("change",()=>{
+      priceSettings.order=control.value;
+      savePriceSettings();
+      updateCashOrder();
+    });
+  }
+  document.getElementById("resetPriceTable").addEventListener("click",()=>{
+    if(!confirm("恢復預設價格？"))return;
+    for(const key of ["shopRatio","bonusRatio","rows","overrides"])delete priceSettings[key];
+    applyPriceTableConfig(window.StarroConfig?.get("features.cash",{})||{});
+    savePriceSettings();
+    renderCumulativeRewards();
+  });
+}
 
 function applyStarroCashConfig(){
   const c=window.StarroConfig?.get('features.cash',{})||{};
@@ -1631,8 +1662,6 @@ function applyStarroCashConfig(){
   const tbody=document.querySelector('.rate-table tbody');
   if(tbody)tbody.innerHTML=tiers.map(x=>`<tr class="rate-row" data-min="${Number(x.min)||0}" data-max="${Number.isFinite(Number(x.max))?Number(x.max):999999999999}"><td>${x.label||''}</td><td>1：${x.rate}</td><td>${rpt}紅＋${x.rate}P</td></tr>`).join('');
   const amt=document.getElementById('amount');if(amt&&c.defaultAmount!=null&&document.activeElement!==amt)amt.value=Math.max(0,Math.floor(Number(c.defaultAmount)||0));
-  if(c.shopRatio!=null){const el=document.getElementById('shopRatio');if(el)el.value=c.shopRatio}
-  if(c.bonusRatio!=null){const el=document.getElementById('bonusRatio');if(el)el.value=c.bonusRatio}
   if(Array.isArray(c.urBox2)&&c.urBox2.length){
     URBOX2_DEFAULTS=c.urBox2.map(x=>({name:x.name,price:Number(x.price)||0}));
     document.querySelectorAll('#urBoxBody tr').forEach((tr,i)=>{const x=URBOX2_DEFAULTS[i];if(!x)return;const name=tr.querySelector('td:first-child'),inp=tr.querySelector('.urbox-price-input');if(name)name.textContent=x.name;if(inp)inp.value=x.price});
@@ -1650,14 +1679,12 @@ function applyStarroCashConfig(){
     const status=document.getElementById('urCostumeSaveStatus');if(status)status.textContent='目前顯示雲端管理價格';
   }
   if(Array.isArray(c.cumulativeRewardTiers))CUMULATIVE_REWARD_TIERS=JSON.parse(JSON.stringify(c.cumulativeRewardTiers));
-  if(Array.isArray(c.priceTable)&&c.priceTable.length)applyCloudPriceTableRows(c.priceTable);
-  if(typeof calcPriceTable==='function')calcPriceTable();
-  if(typeof renderCumulativeRewards==='function')renderCumulativeRewards();
+  applyPriceTableConfig(c);
+  updateCashOrder();
   render();
 }
 document.addEventListener('starro-config-applied',applyStarroCashConfig);
 initPriceTable();
-renderCumulativeRewards();
 applyStarroCashConfig();
 
 render();

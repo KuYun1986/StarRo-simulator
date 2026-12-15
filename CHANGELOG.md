@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-15｜現金區依價格排序
+
+- 以 `a888b65` 為基準，物價表與累儲固定／多選一獎勵預設依台幣估值由高到低，可切換後台自訂順序。後台可上移、下移物價表和每階獎勵。
+- 保存本機比值及以道具識別的價格覆寫。恢復預設會重新載入目前的預設資料。前台重排保留既有多選一選擇。[UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-15｜累儲多選一紅利估值
 
 - 以 `2eda7a3` 為基準，累儲固定及多選一紅利共用目前紅利比值，預設 1T ＝ 1.7 紅利。多選一的估值會納入最高價推薦、本階總價及解鎖獎勵估值。變更選項時保持階段展開。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
