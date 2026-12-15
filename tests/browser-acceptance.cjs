@@ -136,9 +136,11 @@ const server=http.createServer((req,res)=>{
         assert.match(await fixedBonus.textContent(),/25,000紅 ÷ 1\.7[\s\S]*NT\$14,705\.88/);
         assert.match(await bonusChoice.textContent(),/最高價[\s\S]*3,000[\s\S]*NT\$1,764\.71/);
         assert.ok(await bonusChoice.locator('input').isChecked());
+        assert.match(await tier.locator('.cum-reward-table tbody tr').first().textContent(),/紅利點數/);
+        assert.match(await tier.locator('.cum-choice-row').first().textContent(),/紅利點數/);
         const total=tier.locator('summary .cum-tier-value');
         const withBonus=await total.textContent();
-        await tier.locator('.cum-choice-row').first().click();
+        await tier.locator('.cum-choice-row').filter({hasText:'UR寶石箱子(2)'}).click();
         assert.ok(await tier.locator('.cum-choice').isVisible());
         assert.notEqual(await total.textContent(),withBonus);
         await bonusChoice.click();
@@ -150,6 +152,35 @@ const server=http.createServer((req,res)=>{
         assert.notEqual(await total.textContent(),withBonus);
         const bonusPrice=p.locator('#priceTableBody tr').filter({hasText:'紅利點數(紅)#60101'});
         assert.equal(await bonusPrice.locator('.calc-nt').textContent(),'0.50');
+        const prices=(await p.locator('#priceTableBody .calc-nt').allTextContents()).filter(value=>value!=='—')
+          .map(value=>Number(value.replaceAll(',','')));
+        assert.deepEqual(prices,[...prices].sort((a,b)=>b-a));
+        await section.locator('[data-cash-order]').selectOption('manual');
+        assert.equal(await p.locator('#priceTableDetails [data-cash-order]').inputValue(),'manual');
+        assert.match(await p.locator('#priceTableBody tr').first().textContent(),/^商城點數\(P\)/);
+        assert.match(await tier.locator('.cum-choice-row').first().textContent(),/UR寶石箱子\(2\)/);
+        assert.ok(await bonusChoice.locator('input').isChecked());
+        await p.reload();
+        await p.locator('#priceTableDetails > summary').click();
+        assert.equal(await p.locator('#bonusRatio').inputValue(),'2');
+        assert.equal(await p.locator('#priceTableDetails [data-cash-order]').inputValue(),'manual');
+
+        await p.evaluate(()=>{
+          const config=window.StarroConfig.all();
+          config.features.cash.priceTable=[{name:'測試品二#1002',shop:'',bonus:'',nt:'25'},
+            {name:'測試品一#1001',shop:'',bonus:'',nt:'50'},{name:'無價道具#1003',shop:'',bonus:'',nt:''}];
+          window.StarroConfig.replace(config);
+        });
+        const priceRows=p.locator('#priceTableBody tr');
+        assert.match(await priceRows.first().textContent(),/^測試品二/);
+        await priceRows.first().locator('.direct-nt').fill('100');
+        await p.locator('#priceTableDetails [data-cash-order]').selectOption('price');
+        assert.match(await priceRows.first().textContent(),/^測試品二/);
+        assert.equal(await priceRows.last().locator('.calc-nt').textContent(),'—');
+        p.once('dialog',dialog=>dialog.accept());
+        await p.locator('#resetPriceTable').click();
+        assert.match(await priceRows.first().textContent(),/^測試品一.*50\.00/);
+        assert.match(await priceRows.nth(1).textContent(),/^測試品二.*25\.00/);
       }
       if(url==='shadow.html'){
         await p.locator('#attackTypeMagic').click();
@@ -632,6 +663,22 @@ const server=http.createServer((req,res)=>{
     assert.ok(await admin.locator('#serviceRulesAdminPanel').count());
     assert.ok(await admin.locator('#airPricesAdminPanel').count());
     assert.ok(await admin.locator('#catManage').count(), 'catalog admin missing');
+    await admin.locator('#sideNav [data-open="cash"]').click();
+    const adminPrices=admin.locator('#cashPriceRows > [data-cash-price-row]');
+    const reorderedName=await adminPrices.nth(1).locator('[id^="cashPriceName"]').inputValue();
+    await adminPrices.nth(1).getByRole('button',{name:'上移',exact:true}).click();
+    assert.equal(await adminPrices.first().locator('[id^="cashPriceName"]').inputValue(),reorderedName);
+    assert.equal(await admin.evaluate(()=>{capturePanel('cash');return getFeature('cash').priceTable[0].name;}),reorderedName);
+    await admin.getByText('🎁 累積儲值獎勵｜進階資料',{exact:true}).click();
+    await admin.locator('#loadCashCumulative').click();
+    await admin.locator('#cashRewardOrderTier option').first().waitFor({state:'attached'});
+    const initialFixed=await admin.locator('#cashRewardOrder li[data-group="fixed"]').nth(1).locator('span').textContent();
+    await admin.locator('#cashRewardOrder li[data-group="fixed"]').nth(1).getByRole('button',{name:'上移',exact:true}).click();
+    assert.equal(await admin.locator('#cashRewardOrder li[data-group="fixed"]').first().locator('span').textContent(),initialFixed);
+    await admin.locator('#cashRewardOrderTier').selectOption('2');
+    await admin.locator('#cashRewardOrder li[data-group="choices"]').nth(1).getByRole('button',{name:'上移',exact:true}).click();
+    const editedTier=JSON.parse(await admin.locator('#cashCumulativeJson').inputValue())[2];
+    assert.deepEqual(editedTier.choices.slice(0,2).map(item=>item.legacyIndex),[1,0]);
     await admin.locator('[data-pane="equipment"]').click();
     await admin.locator('#catEquipName').fill('破壞斧[2]');
     await admin.locator('#catEquipImportRef').click();
