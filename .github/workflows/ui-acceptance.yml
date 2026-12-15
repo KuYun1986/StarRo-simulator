@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           SITE="https://kuyun1986.github.io/StarRo-simulator/"
-          files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-exchange-planner.js identify.html shadow.html CASH.html starro-polish.css)
+          files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-exchange-planner.js identify.html shadow.html CASH.html starro-config.js starro-polish.css)
           for file in "${files[@]}"; do
             url="${SITE}${file}"
             if [ "$file" = "index.html" ]; then url="$SITE"; fi

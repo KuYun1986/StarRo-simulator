@@ -124,6 +124,32 @@ const server=http.createServer((req,res)=>{
         const next=section.locator('.cum-tier.next');
         await next.locator('summary').click();
         assert.ok(await next.locator('.cum-body').isVisible());
+
+        await p.locator('#priceTableDetails > summary').click();
+        await p.getByRole('row',{name:/\(JRO\)王卡自選冊#60800/}).locator('.direct-nt').fill('600');
+        await section.locator('#cumulativeAmount').fill('100000');
+        await section.locator('#plannedRechargeAmount').fill('25000');
+        const tier=section.locator('.cum-tier[data-amount="125000"]');
+        await tier.locator('summary').click();
+        const fixedBonus=tier.locator('tr').filter({hasText:'紅利點數'});
+        const bonusChoice=tier.locator('.cum-choice-row').filter({hasText:'紅利點數'});
+        assert.match(await fixedBonus.textContent(),/25,000紅 ÷ 1\.7[\s\S]*NT\$14,705\.88/);
+        assert.match(await bonusChoice.textContent(),/最高價[\s\S]*3,000[\s\S]*NT\$1,764\.71/);
+        assert.ok(await bonusChoice.locator('input').isChecked());
+        const total=tier.locator('summary .cum-tier-value');
+        const withBonus=await total.textContent();
+        await tier.locator('.cum-choice-row').first().click();
+        assert.ok(await tier.locator('.cum-choice').isVisible());
+        assert.notEqual(await total.textContent(),withBonus);
+        await bonusChoice.click();
+        assert.equal(await total.textContent(),withBonus);
+
+        await p.locator('#bonusRatio').fill('2');
+        assert.match(await fixedBonus.textContent(),/NT\$12,500\.00/);
+        assert.match(await bonusChoice.textContent(),/NT\$1,500\.00/);
+        assert.notEqual(await total.textContent(),withBonus);
+        const bonusPrice=p.locator('#priceTableBody tr').filter({hasText:'紅利點數(紅)#60101'});
+        assert.equal(await bonusPrice.locator('.calc-nt').textContent(),'0.50');
       }
       if(url==='shadow.html'){
         await p.locator('#attackTypeMagic').click();

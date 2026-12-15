@@ -185,7 +185,7 @@ h1{margin:0 0 6px;font-size:28px}
 @media(max-width:600px){.starro-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.starro-navigation a{padding:9px 4px;font-size:13px}}
 </style>
 <script src="supabase-config.js"></script>
-<script src="starro-config.js"></script>
+<script src="starro-config.js?v=20261215-cash-bonus"></script>
 <script src="cms-definitions.js"></script>
 <link rel="stylesheet" href="ro-front-theme.css">
 <link rel="stylesheet" href="front-cms.css">
@@ -509,8 +509,8 @@ h1{margin:0 0 6px;font-size:28px}
       <label class="price-control">商城比值
         <input id="shopRatio" type="number" step="0.01" value="280">
       </label>
-      <label class="price-control">紅利比值
-        <input id="bonusRatio" type="number" step="0.01" value="1.65">
+      <label class="price-control">紅利比值（紅／T）
+        <input id="bonusRatio" type="number" step="0.01" value="1.7">
       </label>
     </div>
 
@@ -540,8 +540,8 @@ h1{margin:0 0 6px;font-size:28px}
 <tr data-idx="1">
 <td>紅利點數(紅)#60101</td>
 <td><input class="price-input shop-price" type="number" step="0.01" value=""></td>
-<td><input class="price-input bonus-price" type="number" step="0.01" value=""></td>
-<td><input class="price-input direct-nt" type="number" step="0.01" value="0.606"></td>
+<td><input class="price-input bonus-price" type="number" step="0.01" value="1"></td>
+<td><input class="price-input direct-nt" type="number" step="0.01" value=""></td>
 <td class="price-nt calc-nt">0.00</td>
 </tr>
 <tr data-idx="2">
@@ -1213,8 +1213,16 @@ function normalizePriceName(name){
     .replace(/\s+/g,"");
 }
 
+const DEFAULT_BONUS_RATIO=1.7;
+function currentBonusRatio(){
+  const ratio=document.getElementById("bonusRatio").valueAsNumber;
+  return Number.isFinite(ratio)&&ratio>0?ratio:DEFAULT_BONUS_RATIO;
+}
+
 function priceLookupMap(){
   const map=new Map();
+  const shopRatio=Math.max(0.000001,Number(document.getElementById("shopRatio").value)||280);
+  const bonusRatio=currentBonusRatio();
   document.querySelectorAll("#priceTableBody tr").forEach(tr=>{
     const name=(tr.children[0]?.textContent||"").trim();
     if(!name)return;
@@ -1224,8 +1232,6 @@ function priceLookupMap(){
     const shop=Number(shopRaw);
     const bonus=Number(bonusRaw);
     const manual=Number(manualRaw);
-    const shopRatio=Math.max(0.000001,Number(document.getElementById("shopRatio")?.value)||280);
-    const bonusRatio=Math.max(0.000001,Number(document.getElementById("bonusRatio")?.value)||1.6);
     let nt=null;
     if(shopRaw!=="" && shop>0) nt=shop/shopRatio;
     else if(bonusRaw!=="" && bonus>0) nt=bonus/bonusRatio;
@@ -1239,8 +1245,9 @@ function priceLookupMap(){
 }
 
 function rewardUnitValue(name,map){
-  if(map.has(name)) return map.get(name);
   const normalized=normalizePriceName(name);
+  if(/^紅利點數(?:[（(]紅[）)])?$/.test(normalized))return 1/currentBonusRatio();
+  if(map.has(name)) return map.get(name);
   if(map.has(normalized)) return map.get(normalized);
 
   // 累積儲值獎勵名稱與物價表名稱的小差異對應
@@ -1360,12 +1367,11 @@ function fixedRewardValue(tier,reward,map){
     if(!info) return null;
 
     const shopRatio=Math.max(0.000001,Number(document.getElementById("shopRatio")?.value)||280);
-    const bonusRatio=Math.max(0.000001,Number(document.getElementById("bonusRatio")?.value)||1.6);
 
     if(reward.name==="商城點數"){
       return info.shopQty/shopRatio;
     }
-    return info.redQty/bonusRatio;
+    return info.redQty/currentBonusRatio();
   }
 
   const u=rewardUnitValue(reward.name,map);
@@ -1398,7 +1404,7 @@ function rewardRowsHtml(list,map,tier=null){
     if(tier && (r.name==="商城點數" || r.name==="紅利點數")){
       const info=fixedRechargeCurrencyInfo(tier);
       const shopRatio=Math.max(0.000001,Number(document.getElementById("shopRatio")?.value)||280);
-      const bonusRatio=Math.max(0.000001,Number(document.getElementById("bonusRatio")?.value)||1.6);
+      const bonusRatio=currentBonusRatio();
 
       if(info){
         if(r.name==="商城點數"){
@@ -1454,7 +1460,9 @@ function renderCumulativeRewards(){
   document.getElementById("cumUnlockedValue").textContent=money(unlockedValue);
   document.getElementById("cumNewUnlockedValue").textContent=money(newUnlockedValue);
 
-  document.getElementById("cumulativeTierList").innerHTML=CUMULATIVE_REWARD_TIERS.map(tier=>{
+  const tierList=document.getElementById("cumulativeTierList");
+  const expandedTiers=new Set(Array.from(tierList.querySelectorAll(".cum-tier[open]"),el=>el.dataset.amount));
+  tierList.innerHTML=CUMULATIVE_REWARD_TIERS.map(tier=>{
     const reachedNow=current>=tier.amount;
     const projectedNow=!reachedNow&&amount>=tier.amount;
     const nextNow=next&&next.amount===tier.amount;
@@ -1479,7 +1487,7 @@ function renderCumulativeRewards(){
         }).join("")}
       </div>`:"";
 
-    return `<details class="cum-tier ${reachedNow?"reached":projectedNow?"projected":nextNow?"next":""}">
+    return `<details class="cum-tier ${reachedNow?"reached":projectedNow?"projected":nextNow?"next":""}" data-amount="${tier.amount}" ${expandedTiers.has(String(tier.amount))?"open":""}>
       <summary>
         <span class="cum-tier-heading">
           <span>NT${Number(tier.amount).toLocaleString("zh-TW")}</span>
@@ -1521,7 +1529,7 @@ document.addEventListener("input",e=>{
 });
 
 const PRICE_TABLE_KEY="starro_recharge_price_table_v3";
-const PRICE_TABLE_DEFAULTS=[{"name":"商城點數(P)","shop":"1","bonus":"","nt":""},{"name":"紅利點數(紅)#60101","shop":"","bonus":"","nt":"0.606"},{"name":"進階精煉能力+20券#60057","shop":"20000","bonus":"","nt":""},{"name":"進階精煉能力+18券#64055","shop":"10000","bonus":"","nt":""},{"name":"進階精煉能力+16券#64053","shop":"5000","bonus":"","nt":""},{"name":"特殊強化石自選箱#60715","shop":"8000","bonus":"","nt":""},{"name":"物理能力偵測器箱子(10入)#60632","shop":"5000","bonus":"","nt":""},{"name":"魔法能力偵測器箱子(10入)#60633","shop":"5000","bonus":"","nt":""},{"name":"副本王卡自選冊#60791","shop":"10000","bonus":"","nt":""},{"name":"寵物裝備自選箱#60717","shop":"3500","bonus":"","nt":""},{"name":"特殊寵物自選箱#60716","shop":"3000","bonus":"","nt":""},{"name":"寶物兌換券#60483","shop":"1300","bonus":"","nt":""},{"name":"地獄副本掃蕩券#67238","shop":"800","bonus":"","nt":""},{"name":"UR寶石自選箱(1)#60764","shop":"1800","bonus":"","nt":""},{"name":"高密度極限乙太神工匠的鐵鎚#60687","shop":"900","bonus":"","nt":""},{"name":"VIP銅箱子#60197","shop":"900","bonus":"","nt":""},{"name":"評級升級券#60673","shop":"800","bonus":"","nt":""},{"name":"神級材料寶箱#12674","shop":"750","bonus":"","nt":""},{"name":"武器鑑定晶片#67310","shop":"650","bonus":"","nt":""},{"name":"副本入場券盒子#60657","shop":"700","bonus":"","nt":""},{"name":"高級副本掃蕩券#60683","shop":"300","bonus":"","nt":""},{"name":"天使波利祝福卷軸#61622","shop":"730","bonus":"","nt":""},{"name":"惡魔波利祝福卷軸#61623","shop":"450","bonus":"","nt":""},{"name":"庇佑冶煉秘粉#69042","shop":"200","bonus":"","nt":""},{"name":"高密度乙太神工匠的鐵鎚#60360","shop":"100","bonus":"","nt":""},{"name":"副本掃蕩卷#60152","shop":"75","bonus":"","nt":""},{"name":"限量服裝鑑定針#67237","shop":"280","bonus":"","nt":""},{"name":"稀有地質探測器工具箱#60740","shop":"200","bonus":"","nt":""},{"name":"UR寶石碎片#60793","shop":"20","bonus":"","nt":""},{"name":"1億元支票#60332","shop":"14","bonus":"","nt":""},{"name":"轉蛋兌換券#60204","shop":"10","bonus":"","nt":""},{"name":"祝福寶石兌換券#60656","shop":"12","bonus":"","nt":""},{"name":"王卡硬幣#60132","shop":"3","bonus":"","nt":""},{"name":"(服飾)繁星二周年氣球#78562","shop":"","bonus":"500","nt":""},{"name":"UR服飾魔法書轉移工具#67486","shop":"","bonus":"2499","nt":""},{"name":"S評級升級券#60684","shop":"","bonus":"300","nt":""},{"name":"限量服飾自選盒(披肩)#69083","shop":"","bonus":"300","nt":""},{"name":"限量服飾自選盒(頭飾)#69082","shop":"","bonus":"200","nt":""},{"name":"無限熊皮軟糖(30日)#60128","shop":"","bonus":"79.2","nt":""},{"name":"(特殊)裝備詞墜轉移工具#69089","shop":"","bonus":"","nt":"6000.00"},{"name":"UR裝備自選箱#67985","shop":"","bonus":"","nt":"3500.00"},{"name":"神話服飾鑑定藥水(屬性終傷)#69088","shop":"","bonus":"","nt":"3000.00"},{"name":"神話服飾鑑定藥水(種族終傷)#69085","shop":"","bonus":"","nt":"3000.00"},{"name":"神話服飾鑑定藥水(體型終傷)#69086","shop":"","bonus":"","nt":"3000"},{"name":"神話服飾鑑定藥水(階級終傷)#69087","shop":"","bonus":"","nt":"3000.00"},{"name":"(特殊)裝備物法轉移卷軸(5)#69084","shop":"","bonus":"","nt":"2500.00"},{"name":"UR服飾魔法書盒(指定)#67309","shop":"","bonus":"","nt":"1000.00"},{"name":"UR寶石自選箱(2)#68599","shop":"","bonus":"","nt":"1500.00"},{"name":"(JRO)王卡自選冊#60800","shop":"","bonus":"","nt":"1000.00"},{"name":"SS評級升級券#67838","shop":"","bonus":"","nt":"350.00"},{"name":"工廠經營許可證#67516","shop":"","bonus":"","nt":"500.00"},{"name":"足跡特效石自選箱#68602","shop":"","bonus":"","nt":"150.00"},{"name":"一周年手推車改裝券#67988","shop":"","bonus":"","nt":"300.00"},{"name":"UR寶石箱子(2)#68600","shop":"","bonus":"","nt":"656.25"},{"name":"鉭鈮石箱子(10入)#69043","shop":"150000","bonus":"","nt":""},{"name":"UR服飾魔法書盒(隨機)#67308","shop":"","bonus":"","nt":"305.00"},{"name":"(JRO)王室狩獵自選冊#69090","shop":"","bonus":"","nt":"400.00"},{"name":"(JRO)老舊自選冊#60799","shop":"","bonus":"","nt":"300.00"},{"name":"S服飾魔法書盒(指定)#69076","shop":"","bonus":"","nt":"50.00"},{"name":"VIP倉庫啟用券#67837","shop":"","bonus":"","nt":"100.00"},{"name":"神級材料自選箱#68605","shop":"","bonus":"50","nt":""},{"name":"(JRO)UR裝備碎片#68005","shop":"","bonus":"","nt":"30"},{"name":"寵物裝備激發指定器(2)#69081","shop":"","bonus":"30","nt":""},{"name":"寵物裝備激發指定器(1)#69080","shop":"","bonus":"20","nt":""},{"name":"競標服裝鑑定針#67236","shop":"","bonus":"","nt":"8.00"},{"name":"寵物裝備鑑定針#68732","shop":"","bonus":"","nt":"8.00"},{"name":"紅利轉蛋兌換券#60760","shop":"","bonus":"","nt":"11.00"},{"name":"影子昇華結晶#67787","shop":"","bonus":"","nt":"4.00"},{"name":"科技研發加速器(1小時)#","shop":"","bonus":"","nt":"1.00"},{"name":"S服飾魔法書盒(隨機)#","shop":"","bonus":"","nt":"0.00"}];
+const PRICE_TABLE_DEFAULTS=[{"name":"商城點數(P)","shop":"1","bonus":"","nt":""},{"name":"紅利點數(紅)#60101","shop":"","bonus":"1","nt":""},{"name":"進階精煉能力+20券#60057","shop":"20000","bonus":"","nt":""},{"name":"進階精煉能力+18券#64055","shop":"10000","bonus":"","nt":""},{"name":"進階精煉能力+16券#64053","shop":"5000","bonus":"","nt":""},{"name":"特殊強化石自選箱#60715","shop":"8000","bonus":"","nt":""},{"name":"物理能力偵測器箱子(10入)#60632","shop":"5000","bonus":"","nt":""},{"name":"魔法能力偵測器箱子(10入)#60633","shop":"5000","bonus":"","nt":""},{"name":"副本王卡自選冊#60791","shop":"10000","bonus":"","nt":""},{"name":"寵物裝備自選箱#60717","shop":"3500","bonus":"","nt":""},{"name":"特殊寵物自選箱#60716","shop":"3000","bonus":"","nt":""},{"name":"寶物兌換券#60483","shop":"1300","bonus":"","nt":""},{"name":"地獄副本掃蕩券#67238","shop":"800","bonus":"","nt":""},{"name":"UR寶石自選箱(1)#60764","shop":"1800","bonus":"","nt":""},{"name":"高密度極限乙太神工匠的鐵鎚#60687","shop":"900","bonus":"","nt":""},{"name":"VIP銅箱子#60197","shop":"900","bonus":"","nt":""},{"name":"評級升級券#60673","shop":"800","bonus":"","nt":""},{"name":"神級材料寶箱#12674","shop":"750","bonus":"","nt":""},{"name":"武器鑑定晶片#67310","shop":"650","bonus":"","nt":""},{"name":"副本入場券盒子#60657","shop":"700","bonus":"","nt":""},{"name":"高級副本掃蕩券#60683","shop":"300","bonus":"","nt":""},{"name":"天使波利祝福卷軸#61622","shop":"730","bonus":"","nt":""},{"name":"惡魔波利祝福卷軸#61623","shop":"450","bonus":"","nt":""},{"name":"庇佑冶煉秘粉#69042","shop":"200","bonus":"","nt":""},{"name":"高密度乙太神工匠的鐵鎚#60360","shop":"100","bonus":"","nt":""},{"name":"副本掃蕩卷#60152","shop":"75","bonus":"","nt":""},{"name":"限量服裝鑑定針#67237","shop":"280","bonus":"","nt":""},{"name":"稀有地質探測器工具箱#60740","shop":"200","bonus":"","nt":""},{"name":"UR寶石碎片#60793","shop":"20","bonus":"","nt":""},{"name":"1億元支票#60332","shop":"14","bonus":"","nt":""},{"name":"轉蛋兌換券#60204","shop":"10","bonus":"","nt":""},{"name":"祝福寶石兌換券#60656","shop":"12","bonus":"","nt":""},{"name":"王卡硬幣#60132","shop":"3","bonus":"","nt":""},{"name":"(服飾)繁星二周年氣球#78562","shop":"","bonus":"500","nt":""},{"name":"UR服飾魔法書轉移工具#67486","shop":"","bonus":"2499","nt":""},{"name":"S評級升級券#60684","shop":"","bonus":"300","nt":""},{"name":"限量服飾自選盒(披肩)#69083","shop":"","bonus":"300","nt":""},{"name":"限量服飾自選盒(頭飾)#69082","shop":"","bonus":"200","nt":""},{"name":"無限熊皮軟糖(30日)#60128","shop":"","bonus":"79.2","nt":""},{"name":"(特殊)裝備詞墜轉移工具#69089","shop":"","bonus":"","nt":"6000.00"},{"name":"UR裝備自選箱#67985","shop":"","bonus":"","nt":"3500.00"},{"name":"神話服飾鑑定藥水(屬性終傷)#69088","shop":"","bonus":"","nt":"3000.00"},{"name":"神話服飾鑑定藥水(種族終傷)#69085","shop":"","bonus":"","nt":"3000.00"},{"name":"神話服飾鑑定藥水(體型終傷)#69086","shop":"","bonus":"","nt":"3000"},{"name":"神話服飾鑑定藥水(階級終傷)#69087","shop":"","bonus":"","nt":"3000.00"},{"name":"(特殊)裝備物法轉移卷軸(5)#69084","shop":"","bonus":"","nt":"2500.00"},{"name":"UR服飾魔法書盒(指定)#67309","shop":"","bonus":"","nt":"1000.00"},{"name":"UR寶石自選箱(2)#68599","shop":"","bonus":"","nt":"1500.00"},{"name":"(JRO)王卡自選冊#60800","shop":"","bonus":"","nt":"1000.00"},{"name":"SS評級升級券#67838","shop":"","bonus":"","nt":"350.00"},{"name":"工廠經營許可證#67516","shop":"","bonus":"","nt":"500.00"},{"name":"足跡特效石自選箱#68602","shop":"","bonus":"","nt":"150.00"},{"name":"一周年手推車改裝券#67988","shop":"","bonus":"","nt":"300.00"},{"name":"UR寶石箱子(2)#68600","shop":"","bonus":"","nt":"656.25"},{"name":"鉭鈮石箱子(10入)#69043","shop":"150000","bonus":"","nt":""},{"name":"UR服飾魔法書盒(隨機)#67308","shop":"","bonus":"","nt":"305.00"},{"name":"(JRO)王室狩獵自選冊#69090","shop":"","bonus":"","nt":"400.00"},{"name":"(JRO)老舊自選冊#60799","shop":"","bonus":"","nt":"300.00"},{"name":"S服飾魔法書盒(指定)#69076","shop":"","bonus":"","nt":"50.00"},{"name":"VIP倉庫啟用券#67837","shop":"","bonus":"","nt":"100.00"},{"name":"神級材料自選箱#68605","shop":"","bonus":"50","nt":""},{"name":"(JRO)UR裝備碎片#68005","shop":"","bonus":"","nt":"30"},{"name":"寵物裝備激發指定器(2)#69081","shop":"","bonus":"30","nt":""},{"name":"寵物裝備激發指定器(1)#69080","shop":"","bonus":"20","nt":""},{"name":"競標服裝鑑定針#67236","shop":"","bonus":"","nt":"8.00"},{"name":"寵物裝備鑑定針#68732","shop":"","bonus":"","nt":"8.00"},{"name":"紅利轉蛋兌換券#60760","shop":"","bonus":"","nt":"11.00"},{"name":"影子昇華結晶#67787","shop":"","bonus":"","nt":"4.00"},{"name":"科技研發加速器(1小時)#","shop":"","bonus":"","nt":"1.00"},{"name":"S服飾魔法書盒(隨機)#","shop":"","bonus":"","nt":"0.00"}];
 
 function loadPriceTableState(){
   try{
@@ -1551,7 +1559,7 @@ function savePriceTableState(){
 function calcPriceTable(){
   syncPriceManualInputs();
   const shopRatio=Math.max(0.000001,Number(document.getElementById("shopRatio").value)||280);
-  const bonusRatio=Math.max(0.000001,Number(document.getElementById("bonusRatio").value)||1.65);
+  const bonusRatio=currentBonusRatio();
 
   document.querySelectorAll("#priceTableBody tr").forEach(tr=>{
     const shop=Number(tr.querySelector(".shop-price").value);
@@ -1600,7 +1608,7 @@ function initPriceTable(){
   document.getElementById("resetPriceTable").addEventListener("click",()=>{
     if(!confirm("恢復預設價格？")) return;
     document.getElementById("shopRatio").value="280";
-    document.getElementById("bonusRatio").value="1.65";
+    document.getElementById("bonusRatio").value=DEFAULT_BONUS_RATIO;
     document.querySelectorAll("#priceTableBody tr").forEach((tr,i)=>{
       const x=PRICE_TABLE_DEFAULTS[i];
       tr.querySelector(".shop-price").value=x?.shop??"";
