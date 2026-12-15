@@ -135,6 +135,7 @@ function toast(msg,bad=false){const el=$('#toast');el.textContent=msg;el.style.b
 function field(label,id,value,type='number',extra=''){return `<div class="field"><label>${label}</label><input id="${id}" type="${type}" value="${esc(value)}" ${extra}></div>`}
 function toggleField(key,label='顯示此功能'){return `<div class="section switch-row"><div><b>${label}</b><div class="tiny">關閉後前台會隱藏這個功能。</div></div><input type="checkbox" data-enable="${key}" ${getFeature(key).enabled!==false?'checked':''}></div>`}
 function readNum(id,fallback=0){const v=Number($('#'+id)?.value);return Number.isFinite(v)?v:fallback}
+function cashAdminBonusRatio(value){return Number(value)>0?Number(value):1.7;}
 function hasCashAutoPrice(shop,bonus){return Number(shop)>0||Number(bonus)>0}
 function normalizeCashPriceRow(x){const shop=x?.shop??'',bonus=x?.bonus??'';return {name:x?.name||'',shop,bonus,nt:hasCashAutoPrice(shop,bonus)?'':(x?.nt??'')}}
 function readCashAdminPriceRow(row){
@@ -160,26 +161,50 @@ function cashMoveButtons(index,length){
   return `<button type="button" class="btn" data-cash-move="${direction}" ${index+direction<0||index+direction>=length?'disabled':''}>${label}</button>`;
  }).join('');
 }
+function moveCashRow(box,row,to){
+ const rows=Array.from(box.children),from=rows.indexOf(row),target=rows[to];
+ if(from<0||!target||from===to)return;
+ box.insertBefore(row,to<from?target:target.nextSibling);
+ for(const [index,item] of Array.from(box.children).entries()){
+  item.querySelector('[data-cash-move="-1"]').disabled=index===0;
+  item.querySelector('[data-cash-move="1"]').disabled=index===rows.length-1;
+ }
+ setDirty();
+}
 function bindCashRowMoves(box,rowSelector){
  box.addEventListener('click',event=>{
   const button=event.target.closest('button[data-cash-move]');
   if(!button)return;
   const row=button.closest(rowSelector),direction=Number(button.dataset.cashMove);
-  const rows=Array.from(box.children);
-  const target=rows[rows.indexOf(row)+direction];
-  if(!target)return;
-  box.insertBefore(row,direction===-1?target:target.nextSibling);
-  for(const [index,item] of Array.from(box.children).entries()){
-   item.querySelector('[data-cash-move="-1"]').disabled=index===0;
-   item.querySelector('[data-cash-move="1"]').disabled=index===rows.length-1;
-  }
+  const from=Array.from(box.children).indexOf(row);
+  moveCashRow(box,row,from+direction);
   const focus=button.disabled?row.querySelector('[data-cash-move]:not(:disabled)'):button;
   focus?.focus({preventScroll:true});
-  setDirty();
+ });
+}
+function bindCashPricePosition(box){
+ const dialog=$('#cashPricePosition'),position=$('#cashPricePositionNumber');
+ let selectedRow;
+ box.addEventListener('click',event=>{
+  const button=event.target.closest('[data-cash-move-position]');
+  if(!button)return;
+  selectedRow=button.closest('[data-cash-price-row]');
+  $('#cashPricePositionItem').textContent=readCashAdminPriceRow(selectedRow).name;
+  position.max=box.children.length;
+  position.value=Array.from(box.children).indexOf(selectedRow)+1;
+  dialog.showModal();
+  position.select();
+ });
+ dialog.querySelector('form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(event.submitter?.value!=='cancel')moveCashRow(box,selectedRow,position.valueAsNumber-1);
+  dialog.close();
  });
 }
 function bindCashOrder(){
- bindCashRowMoves($('#cashPriceRows'),'[data-cash-price-row]');
+ const priceRows=$('#cashPriceRows');
+ bindCashRowMoves(priceRows,'[data-cash-price-row]');
+ bindCashPricePosition(priceRows);
  bindCashRowMoves($('#cashUrRows'),'[data-cash-ur-row]');
  $('#cashRewardOrderTier').onchange=refreshCashRewardOrder;
  const editor=$('#cashCumulativeJson');
@@ -264,8 +289,8 @@ function renderCash(){
  const priceRows=(Array.isArray(c.priceTable)&&c.priceTable.length?c.priceTable:CASH_PRICE_TABLE_DEFAULTS).map(normalizeCashPriceRow);
  p.innerHTML=panelHead(k,'💳','現金區','儲值比例、完整儲值物價表、UR(2)寶石價格與累積儲值獎勵都可在這裡修改。')+
  `<details class="admin-details" open><summary>💰 單筆儲值比例｜詳細設定</summary><div class="details-body"><div class="grid4">${field('1T 對應紅利','cashRedPerT',c.redPerT??1,'number','step="0.01"')}${field('預設試算金額','cashDefaultAmount',c.defaultAmount??1000)}${field('商城比值（P/NT）','cashShopRatio',c.shopRatio??280,'number','step="0.01"')}${field('紅利比值（紅/NT）','cashBonusRatio',c.bonusRatio??1.7,'number','step="0.01"')}</div><div class="section"><h3>儲值級距</h3>${tiers.map((x,i)=>`<div class="range-row"><div class="field"><label>級距名稱</label><input id="cashTierLabel${i}" type="text" value="${esc(x.label||'')}"></div>${field('最低金額','cashTierMin'+i,x.min??0)}${field('最高金額','cashTierMax'+i,x.max==null?'':x.max,'number','placeholder="留空＝無上限"')}${field('每 1T 商城P','cashTierRate'+i,x.rate??0,'number','step="0.01"')}<button class="btn danger" data-remove-cash-tier="${i}">刪除</button></div>`).join('')}<button class="btn" id="addCashTier">＋ 新增級距</button></div></div></details>`+
- `<details class="admin-details" open><summary>🧾 儲值物價表｜完整後台（${priceRows.length} 筆）</summary><div class="details-body"><div class="actions"><button class="btn blue" id="loadCashPriceDefaults">重新讀取 CASH.html 目前物價表</button><button class="btn" id="resetCashPriceDefaults">恢復內建預設</button><button class="btn" id="addCashPriceRow">＋ 新增道具</button></div><div class="searchbar" style="margin-top:10px"><input id="cashPriceSearch" placeholder="搜尋道具名稱"></div><div class="scrollbox" style="max-height:600px"><div class="cash-price-head"><div>道具名稱</div><div>商城價</div><div>紅利價</div><div>手動台價值</div><div>操作</div></div><div id="cashPriceRows">${priceRows.map((x,i)=>`<div class="cash-price-row" data-cash-price-row data-price-name="${esc(x.name).toLowerCase()}"><div class="field"><label>道具名稱</label><input id="cashPriceName${i}" type="text" value="${esc(x.name)}"></div><div class="field"><label>商城價</label><input id="cashPriceShop${i}" type="number" step="0.01" value="${esc(x.shop)}"></div><div class="field"><label>紅利價</label><input id="cashPriceBonus${i}" type="number" step="0.01" value="${esc(x.bonus)}"></div><div class="field"><label>手動台價值</label><input id="cashPriceNt${i}" type="number" step="0.01" value="${esc(hasCashAutoPrice(x.shop,x.bonus)?'':x.nt)}" ${hasCashAutoPrice(x.shop,x.bonus)?'disabled placeholder="自動換算"':'placeholder="手動台價值"'}></div><div class="cash-order-actions">${cashMoveButtons(i,priceRows.length)}<button type="button" class="btn danger" data-remove-cash-price>刪除</button></div></div>`).join('')}</div></div><div class="tiny" style="margin-top:8px">商城價／紅利價只要有填任一項，就會自動換算台幣，手動台價值會自動清空並停用；只有商城價與紅利價都留空時才使用手動台價值。用上移／下移調整前台的自訂順序，儲存此區後生效。</div></div></details>`+
- `<details class="admin-details"><summary>📘 UR服飾魔法書盒｜紅利價值（64種）</summary><div class="details-body"><p class="tiny">紅利 ÷ 1.7＝台幣。修改後按「儲存此區到雲端」讓前台同步。</p><div class="actions"><button type="button" class="btn blue" id="saveCostumeCloud">💾 儲存此區到雲端</button></div><div class="scrollbox" style="max-height:540px"><table style="width:100%"><thead><tr><th>魔法書</th><th>紅利價格</th><th>台幣換算</th></tr></thead><tbody>${books.map((b,i)=>`<tr><td>${esc(b.name)}</td><td><input type="number" min="0" step="0.01" id="bookPrice${i}" value="${esc(b.bonus)}"></td><td id="bookNt${i}">NT$${(Number(b.bonus)/1.7).toFixed(2)}</td></tr>`).join('')}</tbody></table></div></div></details>`+
+ `<details class="admin-details" open><summary>🧾 儲值物價表｜完整後台（${priceRows.length} 筆）</summary><div class="details-body"><div class="actions"><button class="btn blue" id="loadCashPriceDefaults">重新讀取 CASH.html 目前物價表</button><button class="btn" id="resetCashPriceDefaults">恢復內建預設</button><button class="btn" id="addCashPriceRow">＋ 新增道具</button></div><div class="searchbar" style="margin-top:10px"><input id="cashPriceSearch" placeholder="搜尋道具名稱"></div><div class="scrollbox" style="max-height:600px"><div class="cash-price-head"><div>道具名稱</div><div>商城價</div><div>紅利價</div><div>手動台價值</div><div>操作</div></div><div id="cashPriceRows">${priceRows.map((x,i)=>`<div class="cash-price-row" data-cash-price-row data-price-name="${esc(x.name).toLowerCase()}"><div class="field"><label>道具名稱</label><input id="cashPriceName${i}" type="text" value="${esc(x.name)}"></div><div class="field"><label>商城價</label><input id="cashPriceShop${i}" type="number" step="0.01" value="${esc(x.shop)}"></div><div class="field"><label>紅利價</label><input id="cashPriceBonus${i}" type="number" step="0.01" value="${esc(x.bonus)}"></div><div class="field"><label>手動台價值</label><input id="cashPriceNt${i}" type="number" step="0.01" value="${esc(hasCashAutoPrice(x.shop,x.bonus)?'':x.nt)}" ${hasCashAutoPrice(x.shop,x.bonus)?'disabled placeholder="自動換算"':'placeholder="手動台價值"'}></div><div class="cash-order-actions">${cashMoveButtons(i,priceRows.length)}<button type="button" class="btn" data-cash-move-position>移至</button><button type="button" class="btn danger" data-remove-cash-price>刪除</button></div></div>`).join('')}</div></div><div class="tiny" style="margin-top:8px">商城價／紅利價只要有填任一項，就會自動換算台幣，手動台價值會自動清空並停用；只有商城價與紅利價都留空時才使用手動台價值。可用上移、下移或移至指定位置調整自訂順序。隨機服飾書盒以前台服飾書均價估值。</div><dialog id="cashPricePosition" aria-labelledby="cashPricePositionTitle" style="min-width:min(280px,90vw)"><form><h3 id="cashPricePositionTitle">移動道具</h3><p id="cashPricePositionItem"></p><div class="field"><label for="cashPricePositionNumber">移到全部道具的第幾位</label><input id="cashPricePositionNumber" type="number" min="1" step="1" required autofocus></div><div class="actions"><button type="submit" value="cancel" class="btn" formnovalidate>取消</button><button type="submit" value="move" class="btn primary">移動</button></div></form></dialog></div></details>`+
+ `<details class="admin-details"><summary>📘 UR服飾魔法書盒｜紅利價值（64種）</summary><div class="details-body"><p class="tiny">台幣依現金區紅利比值換算。儲存到雲端後更新前台的隨機書盒均價。</p><div class="actions"><button type="button" class="btn blue" id="saveCostumeCloud">💾 儲存此區到雲端</button></div><div class="scrollbox" style="max-height:540px"><table style="width:100%"><thead><tr><th>魔法書</th><th>紅利價格</th><th>台幣換算</th></tr></thead><tbody>${books.map((b,i)=>`<tr><td>${esc(b.name)}</td><td><input type="number" min="0" step="0.01" id="bookPrice${i}" value="${esc(b.bonus)}"></td><td id="bookNt${i}">NT$${(Number(b.bonus)/cashAdminBonusRatio(c.bonusRatio)).toFixed(2)}</td></tr>`).join('')}</tbody></table></div></div></details>`+
  `<details class="admin-details"><summary>💎 UR(2)寶石箱子｜台幣價格</summary><div class="details-body"><p class="tiny">用上移／下移調整前台的自訂順序，儲存此區後生效。</p><div class="scrollbox" id="cashUrRows" style="max-height:520px">${ur.map((x,i)=>`<div class="material-row" data-cash-ur-row style="padding:8px 10px;border-bottom:1px solid var(--line)"><div class="field" style="margin:0"><label for="cashUrName${i}">寶石名稱</label><input id="cashUrName${i}" type="text" value="${esc(x.name)}"></div><div class="field" style="margin:0"><label for="cashUrPrice${i}">台幣價</label><input id="cashUrPrice${i}" type="number" min="0" step="0.01" value="${esc(x.price)}"></div><div class="cash-order-actions">${cashMoveButtons(i,ur.length)}</div></div>`).join('')}</div></div></details>`+
  `<details class="admin-details"><summary>🎁 累積儲值獎勵｜進階資料</summary><div class="details-body"><div class="actions"><button class="btn blue" id="loadCashCumulative">載入目前 CASH.html 獎勵資料</button><button class="btn danger" id="clearCashCumulative">恢復使用 CASH.html 內建獎勵</button></div><div class="field"><label for="cashRewardOrderTier">調整獎勵順序</label><select id="cashRewardOrderTier"></select><div id="cashRewardOrder"></div></div><div class="field"><label>累積儲值獎勵 JSON</label><textarea id="cashCumulativeJson" style="min-height:360px">${esc(c.cumulativeRewardTiers?JSON.stringify(c.cumulativeRewardTiers,null,2):'')}</textarea></div><div class="tiny">留空＝沿用 CASH.html 目前內建資料。可直接改門檻 amount、固定獎勵 fixed、選擇獎勵 choices。</div></div></details>`;
 }
@@ -286,7 +311,15 @@ function bindPanelEvents(){
  $('#cashPriceSearch').oninput=()=>{const q=$('#cashPriceSearch').value.trim().toLowerCase();document.querySelectorAll('[data-cash-price-row]').forEach(r=>r.style.display=!q||r.dataset.priceName.includes(q)?'':'none')};
  document.querySelectorAll('[id^="cashPriceShop"],[id^="cashPriceBonus"]').forEach(el=>el.addEventListener('input',()=>{syncCashManualNtState();setDirty()}));syncCashManualNtState();
  $('#saveCostumeCloud').onclick=async()=>{if(!cloudSession){toast('必須登入雲端管理員才能儲存',true);return;}try{captureAll();cfg.meta.updatedAt=new Date().toISOString();await saveRemote(cfg);StarroConfig.replace(cfg);setDirty(false);toast('UR服飾書價格已儲存到雲端');}catch(e){toast('儲存失敗：'+e.message,true)}};
- document.querySelectorAll('[id^="bookPrice"]').forEach(el=>el.addEventListener('input',()=>{const i=+el.id.replace('bookPrice','');const cell=$('#bookNt'+i);if(cell)cell.textContent='NT$'+(Math.max(0,Number(el.value)||0)/1.7).toFixed(2);setDirty()}));
+ const bookInputs=Array.from(document.querySelectorAll('[id^="bookPrice"]'));
+ const refreshBookPrices=()=>{
+  const ratio=cashAdminBonusRatio($('#cashBonusRatio').valueAsNumber);
+  bookInputs.forEach((input,index)=>{
+   $('#bookNt'+index).textContent='NT$'+(Math.max(0,input.valueAsNumber||0)/ratio).toFixed(2);
+  });
+ };
+ bookInputs.forEach(input=>input.addEventListener('input',refreshBookPrices));
+ $('#cashBonusRatio').addEventListener('input',refreshBookPrices);
  $('#loadCashCumulative').onclick=loadCashCumulative;$('#clearCashCumulative').onclick=()=>{$('#cashCumulativeJson').value='';getFeature('cash').cumulativeRewardTiers=null;refreshCashRewardOrder();setDirty()};
  $('#loadAuctionDefaults').onclick=loadAuctionDefaults;$('#clearAuctionPools').onclick=()=>{$('#auctionPool1').value='';$('#auctionPool2').value='';$('#auctionPool3').value='';setDirty()};
  document.querySelectorAll('.panel input,.panel textarea,.panel select').forEach(el=>el.addEventListener('input',()=>setDirty()));

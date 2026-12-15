@@ -126,6 +126,37 @@ const server=http.createServer((req,res)=>{
         assert.ok(await next.locator('.cum-body').isVisible());
 
         await p.locator('#priceTableDetails > summary').click();
+        const filter=p.locator('#cashPriceFilter');
+        await filter.fill('＃67308');
+        const randomBookPrice=p.locator('#priceTableBody tr:visible');
+        assert.equal(await randomBookPrice.count(),1);
+        assert.match(await randomBookPrice.textContent(),/UR服飾魔法書盒\(隨機\)#67308.*服飾書均價/);
+        if(mode==='mobile'){
+          assert.ok(await p.locator('#cashPriceTableWrap').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+          await p.locator('#cashPriceEditColumns').check();
+        }
+        await filter.fill('測試不存在');
+        assert.ok(await p.locator('#cashPriceEmpty').isVisible());
+        await filter.fill('');
+
+        await p.locator('#urCostumeRandomDetails > summary').click();
+        const book=p.getByRole('spinbutton',{name:'冷卻 紅利價值',exact:true});
+        const bookChoiceTier=section.locator('.cum-tier[data-amount="40000"]');
+        await bookChoiceTier.locator('summary').click();
+        const bookChoice=bookChoiceTier.locator('.cum-choice-row').filter({hasText:'UR服飾魔法書盒(隨機)'});
+        await bookChoice.click();
+        const parseNt=value=>Number(value.match(/NT\$([\d,.]+)/)[1].replaceAll(',',''));
+        const bookAverage=p.locator('#urCostumeRandomAverage');
+        const before=parseNt(await bookAverage.textContent());
+        const beforeReward=parseNt(await bookChoice.textContent());
+        const beforeTotal=parseNt(await bookChoiceTier.locator('summary .cum-tier-value').textContent());
+        const newBookPrice=(Number(await book.inputValue())+108.8).toFixed(2);
+        await book.fill(newBookPrice);
+        assert.equal(parseNt(await bookAverage.textContent()),before+1);
+        assert.equal(parseNt(await bookChoice.textContent()),beforeReward+2);
+        assert.equal(parseNt(await bookChoiceTier.locator('summary .cum-tier-value').textContent()),beforeTotal+2);
+        await p.locator('#urCostumeRandomSave').click();
+        assert.match(await p.locator('#urCostumeSaveStatus').textContent(),/本機保存/);
         await p.getByRole('row',{name:/\(JRO\)王卡自選冊#60800/}).locator('.direct-nt').fill('600');
         await section.locator('#cumulativeAmount').fill('100000');
         await section.locator('#plannedRechargeAmount').fill('25000');
@@ -162,6 +193,8 @@ const server=http.createServer((req,res)=>{
         assert.ok(await bonusChoice.locator('input').isChecked());
         await p.reload();
         await p.locator('#priceTableDetails > summary').click();
+        if(mode==='mobile')await p.locator('#cashPriceEditColumns').check();
+        assert.equal(await book.inputValue(),newBookPrice);
         assert.equal(await p.locator('#bonusRatio').inputValue(),'2');
         assert.equal(await p.locator('#priceTableDetails [data-cash-order]').inputValue(),'manual');
 
@@ -693,6 +726,12 @@ const server=http.createServer((req,res)=>{
     await adminPrices.nth(1).getByRole('button',{name:'上移',exact:true}).click();
     assert.equal(await adminPrices.first().locator('[id^="cashPriceName"]').inputValue(),reorderedName);
     assert.equal(await admin.evaluate(()=>{capturePanel('cash');return getFeature('cash').priceTable[0].name;}),reorderedName);
+    await adminPrices.first().getByRole('button',{name:'移至',exact:true}).click();
+    const moveDialog=admin.locator('#cashPricePosition');
+    await moveDialog.locator('#cashPricePositionNumber').fill('5');
+    await moveDialog.getByRole('button',{name:'移動',exact:true}).click();
+    assert.equal(await adminPrices.nth(4).locator('[id^="cashPriceName"]').inputValue(),reorderedName);
+    assert.equal(await admin.evaluate(()=>{capturePanel('cash');return getFeature('cash').priceTable[4].name;}),reorderedName);
     await admin.getByText('💎 UR(2)寶石箱子｜台幣價格',{exact:true}).click();
     const urRows=admin.locator('#cashUrRows > [data-cash-ur-row]');
     assert.equal(await urRows.count(),16);

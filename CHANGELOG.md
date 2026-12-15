@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-16｜隨機服飾書均價與物價表操作
+
+- 以 `66b5bc7` 為基準，UR 隨機服飾魔法書盒以目前書價及紅利比值換算均價，更新物價表、累儲獎勵與總值。服飾書支援本機儲存及恢復後台預設。
+- 物價表可搜尋名稱及編號，手機優先顯示道具和台價。後台物價列可直接移至指定位置。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-16｜UR2 寶石排序
 
 - 以 `89d4ab5` 為基準，UR(2)寶石箱子共用現金區價格排序和自訂順序。後台可上下移並儲存次序。個人價格按寶石名稱保存，可還原目前預設價格。桌面與手機驗收涵蓋均價、排序、重整及還原。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
