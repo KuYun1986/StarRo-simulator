@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-15｜累儲多選一紅利估值
+
+- 以 `2eda7a3` 為基準，累儲固定及多選一紅利共用目前紅利比值，預設 1T ＝ 1.7 紅利。多選一的估值會納入最高價推薦、本階總價及解鎖獎勵估值。變更選項時保持階段展開。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-15｜現金區累儲狀態對比
 
 - 以 `20145fe` 為基準，累儲階段使用有文字的深綠、淺琥珀和白底灰框標籤。依目前金額及預計補儲區分已儲值與預計達成，保留下一階提示。驗收涵蓋桌面、手機及展開獎勵的文字對比。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
