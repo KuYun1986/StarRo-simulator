@@ -80,6 +80,16 @@ h1{margin:0 0 6px;font-size:28px}
   border:1px solid #354762;background:#141e2c;color:#eaf2ff;border-radius:8px;padding:7px 11px;cursor:pointer
 }
 .cash-order select{margin-inline-start:6px;padding:6px 8px;border:1px solid #617280;border-radius:6px;background:#fff;color:#273e4c}
+.price-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.price-search input{min-width:0;max-width:100%;padding:8px;border:1px solid #617280;border-radius:6px}
+.price-mobile-edit{display:none}
+.price-derived-note{display:block;font-size:12px;color:#405a6b}
+@media(max-width:640px){
+  .price-mobile-edit{display:inline-flex;align-items:center;gap:6px}
+  .price-table-wrap:not(.show-price-inputs) .price-table{min-width:0;table-layout:fixed}
+  .price-table-wrap:not(.show-price-inputs) :is(th,td):nth-child(n+2):nth-child(-n+4){display:none}
+  .price-table-wrap:not(.show-price-inputs) :is(th,td):last-child{width:34%;overflow-wrap:anywhere}
+}
 </style>
 
 
@@ -352,10 +362,10 @@ h1{margin:0 0 6px;font-size:28px}
 <section class="card">
   <details id="urCostumeRandomDetails">
     <summary style="cursor:pointer;font-weight:900;font-size:20px">📘 UR服飾魔法書盒(隨機)｜明細與估值</summary>
-    <p class="note">依提供的 64 種魔法書與台價值建立。可修改紅利價格，台幣價值自動以紅利 ÷ 1.7 換算；按「儲存價格」可保存於本瀏覽器。平均價僅假設 64 種等機率，並非官方公布的抽取機率。</p>
-    <div class="urbox-controls"><button type="button" id="urCostumeRandomSave" style="background:#206447;color:white">🔐 管理後台修改價格</button><button type="button" id="urCostumeRandomReset">恢復預設價格</button><span id="urCostumeSaveStatus" class="note" role="status"></span></div>
+    <p class="note">以目前紅利比值換算每本書的台幣價，取 64 種等機率均價，套用於儲值物價表和累儲獎勵。</p>
+    <div class="urbox-controls"><button type="button" id="urCostumeRandomSave">儲存本機價格</button><button type="button" id="urCostumeRandomReset">恢復目前預設價格</button><a href="admin.html">管理後台修改價格</a><span id="urCostumeSaveStatus" class="note" role="status"></span></div>
     <div class="urbox-table-wrap">
-      <table class="urbox-table"><thead><tr><th>魔法書名稱</th><th>紅利價值</th><th>台幣價值（÷1.7）</th></tr></thead><tbody id="urCostumeRandomBody">
+      <table class="urbox-table"><thead><tr><th>魔法書名稱</th><th>紅利價值</th><th>台幣價值</th></tr></thead><tbody id="urCostumeRandomBody">
 <tr><td>冷卻</td><td><input class="urbox-price-input" data-id="0" type="number" min="0" step="0.01" value="1360"></td><td class="ur-costume-nt">NT$800.00</td></tr>
 <tr><td>精煉</td><td><input class="urbox-price-input" data-id="1" type="number" min="0" step="0.01" value="510"></td><td class="ur-costume-nt">NT$300.00</td></tr>
 <tr><td>符文強化</td><td><input class="urbox-price-input" data-id="2" type="number" min="0" step="0.01" value="850"></td><td class="ur-costume-nt">NT$500.00</td></tr>
@@ -457,7 +467,10 @@ h1{margin:0 0 6px;font-size:28px}
       <button id="resetPriceTable">恢復預設價格</button>
     </div>
 
-    <div class="price-table-wrap">
+    <label class="price-search">搜尋道具<input type="search" id="cashPriceFilter" placeholder="輸入名稱或編號"></label>
+    <label class="price-mobile-edit"><input type="checkbox" id="cashPriceEditColumns">顯示價格編輯欄位</label>
+    <p id="cashPriceEmpty" class="note" role="status" hidden>沒有符合的道具。</p>
+    <div class="price-table-wrap" id="cashPriceTableWrap">
       <table class="price-table">
         <thead>
           <tr>
@@ -1073,39 +1086,89 @@ document.getElementById("urBoxReset").addEventListener("click",()=>{
   renderURBox2();
 });
 
-const UR_COSTUME_KEY='starro_cash_urcostume_v5';
-const UR_COSTUME_OLD_KEY='starro_cash_urcostume_v4';
-const UR_COSTUME_PRICES=[1360,510,850,1360,1360,1360,1360,1360,510,510,510,680,680,680,850,850,850,1020,850,680,1020,510,510,510,510,1105,255,255,255,255,255,255,170,340,340,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85,85];
-function initCostume(){
- const els=[...document.querySelectorAll('#urCostumeRandomBody .urbox-price-input')];
- let restored=false;
- try{
-  let stored=JSON.parse(localStorage.getItem(UR_COSTUME_KEY)||'null');
-  if(Array.isArray(stored)&&stored.length===els.length){els.forEach((e,i)=>e.value=stored[i]);restored=true;}
-  else {
-   const old=JSON.parse(localStorage.getItem(UR_COSTUME_OLD_KEY)||'null');
-   if(Array.isArray(old)&&old.length===els.length){els.forEach((e,i)=>e.value=(Math.max(0,Number(old[i])||0)*1.7).toFixed(2));restored=true;}
+const UR_COSTUME_KEY="starro_cash_urcostume_v5";
+const urCostumeRows=Array.from(document.getElementById("urCostumeRandomBody").rows,row=>{
+  const input=row.querySelector("input"),name=row.cells[0].textContent.trim();
+  input.setAttribute("aria-label",name+" 紅利價值");
+  return {name,input,defaultPrice:input.value,row};
+});
+let publishedBookPrices=new Map();
+let savedBookPrices={};
+const bookPriceDraft=new Map();
+try{
+  const stored=JSON.parse(localStorage.getItem(UR_COSTUME_KEY)||"null");
+  if(stored?.prices&&typeof stored.prices==="object")savedBookPrices=stored.prices;
+  else{
+    const legacy=stored??JSON.parse(localStorage.getItem("starro_cash_urcostume_v4")||"null");
+    if(Array.isArray(legacy)&&legacy.length===urCostumeRows.length){
+      savedBookPrices=Object.fromEntries(urCostumeRows.map(({name},i)=>
+        [name,Array.isArray(stored)?legacy[i]:Math.round((Number(legacy[i])||0)*170)/100]
+      ));
+    }
   }
- }catch(e){}
- const fmtNt=value=>'NT$'+value.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
- function draw(){
-  const vals=els.map(e=>Math.max(0,Number(e.value)||0));
-  const total=vals.reduce((a,v)=>a+v,0);
-  document.querySelectorAll('#urCostumeRandomBody .ur-costume-nt').forEach((cell,i)=>cell.textContent=fmtNt(vals[i]/1.7));
-  document.getElementById('urCostumeRandomTotal').textContent=fmtNt(total/1.7);
-  document.getElementById('urCostumeRandomAverage').textContent=fmtNt(total/1.7/els.length);
- }
- const status=document.getElementById('urCostumeSaveStatus');
- els.forEach(el=>el.addEventListener('input',()=>{draw();status.textContent='尚未儲存的修改';}));
- document.getElementById('urCostumeRandomSave').addEventListener('click',()=>{location.href='admin.html';});
- document.getElementById('urCostumeRandomReset').addEventListener('click',()=>{
-  if(!confirm('恢復預設紅利價值？按「儲存價格」後才會覆蓋已儲存資料。'))return;
-  els.forEach((e,i)=>e.value=UR_COSTUME_PRICES[i]);status.textContent='已恢復預設值（尚未儲存）';draw();
- });
- if(restored)status.textContent='已讀取先前保存的價格';
- draw();
+}catch(e){}
+
+function costumeBookEstimate(){
+  const ratio=currentBonusRatio();
+  const total=urCostumeRows.reduce((sum,{input})=>sum+Math.max(0,input.valueAsNumber||0),0)/ratio;
+  return {total,average:urCostumeRows.length?total/urCostumeRows.length:0};
 }
-initCostume();
+
+function renderCostumeBookEstimates(){
+  const ratio=currentBonusRatio();
+  const {total,average}=costumeBookEstimate();
+  for(const {input,row} of urCostumeRows){
+    row.querySelector(".ur-costume-nt").textContent=money(Math.max(0,input.valueAsNumber||0)/ratio);
+  }
+  document.getElementById("urCostumeRandomTotal").textContent=money(total);
+  document.getElementById("urCostumeRandomAverage").textContent=money(average);
+  document.getElementById("urCostumeSaveStatus").textContent=bookPriceDraft.size
+    ?"目前使用本機試算價格，尚未儲存"
+    :Object.keys(savedBookPrices).length?"目前使用本機保存價格"
+    :publishedBookPrices.size?"目前使用後台價格":"目前使用內建價格";
+}
+
+function applyCostumeBookPrices(){
+  for(const {name,input,defaultPrice} of urCostumeRows){
+    input.value=bookPriceDraft.get(name)??savedBookPrices[name]??publishedBookPrices.get(name)??defaultPrice;
+  }
+}
+
+function updateBookEstimates(){
+  renderCostumeBookEstimates();
+  calcPriceTable();
+  renderCumulativeRewards();
+}
+
+for(const {name,input} of urCostumeRows){
+  input.addEventListener("input",()=>{
+    bookPriceDraft.set(name,input.value);
+    updateBookEstimates();
+  });
+}
+document.getElementById("urCostumeRandomSave").addEventListener("click",()=>{
+  const prices={...savedBookPrices,...Object.fromEntries(bookPriceDraft)};
+  try{localStorage.setItem(UR_COSTUME_KEY,JSON.stringify({prices}));}
+  catch(e){
+    document.getElementById("urCostumeSaveStatus").textContent="無法存入此瀏覽器，目前仍可試算";
+    return;
+  }
+  savedBookPrices=prices;
+  bookPriceDraft.clear();
+  updateBookEstimates();
+});
+document.getElementById("urCostumeRandomReset").addEventListener("click",()=>{
+  if(!confirm("恢復目前預設書價並清除本機覆寫？"))return;
+  try{localStorage.setItem(UR_COSTUME_KEY,JSON.stringify({prices:{}}));}
+  catch(e){
+    document.getElementById("urCostumeSaveStatus").textContent="無法清除本機保存價格";
+    return;
+  }
+  savedBookPrices={};
+  bookPriceDraft.clear();
+  applyCostumeBookPrices();
+  updateBookEstimates();
+});
 
 const DAILY_REWARDS_KEY='starro_cash_dailyrewards_v4';
 const DAILY_DEFAULTS=[{"name":"副本入場券","day":0,"qty":1,"bonus":1.887,"recommended":false},{"name":"超黏掉寶","day":100,"qty":1,"bonus":0.051,"recommended":false},{"name":"呆呆罐頭","day":500,"qty":1,"bonus":2.363,"recommended":false},{"name":"轉蛋兌換券","day":1000,"qty":5,"bonus":0.425,"recommended":false},{"name":"服飾幻化券","day":1500,"qty":1,"bonus":2.652,"recommended":false},{"name":"1億元支票","day":2000,"qty":5,"bonus":0.51,"recommended":false},{"name":"波利之王祝福卷軸","day":2500,"qty":1,"bonus":0.85,"recommended":false},{"name":"科技加速器1hr","day":4500,"qty":2,"bonus":0.748,"recommended":false},{"name":"商城點數100P","day":5000,"qty":5,"bonus":3.043,"recommended":true},{"name":"副本掃蕩卷","day":7500,"qty":4,"bonus":2.38,"recommended":false},{"name":"UR寶石碎片","day":10000,"qty":3,"bonus":0.357,"recommended":false},{"name":"天使波利祝福卷軸","day":15000,"qty":1,"bonus":4.607,"recommended":false},{"name":"1億元支票","day":20000,"qty":25,"bonus":2.55,"recommended":false},{"name":"極限神工匠鐵鎚","day":22500,"qty":3,"bonus":7.089,"recommended":false},{"name":"武器鑑定晶片","day":25000,"qty":2,"bonus":12.138,"recommended":true},{"name":"惡魔波利祝福卷軸","day":30000,"qty":2,"bonus":5.474,"recommended":false},{"name":"高密度乙太神工匠的鐵鎚","day":35000,"qty":3,"bonus":2.448,"recommended":false},{"name":"寵物裝備箱","day":37500,"qty":1,"bonus":12.597,"recommended":true},{"name":"基礎寵物精煉工具","day":40000,"qty":3,"bonus":5.661,"recommended":false},{"name":"高密度極限乙太神工匠的鐵鎚","day":45000,"qty":3,"bonus":18.207,"recommended":true},{"name":"1億元支票","day":47500,"qty":65,"bonus":6.63,"recommended":false},{"name":"高級副本掃蕩券","day":50000,"qty":6,"bonus":18.258,"recommended":true},{"name":"JRO老舊收集冊","day":52500,"qty":1,"bonus":"","recommended":false},{"name":"寵物強化工具自選5入","day":55000,"qty":1,"bonus":18.887,"recommended":false},{"name":"神級材料寶箱","day":65000,"qty":4,"bonus":18.224,"recommended":true},{"name":"地獄副本掃蕩券","day":70000,"qty":3,"bonus":18.207,"recommended":false},{"name":"專寵","day":75000,"qty":2,"bonus":30.6,"recommended":false},{"name":"科技加速器1hr","day":80000,"qty":40,"bonus":30.6,"recommended":false},{"name":"寵物升級卷","day":85000,"qty":5,"bonus":40.137,"recommended":false},{"name":"頂寵","day":90000,"qty":1,"bonus":34,"recommended":false},{"name":"JRO黃金卡冊","day":95000,"qty":1,"bonus":34,"recommended":false},{"name":"競標服裝鑑定針","day":100000,"qty":3,"bonus":42.5,"recommended":true},{"name":"寵物裝備鑑定針","day":125000,"qty":3,"bonus":42.5,"recommended":false},{"name":"影子昇華結晶","day":150000,"qty":5,"bonus":34,"recommended":false},{"name":"競標1針","day":200000,"qty":2,"bonus":42.5,"recommended":false},{"name":"競標2針","day":250000,"qty":1,"bonus":42.5,"recommended":false},{"name":"昇華箱","day":300000,"qty":5,"bonus":42.5,"recommended":false},{"name":"寵物靈氣隨機箱","day":350000,"qty":10,"bonus":42.5,"recommended":false}];
@@ -1176,7 +1239,7 @@ function priceLookupMap(){
   priceTableRows().sort((a,b)=>Number(a.dataset.idx)-Number(b.dataset.idx)).forEach(tr=>{
     const {name,shop,bonus,nt:manual}=readPriceRow(tr);
     if(!name)return;
-    const nt=priceInNt({shop,bonus,nt:manual},shopRatio,bonusRatio);
+    const nt=priceInNt({name,shop,bonus,nt:manual},shopRatio,bonusRatio);
     if(nt!==null){
       map.set(name,nt);
       map.set(normalizePriceName(name),nt);
@@ -1187,6 +1250,7 @@ function priceLookupMap(){
 
 function rewardUnitValue(name,map){
   const normalized=normalizePriceName(name);
+  if(isRandomCostumeBook(name))return costumeBookEstimate().average;
   if(/^紅利點數(?:[（(]紅[）)])?$/.test(normalized))return 1/currentBonusRatio();
   if(map.has(name)) return map.get(name);
   if(map.has(normalized)) return map.get(normalized);
@@ -1507,7 +1571,11 @@ function readPriceRow(row){
     nt:row.querySelector(".direct-nt").value
   };
 }
-function priceInNt({shop,bonus,nt},shopRatio,bonusRatio){
+function isRandomCostumeBook(name){
+  return priceItemKey(name)==="id:67308"||normalizePriceName(name).normalize("NFKC")==="UR服飾魔法書盒(隨機)";
+}
+function priceInNt({name,shop,bonus,nt},shopRatio,bonusRatio){
+  if(isRandomCostumeBook(name))return costumeBookEstimate().average;
   if(Number(shop)>0)return Number(shop)/shopRatio;
   if(Number(bonus)>0)return Number(bonus)/bonusRatio;
   return nt!==""&&nt!=null&&Number.isFinite(Number(nt))?Number(nt):null;
@@ -1529,9 +1597,10 @@ function calcPriceTable(reorder=true){
   const rows=priceTableRows().map(row=>{
     const price=readPriceRow(row);
     const manual=row.querySelector(".direct-nt");
-    manual.disabled=priceRowUsesAuto(price.shop,price.bonus);
-    if(manual.disabled)manual.value="";
-    manual.placeholder=manual.disabled?"自動換算":"手動台價值";
+    const bookBox=isRandomCostumeBook(price.name),auto=priceRowUsesAuto(price.shop,price.bonus);
+    manual.disabled=bookBox||auto;
+    if(auto)manual.value="";
+    manual.placeholder=bookBox?"服飾書均價":auto?"自動換算":"手動台價值";
     const value=priceInNt(price,shopRatio,bonusRatio);
     row.querySelector(".calc-nt").textContent=value===null?"—":value.toLocaleString("zh-TW",{
       minimumFractionDigits:2,maximumFractionDigits:2
@@ -1542,6 +1611,15 @@ function calcPriceTable(reorder=true){
 }
 
 function escapePriceHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+function filterCashPrices(){
+  const search=document.getElementById("cashPriceFilter").value.normalize("NFKC").toLowerCase().replace(/\s+/g,"").replace(/^#/,"");
+  let matched=false;
+  for(const row of priceTableRows()){
+    row.hidden=!row.cells[0].textContent.normalize("NFKC").toLowerCase().replace(/\s+/g,"").includes(search);
+    if(!row.hidden)matched=true;
+  }
+  document.getElementById("cashPriceEmpty").hidden=matched;
+}
 function applyPriceTableConfig(config){
   const cloudRows=Array.isArray(config.priceTable)&&config.priceTable.length;
   const rows=cloudRows?config.priceTable:PRICE_TABLE_DEFAULTS;
@@ -1550,10 +1628,13 @@ function applyPriceTableConfig(config){
   priceTableBody.innerHTML=rows.map((entry,index)=>{
     const override=priceSettings.overrides?.[priceItemKey(entry.name||"")]||
       (!cloudRows?priceSettings.rows?.[index]:null);
-    const {shop,bonus,nt}=override||entry;
-    return `<tr data-idx="${index}"><td>${escapePriceHtml(entry.name)}</td><td><input class="price-input shop-price" type="number" step="0.01" value="${escapePriceHtml(shop)}"></td><td><input class="price-input bonus-price" type="number" step="0.01" value="${escapePriceHtml(bonus)}"></td><td><input class="price-input direct-nt" type="number" step="0.01" value="${escapePriceHtml(nt)}"></td><td class="price-nt calc-nt">—</td></tr>`;
+    const bookBox=isRandomCostumeBook(entry.name||""),disabled=bookBox?"disabled":"";
+    const {shop,bonus,nt}=bookBox?{}:(override||entry);
+    const source=bookBox?'<a class="price-derived-note" href="#urCostumeRandomAverage">服飾書均價</a>':"";
+    return `<tr data-idx="${index}"><td>${escapePriceHtml(entry.name)}</td><td><input class="price-input shop-price" type="number" step="0.01" value="${escapePriceHtml(shop)}" ${disabled}></td><td><input class="price-input bonus-price" type="number" step="0.01" value="${escapePriceHtml(bonus)}" ${disabled}></td><td><input class="price-input direct-nt" type="number" step="0.01" value="${escapePriceHtml(nt)}" ${disabled}></td><td class="price-nt"><span class="calc-nt">—</span>${source}</td></tr>`;
   }).join("");
   calcPriceTable();
+  filterCashPrices();
 }
 
 function updateCashOrder(){
@@ -1566,6 +1647,10 @@ function updateCashOrder(){
 }
 
 function initPriceTable(){
+  document.getElementById("cashPriceFilter").addEventListener("input",filterCashPrices);
+  document.getElementById("cashPriceEditColumns").addEventListener("change",event=>{
+    document.getElementById("cashPriceTableWrap").classList.toggle("show-price-inputs",event.target.checked);
+  });
   priceTableBody.addEventListener("input",event=>{
     const row=event.target.closest("tr");
     if(!row)return;
@@ -1581,8 +1666,7 @@ function initPriceTable(){
     document.getElementById(id).addEventListener("input",event=>{
       priceSettings[id]=event.target.value;
       savePriceSettings();
-      calcPriceTable();
-      renderCumulativeRewards();
+      updateBookEstimates();
     });
   }
   for(const control of document.querySelectorAll("[data-cash-order]")){
@@ -1597,7 +1681,7 @@ function initPriceTable(){
     for(const key of ["shopRatio","bonusRatio","rows","overrides"])delete priceSettings[key];
     applyPriceTableConfig(window.StarroConfig?.get("features.cash",{})||{});
     savePriceSettings();
-    renderCumulativeRewards();
+    updateBookEstimates();
   });
 }
 
@@ -1609,20 +1693,13 @@ function applyStarroCashConfig(){
   if(tbody)tbody.innerHTML=tiers.map(x=>`<tr class="rate-row" data-min="${Number(x.min)||0}" data-max="${Number.isFinite(Number(x.max))?Number(x.max):999999999999}"><td>${x.label||''}</td><td>1：${x.rate}</td><td>${rpt}紅＋${x.rate}P</td></tr>`).join('');
   const amt=document.getElementById('amount');if(amt&&c.defaultAmount!=null&&document.activeElement!==amt)amt.value=Math.max(0,Math.floor(Number(c.defaultAmount)||0));
   applyURBox2Config(c);
-  if(Array.isArray(c.urCostumeBooks)&&c.urCostumeBooks.length){
-    const prices=new Map(c.urCostumeBooks.map(x=>[x.name,Math.max(0,Number(x.bonus)||0)]));
-    const rows=[...document.querySelectorAll('#urCostumeRandomBody tr')];
-    rows.forEach(row=>{const input=row.querySelector('.urbox-price-input'),name=row.cells[0]?.textContent.trim();if(input&&prices.has(name))input.value=prices.get(name);});
-    const nt=v=>'NT'+String.fromCharCode(36)+v.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
-    let total=0;
-    rows.forEach(row=>{const n=Math.max(0,Number(row.querySelector('.urbox-price-input')?.value)||0);total+=n;const cell=row.querySelector('.ur-costume-nt');if(cell)cell.textContent=nt(n/1.7);});
-    document.getElementById('urCostumeRandomTotal').textContent=nt(total/1.7);
-    document.getElementById('urCostumeRandomAverage').textContent=nt(total/1.7/rows.length);
-    const status=document.getElementById('urCostumeSaveStatus');if(status)status.textContent='目前顯示雲端管理價格';
-  }
+  publishedBookPrices=new Map((Array.isArray(c.urCostumeBooks)?c.urCostumeBooks:[])
+    .map(book=>[book.name,Math.max(0,Number(book.bonus)||0)]));
+  applyCostumeBookPrices();
   if(Array.isArray(c.cumulativeRewardTiers))CUMULATIVE_REWARD_TIERS=JSON.parse(JSON.stringify(c.cumulativeRewardTiers));
   applyPriceTableConfig(c);
   updateCashOrder();
+  renderCostumeBookEstimates();
   render();
 }
 document.addEventListener('starro-config-applied',applyStarroCashConfig);
