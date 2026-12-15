@@ -86,6 +86,12 @@ async function clickIf(p,selector){
      await p.locator('#exchangeXrSources summary').click();
      await runAxe(p,report,file,mode,'gacha-exchange');
 
+    }else if(file==='CASH.html'){
+     await p.locator('#cumulativeRewardsDetails > summary').click();
+     await p.locator('#cumulativeAmount').fill('1000');
+     await p.locator('#plannedRechargeAmount').fill('4000');
+     await p.locator('.cum-tier.projected').last().locator('summary').click();
+     await runAxe(p,report,file,mode,'cumulative-reward-statuses');
     }else if(file==='collection-advanced.html'){
      await clickIf(p,'#subcatMenu>summary');await clickIf(p,'#specialMenu>summary');
      await runAxe(p,report,file,mode,'expanded-filter-choices');

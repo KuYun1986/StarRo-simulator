@@ -103,6 +103,28 @@ const server=http.createServer((req,res)=>{
         await p.locator('#jroMvpClear').click();
         assert.ok(await p.locator('#jroMvpSearch').inputValue()==='','JRO clear failed');
       }
+      if(url==='CASH.html'){
+        const section=p.locator('#cumulativeRewardsDetails');
+        const cards=p.locator('[data-starro-feature="cash"] > section.card');
+        assert.ok(await cards.nth(0).locator('#starroCashFormula').isVisible());
+        assert.ok(await cards.nth(0).locator('#amount').isVisible());
+        assert.ok(await cards.nth(1).locator('#cumulativeRewardsDetails').isVisible());
+        await cards.nth(0).locator('.quick button[data-v="5000"]').click();
+        assert.match(await cards.nth(0).locator('#outP').textContent(),/35,000/);
+        await section.locator(':scope > summary').click();
+        await section.locator('#cumulativeAmount').fill('1000');
+        await section.locator('#plannedRechargeAmount').fill('2000');
+        const statuses=section.locator('.cum-tier-status');
+        assert.deepEqual(await statuses.allTextContents().then(values=>values.slice(0,4)),
+          ['✓ 已儲值','預計達成','未儲值 · 下一階','未儲值']);
+        const reachedColor=await statuses.nth(0).evaluate(el=>getComputedStyle(el).backgroundColor);
+        const pendingColor=await statuses.nth(2).evaluate(el=>getComputedStyle(el).backgroundColor);
+        assert.equal(reachedColor,'rgb(24, 92, 64)');
+        assert.equal(pendingColor,'rgb(255, 255, 255)');
+        const next=section.locator('.cum-tier.next');
+        await next.locator('summary').click();
+        assert.ok(await next.locator('.cum-body').isVisible());
+      }
       if(url==='shadow.html'){
         await p.locator('#attackTypeMagic').click();
         assert.ok(await p.locator('#damageSmatkRow').isVisible());
