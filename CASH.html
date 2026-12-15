@@ -1097,13 +1097,14 @@ let savedBookPrices={};
 const bookPriceDraft=new Map();
 try{
   const stored=JSON.parse(localStorage.getItem(UR_COSTUME_KEY)||"null");
-  const older=JSON.parse(localStorage.getItem("starro_cash_urcostume_v4")||"null");
-  const legacy=Array.isArray(stored)?stored:older;
   if(stored?.prices&&typeof stored.prices==="object")savedBookPrices=stored.prices;
-  else if(Array.isArray(legacy)&&legacy.length===urCostumeRows.length){
-    savedBookPrices=Object.fromEntries(urCostumeRows.map(({name},i)=>
-      [name,Array.isArray(stored)?legacy[i]:Math.round((Number(legacy[i])||0)*170)/100]
-    ));
+  else{
+    const legacy=stored??JSON.parse(localStorage.getItem("starro_cash_urcostume_v4")||"null");
+    if(Array.isArray(legacy)&&legacy.length===urCostumeRows.length){
+      savedBookPrices=Object.fromEntries(urCostumeRows.map(({name},i)=>
+        [name,Array.isArray(stored)?legacy[i]:Math.round((Number(legacy[i])||0)*170)/100]
+      ));
+    }
   }
 }catch(e){}
 

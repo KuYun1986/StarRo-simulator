@@ -194,6 +194,7 @@ const server=http.createServer((req,res)=>{
         await p.reload();
         await p.locator('#priceTableDetails > summary').click();
         if(mode==='mobile')await p.locator('#cashPriceEditColumns').check();
+        await p.locator('#urCostumeRandomDetails > summary').click();
         assert.equal(await book.inputValue(),newBookPrice);
         assert.equal(await p.locator('#bonusRatio').inputValue(),'2');
         assert.equal(await p.locator('#priceTableDetails [data-cash-order]').inputValue(),'manual');
