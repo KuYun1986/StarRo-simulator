@@ -8,6 +8,7 @@
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
 - UI 共享主題與 contrast AA CSS，桌面/手機、瀏覽器及資料 regression。
+- 現金區首區為單筆儲值，第二區為累計儲值道具。累儲以深綠實底、淺琥珀及白底灰框區分已儲值、預計達成與未儲值，明示下一階。對比檢查涵蓋展開的累儲獎勵。
 
 ## 資料與登入（從 SQL/程式確認）
 - localStorage 支援未登入設定及收藏；支援 XLSX 匯出及勾選還原、JSON 備份及還原。Google OAuth 與 Supabase 個人進度同步、版本/衝突保護；詳細設定見 COLLECTION_GOOGLE_SETUP.md。

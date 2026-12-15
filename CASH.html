@@ -21,7 +21,8 @@ h1{margin:0 0 6px;font-size:28px}
   background:linear-gradient(180deg,#1b2430,#141b25);color:#f5f7fb;font-weight:700;min-height:42px
 }
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
-.calc-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:14px}
+.calc-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:14px;margin-top:12px}
+.single-recharge-rates{margin-top:14px}
 .inputbox label{display:block;font-weight:900;margin-bottom:7px}
 .inputbox input{
   width:100%;height:48px;border-radius:10px;border:1px solid #3a4a62;background:#0a111c;
@@ -91,41 +92,66 @@ h1{margin:0 0 6px;font-size:28px}
   background:#0a111c;color:#fff;padding:0 9px;font-size:16px;font-weight:800
 }
 .cum-summary{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:10px 0 14px
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 14px
 }
-.cum-summary .result{min-height:82px}
+.cum-summary .result .v{overflow-wrap:anywhere}
+.cum-summary .v.gold{color:#684912}
+.cum-summary .v.blue{color:#244f75}
+.cum-summary .v.green{color:#185c40}
 .cum-tier{
-  border:1px solid #2a394d;border-radius:12px;background:#0d1622;margin-top:9px
+  border:1px solid #a4afb8;border-radius:12px;background:#f6f8fa;color:#273e4c;margin-top:9px
 }
 .cum-tier>summary{
-  cursor:pointer;list-style:disclosure-closed;padding:11px 12px;font-weight:900;
-  display:flex;justify-content:space-between;gap:10px;align-items:center
+  cursor:pointer;list-style:none;padding:11px 12px;font-weight:900;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center
 }
-.cum-tier[open]>summary{list-style:disclosure-open;border-bottom:1px solid #243247}
-.cum-tier.reached{border-color:#2d7e59;background:#0e1d19}
-.cum-tier.next{border-color:#4b78b6}
+.cum-tier>summary::-webkit-details-marker{display:none}
+.cum-tier>summary::before{
+  content:"";width:7px;height:7px;border-right:2px solid currentColor;
+  border-bottom:2px solid currentColor;transform:rotate(-45deg)
+}
+.cum-tier[open]>summary{border-bottom:1px solid #a4afb8}
+.cum-tier[open]>summary::before{transform:rotate(45deg)}
+.cum-tier.reached{border-color:#246346;background:#e8f4ed}
+.cum-tier.projected{border-color:#96631b;background:#fff5dc}
+.cum-tier.next{border-color:#617280}
+.cum-tier-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.cum-tier-status{
+  border:1px solid #617280;border-radius:6px;padding:2px 8px;
+  background:#fff;color:#344757;font-size:13px;line-height:1.45
+}
+.cum-tier.reached .cum-tier-status{border-color:#185c40;background:#185c40;color:#fff}
+.cum-tier.projected .cum-tier-status{border-color:#96631b;background:#ffe4a4;color:#59370a}
 .cum-body{padding:10px 12px}
 .cum-reward-table{width:100%;border-collapse:collapse}
 .cum-reward-table th,.cum-reward-table td{
-  padding:7px 8px;border-bottom:1px solid #213047
+  padding:7px 8px;border-bottom:1px solid #ccd5dc
 }
-.cum-reward-table th{color:#90a2ba;font-size:12px;text-align:left}
+.cum-reward-table th{color:#45596a;font-size:12px;text-align:left}
 .cum-reward-table td:nth-child(2),
 .cum-reward-table td:nth-child(3){text-align:right}
 .cum-choice{
   margin-top:10px;padding:9px;border:1px dashed #3e5270;border-radius:10px
 }
-.cum-choice-title{font-weight:900;color:#ffd36a;margin-bottom:7px}
+.cum-choice-title{font-weight:900;color:#684912;margin-bottom:7px}
 .cum-choice-row{
   display:grid;grid-template-columns:26px minmax(0,1fr) 90px 100px;
   gap:7px;align-items:center;padding:6px 0
 }
 .cum-choice-row input{width:16px;height:16px}
-.cum-price-missing{color:#7f8da2}
-.cum-tier-value{color:#ffd36a;font-weight:900}
+.cum-price-missing{color:#45596a}
+.cum-tier-value{color:#684912;font-weight:900}
+.cum-reward-note{color:#244f75;font-size:12px}
+.cum-reward-note.bonus{color:#843a37}
+.cum-choice-highest{color:#185c40}
 @media(max-width:760px){
-  .cum-summary{grid-template-columns:1fr}
+  .cum-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cum-summary .result .v{font-size:18px}
   .cum-choice-row{grid-template-columns:24px minmax(0,1fr) 70px 82px}
+}
+@media(max-width:520px){
+  .cum-tier>summary{grid-template-columns:auto minmax(0,1fr)}
+  .cum-tier>summary>.cum-tier-value{grid-column:2}
 }
 </style>
 
@@ -187,52 +213,50 @@ h1{margin:0 0 6px;font-size:28px}
 
 <div class="sub" id="starroCashSub">比例計算｜儲值 X T ＝ X 紅＋商城點數</div>
 
-<section class="card">
+<section class="card" aria-labelledby="starroCashFormula">
   <div class="formula" id="starroCashFormula">
     儲值 <span class="gold">1T</span> ＝ <span class="red">1紅</span> ＋ <span class="blue">依單筆金額比例取得商城點數</span>
   </div>
-</section>
 
-<section class="card calc-grid">
-  <div class="inputbox">
-    <label for="amount">單筆儲值金額（T / NT）</label>
-    <input id="amount" type="number" min="0" step="1" value="1000">
-    <div class="quick">
-      <button data-v="100">100</button>
-      <button data-v="1000">1,000</button>
-      <button data-v="5000">5,000</button>
-      <button data-v="10000">10,000</button>
-      <button data-v="15000">15,000</button>
-      <button data-v="20000">20,000</button>
+  <div class="calc-grid">
+    <div class="inputbox">
+      <label for="amount">單筆儲值金額（T / NT）</label>
+      <input id="amount" type="number" min="0" step="1" value="1000">
+      <div class="quick">
+        <button data-v="100">100</button>
+        <button data-v="1000">1,000</button>
+        <button data-v="5000">5,000</button>
+        <button data-v="10000">10,000</button>
+        <button data-v="15000">15,000</button>
+        <button data-v="20000">20,000</button>
+      </div>
+      <div class="note" style="margin-top:10px">100T 以下未列入目前儲值級距，計算器會顯示 0 商城點數。</div>
     </div>
-    <div class="note" style="margin-top:10px">100T 以下未列入目前儲值級距，計算器會顯示 0 商城點數。</div>
+
+    <div>
+      <div class="result-grid">
+        <div class="result">
+          <div class="k">儲值金額</div>
+          <div class="v gold" id="outT">1,000 T</div>
+        </div>
+        <div class="result">
+          <div class="k">獲得紅利</div>
+          <div class="v red" id="outRed">1,000 紅</div>
+        </div>
+        <div class="result">
+          <div class="k">商城點數</div>
+          <div class="v blue" id="outP">6,000 P</div>
+        </div>
+      </div>
+      <div class="result" style="margin-top:9px">
+        <div class="k">目前比例</div>
+        <div class="v green" id="outRate">1T＝1紅＋6P</div>
+        <div class="note" id="outRange"></div>
+      </div>
+    </div>
   </div>
 
-  <div>
-    <div class="result-grid">
-      <div class="result">
-        <div class="k">儲值金額</div>
-        <div class="v gold" id="outT">1,000 T</div>
-      </div>
-      <div class="result">
-        <div class="k">獲得紅利</div>
-        <div class="v red" id="outRed">1,000 紅</div>
-      </div>
-      <div class="result">
-        <div class="k">商城點數</div>
-        <div class="v blue" id="outP">6,000 P</div>
-      </div>
-    </div>
-    <div class="result" style="margin-top:9px">
-      <div class="k">目前比例</div>
-      <div class="v green" id="outRate">1T＝1紅＋6P</div>
-      <div class="note" id="outRange"></div>
-    </div>
-  </div>
-</section>
-
-<section class="card">
-  <details>
+  <details class="single-recharge-rates">
     <summary style="cursor:pointer;font-weight:900;font-size:20px">單筆儲值比例</summary>
     <table class="rate-table" style="margin-top:10px">
       <thead><tr><th>單筆儲值</th><th>商城點數比例</th><th>1T 實際獲得</th></tr></thead>
@@ -248,7 +272,49 @@ h1{margin:0 0 6px;font-size:28px}
   </details>
 </section>
 
+<section class="card">
+  <details id="cumulativeRewardsDetails">
+    <summary style="cursor:pointer;font-weight:900;font-size:20px">🎁 累計儲值道具</summary>
 
+    <div class="cum-controls">
+      <label>目前累計儲值
+        <input id="cumulativeAmount" type="number" min="0" step="1000" value="0">
+      </label>
+      <label>預計再儲值
+        <input id="plannedRechargeAmount" type="number" min="0" step="1000" value="0">
+      </label>
+    </div>
+
+    <div class="cum-summary">
+      <div class="result">
+        <div class="k">預計累儲金額</div>
+        <div class="v gold" id="cumProjectedAmount">NT$0</div>
+      </div>
+      <div class="result">
+        <div class="k">本次儲值取得</div>
+        <div class="v blue" id="cumPlannedPoints">0紅＋0P</div>
+      </div>
+      <div class="result">
+        <div class="k">預計達成階段</div>
+        <div class="v green" id="cumReachedCount">0</div>
+      </div>
+      <div class="result">
+        <div class="k">下一階段</div>
+        <div class="v blue" id="cumNextTier">NT$1,000</div>
+      </div>
+      <div class="result">
+        <div class="k">已解鎖獎勵估值</div>
+        <div class="v gold" id="cumUnlockedValue">NT$0.00</div>
+      </div>
+      <div class="result">
+        <div class="k">新解鎖獎勵估值</div>
+        <div class="v green" id="cumNewUnlockedValue">NT$0.00</div>
+      </div>
+    </div>
+
+    <div id="cumulativeTierList" style="margin-top:10px"></div>
+  </details>
+</section>
 
 <section class="card">
   <details id="urGemBox2Details">
@@ -432,52 +498,6 @@ h1{margin:0 0 6px;font-size:28px}
     <div class="urbox-controls"><button type="button" id="dailyCumAdd">＋ 新增領取項目</button><button type="button" id="dailyCumClear">清空本區紀錄</button></div>
     <div class="urbox-table-wrap"><table class="urbox-table" style="min-width:680px"><thead><tr><th>累儲金額／階段</th><th>每日獎勵品項</th><th>數量</th><th>紅利價值</th><th>台幣價值（÷1.7）</th><th>推薦</th><th>操作</th></tr></thead><tbody id="dailyCumBody"></tbody></table></div>
     <p class="note" id="dailyCumSummary"></p>
-  </details>
-</section>
-
-<section class="card">
-  <details id="cumulativeRewardsDetails">
-    <summary style="cursor:pointer;font-weight:900;font-size:20px">🎁 累計儲值道具</summary>
-
-    <div class="cum-controls">
-      <label>目前累計儲值
-        <input id="cumulativeAmount" type="number" min="0" step="1000" value="0">
-      </label>
-      <label>預計再儲值
-        <input id="plannedRechargeAmount" type="number" min="0" step="1000" value="0">
-      </label>
-    </div>
-
-    <div class="cum-summary">
-      <div class="result">
-        <div class="k">預計累儲金額</div>
-        <div class="v gold" id="cumProjectedAmount">NT$0</div>
-      </div>
-      <div class="result">
-        <div class="k">本次儲值取得</div>
-        <div class="v blue" id="cumPlannedPoints">0紅＋0P</div>
-      </div>
-      <div class="result">
-        <div class="k">已達成階段</div>
-        <div class="v green" id="cumReachedCount">0</div>
-      </div>
-      <div class="result">
-        <div class="k">下一階段</div>
-        <div class="v blue" id="cumNextTier">NT$1,000</div>
-      </div>
-      <div class="result">
-        <div class="k">已解鎖獎勵估值</div>
-        <div class="v gold" id="cumUnlockedValue">NT$0.00</div>
-      </div>
-      <div class="result">
-        <div class="k">新解鎖獎勵估值</div>
-        <div class="v green" id="cumNewUnlockedValue">NT$0.00</div>
-      </div>
-    </div>
-
-    
-
-    <div id="cumulativeTierList" style="margin-top:10px"></div>
   </details>
 </section>
 
@@ -1385,14 +1405,14 @@ function rewardRowsHtml(list,map,tier=null){
           shownQty=info.shopQty;
           total=info.shopQty/shopRatio;
           note=info.dynamic
-            ? `<div style="font-size:11px;color:#7faee8">本次補儲 ${money(info.redQty)}｜${Number(info.shopQty).toLocaleString("zh-TW")}P ÷ ${shopRatio}</div>`
-            : `<div style="font-size:11px;color:#7faee8">商城點數 ÷ ${shopRatio}</div>`;
+            ? `<div class="cum-reward-note">本次補儲 ${money(info.redQty)}｜${Number(info.shopQty).toLocaleString("zh-TW")}P ÷ ${shopRatio}</div>`
+            : `<div class="cum-reward-note">商城點數 ÷ ${shopRatio}</div>`;
         }else{
           shownQty=info.redQty;
           total=info.redQty/bonusRatio;
           note=info.dynamic
-            ? `<div style="font-size:11px;color:#ff8d8f">本次補儲 ${money(info.redQty)}｜${Number(info.redQty).toLocaleString("zh-TW")}紅 ÷ ${bonusRatio}</div>`
-            : `<div style="font-size:11px;color:#ff8d8f">紅利點數 ÷ ${bonusRatio}</div>`;
+            ? `<div class="cum-reward-note bonus">本次補儲 ${money(info.redQty)}｜${Number(info.redQty).toLocaleString("zh-TW")}紅 ÷ ${bonusRatio}</div>`
+            : `<div class="cum-reward-note bonus">紅利點數 ÷ ${bonusRatio}</div>`;
         }
       }
     }else{
@@ -1435,8 +1455,11 @@ function renderCumulativeRewards(){
   document.getElementById("cumNewUnlockedValue").textContent=money(newUnlockedValue);
 
   document.getElementById("cumulativeTierList").innerHTML=CUMULATIVE_REWARD_TIERS.map(tier=>{
-    const reachedNow=amount>=tier.amount;
+    const reachedNow=current>=tier.amount;
+    const projectedNow=!reachedNow&&amount>=tier.amount;
     const nextNow=next&&next.amount===tier.amount;
+    const status=reachedNow?'<span aria-hidden="true">✓</span> 已儲值':
+      projectedNow?'預計達成':nextNow?'未儲值 · 下一階':'未儲值';
     const fixed=rewardRowsHtml(tier.fixed,map,tier);
     const selected=selectedChoiceIndex(tier,map);
 
@@ -1449,16 +1472,19 @@ function renderCumulativeRewards(){
           const highest=i===highestValueChoiceIndex(tier,map);
           return `<label class="cum-choice-row">
             <input type="radio" name="cum-choice-${tier.amount}" data-tier="${tier.amount}" data-choice="${i}" ${i===selected?"checked":""}>
-            <span>${r.name}${highest?'<b style="color:#70dfa9">（最高價）</b>':""}</span>
+            <span>${r.name}${highest?'<b class="cum-choice-highest">（最高價）</b>':""}</span>
             <span>× ${Number(r.qty||0).toLocaleString("zh-TW")}</span>
             <span class="${total===null?"cum-price-missing":"cum-tier-value"}">${total===null?"物價表未設定":money(total)}</span>
           </label>`;
         }).join("")}
       </div>`:"";
 
-    return `<details class="cum-tier ${reachedNow?"reached":""} ${nextNow?"next":""}">
+    return `<details class="cum-tier ${reachedNow?"reached":projectedNow?"projected":nextNow?"next":""}">
       <summary>
-        <span>NT${Number(tier.amount).toLocaleString("zh-TW")}</span>
+        <span class="cum-tier-heading">
+          <span>NT${Number(tier.amount).toLocaleString("zh-TW")}</span>
+          <span class="cum-tier-status">${status}</span>
+        </span>
         <span class="cum-tier-value">本階台價值 ${money(tierValue(tier,map))}</span>
       </summary>
       <div class="cum-body">
