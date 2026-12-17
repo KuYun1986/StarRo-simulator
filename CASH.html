@@ -196,7 +196,7 @@ h1{margin:0 0 6px;font-size:28px}
 @media(max-width:600px){.starro-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.starro-navigation a{padding:9px 4px;font-size:13px}}
 </style>
 <script src="supabase-config.js"></script>
-<script src="starro-config.js?v=20261216-ur2"></script>
+<script src="starro-config.js?v=20261217-daily"></script>
 <script src="cms-definitions.js"></script>
 <link rel="stylesheet" href="ro-front-theme.css">
 <link rel="stylesheet" href="front-cms.css">
@@ -442,8 +442,9 @@ h1{margin:0 0 6px;font-size:28px}
 <section class="card">
   <details id="dailyCumulativeDetails">
     <summary style="cursor:pointer;font-weight:900;font-size:20px">📅 累儲每日領取細項</summary>
-    <p class="note">獨立紀錄每日可領取的累儲獎勵；黃色列表示「推薦」。請依活動清單輸入累儲階段、品項、數量與紅利價值，台幣欄位自動以紅利 ÷ 1.7 換算。此紀錄僅保存在目前瀏覽器，不會修改遊戲帳號。</p>
-    <div class="urbox-controls"><button type="button" id="dailyCumAdd">＋ 新增領取項目</button><button type="button" id="dailyCumClear">清空本區紀錄</button></div>
+    <p class="note">黃色列表示「推薦」。台幣欄位以整筆紅利價值 ÷ 1.7 換算，個人試算修改儲存在目前瀏覽器。</p>
+    <div class="urbox-controls"><button type="button" id="dailyCumAdd">＋ 新增領取項目</button><button type="button" id="dailyCumClear">清空本機清單</button><button type="button" id="dailyCumUsePublished" hidden>使用後台清單</button></div>
+    <p class="note" id="dailyCumSource" role="status"></p>
     <div class="urbox-table-wrap"><table class="urbox-table" style="min-width:680px"><thead><tr><th>累儲金額／階段</th><th>每日獎勵品項</th><th>數量</th><th>紅利價值</th><th>台幣價值（÷1.7）</th><th>推薦</th><th>操作</th></tr></thead><tbody id="dailyCumBody"></tbody></table></div>
     <p class="note" id="dailyCumSummary"></p>
   </details>
@@ -1171,24 +1172,43 @@ document.getElementById("urCostumeRandomReset").addEventListener("click",()=>{
 });
 
 const DAILY_REWARDS_KEY='starro_cash_dailyrewards_v4';
-const DAILY_DEFAULTS=[{"name":"副本入場券","day":0,"qty":1,"bonus":1.887,"recommended":false},{"name":"超黏掉寶","day":100,"qty":1,"bonus":0.051,"recommended":false},{"name":"呆呆罐頭","day":500,"qty":1,"bonus":2.363,"recommended":false},{"name":"轉蛋兌換券","day":1000,"qty":5,"bonus":0.425,"recommended":false},{"name":"服飾幻化券","day":1500,"qty":1,"bonus":2.652,"recommended":false},{"name":"1億元支票","day":2000,"qty":5,"bonus":0.51,"recommended":false},{"name":"波利之王祝福卷軸","day":2500,"qty":1,"bonus":0.85,"recommended":false},{"name":"科技加速器1hr","day":4500,"qty":2,"bonus":0.748,"recommended":false},{"name":"商城點數100P","day":5000,"qty":5,"bonus":3.043,"recommended":true},{"name":"副本掃蕩卷","day":7500,"qty":4,"bonus":2.38,"recommended":false},{"name":"UR寶石碎片","day":10000,"qty":3,"bonus":0.357,"recommended":false},{"name":"天使波利祝福卷軸","day":15000,"qty":1,"bonus":4.607,"recommended":false},{"name":"1億元支票","day":20000,"qty":25,"bonus":2.55,"recommended":false},{"name":"極限神工匠鐵鎚","day":22500,"qty":3,"bonus":7.089,"recommended":false},{"name":"武器鑑定晶片","day":25000,"qty":2,"bonus":12.138,"recommended":true},{"name":"惡魔波利祝福卷軸","day":30000,"qty":2,"bonus":5.474,"recommended":false},{"name":"高密度乙太神工匠的鐵鎚","day":35000,"qty":3,"bonus":2.448,"recommended":false},{"name":"寵物裝備箱","day":37500,"qty":1,"bonus":12.597,"recommended":true},{"name":"基礎寵物精煉工具","day":40000,"qty":3,"bonus":5.661,"recommended":false},{"name":"高密度極限乙太神工匠的鐵鎚","day":45000,"qty":3,"bonus":18.207,"recommended":true},{"name":"1億元支票","day":47500,"qty":65,"bonus":6.63,"recommended":false},{"name":"高級副本掃蕩券","day":50000,"qty":6,"bonus":18.258,"recommended":true},{"name":"JRO老舊收集冊","day":52500,"qty":1,"bonus":"","recommended":false},{"name":"寵物強化工具自選5入","day":55000,"qty":1,"bonus":18.887,"recommended":false},{"name":"神級材料寶箱","day":65000,"qty":4,"bonus":18.224,"recommended":true},{"name":"地獄副本掃蕩券","day":70000,"qty":3,"bonus":18.207,"recommended":false},{"name":"專寵","day":75000,"qty":2,"bonus":30.6,"recommended":false},{"name":"科技加速器1hr","day":80000,"qty":40,"bonus":30.6,"recommended":false},{"name":"寵物升級卷","day":85000,"qty":5,"bonus":40.137,"recommended":false},{"name":"頂寵","day":90000,"qty":1,"bonus":34,"recommended":false},{"name":"JRO黃金卡冊","day":95000,"qty":1,"bonus":34,"recommended":false},{"name":"競標服裝鑑定針","day":100000,"qty":3,"bonus":42.5,"recommended":true},{"name":"寵物裝備鑑定針","day":125000,"qty":3,"bonus":42.5,"recommended":false},{"name":"影子昇華結晶","day":150000,"qty":5,"bonus":34,"recommended":false},{"name":"競標1針","day":200000,"qty":2,"bonus":42.5,"recommended":false},{"name":"競標2針","day":250000,"qty":1,"bonus":42.5,"recommended":false},{"name":"昇華箱","day":300000,"qty":5,"bonus":42.5,"recommended":false},{"name":"寵物靈氣隨機箱","day":350000,"qty":10,"bonus":42.5,"recommended":false}];
-let dailyItems=DAILY_DEFAULTS.map(x=>({...x}));
-try{const v=JSON.parse(localStorage.getItem(DAILY_REWARDS_KEY)||'null');if(Array.isArray(v))dailyItems=v;}catch(e){}
-function saveDaily(){try{localStorage.setItem(DAILY_REWARDS_KEY,JSON.stringify(dailyItems))}catch(e){}}
+let dailyItems=[];
+let hasLocalDaily=false;
+try{
+ const saved=JSON.parse(localStorage.getItem(DAILY_REWARDS_KEY)||'null');
+ if(Array.isArray(saved)){dailyItems=saved;hasLocalDaily=true;}
+}catch(e){}
+function updateDailySource(message){
+ document.getElementById('dailyCumUsePublished').hidden=!hasLocalDaily;
+ document.getElementById('dailyCumSource').textContent=message||(hasLocalDaily?'目前使用本機清單。':'目前使用後台清單。');
+}
+function saveDaily(){
+ hasLocalDaily=true;
+ try{localStorage.setItem(DAILY_REWARDS_KEY,JSON.stringify(dailyItems));}
+ catch(e){updateDailySource('目前使用本機清單。瀏覽器無法儲存本次修改。');return;}
+ updateDailySource();
+}
+function applyDailyRewardConfig(config){
+ if(!hasLocalDaily){
+  const published=Array.isArray(config.dailyRewards)?config.dailyRewards:window.StarroConfig?.defaults.features.cash.dailyRewards;
+  dailyItems=(published||[]).map(item=>({...item}));
+ }
+ renderDaily();
+}
 function renderDaily(){
  const body=document.getElementById('dailyCumBody');body.replaceChildren();
  dailyItems.forEach((item,i)=>{
   const tr=document.createElement('tr');if(item.recommended)tr.style.background='rgba(255,211,106,.19)';
   const td=()=>{const cell=document.createElement('td');tr.appendChild(cell);return cell};
   const inp=(key,type)=>{
-    const x=document.createElement('input');x.type=type;x.value=item[key]??'';if(type==='number')x.min='0';x.style.cssText='width:100%;max-width:160px;background:#0b1421;color:#fff;border:1px solid #33445f;border-radius:7px;padding:7px';
-    x.addEventListener('input',()=>{item[key]=type==='number'?(x.value===''?'':Math.max(0,Number(x.value)||0)):x.value;saveDaily();update()});td().appendChild(x);
+    const x=document.createElement('input');x.type=type;x.value=item[key]??'';if(type==='number')x.min='0';if(key==='bonus')x.step='any';x.style.cssText='width:100%;max-width:160px;background:#0b1421;color:#fff;border:1px solid #33445f;border-radius:7px;padding:7px';
+    x.addEventListener('input',()=>{item[key]=type==='number'?(x.value===''?'':Math.max(0,Number(x.value)||0)):x.value;saveDaily();update();summaryDaily()});td().appendChild(x);
   };
   inp('day','text');inp('name','text');inp('qty','number');inp('bonus','number');
   const nt=document.createElement('span');td().appendChild(nt);
   const check=document.createElement('input');check.type='checkbox';check.checked=!!item.recommended;check.addEventListener('change',()=>{item.recommended=check.checked;saveDaily();renderDaily()});td().appendChild(check);
   const del=document.createElement('button');del.textContent='刪除';del.type='button';del.addEventListener('click',()=>{dailyItems.splice(i,1);saveDaily();renderDaily()});td().appendChild(del);
-  function update(){nt.textContent=item.bonus===''||item.bonus==null?'—':'NT$'+(Math.max(0,Number(item.bonus)||0)/1.7).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});summaryDaily();}
+  function update(){nt.textContent=item.bonus===''||item.bonus==null?'—':'NT$'+(Math.max(0,Number(item.bonus)||0)/1.7).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});}
   update();body.appendChild(tr);
  });
  summaryDaily();
@@ -1199,8 +1219,16 @@ function summaryDaily(){
  document.getElementById('dailyCumSummary').textContent='共 '+dailyItems.length+' 筆｜推薦 '+dailyItems.filter(x=>x.recommended).length+' 筆｜已知台幣價值合計 NT$'+total.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+'（紅利價值 ÷ 1.7；未估價項目不計）';
 }
 document.getElementById('dailyCumAdd').addEventListener('click',()=>{dailyItems.push({day:'',name:'',qty:1,bonus:'',recommended:false});saveDaily();renderDaily()});
-document.getElementById('dailyCumClear').addEventListener('click',()=>{if(!confirm('清空每日領取明細？'))return;dailyItems=[];saveDaily();renderDaily()});
-renderDaily();
+document.getElementById('dailyCumClear').addEventListener('click',()=>{if(!confirm('清空這台瀏覽器的每日禮清單？'))return;dailyItems=[];saveDaily();renderDaily()});
+document.getElementById('dailyCumUsePublished').addEventListener('click',()=>{
+ if(!confirm('使用後台清單並捨棄這台瀏覽器的個人修改？'))return;
+ try{localStorage.removeItem(DAILY_REWARDS_KEY);}
+ catch(e){updateDailySource('瀏覽器無法移除本機清單。');return;}
+ hasLocalDaily=false;
+ applyDailyRewardConfig(window.StarroConfig?.get('features.cash',{})||{});
+ updateDailySource();
+});
+updateDailySource();
 
 let CUMULATIVE_REWARD_TIERS=[{"amount": 1000, "fixed": [{"name": "無限熊皮軟糖(30日)", "qty": 1}, {"name": "VIP銅箱子", "qty": 1}, {"name": "稀有地質探測器工具箱", "qty": 10}, {"name": "1億元支票", "qty": 10}, {"name": "轉蛋兌換券", "qty": 151}, {"name": "商城點數", "qty": 6000}, {"name": "紅利點數", "qty": 1000}], "choices": []}, {"amount": 3000, "fixed": [{"name": "祝福寶石兌換券", "qty": 10}, {"name": "稀有地質探測器工具箱", "qty": 25}, {"name": "特殊寵物自選箱", "qty": 1}, {"name": "寵物裝備自選箱", "qty": 1}, {"name": "副本入場券盒子", "qty": 10}, {"name": "商城點數", "qty": 12000}, {"name": "紅利點數", "qty": 2000}], "choices": []}, {"amount": 5000, "fixed": [{"name": "(限定)時序象限裝備禮盒", "qty": 1}, {"name": "(活動)霸勒門德裝備禮盒", "qty": 1}, {"name": "UR寶石自選箱(1)", "qty": 1}, {"name": "1億元支票", "qty": 50}, {"name": "商城點數", "qty": 12000}, {"name": "紅利點數", "qty": 2000}], "choices": [{"name": "天使波利祝福卷軸", "qty": 20}, {"name": "王卡自選冊", "qty": 3}, {"name": "1億元支票", "qty": 350}, {"name": "副本入場券", "qty": 50}]}, {"amount": 10000, "fixed": [{"name": "祝福寶石兌換券", "qty": 25}, {"name": "動作解放變身卷軸(7日)", "qty": 1}, {"name": "UR寶石自選箱(1)", "qty": 1}, {"name": "天使波利祝福卷軸", "qty": 10}, {"name": "評級升級券", "qty": 8}, {"name": "商城點數", "qty": 35000}, {"name": "紅利點數", "qty": 5000}], "choices": [{"name": "UR寶石自選箱(1)", "qty": 2}, {"name": "紅利轉蛋兌換券", "qty": 25}, {"name": "副本掃蕩卷", "qty": 200}, {"name": "工廠經營許可證", "qty": 1}, {"name": "紅利點數", "qty": 500}]}, {"amount": 20000, "fixed": [{"name": "進階精煉能力+16券", "qty": 4}, {"name": "限量服飾自選盒(披肩)", "qty": 1}, {"name": "高密度乙太神工匠的鐵鎚", "qty": 15}, {"name": "特殊強化石自選箱", "qty": 4}, {"name": "UR寶石碎片", "qty": 40}, {"name": "商城點數", "qty": 80000}, {"name": "紅利點數", "qty": 10000}], "choices": [{"name": "限量服裝鑑定針", "qty": 150}, {"name": "科技研發加速器(1小時)", "qty": 75}, {"name": "UR服飾魔法書盒(隨機)", "qty": 1}, {"name": "限量服飾自選盒(頭飾)", "qty": 3}, {"name": "紅利點數", "qty": 1000}]}, {"amount": 30000, "fixed": [{"name": "UR寶石自選箱(1)", "qty": 2}, {"name": "寵物裝備自選箱", "qty": 5}, {"name": "高密度極限乙太神工匠的鐵鎚", "qty": 15}, {"name": "王卡硬幣", "qty": 1000}, {"name": "武器鑑定晶片", "qty": 50}, {"name": "限量服裝鑑定針", "qty": 100}, {"name": "商城點數", "qty": 80000}, {"name": "紅利點數", "qty": 10000}], "choices": [{"name": "UR寶石箱子(2)", "qty": 1}, {"name": "高級副本掃蕩券", "qty": 200}, {"name": "工廠經營許可證", "qty": 2}, {"name": "S服飾魔法書盒(隨機)", "qty": 2}, {"name": "一周年手推車改裝券", "qty": 1}, {"name": "紅利點數", "qty": 1000}]}, {"amount": 40000, "fixed": [{"name": "評級升級券", "qty": 8}, {"name": "高密度乙太神工匠的鐵鎚", "qty": 30}, {"name": "高密度極限乙太神工匠的鐵鎚", "qty": 30}, {"name": "UR寶石碎片", "qty": 60}, {"name": "物理能力偵測器箱子(10入)", "qty": 10}, {"name": "魔法能力偵測器箱子(10入)", "qty": 10}, {"name": "商城點數", "qty": 80000}, {"name": "紅利點數", "qty": 10000}], "choices": [{"name": "副本王卡自選冊", "qty": 3}, {"name": "S服飾魔法書盒(隨機)", "qty": 2}, {"name": "進階精煉能力+20券", "qty": 3}, {"name": "UR服飾魔法書盒(隨機)", "qty": 2}, {"name": "(服飾)繁星二周年氣球", "qty": 1}, {"name": "紅利點數", "qty": 1000}]}, {"amount": 50000, "fixed": [{"name": "UR寶石碎片", "qty": 80}, {"name": "S服飾魔法書盒(隨機)", "qty": 1}, {"name": "高密度乙太神工匠的鐵鎚", "qty": 30}, {"name": "高密度極限乙太神工匠的鐵鎚", "qty": 30}, {"name": "UR寶石自選箱(1)", "qty": 4}, {"name": "地獄副本掃蕩券", "qty": 30}, {"name": "商城點數", "qty": 80000}, {"name": "紅利點數", "qty": 10000}], "choices": [{"name": "UR寶石箱子(2)", "qty": 1}, {"name": "地獄副本掃蕩券", "qty": 100}, {"name": "UR服飾魔法書轉移工具", "qty": 1}, {"name": "S服飾魔法書盒(指定)", "qty": 3}, {"name": "S評級升級券", "qty": 5}, {"name": "紅利點數", "qty": 1000}]}, {"amount": 65000, "fixed": [{"name": "進階精煉能力+18券", "qty": 6}, {"name": "影子昇華結晶", "qty": 25}, {"name": "高密度乙太神工匠的鐵鎚", "qty": 30}, {"name": "高密度極限乙太神工匠的鐵鎚", "qty": 30}, {"name": "(JRO)老舊自選冊", "qty": 1}, {"name": "UR寶石箱子(2)", "qty": 1}, {"name": "商城點數", "qty": 135000}, {"name": "紅利點數", "qty": 15000}], "choices": [{"name": "科技研發加速器(1小時)", "qty": 150}, {"name": "地獄副本掃蕩券", "qty": 150}, {"name": "影子昇華結晶", "qty": 150}, {"name": "紅利轉蛋兌換券", "qty": 100}, {"name": "UR服飾魔法書盒(隨機)", "qty": 5}, {"name": "紅利點數", "qty": 2000}]}, {"amount": 80000, "fixed": [{"name": "(JRO)王室狩獵自選冊", "qty": 1}, {"name": "影子昇華結晶", "qty": 75}, {"name": "高密度乙太神工匠的鐵鎚", "qty": 30}, {"name": "高密度極限乙太神工匠的鐵鎚", "qty": 30}, {"name": "(JRO)UR裝備碎片", "qty": 10}, {"name": "競標服裝鑑定針", "qty": 30}, {"name": "商城點數", "qty": 135000}, {"name": "紅利點數", "qty": 15000}], "choices": [{"name": "UR寶石自選箱(2)", "qty": 1}, {"name": "SS評級升級券", "qty": 2}, {"name": "競標服裝鑑定針", "qty": 200}, {"name": "科技研發加速器(1小時)", "qty": 200}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "紅利點數", "qty": 2000}]}, {"amount": 100000, "fixed": [{"name": "(JRO)王卡自選冊", "qty": 1}, {"name": "高密度乙太神工匠的鐵鎚", "qty": 30}, {"name": "高密度極限乙太神工匠的鐵鎚", "qty": 30}, {"name": "神級材料寶箱", "qty": 20}, {"name": "(JRO)UR裝備碎片", "qty": 10}, {"name": "UR寶石箱子(2)", "qty": 1}, {"name": "VIP倉庫啟用券", "qty": 1}, {"name": "商城點數", "qty": 200000}, {"name": "紅利點數", "qty": 20000}], "choices": [{"name": "(JRO)王卡自選冊", "qty": 1}, {"name": "(JRO)UR裝備碎片", "qty": 40}, {"name": "SS評級升級券", "qty": 3}, {"name": "影子昇華結晶", "qty": 300}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "(特殊)裝備物法轉移卷軸(5)", "qty": 1}, {"name": "紅利點數", "qty": 3000}]}, {"amount": 125000, "fixed": [{"name": "SS評級升級券", "qty": 1}, {"name": "競標服裝鑑定針", "qty": 30}, {"name": "寶物兌換券", "qty": 50}, {"name": "影子昇華結晶", "qty": 100}, {"name": "(JRO)UR裝備碎片", "qty": 20}, {"name": "地獄副本掃蕩券", "qty": 50}, {"name": "商城點數", "qty": 250000}, {"name": "紅利點數", "qty": 25000}], "choices": [{"name": "UR寶石箱子(2)", "qty": 2}, {"name": "(JRO)王卡自選冊", "qty": 2}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "(JRO)UR裝備碎片", "qty": 50}, {"name": "寵物升級券Lv.10", "qty": 1}, {"name": "紅利點數", "qty": 3000}]}, {"amount": 150000, "fixed": [{"name": "UR寶石箱子(2)", "qty": 1}, {"name": "SS評級升級券", "qty": 1}, {"name": "(JRO)UR裝備碎片", "qty": 20}, {"name": "影子昇華結晶", "qty": 150}, {"name": "影子物理昇華石箱子", "qty": 50}, {"name": "影子魔法昇華石箱子", "qty": 50}, {"name": "商城點數", "qty": 250000}, {"name": "紅利點數", "qty": 25000}], "choices": [{"name": "UR寶石箱子(2)", "qty": 3}, {"name": "SS評級升級券", "qty": 4}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "神話服飾鑑定藥水(屬性終傷)", "qty": 1}, {"name": "神話服飾鑑定藥水(種族終傷)", "qty": 1}, {"name": "紅利點數", "qty": 4000}]}, {"amount": 175000, "fixed": [{"name": "UR寶石箱子(2)", "qty": 2}, {"name": "服裝特效石自選盒", "qty": 1}, {"name": "神級材料自選箱", "qty": 10}, {"name": "影子昇華石箱子(指定)", "qty": 20}, {"name": "影子昇華指定石(1)", "qty": 10}, {"name": "(JRO)UR裝備碎片", "qty": 40}, {"name": "商城點數", "qty": 250000}, {"name": "紅利點數", "qty": 25000}], "choices": [{"name": "鉭鈮石箱子(10入)", "qty": 3}, {"name": "神級材料自選箱", "qty": 80}, {"name": "科技研發加速器(1小時)", "qty": 500}, {"name": "影子昇華指定石(1)", "qty": 100}, {"name": "(JRO)UR裝備碎片", "qty": 75}, {"name": "紅利點數", "qty": 4000}]}, {"amount": 200000, "fixed": [{"name": "UR寶石箱子(2)", "qty": 2}, {"name": "足跡特效石自選箱", "qty": 1}, {"name": "神級材料自選箱", "qty": 10}, {"name": "寵物裝備激發指定器(1)", "qty": 10}, {"name": "庇佑冶煉秘粉", "qty": 100}, {"name": "影子昇華指定石(1)", "qty": 15}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "商城點數", "qty": 250000}, {"name": "紅利點數", "qty": 25000}], "choices": [{"name": "UR寶石箱子(2)", "qty": 3}, {"name": "影子昇華指定石(1)", "qty": 125}, {"name": "鉭鈮石箱子(10入)", "qty": 4}, {"name": "UR服飾魔法書盒(指定)", "qty": 2}, {"name": "神話服飾鑑定藥水(種族終傷)", "qty": 1}, {"name": "神話服飾鑑定藥水(體型終傷)", "qty": 1}, {"name": "紅利點數", "qty": 5000}]}, {"amount": 250000, "fixed": [{"name": "UR寶石箱子(2)", "qty": 3}, {"name": "神級材料自選箱", "qty": 20}, {"name": "寵物裝備激發指定器(1)", "qty": 20}, {"name": "寵物裝備激發指定器(2)", "qty": 10}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "鉭鈮石箱子(10入)", "qty": 1}, {"name": "商城點數", "qty": 500000}, {"name": "紅利點數", "qty": 25000}], "choices": [{"name": "UR寶石自選箱(2)", "qty": 2}, {"name": "寵物裝備激發指定器(1)", "qty": 200}, {"name": "寵物裝備激發指定器(2)", "qty": 100}, {"name": "神話服飾鑑定藥水(體型終傷)", "qty": 1}, {"name": "神話服飾鑑定藥水(階級終傷)", "qty": 1}, {"name": "紅利點數", "qty": 6000}]}, {"amount": 300000, "fixed": [{"name": "UR寶石箱子(2)", "qty": 3}, {"name": "寵物裝備激發指定器(1)", "qty": 30}, {"name": "寵物裝備激發指定器(2)", "qty": 20}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "庇佑冶煉秘粉", "qty": 200}, {"name": "鉭鈮石箱子(10入)", "qty": 2}, {"name": "商城點數", "qty": 500000}, {"name": "紅利點數", "qty": 50000}], "choices": [{"name": "UR寶石自選箱(2)", "qty": 3}, {"name": "UR服飾魔法書盒(指定)", "qty": 3}, {"name": "UR裝備自選箱", "qty": 2}, {"name": "神話服飾鑑定藥水(階級終傷)", "qty": 1}, {"name": "神話服飾鑑定藥水(屬性終傷)", "qty": 1}, {"name": "紅利點數", "qty": 6000}]}, {"amount": 350000, "fixed": [{"name": "影子昇華指定石(1)", "qty": 50}, {"name": "寵物裝備激發指定器(1)", "qty": 40}, {"name": "寵物裝備激發指定器(2)", "qty": 30}, {"name": "UR服飾魔法書盒(指定)", "qty": 1}, {"name": "庇佑冶煉秘粉", "qty": 300}, {"name": "鉭鈮石箱子(10入)", "qty": 3}, {"name": "商城點數", "qty": 500000}, {"name": "紅利點數", "qty": 50000}], "choices": [{"name": "神話服飾鑑定藥水(種族終傷)", "qty": 1}, {"name": "神話服飾鑑定藥水(體型終傷)", "qty": 1}, {"name": "神話服飾鑑定藥水(階級終傷)", "qty": 1}, {"name": "神話服飾鑑定藥水(屬性終傷)", "qty": 1}, {"name": "(特殊)裝備詞墜轉移工具", "qty": 1}, {"name": "紅利點數", "qty": 7000}]}];
 const CUMULATIVE_STATE_KEY="starro_recharge_cumulative_v4";
@@ -1697,6 +1725,7 @@ function applyStarroCashConfig(){
     .map(book=>[book.name,Math.max(0,Number(book.bonus)||0)]));
   applyCostumeBookPrices();
   if(Array.isArray(c.cumulativeRewardTiers))CUMULATIVE_REWARD_TIERS=JSON.parse(JSON.stringify(c.cumulativeRewardTiers));
+  applyDailyRewardConfig(c);
   applyPriceTableConfig(c);
   updateCashOrder();
   renderCostumeBookEstimates();

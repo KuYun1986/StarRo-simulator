@@ -100,6 +100,9 @@ async function clickIf(p,selector){
     }else if(file==='admin.html'){
      await clickIf(p,'[data-pane="catalog"]');
      await runAxe(p,report,file,mode,'admin-preview');
+     await p.locator('#sideNav [data-open="cash"]').click();
+     await p.locator('#cashDailyDetails > summary').click();
+     await runAxe(p,report,file,mode,'cash-daily-reward-editor');
     }
    }catch(e){report.errors.push(file+' '+mode+': '+String(e.stack||e).slice(0,550))}
    await ctx.close();

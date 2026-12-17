@@ -23,13 +23,21 @@ details.admin-details{margin-top:12px;border:1px solid #28323e;border-radius:11p
 @media(max-width:1000px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.nav{grid-template-columns:repeat(4,1fr)}.overview{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){.content{padding:12px}.topbar{padding:12px}.nav{grid-template-columns:repeat(2,1fr)}.feature-row{grid-template-columns:1fr auto}.feature-row .pill{display:none}.grid2,.grid3,.grid4{grid-template-columns:1fr}.range-row{grid-template-columns:1fr 1fr}.range-row .field:first-child{grid-column:1/-1}.material-row{grid-template-columns:1fr 100px 100px}.overview{grid-template-columns:1fr 1fr}}
 
+#adminApp details.admin-details>summary{color:#edf4ff!important}
+#adminApp [data-panel="cash"] .details-body{background:#f4f8fb;color:#304653}
+#adminApp [data-panel="cash"] .details-body .field>label{color:#405a6b}
+.cash-daily-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(160px,2fr) minmax(66px,.6fr) minmax(100px,1fr) auto auto;gap:10px;align-items:end;padding:10px;border-bottom:1px solid var(--line)}
+.cash-daily-row .field{margin:0;min-width:0;color:#405a6b;font-size:13px;font-weight:800}
+.cash-daily-row .cash-daily-recommended{display:flex;align-items:center;gap:5px;align-self:center}
+#cashDailyRows{max-height:520px;margin:10px 0}
+@media(max-width:950px){.cash-daily-row{grid-template-columns:repeat(2,minmax(0,1fr))}.cash-daily-row .btn{justify-self:start}}
 .cash-price-row{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(105px,.85fr)) auto;gap:8px;align-items:end;padding:8px 10px;border-bottom:1px solid var(--line)}
 .cash-order-actions{display:flex;flex-wrap:wrap;gap:4px}.cash-order-actions .btn{padding:6px 9px}.cash-order-actions .btn:disabled{opacity:.45;cursor:default}
 .cash-reward-order-list{list-style:none;padding:0;margin:0 0 12px}.cash-reward-order-list li{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
 .cash-price-row:last-child{border-bottom:0}.cash-price-row .field{margin:0}.cash-price-head{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(105px,.85fr)) 116px;gap:8px;padding:8px 10px;color:#9fb1ca;font-size:12px;font-weight:800;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b1119;z-index:2}
 @media(max-width:900px){.cash-price-head{display:none}.cash-price-row{grid-template-columns:1fr 1fr}.cash-price-row .field:first-child{grid-column:1/-1}.cash-price-row .btn{align-self:end}}
 </style>
-<script src="supabase-config.js"></script><script src="starro-config.js?v=20261216-ur2"></script><script src="cms-definitions.js"></script>
+<script src="supabase-config.js"></script><script src="starro-config.js?v=20261217-daily"></script><script src="cms-definitions.js"></script>
 <link rel="stylesheet" href="admin-enhancements.css"><link rel="stylesheet" href="admin-fullcms.css">
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
 <link rel="stylesheet" href="catalog-admin.css?v=20261125">
@@ -146,6 +154,27 @@ function readCashAdminPriceRow(row){
 function readCashUrRow(row){
  const name=row.querySelector('[id^="cashUrName"]'),price=row.querySelector('[id^="cashUrPrice"]').valueAsNumber;
  return {name:name.value.trim()||name.defaultValue,price:Number.isFinite(price)?Math.max(0,price):0};
+}
+function readCashDailyRow(row){
+ const input=key=>row.querySelector(`[data-daily-field="${key}"]`);
+ const bonus=input('bonus');
+ return {
+  day:input('day').value.trim(),
+  name:input('name').value.trim(),
+  qty:input('qty').valueAsNumber,
+  bonus:bonus.value===''&&!bonus.validity.badInput?'':bonus.valueAsNumber,
+  recommended:input('recommended').checked
+ };
+}
+function cashDailyRewardRow(item){
+ return `<div class="cash-daily-row" data-cash-daily-row>
+  <label class="field">累儲金額／階段<input type="text" data-daily-field="day" value="${esc(item.day)}"></label>
+  <label class="field">每日獎勵品項<input type="text" data-daily-field="name" value="${esc(item.name)}" required></label>
+  <label class="field">數量<input type="number" data-daily-field="qty" min="1" step="1" value="${esc(item.qty)}" required></label>
+  <label class="field">整筆紅利價值<input type="number" data-daily-field="bonus" min="0" step="any" value="${esc(item.bonus)}" placeholder="未估價"></label>
+  <label class="cash-daily-recommended"><input type="checkbox" data-daily-field="recommended" ${item.recommended?'checked':''}> 推薦</label>
+  <button type="button" class="btn danger" data-remove-cash-daily>刪除</button>
+ </div>`;
 }
 function syncCashManualNtState(){
  for(const row of document.querySelectorAll('[data-cash-price-row]')){
@@ -287,17 +316,23 @@ function renderCash(){
  const ur=Array.isArray(c.urBox2)&&c.urBox2.length?c.urBox2:StarroConfig.defaults.features.cash.urBox2;
  const books=Array.isArray(c.urCostumeBooks)&&c.urCostumeBooks.length?c.urCostumeBooks:COSTUME_DEFAULTS;
  const priceRows=(Array.isArray(c.priceTable)&&c.priceTable.length?c.priceTable:CASH_PRICE_TABLE_DEFAULTS).map(normalizeCashPriceRow);
- p.innerHTML=panelHead(k,'💳','現金區','儲值比例、完整儲值物價表、UR(2)寶石價格與累積儲值獎勵都可在這裡修改。')+
+ const daily=Array.isArray(c.dailyRewards)?c.dailyRewards:StarroConfig.defaults.features.cash.dailyRewards;
+ p.innerHTML=panelHead(k,'💳','現金區','可修改儲值比例、物價表、寶石價格、累積儲值獎勵與每日禮。')+
  `<details class="admin-details" open><summary>💰 單筆儲值比例｜詳細設定</summary><div class="details-body"><div class="grid4">${field('1T 對應紅利','cashRedPerT',c.redPerT??1,'number','step="0.01"')}${field('預設試算金額','cashDefaultAmount',c.defaultAmount??1000)}${field('商城比值（P/NT）','cashShopRatio',c.shopRatio??280,'number','step="0.01"')}${field('紅利比值（紅/NT）','cashBonusRatio',c.bonusRatio??1.7,'number','step="0.01"')}</div><div class="section"><h3>儲值級距</h3>${tiers.map((x,i)=>`<div class="range-row"><div class="field"><label>級距名稱</label><input id="cashTierLabel${i}" type="text" value="${esc(x.label||'')}"></div>${field('最低金額','cashTierMin'+i,x.min??0)}${field('最高金額','cashTierMax'+i,x.max==null?'':x.max,'number','placeholder="留空＝無上限"')}${field('每 1T 商城P','cashTierRate'+i,x.rate??0,'number','step="0.01"')}<button class="btn danger" data-remove-cash-tier="${i}">刪除</button></div>`).join('')}<button class="btn" id="addCashTier">＋ 新增級距</button></div></div></details>`+
  `<details class="admin-details" open><summary>🧾 儲值物價表｜完整後台（${priceRows.length} 筆）</summary><div class="details-body"><div class="actions"><button class="btn blue" id="loadCashPriceDefaults">重新讀取 CASH.html 目前物價表</button><button class="btn" id="resetCashPriceDefaults">恢復內建預設</button><button class="btn" id="addCashPriceRow">＋ 新增道具</button></div><div class="searchbar" style="margin-top:10px"><input id="cashPriceSearch" placeholder="搜尋道具名稱"></div><div class="scrollbox" style="max-height:600px"><div class="cash-price-head"><div>道具名稱</div><div>商城價</div><div>紅利價</div><div>手動台價值</div><div>操作</div></div><div id="cashPriceRows">${priceRows.map((x,i)=>`<div class="cash-price-row" data-cash-price-row data-price-name="${esc(x.name).toLowerCase()}"><div class="field"><label>道具名稱</label><input id="cashPriceName${i}" type="text" value="${esc(x.name)}"></div><div class="field"><label>商城價</label><input id="cashPriceShop${i}" type="number" step="0.01" value="${esc(x.shop)}"></div><div class="field"><label>紅利價</label><input id="cashPriceBonus${i}" type="number" step="0.01" value="${esc(x.bonus)}"></div><div class="field"><label>手動台價值</label><input id="cashPriceNt${i}" type="number" step="0.01" value="${esc(hasCashAutoPrice(x.shop,x.bonus)?'':x.nt)}" ${hasCashAutoPrice(x.shop,x.bonus)?'disabled placeholder="自動換算"':'placeholder="手動台價值"'}></div><div class="cash-order-actions">${cashMoveButtons(i,priceRows.length)}<button type="button" class="btn" data-cash-move-position>移至</button><button type="button" class="btn danger" data-remove-cash-price>刪除</button></div></div>`).join('')}</div></div><div class="tiny" style="margin-top:8px">商城價／紅利價只要有填任一項，就會自動換算台幣，手動台價值會自動清空並停用；只有商城價與紅利價都留空時才使用手動台價值。可用上移、下移或移至指定位置調整自訂順序。隨機服飾書盒以前台服飾書均價估值。</div><dialog id="cashPricePosition" aria-labelledby="cashPricePositionTitle" style="min-width:min(280px,90vw)"><form><h3 id="cashPricePositionTitle">移動道具</h3><p id="cashPricePositionItem"></p><div class="field"><label for="cashPricePositionNumber">移到全部道具的第幾位</label><input id="cashPricePositionNumber" type="number" min="1" step="1" required autofocus></div><div class="actions"><button type="submit" value="cancel" class="btn" formnovalidate>取消</button><button type="submit" value="move" class="btn primary">移動</button></div></form></dialog></div></details>`+
  `<details class="admin-details"><summary>📘 UR服飾魔法書盒｜紅利價值（64種）</summary><div class="details-body"><p class="tiny">台幣依現金區紅利比值換算。儲存到雲端後更新前台的隨機書盒均價。</p><div class="actions"><button type="button" class="btn blue" id="saveCostumeCloud">💾 儲存此區到雲端</button></div><div class="scrollbox" style="max-height:540px"><table style="width:100%"><thead><tr><th>魔法書</th><th>紅利價格</th><th>台幣換算</th></tr></thead><tbody>${books.map((b,i)=>`<tr><td>${esc(b.name)}</td><td><input type="number" min="0" step="0.01" id="bookPrice${i}" value="${esc(b.bonus)}"></td><td id="bookNt${i}">NT$${(Number(b.bonus)/cashAdminBonusRatio(c.bonusRatio)).toFixed(2)}</td></tr>`).join('')}</tbody></table></div></div></details>`+
  `<details class="admin-details"><summary>💎 UR(2)寶石箱子｜台幣價格</summary><div class="details-body"><p class="tiny">用上移／下移調整前台的自訂順序，儲存此區後生效。</p><div class="scrollbox" id="cashUrRows" style="max-height:520px">${ur.map((x,i)=>`<div class="material-row" data-cash-ur-row style="padding:8px 10px;border-bottom:1px solid var(--line)"><div class="field" style="margin:0"><label for="cashUrName${i}">寶石名稱</label><input id="cashUrName${i}" type="text" value="${esc(x.name)}"></div><div class="field" style="margin:0"><label for="cashUrPrice${i}">台幣價</label><input id="cashUrPrice${i}" type="number" min="0" step="0.01" value="${esc(x.price)}"></div><div class="cash-order-actions">${cashMoveButtons(i,ur.length)}</div></div>`).join('')}</div></div></details>`+
- `<details class="admin-details"><summary>🎁 累積儲值獎勵｜進階資料</summary><div class="details-body"><div class="actions"><button class="btn blue" id="loadCashCumulative">載入目前 CASH.html 獎勵資料</button><button class="btn danger" id="clearCashCumulative">恢復使用 CASH.html 內建獎勵</button></div><div class="field"><label for="cashRewardOrderTier">調整獎勵順序</label><select id="cashRewardOrderTier"></select><div id="cashRewardOrder"></div></div><div class="field"><label>累積儲值獎勵 JSON</label><textarea id="cashCumulativeJson" style="min-height:360px">${esc(c.cumulativeRewardTiers?JSON.stringify(c.cumulativeRewardTiers,null,2):'')}</textarea></div><div class="tiny">留空＝沿用 CASH.html 目前內建資料。可直接改門檻 amount、固定獎勵 fixed、選擇獎勵 choices。</div></div></details>`;
+ `<details class="admin-details"><summary>🎁 累積儲值獎勵｜進階資料</summary><div class="details-body"><div class="actions"><button class="btn blue" id="loadCashCumulative">載入目前 CASH.html 獎勵資料</button><button class="btn danger" id="clearCashCumulative">恢復使用 CASH.html 內建獎勵</button></div><div class="field"><label for="cashRewardOrderTier">調整獎勵順序</label><select id="cashRewardOrderTier"></select><div id="cashRewardOrder"></div></div><div class="field"><label>累積儲值獎勵 JSON</label><textarea id="cashCumulativeJson" style="min-height:360px">${esc(c.cumulativeRewardTiers?JSON.stringify(c.cumulativeRewardTiers,null,2):'')}</textarea></div><div class="tiny">留空＝沿用 CASH.html 目前內建資料。可直接改門檻 amount、固定獎勵 fixed、選擇獎勵 choices。</div></div></details>`+
+ `<details class="admin-details" id="cashDailyDetails"><summary>📅 每日禮｜品項與價格</summary><div class="details-body">
+   <p class="tiny">填寫整筆獎勵的紅利價值，留空代表未估價。按「儲存此區」後，前台使用後台清單的瀏覽器會套用新設定。</p>
+   <button type="button" class="btn" id="addCashDailyRow">＋ 新增每日禮</button>
+   <div class="scrollbox" id="cashDailyRows">${daily.map(cashDailyRewardRow).join('')}</div>
+ </div></details>`;
 }
 function renderAllPanels(){renderHuajin('huajinArmor','🔥','華金鎧甲 / 戰靴','hjA');renderHuajin('huajinAccessory','💎','華金耳環 / 飾品','hjB');renderAuction();renderDragon();renderEvil();renderTime();renderCollection();renderEquipment();renderGame();renderCash();bindPanelEvents();}
 function bindPanelEvents(){
  document.querySelectorAll('[data-enable]').forEach(x=>x.onchange=()=>{getFeature(x.dataset.enable).enabled=x.checked;setDirty();renderShellKeep(x.dataset.enable)});
- document.querySelectorAll('[data-save-panel]').forEach(x=>x.onclick=()=>{capturePanel(x.dataset.savePanel);saveAll()});
+ document.querySelectorAll('[data-save-panel]').forEach(x=>x.onclick=()=>saveAll());
  document.querySelectorAll('[data-add-range]').forEach(b=>b.onclick=()=>{capturePanel(b.dataset.addRange);getFeature(b.dataset.addRange).ranges.push({min:1,max:1,weight:0});setDirty();renderShellKeep(b.dataset.addRange)});
  document.querySelectorAll('[data-remove-range]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.removeRange.split(':');capturePanel(k);getFeature(k).ranges.splice(+i,1);setDirty();renderShellKeep(k)});
  $('#loadCollectionBtn').onclick=loadCollectionData;$('#clearCollectionOverride').onclick=()=>{cfg.features.collection.items=null;collectionItems=null;setDirty();renderShellKeep('collection')};$('#collectionSearch').oninput=renderCollectionList;$('#addCollectionBtn').onclick=addCollection;$('#applyCollectionItem').onclick=applyCollectionDetail;$('#deleteCollectionItem').onclick=deleteCollection;
@@ -306,11 +341,24 @@ function bindPanelEvents(){
  $('#addCashPriceRow').onclick=()=>{capturePanel('cash');const c=getFeature('cash');c.priceTable=Array.isArray(c.priceTable)?c.priceTable:JSON.parse(JSON.stringify(CASH_PRICE_TABLE_DEFAULTS));c.priceTable.push({name:'新道具',shop:'',bonus:'',nt:''});setDirty();renderShellKeep('cash')};
  document.querySelectorAll('[data-remove-cash-price]').forEach(b=>b.onclick=()=>{const row=b.closest('[data-cash-price-row]');const index=Array.from(row.parentElement.children).indexOf(row);capturePanel('cash');getFeature('cash').priceTable.splice(index,1);setDirty();renderShellKeep('cash')});
  bindCashOrder();
+ const dailyRows=$('#cashDailyRows');
+ $('#addCashDailyRow').onclick=()=>{
+  dailyRows.insertAdjacentHTML('beforeend',cashDailyRewardRow({day:'',name:'',qty:1,bonus:'',recommended:false}));
+  dailyRows.lastElementChild.querySelector('[data-daily-field="name"]').focus();
+  setDirty();
+ };
+ dailyRows.onclick=event=>{
+  const button=event.target.closest('[data-remove-cash-daily]');
+  if(!button)return;
+  button.closest('[data-cash-daily-row]').remove();
+  setDirty();
+ };
+ dailyRows.oninput=()=>setDirty();
  $('#resetCashPriceDefaults').onclick=()=>{if(!confirm('恢復內建儲值物價表？'))return;getFeature('cash').priceTable=JSON.parse(JSON.stringify(CASH_PRICE_TABLE_DEFAULTS)).map(normalizeCashPriceRow);setDirty();renderShellKeep('cash')};
  $('#loadCashPriceDefaults').onclick=loadCashPriceTableDefaults;
  $('#cashPriceSearch').oninput=()=>{const q=$('#cashPriceSearch').value.trim().toLowerCase();document.querySelectorAll('[data-cash-price-row]').forEach(r=>r.style.display=!q||r.dataset.priceName.includes(q)?'':'none')};
  document.querySelectorAll('[id^="cashPriceShop"],[id^="cashPriceBonus"]').forEach(el=>el.addEventListener('input',()=>{syncCashManualNtState();setDirty()}));syncCashManualNtState();
- $('#saveCostumeCloud').onclick=async()=>{if(!cloudSession){toast('必須登入雲端管理員才能儲存',true);return;}try{captureAll();cfg.meta.updatedAt=new Date().toISOString();await saveRemote(cfg);StarroConfig.replace(cfg);setDirty(false);toast('UR服飾書價格已儲存到雲端');}catch(e){toast('儲存失敗：'+e.message,true)}};
+ $('#saveCostumeCloud').onclick=()=>cloudSession?saveAll():toast('必須登入雲端管理員才能儲存',true);
  const bookInputs=Array.from(document.querySelectorAll('[id^="bookPrice"]'));
  const refreshBookPrices=()=>{
   const ratio=cashAdminBonusRatio($('#cashBonusRatio').valueAsNumber);
@@ -335,7 +383,7 @@ function capturePanel(key){
  if(key==='collection'){c.notice=$('#collectionNotice')?.value||'';if(collectionItems)c.items=collectionItems}
  if(key==='equipment'){c.servicePrices={bless:readNum('svcBless',6),check:readNum('svcCheck',18),bigGold:readNum('svcBigGold',950),smallGold:readNum('svcSmallGold',120),bigGray:readNum('svcBigGray',148),smallGray:readNum('svcSmallGray',1),taffy:readNum('svcTaffy',40),dust:readNum('svcDust',1),red:readNum('svcRed',220)}}
  if(key==='game'){const w=c.wheel||{},b=c.baccarat||{},bj=c.blackjack||{},tt=c.tongzi||{};w.enabled=$('#gameWheelEnabled')?.checked!==false;w.maxBet=readNum('gameWheelMaxBet',5000);w.maxColors=readNum('gameWheelMaxColors',4);w.betStep=readNum('gameWheelStep',100);w.options=(w.options||[]).map((x,i)=>({...x,name:$('#gameWheelName'+i)?.value.trim()||x.name,p:readNum('gameWheelP'+i,x.p),pay:readNum('gameWheelPay'+i,x.pay)}));b.enabled=$('#gameBaccaratEnabled')?.checked!==false;b.maxBet=readNum('gameBaccaratMaxBet',30000);b.betStep=readNum('gameBaccaratStep',100);b.payouts={player:readNum('bacPayPlayer',1),banker:readNum('bacPayBanker',.95),tie:readNum('bacPayTie',8),playerPair:readNum('bacPayPlayerPair',11),bankerPair:readNum('bacPayBankerPair',11),big:readNum('bacPayBig',.53),small:readNum('bacPaySmall',1.45),playerOdd:readNum('bacPayPlayerOdd',.95),playerEven:readNum('bacPayPlayerEven',.88),bankerOdd:readNum('bacPayBankerOdd',.92),bankerEven:readNum('bacPayBankerEven',.92)};bj.enabled=$('#gameBlackjackEnabled')?.checked!==false;bj.bet=readNum('gameBjBet',10000);bj.startChips=readNum('gameBjChips',500000);bj.dealerStand=readNum('gameBjStand',17);bj.blackjackPayout=readNum('gameBjPayout',2);tt.enabled=$('#gameTongziEnabled')?.checked!==false;tt.bet=readNum('gameTtBet',100000);tt.maxHands=readNum('gameTtHands',10);tt.dealerPairBonus=readNum('gameTtPairBonus',5);c.wheel=w;c.baccarat=b;c.blackjack=bj;c.tongzi=tt}
- if(key==='cash'){c.redPerT=readNum('cashRedPerT',1);c.defaultAmount=readNum('cashDefaultAmount',1000);c.shopRatio=readNum('cashShopRatio',280);c.bonusRatio=readNum('cashBonusRatio',1.7);c.tiers=(c.tiers||[]).map((x,i)=>{const maxRaw=$('#cashTierMax'+i)?.value.trim();return {min:readNum('cashTierMin'+i,x.min||0),max:maxRaw===''?null:Number(maxRaw),rate:readNum('cashTierRate'+i,x.rate||0),label:$('#cashTierLabel'+i)?.value.trim()||x.label||''}});c.priceTable=Array.from(document.querySelectorAll('[data-cash-price-row]'),readCashAdminPriceRow);c.urCostumeBooks=(Array.isArray(c.urCostumeBooks)&&c.urCostumeBooks.length?c.urCostumeBooks:COSTUME_DEFAULTS).map((b,i)=>({name:b.name,bonus:readNum('bookPrice'+i,Number(b.bonus)||0)}));c.urBox2=Array.from(document.querySelectorAll('[data-cash-ur-row]'),readCashUrRow);const js=$('#cashCumulativeJson')?.value.trim();if(!js)c.cumulativeRewardTiers=null;else{try{c.cumulativeRewardTiers=JSON.parse(js)}catch(e){throw new Error('累積儲值獎勵 JSON 格式錯誤')}}}
+ if(key==='cash'){c.redPerT=readNum('cashRedPerT',1);c.defaultAmount=readNum('cashDefaultAmount',1000);c.shopRatio=readNum('cashShopRatio',280);c.bonusRatio=readNum('cashBonusRatio',1.7);c.tiers=(c.tiers||[]).map((x,i)=>{const maxRaw=$('#cashTierMax'+i)?.value.trim();return {min:readNum('cashTierMin'+i,x.min||0),max:maxRaw===''?null:Number(maxRaw),rate:readNum('cashTierRate'+i,x.rate||0),label:$('#cashTierLabel'+i)?.value.trim()||x.label||''}});c.priceTable=Array.from(document.querySelectorAll('[data-cash-price-row]'),readCashAdminPriceRow);c.dailyRewards=Array.from(document.querySelectorAll('[data-cash-daily-row]'),readCashDailyRow);c.urCostumeBooks=(Array.isArray(c.urCostumeBooks)&&c.urCostumeBooks.length?c.urCostumeBooks:COSTUME_DEFAULTS).map((b,i)=>({name:b.name,bonus:readNum('bookPrice'+i,Number(b.bonus)||0)}));c.urBox2=Array.from(document.querySelectorAll('[data-cash-ur-row]'),readCashUrRow);const js=$('#cashCumulativeJson')?.value.trim();if(!js)c.cumulativeRewardTiers=null;else{try{c.cumulativeRewardTiers=JSON.parse(js)}catch(e){throw new Error('累積儲值獎勵 JSON 格式錯誤')}}}
  setDirty();
 }
 function readBiosEditor(){
@@ -425,6 +473,12 @@ function versionSaveSnapshot(snapshot,description){
 }
 function validateConfiguration(data){
   const errors=[];
+  data.features.cash.dailyRewards.forEach((item,index)=>{
+    const row=`每日禮第 ${index+1} 筆`;
+    if(!item.name)errors.push(row+'請填寫獎勵品項');
+    if(!Number.isInteger(item.qty)||item.qty<1)errors.push(row+'的數量必須為正整數');
+    if(item.bonus!==''&&(!Number.isFinite(item.bonus)||item.bonus<0))errors.push(row+'的紅利價值必須為大於或等於 0 的數字');
+  });
   const scan=(node,path='設定')=>{
     if(Array.isArray(node)){node.forEach((v,i)=>scan(v,path+'['+i+']'));return}
     if(!node||typeof node!=='object')return;
@@ -454,13 +508,14 @@ function showVersionHistory(){
   });
   $('#versionDialog').showModal();
 }
-async function saveAll(){
-  if(saveAll._busy)return;
+async function saveAll(prepareConfig){
+  if(saveAll._busy)return false;
   saveAll._busy=true;
   $('#saveAllBtn').disabled=true;
   try{
     const previous=StarroConfig.all();
     captureAll();
+    if(typeof prepareConfig==='function')prepareConfig(cfg);
     const errors=validateConfiguration(cfg);
     if(errors.length)throw new Error('設定驗證失敗：'+errors.slice(0,3).join('；')+(errors.length>3?'（另有 '+(errors.length-3)+' 項）':''));
     if(cloudSession){
@@ -473,7 +528,8 @@ async function saveAll(){
     versionSaveSnapshot(previous,'儲存前版本');
     StarroConfig.replace(cfg);
     setDirty(false);renderShell();
-  }catch(e){toast(e.message||String(e),true)}
+    return true;
+  }catch(e){toast(e.message||String(e),true);return false;}
   finally{saveAll._busy=false;$('#saveAllBtn').disabled=false}
 }
 function sb(){return window.STARRO_SUPABASE||{}}
@@ -580,11 +636,11 @@ $('#biosAdminPanel').addEventListener('input',()=>setDirty(true));
 $('#serviceRulesValidateBtn').onclick=()=>{try{const {rules,example}=readServiceRulesEditor();$('#serviceRulesStatus').textContent='✅ 格式通過。+16A 五級武器 → +20S 參考測試：'+example.checks+' 張支票、'+example.bless+' 祝福、'+example.bigGold+' 大金、'+example.smallGold+' 小金、'+example.red+' 紅（原始基準為 44 張／200／30／20／60 紅）；目前設定可以刻意不同。';toast('代敲材料與費用格式檢查通過')}catch(e){$('#serviceRulesStatus').textContent='❌ '+e.message;toast(e.message,true)}};
 $('#serviceRulesRestoreDefaults').onclick=()=>{if(!confirm('確定將代敲代評表單恢復為內建預設值？尚未發布。'))return;cfg.features.equipment.serviceRules=JSON.parse(JSON.stringify(StarroConfig.defaults.features.equipment.serviceRules));renderServiceRulesEditor();setDirty(true)};
 $('#serviceRulesAdminPanel').addEventListener('input',()=>setDirty(true));$('#airPricesAdminPanel').addEventListener('input',()=>setDirty(true));
-$('#saveAllBtn').onclick=saveAll;$('#historyBtn').onclick=showVersionHistory;$('#versionClose').onclick=()=>$('#versionDialog').close();$('#versionExport').onclick=exportConfig;$('#exportBtn').onclick=exportConfig;$('#logoutBtn').onclick=()=>{sessionStorage.removeItem('starro_admin_session');location.reload()};$('#importFile').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());cfg=deepMerge(StarroConfig.defaults,o);StarroConfig.replace(cfg);setDirty();renderShell();renderBiosEditor();renderServiceRulesEditor();renderAirPricesEditor();toast('設定已匯入，請按儲存全部')}catch(err){toast('匯入失敗：'+err.message,true)}};
+$('#saveAllBtn').onclick=()=>saveAll();$('#historyBtn').onclick=showVersionHistory;$('#versionClose').onclick=()=>$('#versionDialog').close();$('#versionExport').onclick=exportConfig;$('#exportBtn').onclick=exportConfig;$('#logoutBtn').onclick=()=>{sessionStorage.removeItem('starro_admin_session');location.reload()};$('#importFile').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());cfg=deepMerge(StarroConfig.defaults,o);StarroConfig.replace(cfg);setDirty();renderShell();renderBiosEditor();renderServiceRulesEditor();renderAirPricesEditor();toast('設定已匯入，請按儲存全部')}catch(err){toast('匯入失敗：'+err.message,true)}};
 const s=sb();if(s.url&&s.anonKey)$('#cloudSetupWarn').classList.add('hidden');
 try{const saved=JSON.parse(sessionStorage.getItem('starro_admin_session')||'null');if(saved?.access_token&&s.url&&s.anonKey){cloudSession=saved;loadRemoteForAdmin().then(()=>showApp(true)).catch(()=>sessionStorage.removeItem('starro_admin_session'));}}catch(e){}
 </script>
-<script src="admin-enhancements.js"></script><script src="admin-fullcms.js"></script><script src="admin-polish.js?v=20261125"></script><script src="catalog-reference-data.js?v=20261125-full"></script>
+<script src="admin-enhancements.js?v=20261217-daily"></script><script src="admin-fullcms.js"></script><script src="admin-polish.js?v=20261125"></script><script src="catalog-reference-data.js?v=20261125-full"></script>
 <script src="catalog-reference-lookup.js?v=20261125-full"></script>
 <script src="catalog-admin.js?v=20261125"></script><script src="catalog-equipment-admin.js?v=20261125"></script>
 </body></html>
