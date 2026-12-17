@@ -346,7 +346,19 @@
   function patchCore(){
     if(hasFn('openPanel') && !window.__starro_admin_open_patched){ const oldOpen=window.openPanel; window.openPanel=function(key){ window.__starro_last_panel=key; return oldOpen.apply(this, arguments); }; window.__starro_admin_open_patched=true; }
     if(hasFn('renderShell') && !window.__starro_admin_render_patched){ const oldRender=window.renderShell; window.renderShell=function(){ const previous=activeKey(); const result=oldRender.apply(this, arguments); window.__starro_last_panel=previous || window.__starro_last_panel || 'adminHome'; enhanceLayout(); return result; }; window.__starro_admin_render_patched=true; }
-    if(hasFn('saveAll') && !window.__starro_admin_save_patched){ const oldSave=window.saveAll; window.saveAll=async function(){ const custom = captureCustomState(); const result = await oldSave.apply(this, arguments); const cfg = applyCustomState(getConfig(), custom); setConfig(cfg); if(hasFn('saveRemote') && currentMode().includes('雲端')) await window.saveRemote(cfg); writeLog(`儲存全部（${currentMode()}）`); recordVersion('儲存全部'); if(hasFn('renderShell')) window.renderShell(); return result; }; window.__starro_admin_save_patched=true; }
+    if(hasFn('saveAll') && !window.__starro_admin_save_patched){
+      const oldSave=window.saveAll;
+      window.saveAll=async function(){
+        const custom=captureCustomState();
+        const saved=await oldSave(cfg=>applyCustomState(cfg,custom));
+        if(saved){
+          writeLog(`儲存全部（${currentMode()}）`);
+          recordVersion('儲存全部');
+        }
+        return saved;
+      };
+      window.__starro_admin_save_patched=true;
+    }
     const exportBtn = $('#exportBtn'); if(exportBtn && !exportBtn.dataset.syncBound){ exportBtn.dataset.syncBound='1'; exportBtn.onclick=()=>{ const cfg = applyCustomState(getConfig(), captureCustomState()); downloadJson('starro-config-backup.json', cfg); writeLog('從側邊欄匯出完整設定 JSON'); toast('已匯出完整設定'); }; }
     const importFile = $('#importFile'); if(importFile && !importFile.dataset.syncBound){ importFile.dataset.syncBound='1'; importFile.addEventListener('change', ()=> setTimeout(()=>{ writeLog('匯入設定 JSON'); recordVersion('匯入設定 JSON'); }, 150)); }
   }

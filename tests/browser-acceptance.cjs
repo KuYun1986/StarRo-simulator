@@ -125,6 +125,11 @@ const server=http.createServer((req,res)=>{
         await next.locator('summary').click();
         assert.ok(await next.locator('.cum-body').isVisible());
 
+        const daily=p.locator('#dailyCumulativeDetails');
+        await daily.locator(':scope > summary').click();
+        assert.equal(await daily.locator('#dailyCumBody tr').first().locator('input').nth(1).inputValue(),'副本入場券');
+        assert.equal(await daily.locator('#dailyCumSource').textContent(),'目前使用後台清單。');
+
         await p.locator('#priceTableDetails > summary').click();
         const filter=p.locator('#cashPriceFilter');
         await filter.fill('＃67308');
@@ -751,6 +756,74 @@ const server=http.createServer((req,res)=>{
     await admin.locator('#cashRewardOrder li[data-group="choices"]').nth(1).getByRole('button',{name:'上移',exact:true}).click();
     const editedTier=JSON.parse(await admin.locator('#cashCumulativeJson').inputValue())[2];
     assert.deepEqual(editedTier.choices.slice(0,2).map(item=>item.legacyIndex),[1,0]);
+
+    const dailyEditor=admin.locator('#cashDailyDetails');
+    const dailyHeader=dailyEditor.locator('summary');
+    assert.equal(await dailyHeader.evaluate(el=>getComputedStyle(el).color),'rgb(237, 244, 255)');
+    await dailyHeader.click();
+    const dailyRows=dailyEditor.locator('[data-cash-daily-row]');
+    const firstDaily=dailyRows.first();
+    const saveCash=admin.locator('[data-save-panel="cash"]');
+    assert.equal(await firstDaily.getByLabel('每日獎勵品項').inputValue(),'副本入場券');
+    await firstDaily.getByLabel('每日獎勵品項').fill('隔離驗收禮包');
+    await firstDaily.getByLabel('累儲金額／階段').fill('測試階段');
+    await firstDaily.getByLabel('數量').fill('4');
+    await firstDaily.getByLabel('整筆紅利價值').fill('17.255');
+    await firstDaily.getByLabel('推薦').check();
+    await dailyRows.nth(1).getByRole('button',{name:'刪除',exact:true}).click();
+    await dailyEditor.locator('#addCashDailyRow').click();
+    await saveCash.click();
+    assert.match(await admin.locator('#toast').textContent(),/每日禮.*請填寫獎勵品項/);
+    assert.equal(await admin.evaluate(()=>StarroConfig.get('features.cash.dailyRewards')[0].name),'副本入場券');
+    await dailyRows.last().getByLabel('每日獎勵品項').fill('未估價測試品');
+    await saveCash.click();
+    await admin.waitForFunction(()=>StarroConfig.get('features.cash.dailyRewards')[0].name==='隔離驗收禮包');
+    const savedDaily=await admin.evaluate(()=>StarroConfig.get('features.cash.dailyRewards'));
+    assert.deepEqual(savedDaily[0],{day:'測試階段',name:'隔離驗收禮包',qty:4,bonus:17.255,recommended:true});
+    assert.ok(!savedDaily.some(item=>item.name==='超黏掉寶'));
+    assert.equal(savedDaily.at(-1).bonus,'');
+
+    const cloudWrites=[];
+    const fixture='https://starro-fixture.invalid/rest/v1/site_config?on_conflict=id';
+    await ctx.route(fixture,async route=>{
+      cloudWrites.push(route.request().postDataJSON());
+      await route.fulfill({status:201,headers:{'access-control-allow-origin':'*'}});
+    });
+    await admin.evaluate(()=>{
+      window.STARRO_SUPABASE={url:'https://starro-fixture.invalid',anonKey:'isolated-test',configRow:'main'};
+      cloudSession={access_token:'isolated-test'};
+      document.getElementById('sourceMode').textContent='雲端';
+    });
+    const cloudResponse=admin.waitForResponse(fixture);
+    await saveCash.click();
+    assert.equal((await cloudResponse).status(),201);
+    await admin.waitForFunction(()=>document.querySelector('#toast').textContent.includes('已儲存到雲端'));
+    assert.equal(cloudWrites.length,1);
+    assert.deepEqual(cloudWrites[0].config.features.cash.dailyRewards,savedDaily);
+    await admin.evaluate(()=>{cloudSession=null;});
+
+    const cash=await ctx.newPage();
+    await cash.goto(base+'/CASH.html',{waitUntil:'domcontentloaded'});
+    const publicDaily=cash.locator('#dailyCumBody tr');
+    assert.equal(await publicDaily.count(),savedDaily.length);
+    assert.equal(await publicDaily.first().locator('input').nth(1).inputValue(),'隔離驗收禮包');
+    assert.equal(await publicDaily.first().locator('td').nth(4).textContent(),'NT$10.15');
+    assert.equal(await publicDaily.last().locator('td').nth(4).textContent(),'—');
+    await cash.locator('#dailyCumulativeDetails > summary').click();
+    await publicDaily.first().locator('input').nth(1).fill('個人試算品項');
+    await cash.reload({waitUntil:'domcontentloaded'});
+    assert.equal(await publicDaily.first().locator('input').nth(1).inputValue(),'個人試算品項');
+    await cash.evaluate(()=>StarroConfig.replace({features:{cash:{dailyRewards:[{day:0,name:'更新後的後台品項',qty:1,bonus:0}]}}}));
+    assert.equal(await publicDaily.first().locator('input').nth(1).inputValue(),'個人試算品項');
+    await cash.locator('#dailyCumulativeDetails > summary').click();
+    cash.once('dialog',dialog=>dialog.accept());
+    await cash.locator('#dailyCumUsePublished').click();
+    assert.equal(await publicDaily.first().locator('input').nth(1).inputValue(),'更新後的後台品項');
+    assert.equal(await publicDaily.first().locator('td').nth(4).textContent(),'NT$0.00');
+    await cash.evaluate(()=>StarroConfig.replace({features:{cash:{dailyRewards:[]}}}));
+    assert.equal(await publicDaily.count(),0);
+    await cash.close();
+
     await admin.locator('[data-pane="equipment"]').click();
     await admin.locator('#catEquipName').fill('破壞斧[2]');
     await admin.locator('#catEquipImportRef').click();
