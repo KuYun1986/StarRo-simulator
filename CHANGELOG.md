@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-21｜繁星技能平衡截圖核對
+
+- 以 `96a91c8` 為基準，依使用者提供的本服截圖確認 94 個技能選項的加成。天晨一月修正為 +376%，深淵墳場依使用者確認對應深淵墜落 +170%。頁面標示截圖所載加成及未列加成的暫估值。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-21｜技能區預設值與天龍氣息倍率說明
 
 - 以 `3fc903b` 為基準，技能區 Base Lv. 預設 285、POW 預設 1,000，玩家可改值。天龍氣息即時顯示最大 HP、SP 對原始倍率的貢獻，沿用舊版公式。桌面與手機回歸涵蓋兩種模式、預設值及手動輸入。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
