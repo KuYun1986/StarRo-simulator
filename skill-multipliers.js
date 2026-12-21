@@ -32,6 +32,10 @@
     for(const name of [names].flat()) formulas.set(name, {fields, evaluate, method, prerequisite});
   }
 
+  function applyRenewalLevelScaling(percent, level){
+    return level>=100 ? Math.floor(percent * level / 100) : percent;
+  }
+
   formula("風暴衝擊", ["BLV","STR"], ({BLV, STR}) => (10 + Math.floor(STR / 5.7)) * 100 * BLV / 100,
     "(10 + 無條件捨去(STR ÷ 5.7)) × 100 × Base Lv. ÷ 100");
   formula("風暴斬擊", ["BLV","POW"], ({BLV, POW}) => (300 + 5 * 750 + POW * 5) * BLV / 100,
@@ -50,12 +54,13 @@
     "(3500 + 1150 × 10 + POW × 5 + 10 × 50) × Base Lv. ÷ 100");
   formula("帝國十字", ["BLV","POW"], ({BLV, POW}) => (1650 + 1350 * 5 + POW * 5 + 10 * 25) * BLV / 100,
     "(1650 + 1350 × 5 + POW × 5 + 10 × 25) × Base Lv. ÷ 100");
-  formula("冰刃斬", ["climax"], ({climax}) => climax ? 7100 : 5200,
-    "本服原始倍率受 SPL 影響，係數待確認。舊版 Lv.5 參考值為一般 5,200%、魔力巔峰 7,100%。可手動輸入本服原始倍率。");
+  // Frozen Slash (5237) and Comet: rAthena 1c330583, RE_LVL_DMOD(100).
+  formula("冰刃斬", ["BLV","SPL","climax"], ({BLV, SPL, climax}) => applyRenewalLevelScaling((climax ? 7100 : 5200) + SPL * 5, BLV),
+    "rAthena 參考試算（技能 Lv.5）。一般基礎 5,200%，魔力巔峰 7,100%，兩者均加上 SPL × 5。Base Lv. 100 以上再乘以 Base Lv. ÷ 100 並捨去小數。繁星原始倍率待實測，可手動輸入。");
   formula("豔紅魔矢", ["BLV","SPL"], ({BLV, SPL}) => ((5 * 400 + SPL * 3) + (5 * 750 + SPL * 5)) * BLV / 100,
     "((5 × 400 + SPL × 3) + (5 × 750 + SPL × 5)) × Base Lv. ÷ 100");
-  formula("毀滅彗星", [], () => 6000,
-    "本服原始倍率受 Base Lv. 影響，係數待確認。舊版 Lv.5 參考值為 6,000%。可手動輸入本服原始倍率。");
+  formula("毀滅彗星", ["BLV"], ({BLV}) => applyRenewalLevelScaling(6000, BLV),
+    "rAthena 參考試算（技能 Lv.5）。基礎倍率 6,000%，Base Lv. 100 以上乘以 Base Lv. ÷ 100 並捨去小數。繁星原始倍率待實測，可手動輸入。");
   formula("神秘幻滅", ["BLV","SPL"], ({BLV, SPL}) => (5 * 950 + SPL * 5) * BLV / 100,
     "(5 × 950 + SPL × 5) × Base Lv. ÷ 100");
   formula("超自然波", ["BLV","INT"], ({BLV, INT}) => (70 * 5 + INT * 3) * 2 * BLV / 100,

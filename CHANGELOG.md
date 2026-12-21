@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-21｜冰刃斬與毀滅彗星倍率試算
+
+- 以 `3183708` 為基準，交叉核對冰刃斬（5237）公開公式。兩份資料的 SPL 項同為 ×5，rAthena 的 Lv.5 基礎值與舊站的 5,200%／7,100% 一致，RO Calculator 分別為 5,150%／7,050%。冰刃斬採 rAthena 基礎值及等級修正。毀滅彗星兩份資料在 Lv.5 均為 6,000% 再作等級修正。頁面標示本服原始倍率待實測，支援手填。 [rAthena 冰刃斬](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills/mage/frozenslash.cpp#L15) · [rAthena 彗星](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills/mage/comet.cpp#L20) · [等級修正](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/config/const.hpp#L93) · [RO Calculator](https://github.com/Landgris/ROCalculator/blob/b70700e2f44511e4e706db5311c4cf9095f78cf4/data/skills.json)
+
 ## 2026-12-21｜技能區角色素質欄位
 
 - 以 `404999b` 為基準，將 Base Lv.、POW、SPL、CON、STR、INT 集中在各職業共用的角色素質區。切換技能時保留輸入，當前技能公式採用的欄位參與驗證與計算。瀏覽器回歸涵蓋 19 組職業、素質換算及手動倍率。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
