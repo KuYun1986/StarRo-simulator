@@ -272,12 +272,20 @@ const server=http.createServer((req,res)=>{
         const pow=panel.getByLabel('POW',{exact:true});
         const breathEffect=panel.locator('#skillMultiplierBreathEffect');
         const balanceEvidence=panel.locator('#skillMultiplierBalanceEvidence');
+        const damageFormulas=panel.locator('.skill-damage-formulas');
+        assert.ok(await damageFormulas.isVisible());
+        assert.deepEqual(await damageFormulas.locator('dd').allTextContents(),[
+          'ATK ×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊% ＋ ATK%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類',
+          'MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類',
+        ]);
+        assert.equal(await panel.getByRole('link',{name:'查看舊版試算來源'}).count(),0);
         assert.equal(await job.locator('option').count(),20);
         assert.equal(await skill.inputValue(),'天龍氣息');
         assert.equal(await level.inputValue(),'285');
         assert.equal(await pow.inputValue(),'1000');
         assert.equal(await basePct.inputValue(),'2644087.5');
         assert.equal(await finalPct.textContent(),'4,759,357.50%');
+        assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 80%。');
         assert.match(await breathEffect.textContent(),/2,603,475\.00 個百分點/);
         await panel.getByLabel('計算模式').selectOption('normal');
         await panel.getByLabel('最大 HP',{exact:true}).fill('0');
@@ -299,7 +307,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusPct.inputValue(),'414');
         assert.equal(await finalPct.textContent(),'89,358.90%');
         assert.equal(await times.textContent(),'×5.14');
-        const extraPct=panel.locator('#skillMultiplierExtra');
+        const extraPct=panel.getByLabel('全技能最終傷害（%）',{exact:true});
         await extraPct.fill('20');
         assert.equal(await finalPct.textContent(),'92,835.90%');
         assert.equal(await times.textContent(),'×5.34');
@@ -322,14 +330,14 @@ const server=http.createServer((req,res)=>{
         await skill.selectOption('天晨一月');
         assert.equal(await bonusPct.inputValue(),'376');
         assert.equal(await times.textContent(),'×4.76');
-        assert.match(await balanceEvidence.textContent(),/截圖記載 376%/);
+        assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 376%。');
         await job.selectOption('深淵追跡者');
         await skill.selectOption('深淵墜落');
         const basis=panel.locator('#skillMultiplierBasis');
         const mastery=panel.getByLabel('魔劍精熟等級',{exact:true});
         assert.equal(await skill.locator('option:checked').textContent(),'深淵墜落（深淵墳場）');
         assert.equal(await bonusPct.inputValue(),'170');
-        assert.match(await balanceEvidence.textContent(),/截圖記載 170%/);
+        assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 170%。');
         assert.equal(await basis.textContent(),'技能說明的基礎項 5,750.00%');
         assert.match(await panel.locator('#skillMultiplierMethod').textContent(),/Base Lv\. 和 SPL 的本服係數待確認/);
         assert.equal(await basePct.inputValue(),'');
@@ -348,7 +356,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await basis.isHidden());
         await skill.selectOption('暗影刺擊');
         assert.equal(await bonusPct.inputValue(),'0');
-        assert.match(await balanceEvidence.textContent(),/截圖記載 0%/);
+        assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 0%。');
         await job.selectOption('聖裁者');
         await skill.selectOption('火焰彈');
         assert.equal(await bonusPct.inputValue(),'0');

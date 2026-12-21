@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-21｜技能區全技能最終傷害
+
+- 以 `6b575c3` 為基準，將技能區欄位改名為「全技能最終傷害（%）」，在倍率說明下方加入物理與法系傷害公式。已記載的加成提示刪除「截圖」兩字，頁尾移除舊版試算說明及連結。瀏覽器回歸驗證公式文字、新欄名與試算結果。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-21｜深淵墳場倍率對照
 
 - 以 `afb9ce3` 為基準，移除深淵墜落誤套的萬丈深淵公式。深淵墳場依繁星技能說明顯示基礎項，Base Lv. 與 SPL 的完整係數標為待確認。套用 +170% 平衡加成時，使用玩家輸入的完整原始倍率。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
