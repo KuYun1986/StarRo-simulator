@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1725">
+<title>技能區｜繁星仙境模擬器</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+.wrap{max-width:1320px;margin:auto;padding:22px}
+h1{font-size:30px;margin:4px 0 10px}
+h2{margin:0 0 12px}
+.card{margin:14px 0;padding:20px;border-radius:14px}
+.tiny{font-size:13px}
+.note{line-height:1.75;padding:12px;border-radius:10px;border:1px solid #c8d9e3}
+.summary{display:grid;gap:9px;margin-top:14px}
+.stat{border-radius:10px;padding:14px}
+.label{font-size:13px;font-weight:700}
+.stat b{display:block;margin-top:5px;font-size:22px}
+@media(max-width:720px){.wrap{padding:12px}h1{font-size:23px}.card{padding:14px}}
+#skillMultiplierCalculator{scroll-margin-top:20px}
+.skill-multiplier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0}
+.skill-multiplier-grid[hidden],.skill-multiplier-grid label[hidden]{display:none}
+.skill-multiplier-grid label{display:grid;align-content:start;gap:5px;min-width:0;font-weight:700}
+.skill-multiplier-grid :is(input:not([type="checkbox"]),select){width:100%;min-width:0;min-height:42px;padding:8px 10px;font:inherit;color:#294654;background:#fff;border:1px solid #8099a7;border-radius:8px}
+.skill-multiplier-grid :is(input,select):focus-visible{outline:2px solid #326a68;outline-offset:2px}
+.skill-multiplier-grid label.skill-multiplier-switch{display:flex;align-items:center;gap:8px;min-height:44px;align-self:end}
+#skillMultiplierCalculator .summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+#skillMultiplierCalculator .stat b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#skillMultiplierMethod{overflow-wrap:anywhere}
+</style>
+<link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
+<link rel="stylesheet" href="starro-gallery-unified.css?v=20261125-light">
+<link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
+<link rel="stylesheet" href="starro-global-navigation.css?v=20261125-topactions">
+<link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
+<script defer src="starro-global-navigation.js?v=20261221-skills"></script>
+<script defer src="skill-multipliers.js?v=20261221-skills"></script>
+</head>
+<body>
+<main class="wrap">
+<h1>⚔️ 技能區</h1>
+<nav class="starro-navigation starro-global-nav" data-starro-unified-nav aria-label="全站分區導覽">
+<a href="index.html">🏠 主頁</a>
+<a href="game.html">🎮 遊戲區</a>
+<a href="enchant.html">✨ 附魔區</a>
+<a href="identify.html">🔍 洗詞鑑定區</a>
+<a href="collection.html">📚 收藏專區</a>
+<a href="equipment.html">💰 裝備成本區</a>
+<a href="CASH.html">💳 現金區</a>
+<a href="shadow.html">💎 影子區</a>
+<a href="skills.html" aria-current="page">⚔️ 技能區</a>
+<a href="admin.html">🔐 管理後台</a>
+</nav>
+<section class="card" id="skillMultiplierCalculator" aria-labelledby="skillMultiplierHeading">
+<h2 id="skillMultiplierHeading">⚔️ 技能倍率試算</h2>
+<p class="tiny">選職業及技能，或自訂倍率。平衡後倍率＝原始倍率 ×［1 ＋（繁星平衡加成 ＋ 武器自創額外）÷ 100］。</p>
+<div class="skill-multiplier-grid">
+  <label><span id="skillMultiplierJobCaption">職業</span><select id="skillMultiplierJob" aria-labelledby="skillMultiplierJobCaption"></select></label>
+  <label id="skillMultiplierNameLabel"><span id="skillMultiplierNameCaption">技能</span><select id="skillMultiplierName" aria-labelledby="skillMultiplierNameCaption"></select></label>
+</div>
+<div class="skill-multiplier-grid" id="skillMultiplierParams" hidden></div>
+<p class="note" id="skillMultiplierMethod"></p>
+<div class="skill-multiplier-grid">
+  <label>技能原始倍率（%）<input id="skillMultiplierOriginal" type="number" min="0" step="any"></label>
+  <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any"></label>
+  <label>武器自創額外（%）<input id="skillMultiplierExtra" type="number" step="any" value="0"></label>
+</div>
+<div class="summary" role="status">
+  <div class="stat"><span class="label">平衡後技能倍率</span><b id="skillMultiplierPercent">—</b></div>
+  <div class="stat"><span class="label">平衡加成乘數</span><b id="skillMultiplierTimes">—</b></div>
+</div>
+<p class="tiny">採用舊版技能公式和繁星平衡表。舊版未列加成的技能以 0% 試算。<a href="https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258">查看舊版來源</a></p>
+</section>
+</main>
+<script src="starro-polish.js?v=20261125"></script>
+</body>
+</html>

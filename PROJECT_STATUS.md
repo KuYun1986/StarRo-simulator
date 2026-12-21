@@ -3,7 +3,7 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
-- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、game、CASH、collection、catalog、admin；十個頁面共用九個入口（starro-global-navigation.*），以現行頁面標題為準。
+- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、skills、game、CASH、collection、catalog、admin；十一個頁面共用十個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
@@ -14,6 +14,8 @@
 - UR2 清單也支援價格排序與後台自訂順序。前後台共用 16 筆預設寶石，載入後台實際資料並按名稱套用本機價格；舊版位置記錄只在名單與原順序一致時使用。
 - UR 隨機服飾書盒的估值取 64 本書的等機率均價，同步物價表及累儲；本機可保存試算書價。物價表支援名稱及編號搜尋，手機可展開編輯欄位，後台可指定移動位置。
 - 後台深色摺疊標題使用亮色文字。現金區每日禮以 `features.cash.dailyRewards` 保存，透過現金區統一儲存流程驗證與發布，公用清單與瀏覽器的個人試算可各自使用。
+
+- 新增獨立 `skills.html` 技能區，入口排在影子區旁，`skill-multipliers.js` 收錄舊版 19 組職業、107 個技能選項，支援天龍氣息兩種模式、忍者前置技能、部分禁咒魔導士的魔力巔峰倍率、武器自創額外及自訂試算。原始資料取自 `d12df43d`，現行繁星平衡數值待遊戲內驗證。
 
 ## 資料與登入（從 SQL/程式確認）
 - localStorage 支援未登入設定及收藏；支援 XLSX 匯出及勾選還原、JSON 備份及還原。Google OAuth 與 Supabase 個人進度同步、版本/衝突保護；詳細設定見 COLLECTION_GOOGLE_SETUP.md。

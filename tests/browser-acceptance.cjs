@@ -23,13 +23,13 @@ const server=http.createServer((req,res)=>{
   const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true});
   const failures=[],details=[];
-  const pages=['index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html'];
+  const pages=['skills.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html'];
   const expectedNav=[
     ['index.html','🏠 主頁'],['game.html','🎮 遊戲區'],
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
     ['collection.html','📚 收藏專區'],
     ['equipment.html','💰 裝備成本區'],['CASH.html','💳 現金區'],
-    ['shadow.html','💎 影子區'],['admin.html','🔐 管理後台']
+    ['shadow.html','💎 影子區'],['skills.html','⚔️ 技能區'],['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
     const canonical=url==='catalog.html'?'collection.html':url;
@@ -40,9 +40,11 @@ const server=http.createServer((req,res)=>{
       label:link.textContent.trim(),
       current:link.getAttribute('aria-current')
     })));
-    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain nine entrances');
+    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain ten entrances');
     assert.deepEqual(actual.map(link=>[link.href,link.label]).sort(),expectedNav.slice().sort(),url+' navigation labels or order differ');
     assert.deepEqual(actual.filter(link=>link.current==='page').map(link=>link.href),[canonical],url+' current-page marker is wrong');
+    const shadowIndex=actual.findIndex(link=>link.href==='shadow.html');
+    assert.equal(actual[shadowIndex+1]?.href,'skills.html',url+' should put skills next to shadow');
     const notVisible=await links.evaluateAll(elements=>elements.filter(link=>{
       const rect=link.getBoundingClientRect();
       const style=getComputedStyle(link);
@@ -254,6 +256,65 @@ const server=http.createServer((req,res)=>{
         await p.locator('#attackTypePhysical').click();
         assert.ok(await p.locator('#damagePatkRow').isVisible());
         assert.equal(await p.locator('#bestAttackStatHeader').textContent(),'PATK');
+        assert.equal(await p.locator('#skillMultiplierCalculator').count(),0);
+        assert.ok(await p.locator('.starro-global-nav a[href="skills.html"]').isVisible());
+      }
+      if(url==='skills.html'){
+        const panel=p.locator('#skillMultiplierCalculator');
+        assert.equal(await panel.getAttribute('data-ready'),'true','Skill calculator did not initialize: '+errors.join(' | '));
+        const job=panel.getByLabel('職業',{exact:true});
+        const skill=panel.getByLabel('技能',{exact:true});
+        const basePct=panel.locator('#skillMultiplierOriginal');
+        const bonusPct=panel.locator('#skillMultiplierBonus');
+        const finalPct=panel.locator('#skillMultiplierPercent');
+        const times=panel.locator('#skillMultiplierTimes');
+        assert.equal(await job.locator('option').count(),20);
+        assert.equal(await skill.inputValue(),'天龍氣息');
+        await panel.getByLabel('計算模式').selectOption('normal');
+        await panel.getByLabel('最大 HP',{exact:true}).fill('0');
+        await panel.getByLabel('最大 SP',{exact:true}).fill('0');
+        await panel.getByLabel('POW',{exact:true}).fill('0');
+        assert.equal(await basePct.inputValue(),'11688');
+        assert.equal(await finalPct.textContent(),'21,038.40%');
+        await panel.getByLabel('計算模式').selectOption('aura');
+        assert.equal(await basePct.inputValue(),'11687.5');
+
+        await job.selectOption('月影忍者/疾風忍者');
+        await skill.selectOption('冷焰砲');
+        assert.equal(await basePct.inputValue(),'16775');
+        assert.equal(await bonusPct.inputValue(),'414');
+        assert.equal(await finalPct.textContent(),'86,223.50%');
+        assert.equal(await times.textContent(),'×5.14');
+        const extraPct=panel.locator('#skillMultiplierExtra');
+        await extraPct.fill('20');
+        assert.equal(await finalPct.textContent(),'89,578.50%');
+        assert.equal(await times.textContent(),'×5.34');
+        await extraPct.fill('0');
+        await panel.getByLabel('暗戰砲等級',{exact:true}).fill('0');
+        assert.equal(await basePct.inputValue(),'14025');
+        await skill.selectOption('海市蜃樓');
+        assert.equal(await basePct.inputValue(),'');
+        assert.equal(await finalPct.textContent(),'—');
+        await skill.selectOption('消除噩夢');
+        assert.ok(await basePct.isDisabled());
+
+        await job.selectOption('禁咒魔導士');
+        assert.equal(await basePct.inputValue(),'5200');
+        await panel.getByLabel('魔力巔峰',{exact:true}).check();
+        assert.equal(await basePct.inputValue(),'7100');
+        assert.equal(await finalPct.textContent(),'112,748.00%');
+        await job.selectOption('');
+        assert.ok(await skill.isHidden());
+        await basePct.fill('1000');
+        await bonusPct.fill('-20');
+        assert.equal(await finalPct.textContent(),'800.00%');
+        assert.equal(await times.textContent(),'×0.80');
+        await bonusPct.fill('-101');
+        assert.equal(await finalPct.textContent(),'—');
+        await bonusPct.clear();
+        assert.equal(await finalPct.textContent(),'—');
+        assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        assert.equal(await p.locator('#damageTestPanel').count(),0);
       }
       if(url==='collection-advanced.html'){
         assert.equal(await p.locator('#jroMvpBox').count(),0,'JRO search should be moved out of collection');
