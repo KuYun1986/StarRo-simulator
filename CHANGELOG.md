@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-21｜技能區預設值與天龍氣息倍率說明
+
+- 以 `3fc903b` 為基準，技能區 Base Lv. 預設 285、POW 預設 1,000，玩家可改值。天龍氣息即時顯示最大 HP、SP 對原始倍率的貢獻，沿用舊版公式。桌面與手機回歸涵蓋兩種模式、預設值及手動輸入。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-21｜獨立技能區
 
 - 以 `45986db` 為基準，從舊版 `d12df43d` 取回技能原始公式與繁星技能平衡表，新增獨立技能區，入口位於全站導覽的影子區旁。桌面與手機回歸涵蓋天龍氣息、忍者前置技能、魔力巔峰、武器自創額外與自訂倍率。 [舊版資料](https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258) · [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)

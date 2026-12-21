@@ -232,8 +232,8 @@
     '海市蜃樓':'分身施放記述技能，倍率依該技能而定。可輸入記述技能原始倍率乘以 0.3 後的數值。',
     '消除噩夢':'舊版記錄為無傷害倍率。'
   };
-  const defaults = {BLV:275, POW:600, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false};
-  const ninjaDefaults = {...defaults, POW:100, SPL:100, CON:100, SLV:5, PRE:5, variant:'normal'};
+  const defaults = {BLV:285, POW:1000, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false};
+  const ninjaDefaults = {...defaults, SPL:100, CON:100, SLV:5, PRE:5, variant:'normal'};
   const numericFields = {
     BLV:{label:'Base Lv.', min:1},
     SLV:{label:'技能等級', min:1, max:10},
@@ -263,6 +263,7 @@
   const extra = field('skillMultiplierExtra');
   const params = field('skillMultiplierParams');
   const method = field('skillMultiplierMethod');
+  const breathEffect = field('skillMultiplierBreathEffect');
   const percent = field('skillMultiplierPercent');
   const times = field('skillMultiplierTimes');
   const format = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -281,6 +282,13 @@
     const valid = Array.from(params.querySelectorAll('input[type="number"]')).every(input=>input.value!=='' && input.validity.valid);
     const base = valid ? activeFormula.evaluate(values) : null;
     original.value = Number.isFinite(base) ? Number(base.toFixed(8)) : '';
+    if(!breathEffect.hidden){
+      breathEffect.textContent = '';
+      if(Number.isFinite(base)){
+        const withoutHpSp = activeFormula.evaluate({...values, MHP:0, MSP:0});
+        breathEffect.textContent = `目前的最大 HP 和 SP 合計讓原始倍率增加 ${format.format(base - withoutHpSp)} 個百分點。可依角色面板調整。`;
+      }
+    }
     renderResult();
   }
 
@@ -333,6 +341,7 @@
     bonus.value = entry?.[1] ?? 0;
     original.value = '';
     method.textContent = activeFormula?.method || specialNotes[name] || '輸入原始技能倍率與繁星平衡加成。';
+    breathEffect.hidden = name!=='天龍氣息';
     params.replaceChildren(...(activeFormula?.fields ?? []).map(key=>makeParameter(key,name)));
     params.hidden = !params.childElementCount;
     if(activeFormula) updateOriginal();
