@@ -253,11 +253,6 @@
     return Number.isFinite(percent) ? percent : null;
   }
 
-  if(typeof module==='object' && module.exports){
-    module.exports = {JOB_SKILLS, formulas, defaults, ninjaDefaults, finalMultiplier};
-    return;
-  }
-
   const root = document.getElementById('skillMultiplierCalculator');
   if(!root) return;
   const field = id => root.querySelector('#'+id);
@@ -357,4 +352,5 @@
   bonus.addEventListener('input',renderResult);
   extra.addEventListener('input',renderResult);
   setJob('天龍氣息');
+  root.dataset.ready = 'true';
 })();

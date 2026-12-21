@@ -23,13 +23,13 @@ const server=http.createServer((req,res)=>{
   const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true});
   const failures=[],details=[];
-  const pages=['index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html'];
+  const pages=['skills.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html'];
   const expectedNav=[
     ['index.html','🏠 主頁'],['game.html','🎮 遊戲區'],
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
     ['collection.html','📚 收藏專區'],
     ['equipment.html','💰 裝備成本區'],['CASH.html','💳 現金區'],
-    ['shadow.html','💎 影子區'],['admin.html','🔐 管理後台']
+    ['shadow.html','💎 影子區'],['skills.html','⚔️ 技能區'],['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
     const canonical=url==='catalog.html'?'collection.html':url;
@@ -40,9 +40,11 @@ const server=http.createServer((req,res)=>{
       label:link.textContent.trim(),
       current:link.getAttribute('aria-current')
     })));
-    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain nine entrances');
+    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain ten entrances');
     assert.deepEqual(actual.map(link=>[link.href,link.label]).sort(),expectedNav.slice().sort(),url+' navigation labels or order differ');
     assert.deepEqual(actual.filter(link=>link.current==='page').map(link=>link.href),[canonical],url+' current-page marker is wrong');
+    const shadowIndex=actual.findIndex(link=>link.href==='shadow.html');
+    assert.equal(actual[shadowIndex+1]?.href,'skills.html',url+' should put skills next to shadow');
     const notVisible=await links.evaluateAll(elements=>elements.filter(link=>{
       const rect=link.getBoundingClientRect();
       const style=getComputedStyle(link);
@@ -254,18 +256,19 @@ const server=http.createServer((req,res)=>{
         await p.locator('#attackTypePhysical').click();
         assert.ok(await p.locator('#damagePatkRow').isVisible());
         assert.equal(await p.locator('#bestAttackStatHeader').textContent(),'PATK');
-
+        assert.equal(await p.locator('#skillMultiplierCalculator').count(),0);
+        assert.ok(await p.locator('.starro-global-nav a[href="skills.html"]').isVisible());
+      }
+      if(url==='skills.html'){
         const panel=p.locator('#skillMultiplierCalculator');
-        await p.locator('a[href="#skillMultiplierCalculator"]').click();
+        assert.equal(await panel.getAttribute('data-ready'),'true','Skill calculator did not initialize: '+errors.join(' | '));
         const job=panel.getByLabel('職業',{exact:true});
         const skill=panel.getByLabel('技能',{exact:true});
         const basePct=panel.locator('#skillMultiplierOriginal');
         const bonusPct=panel.locator('#skillMultiplierBonus');
         const finalPct=panel.locator('#skillMultiplierPercent');
         const times=panel.locator('#skillMultiplierTimes');
-        const scriptResponse=await p.request.get(base+'/skill-multipliers.js');
-        assert.equal(scriptResponse.status(),200,'Skill formula asset: '+scriptResponse.url());
-        assert.equal(await job.locator('option').count(),20,'Skill calculator failed to initialize: '+errors.join(' | '));
+        assert.equal(await job.locator('option').count(),20);
         assert.equal(await skill.inputValue(),'天龍氣息');
         await panel.getByLabel('計算模式').selectOption('normal');
         await panel.getByLabel('最大 HP',{exact:true}).fill('0');
@@ -310,7 +313,6 @@ const server=http.createServer((req,res)=>{
         assert.equal(await finalPct.textContent(),'—');
         await bonusPct.clear();
         assert.equal(await finalPct.textContent(),'—');
-        assert.equal(await p.locator('#bestAttackStatHeader').textContent(),'PATK');
         assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
         assert.equal(await p.locator('#damageTestPanel').count(),0);
       }
