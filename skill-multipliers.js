@@ -102,8 +102,13 @@
     "(10 × 150 + STR + INT) × Base Lv. ÷ 100");
   formula("十字斬擊", ["BLV","POW"], ({BLV, POW}) => (5 * 300 + POW * 5) * BLV / 100,
     "(5 × 300 + POW × 5) × Base Lv. ÷ 100");
-  formula("深淵墜落", ["BLV","SPL"], ({BLV, SPL}) => (150 + 650 * 5 + SPL * 5) * BLV / 100,
-    "(150 + 650 × 5 + SPL × 5) × Base Lv. ÷ 100");
+  // The StarRo Abyss Square description lists the base term and names the other scaling stats.
+  formulas.set('深淵墜落', {
+    fields:['ABYSS_LV','MAGIC_SWORD_MASTERY'],
+    evaluate:({ABYSS_LV, MAGIC_SWORD_MASTERY})=>(900 + 50 * MAGIC_SWORD_MASTERY) * ABYSS_LV,
+    method:'深淵墳場的技能說明列示（900 ＋ 50 × 魔劍精熟等級）× 技能等級。Base Lv. 和 SPL 的本服係數待確認，完整原始倍率可手動輸入。',
+    baseOnly:true
+  });
   formula("狂暴射擊", ["BLV","CON"], ({BLV, CON}) => (250 + 800 * 10 + CON * 15) * BLV / 100,
     "(250 + 800 × 10 + CON × 15) × Base Lv. ÷ 100");
   formula("連鎖射擊", ["BLV","CON"], ({BLV, CON}) => (800 + 2550 * 5 + CON * 15) * BLV / 100,
@@ -233,11 +238,13 @@
     '海市蜃樓':'分身施放記述技能，倍率依該技能而定。可輸入記述技能原始倍率乘以 0.3 後的數值。',
     '消除噩夢':'舊版記錄為無傷害倍率。'
   };
-  const defaults = {BLV:285, POW:1000, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false};
+  const defaults = {BLV:285, POW:1000, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false, ABYSS_LV:5, MAGIC_SWORD_MASTERY:5};
   const ninjaDefaults = {...defaults, SPL:100, CON:100, SLV:5, PRE:5, variant:'normal'};
   const numericFields = {
     BLV:{label:'Base Lv.', min:1},
     SLV:{label:'技能等級', min:1, max:10},
+    ABYSS_LV:{label:'技能等級', min:1, max:5},
+    MAGIC_SWORD_MASTERY:{label:'魔劍精熟等級', min:5},
     PRE:{label:'前置技能等級', min:0, max:10},
     POW:{label:'POW', min:0},
     SPL:{label:'SPL', min:0},
@@ -264,6 +271,7 @@
   const extra = field('skillMultiplierExtra');
   const params = field('skillMultiplierParams');
   const method = field('skillMultiplierMethod');
+  const basis = field('skillMultiplierBasis');
   const breathEffect = field('skillMultiplierBreathEffect');
   const balanceEvidence = field('skillMultiplierBalanceEvidence');
   const percent = field('skillMultiplierPercent');
@@ -283,7 +291,10 @@
   function updateOriginal(){
     const valid = Array.from(params.querySelectorAll('input[type="number"]')).every(input=>input.value!=='' && input.validity.valid);
     const base = valid ? activeFormula.evaluate(values) : null;
-    original.value = Number.isFinite(base) ? Number(base.toFixed(8)) : '';
+    original.value = !activeFormula.baseOnly && Number.isFinite(base) ? Number(base.toFixed(8)) : '';
+    if(activeFormula.baseOnly){
+      basis.textContent = Number.isFinite(base) ? `技能說明的基礎項 ${format.format(base)}%` : '技能說明的基礎項 —';
+    }
     if(!breathEffect.hidden){
       breathEffect.textContent = '';
       if(Number.isFinite(base)){
@@ -347,7 +358,9 @@
       ? '提供的繁星技能平衡截圖未列此項，暫以 0% 試算。'
       : `繁星技能平衡截圖記載 ${presetBonus}%。`;
     original.value = '';
+    original.placeholder = activeFormula?.baseOnly ? '待確認，可手動輸入' : '';
     method.textContent = activeFormula?.method || specialNotes[name] || '輸入原始技能倍率與繁星平衡加成。';
+    basis.hidden = !activeFormula?.baseOnly;
     breathEffect.hidden = name!=='天龍氣息';
     params.replaceChildren(...(activeFormula?.fields ?? []).map(key=>makeParameter(key,name)));
     params.hidden = !params.childElementCount;
@@ -357,7 +370,7 @@
 
   function setJob(preferred){
     const entries = JOB_SKILLS[job.value] || [];
-    skill.replaceChildren(...entries.map(([name])=>new Option(name, name)));
+    skill.replaceChildren(...entries.map(([name])=>new Option(name==='深淵墜落' ? '深淵墜落（深淵墳場）' : name, name)));
     field('skillMultiplierNameLabel').hidden = entries.length===0;
     if(entries.some(([name])=>name===preferred)) skill.value = preferred;
     setSkill();

@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-21｜深淵墳場倍率對照
+
+- 以 `afb9ce3` 為基準，移除深淵墜落誤套的萬丈深淵公式。深淵墳場依繁星技能說明顯示基礎項，Base Lv. 與 SPL 的完整係數標為待確認。套用 +170% 平衡加成時，使用玩家輸入的完整原始倍率。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-21｜繁星技能平衡截圖核對
 
 - 以 `96a91c8` 為基準，依使用者提供的本服截圖確認 94 個技能選項的加成。天晨一月修正為 +376%，深淵墳場依使用者確認對應深淵墜落 +170%。頁面標示截圖所載加成及未列加成的暫估值。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
