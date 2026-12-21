@@ -356,7 +356,7 @@
     balanceEvidence.hidden = !entry;
     balanceEvidence.textContent = presetBonus==null
       ? '提供的繁星技能平衡截圖未列此項，暫以 0% 試算。'
-      : `繁星技能平衡截圖記載 ${presetBonus}%。`;
+      : `繁星技能平衡記載 ${presetBonus}%。`;
     original.value = '';
     original.placeholder = activeFormula?.baseOnly ? '待確認，可手動輸入' : '';
     method.textContent = activeFormula?.method || specialNotes[name] || '輸入原始技能倍率與繁星平衡加成。';

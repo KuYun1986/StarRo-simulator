@@ -20,6 +20,10 @@ h2{margin:0 0 12px}
 .stat b{display:block;margin-top:5px;font-size:22px}
 @media(max-width:720px){.wrap{padding:12px}h1{font-size:23px}.card{padding:14px}}
 #skillMultiplierCalculator{scroll-margin-top:20px}
+.skill-damage-formulas{display:grid;gap:4px;margin:12px 0;overflow-wrap:anywhere}
+.skill-damage-formulas dt{font-weight:700}
+.skill-damage-formulas dd{margin:0}
+.skill-damage-formulas dd+dt{margin-top:6px}
 .skill-multiplier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0}
 .skill-multiplier-grid[hidden],.skill-multiplier-grid label[hidden]{display:none}
 .skill-multiplier-grid label{display:grid;align-content:start;gap:5px;min-width:0;font-weight:700}
@@ -36,7 +40,7 @@ h2{margin:0 0 12px}
 <link rel="stylesheet" href="starro-global-navigation.css?v=20261125-topactions">
 <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
 <script defer src="starro-global-navigation.js?v=20261221-skills"></script>
-<script defer src="skill-multipliers.js?v=20261221-abyss-square"></script>
+<script defer src="skill-multipliers.js?v=20261221-damage-formulas"></script>
 </head>
 <body>
 <main class="wrap">
@@ -55,7 +59,13 @@ h2{margin:0 0 12px}
 </nav>
 <section class="card" id="skillMultiplierCalculator" aria-labelledby="skillMultiplierHeading">
 <h2 id="skillMultiplierHeading">⚔️ 技能倍率試算</h2>
-<p class="tiny">選職業及技能，或自訂倍率。平衡後倍率＝原始倍率 ×［1 ＋（繁星平衡加成 ＋ 武器自創額外）÷ 100］。</p>
+<p class="tiny">選職業及技能，或自訂倍率。平衡後倍率＝原始倍率 ×［1 ＋（繁星平衡加成 ＋ 全技能最終傷害）÷ 100］。</p>
+<dl class="note skill-damage-formulas">
+  <dt>物理傷害公式</dt>
+  <dd>ATK ×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊% ＋ ATK%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類</dd>
+  <dt>法系傷害公式</dt>
+  <dd>MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類</dd>
+</dl>
 <div class="skill-multiplier-grid">
   <label><span id="skillMultiplierJobCaption">職業</span><select id="skillMultiplierJob" aria-labelledby="skillMultiplierJobCaption"></select></label>
   <label id="skillMultiplierNameLabel"><span id="skillMultiplierNameCaption">技能</span><select id="skillMultiplierName" aria-labelledby="skillMultiplierNameCaption"></select></label>
@@ -67,14 +77,13 @@ h2{margin:0 0 12px}
 <div class="skill-multiplier-grid">
   <label>技能原始倍率（%）<input id="skillMultiplierOriginal" type="number" min="0" step="any"></label>
   <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any" aria-describedby="skillMultiplierBalanceEvidence"></label>
-  <label>武器自創額外（%）<input id="skillMultiplierExtra" type="number" step="any" value="0"></label>
+  <label>全技能最終傷害（%）<input id="skillMultiplierExtra" type="number" step="any" value="0"></label>
 </div>
 <p class="tiny" id="skillMultiplierBalanceEvidence" hidden></p>
 <div class="summary" role="status">
   <div class="stat"><span class="label">平衡後技能倍率</span><b id="skillMultiplierPercent">—</b></div>
   <div class="stat"><span class="label">平衡加成乘數</span><b id="skillMultiplierTimes">—</b></div>
 </div>
-<p class="tiny">部分技能的原始倍率沿用舊版試算。<a href="https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258">查看舊版試算來源</a></p>
 </section>
 </main>
 <script src="starro-polish.js?v=20261125"></script>
