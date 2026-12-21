@@ -279,7 +279,12 @@ const server=http.createServer((req,res)=>{
         assert.equal(await basePct.inputValue(),'16775');
         assert.equal(await bonusPct.inputValue(),'414');
         assert.equal(await finalPct.textContent(),'86,223.50%');
-        assert.equal(await times.textContent(),'×862.24');
+        assert.equal(await times.textContent(),'×5.14');
+        const extraPct=panel.locator('#skillMultiplierExtra');
+        await extraPct.fill('20');
+        assert.equal(await finalPct.textContent(),'89,578.50%');
+        assert.equal(await times.textContent(),'×5.34');
+        await extraPct.fill('0');
         await panel.getByLabel('暗戰砲等級',{exact:true}).fill('0');
         assert.equal(await basePct.inputValue(),'14025');
         await skill.selectOption('海市蜃樓');
@@ -298,7 +303,7 @@ const server=http.createServer((req,res)=>{
         await basePct.fill('1000');
         await bonusPct.fill('-20');
         assert.equal(await finalPct.textContent(),'800.00%');
-        assert.equal(await times.textContent(),'×8.00');
+        assert.equal(await times.textContent(),'×0.80');
         await bonusPct.fill('-101');
         assert.equal(await finalPct.textContent(),'—');
         await bonusPct.clear();

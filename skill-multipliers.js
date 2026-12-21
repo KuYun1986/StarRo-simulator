@@ -265,6 +265,7 @@
   const skill = field('skillMultiplierName');
   const original = field('skillMultiplierOriginal');
   const bonus = field('skillMultiplierBonus');
+  const extra = field('skillMultiplierExtra');
   const params = field('skillMultiplierParams');
   const method = field('skillMultiplierMethod');
   const percent = field('skillMultiplierPercent');
@@ -275,9 +276,10 @@
   let values = parameterValues.general;
 
   function renderResult(){
-    const adjusted = original.disabled ? null : finalMultiplier(original.valueAsNumber, bonus.valueAsNumber);
+    const totalBonus = bonus.valueAsNumber + extra.valueAsNumber;
+    const adjusted = original.disabled ? null : finalMultiplier(original.valueAsNumber, totalBonus);
     percent.textContent = adjusted===null ? '—' : format.format(adjusted)+'%';
-    times.textContent = adjusted===null ? '—' : '×'+format.format(adjusted/100);
+    times.textContent = adjusted===null ? '—' : '×'+format.format(1+totalBonus/100);
   }
 
   function updateOriginal(){
@@ -328,7 +330,7 @@
     const entry = JOB_SKILLS[job.value]?.find(([item])=>item===name);
     activeFormula = entry ? formulas.get(name) : null;
     values = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
-    original.disabled = bonus.disabled = name==='消除噩夢';
+    original.disabled = bonus.disabled = extra.disabled = name==='消除噩夢';
     bonus.value = entry?.[1] ?? 0;
     original.value = '';
     method.textContent = activeFormula?.method || specialNotes[name] || '輸入原始技能倍率與繁星平衡加成。';
@@ -353,5 +355,6 @@
   skill.addEventListener('change',setSkill);
   original.addEventListener('input',renderResult);
   bonus.addEventListener('input',renderResult);
+  extra.addEventListener('input',renderResult);
   setJob('天龍氣息');
 })();

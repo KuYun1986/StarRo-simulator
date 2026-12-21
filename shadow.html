@@ -250,7 +250,7 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 </div></div></section>
 <section class="card" id="skillMultiplierCalculator" aria-labelledby="skillMultiplierHeading">
 <h2 id="skillMultiplierHeading">⚔️ 技能倍率試算</h2>
-<p class="tiny">選職業及技能，或自訂倍率。繁星技能平衡後倍率＝原始倍率 ×（1 ＋ 平衡加成 ÷ 100）。</p>
+<p class="tiny">選職業及技能，或自訂倍率。平衡後倍率＝原始倍率 ×［1 ＋（繁星平衡加成 ＋ 武器自創額外）÷ 100］。</p>
 <div class="skill-multiplier-grid">
   <label>職業<select id="skillMultiplierJob"></select></label>
   <label id="skillMultiplierNameLabel">技能<select id="skillMultiplierName"></select></label>
@@ -259,11 +259,12 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 <p class="note" id="skillMultiplierMethod"></p>
 <div class="skill-multiplier-grid">
   <label>技能原始倍率（%）<input id="skillMultiplierOriginal" type="number" min="0" step="any"></label>
-  <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" min="-100" step="any"></label>
+  <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any"></label>
+  <label>武器自創額外（%）<input id="skillMultiplierExtra" type="number" step="any" value="0"></label>
 </div>
 <div class="summary" role="status">
   <div class="stat"><span class="label">平衡後技能倍率</span><b id="skillMultiplierPercent">—</b></div>
-  <div class="stat"><span class="label">倍率倍數</span><b id="skillMultiplierTimes">—</b></div>
+  <div class="stat"><span class="label">平衡加成乘數</span><b id="skillMultiplierTimes">—</b></div>
 </div>
 <p class="tiny">採用舊版技能公式和繁星平衡表。舊版未列加成的技能以 0% 試算。<a href="https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258">查看舊版來源</a></p>
 </section>
