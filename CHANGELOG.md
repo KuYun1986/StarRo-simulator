@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-21｜技能區角色素質欄位
+
+- 以 `404999b` 為基準，將 Base Lv.、POW、SPL、CON、STR、INT 集中在各職業共用的角色素質區。切換技能時保留輸入，當前技能公式採用的欄位參與驗證與計算。瀏覽器回歸涵蓋 19 組職業、素質換算及手動倍率。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 依使用者確認，冰刃斬會受 SPL 影響、毀滅彗星會受 Base Lv. 影響。頁面將本服係數標為待確認，列出舊版參考值並支援手動輸入。
+
 ## 2026-12-21｜技能區全技能最終傷害
 
 - 以 `6b575c3` 為基準，將技能區欄位改名為「全技能最終傷害（%）」，在倍率說明下方加入物理與法系傷害公式。已記載的加成提示刪除「截圖」兩字，頁尾移除舊版試算說明及連結。瀏覽器回歸驗證公式文字、新欄名與試算結果。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)

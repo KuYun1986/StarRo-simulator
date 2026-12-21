@@ -268,8 +268,13 @@ const server=http.createServer((req,res)=>{
         const bonusPct=panel.locator('#skillMultiplierBonus');
         const finalPct=panel.locator('#skillMultiplierPercent');
         const times=panel.locator('#skillMultiplierTimes');
+        const method=panel.locator('#skillMultiplierMethod');
         const level=panel.getByLabel('Base Lv.',{exact:true});
         const pow=panel.getByLabel('POW',{exact:true});
+        const spl=panel.getByLabel('SPL',{exact:true});
+        const con=panel.getByLabel('CON',{exact:true});
+        const intelligence=panel.getByLabel('INT',{exact:true});
+        const stats=panel.getByRole('group',{name:'角色素質'});
         const breathEffect=panel.locator('#skillMultiplierBreathEffect');
         const balanceEvidence=panel.locator('#skillMultiplierBalanceEvidence');
         const damageFormulas=panel.locator('.skill-damage-formulas');
@@ -325,6 +330,17 @@ const server=http.createServer((req,res)=>{
         await panel.getByLabel('魔力巔峰',{exact:true}).check();
         assert.equal(await basePct.inputValue(),'7100');
         assert.equal(await finalPct.textContent(),'112,748.00%');
+        assert.match(await method.textContent(),/SPL 影響，係數待確認/);
+        await spl.fill('400');
+        assert.equal(await basePct.inputValue(),'7100');
+        await skill.selectOption('毀滅彗星');
+        assert.match(await method.textContent(),/Base Lv\. 影響，係數待確認/);
+        assert.equal(await basePct.inputValue(),'6000');
+        await basePct.fill('7000');
+        await level.fill('285');
+        assert.equal(await basePct.inputValue(),'7000');
+        assert.equal(await finalPct.textContent(),'38,150.00%');
+        await level.fill('280');
 
         await job.selectOption('天帝');
         await skill.selectOption('天晨一月');
@@ -339,10 +355,13 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusPct.inputValue(),'170');
         assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 170%。');
         assert.equal(await basis.textContent(),'技能說明的基礎項 5,750.00%');
-        assert.match(await panel.locator('#skillMultiplierMethod').textContent(),/Base Lv\. 和 SPL 的本服係數待確認/);
+        assert.match(await method.textContent(),/Base Lv\. 和 SPL 的本服係數待確認/);
         assert.equal(await basePct.inputValue(),'');
         assert.equal(await finalPct.textContent(),'—');
         await basePct.fill('12000');
+        assert.equal(await finalPct.textContent(),'32,400.00%');
+        await spl.fill('100');
+        assert.equal(await basePct.inputValue(),'12000');
         assert.equal(await finalPct.textContent(),'32,400.00%');
         await mastery.fill('10');
         assert.equal(await basis.textContent(),'技能說明的基礎項 7,000.00%');
@@ -362,8 +381,35 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusPct.inputValue(),'0');
         assert.match(await balanceEvidence.textContent(),/截圖未列此項/);
 
+        const jobs=await job.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean));
+        for(const name of jobs){
+          await job.selectOption(name);
+          assert.ok(await stats.isVisible(),name+' 應顯示角色素質');
+          assert.deepEqual(await stats.getByRole('spinbutton').evaluateAll(inputs=>inputs.map(input=>input.labels[0].textContent)),
+            ['Base Lv.','POW','SPL','CON','STR','INT'],name+' 應提供完整素質欄位');
+        }
+        await job.selectOption('元素支配者');
+        await intelligence.fill('100');
+        assert.equal(await basePct.inputValue(),'3640');
+        await skill.selectOption('雷霆陣地');
+        assert.equal(await intelligence.inputValue(),'100');
+        assert.equal(await spl.inputValue(),'100');
+        assert.equal(await basePct.inputValue(),'18760');
+        await job.selectOption('風鷹狩獵者');
+        await con.fill('600');
+        assert.equal(await basePct.inputValue(),'54600');
+        await spl.clear();
+        assert.equal(await basePct.inputValue(),'54600');
+        await job.selectOption('元素支配者');
+        await skill.selectOption('雷霆陣地');
+        assert.equal(await basePct.inputValue(),'');
+        await spl.fill('100');
+        assert.equal(await basePct.inputValue(),'18760');
+        assert.ok(await stats.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+
         await job.selectOption('');
         assert.ok(await skill.isHidden());
+        assert.ok(await stats.isHidden());
         assert.ok(await balanceEvidence.isHidden());
         await basePct.fill('1000');
         await bonusPct.fill('-20');

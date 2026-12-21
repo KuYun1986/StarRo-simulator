@@ -51,11 +51,11 @@
   formula("帝國十字", ["BLV","POW"], ({BLV, POW}) => (1650 + 1350 * 5 + POW * 5 + 10 * 25) * BLV / 100,
     "(1650 + 1350 × 5 + POW × 5 + 10 × 25) × Base Lv. ÷ 100");
   formula("冰刃斬", ["climax"], ({climax}) => climax ? 7100 : 5200,
-    "舊版收錄的 Lv.5 原始倍率為一般 5,200%、魔力巔峰 7,100%。");
+    "本服原始倍率受 SPL 影響，係數待確認。舊版 Lv.5 參考值為一般 5,200%、魔力巔峰 7,100%。可手動輸入本服原始倍率。");
   formula("豔紅魔矢", ["BLV","SPL"], ({BLV, SPL}) => ((5 * 400 + SPL * 3) + (5 * 750 + SPL * 5)) * BLV / 100,
     "((5 × 400 + SPL × 3) + (5 × 750 + SPL × 5)) × Base Lv. ÷ 100");
   formula("毀滅彗星", [], () => 6000,
-    "舊版收錄的 Lv.5 原始倍率為 6,000%。");
+    "本服原始倍率受 Base Lv. 影響，係數待確認。舊版 Lv.5 參考值為 6,000%。可手動輸入本服原始倍率。");
   formula("神秘幻滅", ["BLV","SPL"], ({BLV, SPL}) => (5 * 950 + SPL * 5) * BLV / 100,
     "(5 × 950 + SPL × 5) × Base Lv. ÷ 100");
   formula("超自然波", ["BLV","INT"], ({BLV, INT}) => (70 * 5 + INT * 3) * 2 * BLV / 100,
@@ -240,6 +240,7 @@
   };
   const defaults = {BLV:285, POW:1000, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false, ABYSS_LV:5, MAGIC_SWORD_MASTERY:5};
   const ninjaDefaults = {...defaults, SPL:100, CON:100, SLV:5, PRE:5, variant:'normal'};
+  const characterStats = ['BLV','POW','SPL','CON','STR','INT'];
   const numericFields = {
     BLV:{label:'Base Lv.', min:1},
     SLV:{label:'技能等級', min:1, max:10},
@@ -269,6 +270,8 @@
   const original = field('skillMultiplierOriginal');
   const bonus = field('skillMultiplierBonus');
   const extra = field('skillMultiplierExtra');
+  const stats = field('skillMultiplierStats');
+  const statsGrid = stats.querySelector('.skill-multiplier-grid');
   const params = field('skillMultiplierParams');
   const method = field('skillMultiplierMethod');
   const basis = field('skillMultiplierBasis');
@@ -289,7 +292,8 @@
   }
 
   function updateOriginal(){
-    const valid = Array.from(params.querySelectorAll('input[type="number"]')).every(input=>input.value!=='' && input.validity.valid);
+    const inputs = [...stats.elements, ...params.querySelectorAll('input[type="number"]')];
+    const valid = inputs.every(input=>!activeFormula.fields.includes(input.name) || (input.value!=='' && input.validity.valid));
     const base = valid ? activeFormula.evaluate(values) : null;
     original.value = !activeFormula.baseOnly && Number.isFinite(base) ? Number(base.toFixed(8)) : '';
     if(activeFormula.baseOnly){
@@ -337,9 +341,10 @@
         if(Number.isFinite(values[key])) input.value = values[key];
       }
     }
+    input.name = key;
     input.addEventListener('input',()=>{
       values[key] = input.type==='checkbox' ? input.checked : key==='variant' ? input.value : input.valueAsNumber;
-      updateOriginal();
+      if(activeFormula?.fields.includes(key)) updateOriginal();
     });
     label.append(input);
     return label;
@@ -350,7 +355,6 @@
     const entry = JOB_SKILLS[job.value]?.find(([item])=>item===name);
     const presetBonus = entry?.[1];
     activeFormula = entry ? formulas.get(name) : null;
-    values = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
     original.disabled = bonus.disabled = extra.disabled = name==='消除噩夢';
     bonus.value = presetBonus ?? 0;
     balanceEvidence.hidden = !entry;
@@ -362,7 +366,8 @@
     method.textContent = activeFormula?.method || specialNotes[name] || '輸入原始技能倍率與繁星平衡加成。';
     basis.hidden = !activeFormula?.baseOnly;
     breathEffect.hidden = name!=='天龍氣息';
-    params.replaceChildren(...(activeFormula?.fields ?? []).map(key=>makeParameter(key,name)));
+    const skillFields = (activeFormula?.fields ?? []).filter(key=>!characterStats.includes(key));
+    params.replaceChildren(...skillFields.map(key=>makeParameter(key,name)));
     params.hidden = !params.childElementCount;
     if(activeFormula) updateOriginal();
     else renderResult();
@@ -370,6 +375,9 @@
 
   function setJob(preferred){
     const entries = JOB_SKILLS[job.value] || [];
+    values = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
+    stats.hidden = entries.length===0;
+    statsGrid.replaceChildren(...(entries.length ? characterStats.map(key=>makeParameter(key)) : []));
     skill.replaceChildren(...entries.map(([name])=>new Option(name==='深淵墜落' ? '深淵墜落（深淵墳場）' : name, name)));
     field('skillMultiplierNameLabel').hidden = entries.length===0;
     if(entries.some(([name])=>name===preferred)) skill.value = preferred;
