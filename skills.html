@@ -36,7 +36,7 @@ h2{margin:0 0 12px}
 <link rel="stylesheet" href="starro-global-navigation.css?v=20261125-topactions">
 <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
 <script defer src="starro-global-navigation.js?v=20261221-skills"></script>
-<script defer src="skill-multipliers.js?v=20261221-level285"></script>
+<script defer src="skill-multipliers.js?v=20261221-balance"></script>
 </head>
 <body>
 <main class="wrap">
@@ -65,14 +65,15 @@ h2{margin:0 0 12px}
 <p class="tiny" id="skillMultiplierBreathEffect" hidden></p>
 <div class="skill-multiplier-grid">
   <label>技能原始倍率（%）<input id="skillMultiplierOriginal" type="number" min="0" step="any"></label>
-  <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any"></label>
+  <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any" aria-describedby="skillMultiplierBalanceEvidence"></label>
   <label>武器自創額外（%）<input id="skillMultiplierExtra" type="number" step="any" value="0"></label>
 </div>
+<p class="tiny" id="skillMultiplierBalanceEvidence" hidden></p>
 <div class="summary" role="status">
   <div class="stat"><span class="label">平衡後技能倍率</span><b id="skillMultiplierPercent">—</b></div>
   <div class="stat"><span class="label">平衡加成乘數</span><b id="skillMultiplierTimes">—</b></div>
 </div>
-<p class="tiny">採用舊版技能公式和繁星平衡表。舊版未列加成的技能以 0% 試算。<a href="https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258">查看舊版來源</a></p>
+<p class="tiny">原始倍率採用舊版試算公式。<a href="https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258">查看舊版來源</a></p>
 </section>
 </main>
 <script src="starro-polish.js?v=20261125"></script>

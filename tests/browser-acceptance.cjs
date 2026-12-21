@@ -271,6 +271,7 @@ const server=http.createServer((req,res)=>{
         const level=panel.getByLabel('Base Lv.',{exact:true});
         const pow=panel.getByLabel('POW',{exact:true});
         const breathEffect=panel.locator('#skillMultiplierBreathEffect');
+        const balanceEvidence=panel.locator('#skillMultiplierBalanceEvidence');
         assert.equal(await job.locator('option').count(),20);
         assert.equal(await skill.inputValue(),'天龍氣息');
         assert.equal(await level.inputValue(),'285');
@@ -316,8 +317,28 @@ const server=http.createServer((req,res)=>{
         await panel.getByLabel('魔力巔峰',{exact:true}).check();
         assert.equal(await basePct.inputValue(),'7100');
         assert.equal(await finalPct.textContent(),'112,748.00%');
+
+        await job.selectOption('天帝');
+        await skill.selectOption('天晨一月');
+        assert.equal(await bonusPct.inputValue(),'376');
+        assert.equal(await times.textContent(),'×4.76');
+        assert.match(await balanceEvidence.textContent(),/截圖記載 376%/);
+        await job.selectOption('深淵追跡者');
+        await skill.selectOption('深淵墜落');
+        assert.equal(await bonusPct.inputValue(),'170');
+        assert.match(await balanceEvidence.textContent(),/截圖記載 170%/);
+        await job.selectOption('十字影武');
+        await skill.selectOption('暗影刺擊');
+        assert.equal(await bonusPct.inputValue(),'0');
+        assert.match(await balanceEvidence.textContent(),/截圖記載 0%/);
+        await job.selectOption('聖裁者');
+        await skill.selectOption('火焰彈');
+        assert.equal(await bonusPct.inputValue(),'0');
+        assert.match(await balanceEvidence.textContent(),/截圖未列此項/);
+
         await job.selectOption('');
         assert.ok(await skill.isHidden());
+        assert.ok(await balanceEvidence.isHidden());
         await basePct.fill('1000');
         await bonusPct.fill('-20');
         assert.equal(await finalPct.textContent(),'800.00%');

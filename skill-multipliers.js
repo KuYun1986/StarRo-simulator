@@ -4,6 +4,7 @@
   // Source: shadow.html at d12df43d8f55a12b699127dcdd985e6b60580feb.
   // The archived formulas include RO Calculator/kRO, TwRO ninja data (2024-07-23),
   // and the site's historical StarRo balance table.
+  // Balance values come from the supplied StarRo screenshots. Null means unlisted.
   const JOB_SKILLS = {
     "盧恩龍爵": [["風暴衝擊",1127],["風暴斬擊",177],["天龍氣息",80],["狂暴粉碎",180],["天龍擊刺",382]],
     "帝國聖衛軍": [["聖十字雨",380],["瞬間斬擊",232],["盾牌投擲",380],["光芒之矛",586],["帝國十字",363]],
@@ -14,15 +15,15 @@
     "十字影武": [["十字斬",200],["暗影刺擊",0],["野蠻衝擊",286],["心靈震波",1321],["十字斬擊",350]],
     "深淵追跡者": [["深淵墜落",170],["狂暴射擊",440],["連鎖射擊",445],["追跡突擊",1025],["追跡射擊",1977],["深淵火焰",100],["靈巧刺擊",386]],
     "樞機主教": [["聖光打擊(書)",484],["聖光打擊(錘)",484],["制裁謳歌",30],["神聖之花",48]],
-    "聖裁者": [["虎砲",20],["爆破衝擊",555],["第三擊 癒治",1250],["烈火氣彈",872],["火焰彈",0]],
+    "聖裁者": [["虎砲",20],["爆破衝擊",555],["第三擊 癒治",1250],["烈火氣彈",872],["火焰彈",null]],
     "風鷹狩獵者": [["漸進狙擊",170],["毀滅風暴",350],["磐石陷阱",2900],["深盲陷阱",2900],["急速陷阱",2900],["火焰陷阱",2900]],
     "天籟頌者": [["金屬狂怒",131],["節奏射擊",247],["大暴雨",3990],["節奏搖擺",170]],
     "樂之舞靈": [["金屬狂怒",131],["節奏射擊",247],["大暴雨",3990],["節奏搖擺",170]],
-    "月影忍者/疾風忍者": [["飛刀-扭曲",0],["飛刀-旋轉",575],["飛刀-曲折",0],["飛刀-噩夢",0],["風魔飛鏢-掌握",0],["風魔飛鏢-構築",350],["詭影狩獵",0],["詭影舞動",0],["詭影閃光",135],["詭影-噩夢",0],["火焰砲",260],["冷焰砲",414],["雷電砲",275],["金龍砲",440],["暗戰砲",600],["暗黑龍-噩夢",0],["海市蜃樓",0],["滲透",0],["致命融化",0],["消除噩夢",0]],
+    "月影忍者/疾風忍者": [["飛刀-扭曲",null],["飛刀-旋轉",575],["飛刀-曲折",null],["飛刀-噩夢",null],["風魔飛鏢-掌握",null],["風魔飛鏢-構築",350],["詭影狩獵",null],["詭影舞動",null],["詭影閃光",135],["詭影-噩夢",null],["火焰砲",260],["冷焰砲",414],["雷電砲",275],["金龍砲",440],["暗戰砲",600],["暗黑龍-噩夢",null],["海市蜃樓",null],["滲透",null],["致命融化",null],["消除噩夢",null]],
     "夜行使": [["夜裡的警惕",607],["獨一槍彈",671],["螺旋射擊",800],["洞中急火",900],["落空手榴彈",1285],["狂野射擊",567],["午夜墜落",500]],
     "終極初學者": [["地面重力",218],["地獄毀滅",508],["新霜凍術",305],["巨型音速投擲",260],["連續盾擊衝撞",125]],
     "魂靈師": [["玄鹿砲",363],["玄鹿葉風",305],["鐵虎咆哮",768],["鐵虎空心爪",143],["鐵虎亂舞",363]],
-    "天帝": [["天晨一陽",274],["天晨一月",274]],
+    "天帝": [["天晨一陽",274],["天晨一月",376]],
     "契靈士": [["四方神符",33],["死靈淨化",260]]
   };
 
@@ -264,6 +265,7 @@
   const params = field('skillMultiplierParams');
   const method = field('skillMultiplierMethod');
   const breathEffect = field('skillMultiplierBreathEffect');
+  const balanceEvidence = field('skillMultiplierBalanceEvidence');
   const percent = field('skillMultiplierPercent');
   const times = field('skillMultiplierTimes');
   const format = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -335,10 +337,15 @@
   function setSkill(){
     const name = skill.value;
     const entry = JOB_SKILLS[job.value]?.find(([item])=>item===name);
+    const presetBonus = entry?.[1];
     activeFormula = entry ? formulas.get(name) : null;
     values = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
     original.disabled = bonus.disabled = extra.disabled = name==='消除噩夢';
-    bonus.value = entry?.[1] ?? 0;
+    bonus.value = presetBonus ?? 0;
+    balanceEvidence.hidden = !entry;
+    balanceEvidence.textContent = presetBonus==null
+      ? '提供的繁星技能平衡截圖未列此項，暫以 0% 試算。'
+      : `繁星技能平衡截圖記載 ${presetBonus}%。`;
     original.value = '';
     method.textContent = activeFormula?.method || specialNotes[name] || '輸入原始技能倍率與繁星平衡加成。';
     breathEffect.hidden = name!=='天龍氣息';
