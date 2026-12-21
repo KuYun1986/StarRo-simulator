@@ -263,7 +263,9 @@ const server=http.createServer((req,res)=>{
         const bonusPct=panel.locator('#skillMultiplierBonus');
         const finalPct=panel.locator('#skillMultiplierPercent');
         const times=panel.locator('#skillMultiplierTimes');
-        assert.equal(await job.locator('option').count(),20);
+        const scriptResponse=await p.request.get(base+'/skill-multipliers.js');
+        assert.equal(scriptResponse.status(),200,'Skill formula asset: '+scriptResponse.url());
+        assert.equal(await job.locator('option').count(),20,'Skill calculator failed to initialize: '+errors.join(' | '));
         assert.equal(await skill.inputValue(),'天龍氣息');
         await panel.getByLabel('計算模式').selectOption('normal');
         await panel.getByLabel('最大 HP',{exact:true}).fill('0');
