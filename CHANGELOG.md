@@ -5,6 +5,7 @@
 ## 2026-12-21｜技能區角色素質欄位
 
 - 以 `404999b` 為基準，將 Base Lv.、POW、SPL、CON、STR、INT 集中在各職業共用的角色素質區。切換技能時保留輸入，當前技能公式採用的欄位參與驗證與計算。瀏覽器回歸涵蓋 19 組職業、素質換算及手動倍率。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 依使用者確認，冰刃斬會受 SPL 影響、毀滅彗星會受 Base Lv. 影響。頁面將本服係數標為待確認，列出舊版參考值並支援手動輸入。
 
 ## 2026-12-21｜技能區全技能最終傷害
 

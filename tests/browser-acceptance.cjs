@@ -268,6 +268,7 @@ const server=http.createServer((req,res)=>{
         const bonusPct=panel.locator('#skillMultiplierBonus');
         const finalPct=panel.locator('#skillMultiplierPercent');
         const times=panel.locator('#skillMultiplierTimes');
+        const method=panel.locator('#skillMultiplierMethod');
         const level=panel.getByLabel('Base Lv.',{exact:true});
         const pow=panel.getByLabel('POW',{exact:true});
         const spl=panel.getByLabel('SPL',{exact:true});
@@ -329,6 +330,17 @@ const server=http.createServer((req,res)=>{
         await panel.getByLabel('魔力巔峰',{exact:true}).check();
         assert.equal(await basePct.inputValue(),'7100');
         assert.equal(await finalPct.textContent(),'112,748.00%');
+        assert.match(await method.textContent(),/SPL 影響，係數待確認/);
+        await spl.fill('400');
+        assert.equal(await basePct.inputValue(),'7100');
+        await skill.selectOption('毀滅彗星');
+        assert.match(await method.textContent(),/Base Lv\. 影響，係數待確認/);
+        assert.equal(await basePct.inputValue(),'6000');
+        await basePct.fill('7000');
+        await level.fill('285');
+        assert.equal(await basePct.inputValue(),'7000');
+        assert.equal(await finalPct.textContent(),'38,150.00%');
+        await level.fill('280');
 
         await job.selectOption('天帝');
         await skill.selectOption('天晨一月');
@@ -343,7 +355,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusPct.inputValue(),'170');
         assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 170%。');
         assert.equal(await basis.textContent(),'技能說明的基礎項 5,750.00%');
-        assert.match(await panel.locator('#skillMultiplierMethod').textContent(),/Base Lv\. 和 SPL 的本服係數待確認/);
+        assert.match(await method.textContent(),/Base Lv\. 和 SPL 的本服係數待確認/);
         assert.equal(await basePct.inputValue(),'');
         assert.equal(await finalPct.textContent(),'—');
         await basePct.fill('12000');
