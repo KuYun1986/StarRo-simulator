@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-21｜影子區技能倍率試算
+
+- 以 `45986db` 為基準，從舊版 `d12df43d` 取回技能原始公式與繁星技能平衡表，新增影子區的獨立倍率試算。桌面與手機回歸涵蓋天龍氣息、忍者前置技能、魔力巔峰與自訂倍率。 [舊版資料](https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258) · [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-17｜後台對比與每日禮編輯
 
 - 以 `24e204a` 為基準，深色後台摺疊標題改用亮色文字。現金區後台可以新增、刪除或修改每日禮階段、品項、數量、整筆紅利價值及推薦。前台套用後台清單，個人清單可選擇恢復為後台清單。

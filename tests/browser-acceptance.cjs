@@ -254,6 +254,58 @@ const server=http.createServer((req,res)=>{
         await p.locator('#attackTypePhysical').click();
         assert.ok(await p.locator('#damagePatkRow').isVisible());
         assert.equal(await p.locator('#bestAttackStatHeader').textContent(),'PATK');
+
+        const panel=p.locator('#skillMultiplierCalculator');
+        await p.locator('a[href="#skillMultiplierCalculator"]').click();
+        const job=panel.getByLabel('職業',{exact:true});
+        const skill=panel.getByLabel('技能',{exact:true});
+        const basePct=panel.locator('#skillMultiplierOriginal');
+        const bonusPct=panel.locator('#skillMultiplierBonus');
+        const finalPct=panel.locator('#skillMultiplierPercent');
+        const times=panel.locator('#skillMultiplierTimes');
+        assert.equal(await job.locator('option').count(),20);
+        assert.equal(await skill.inputValue(),'天龍氣息');
+        await panel.getByLabel('計算模式').selectOption('normal');
+        await panel.getByLabel('最大 HP',{exact:true}).fill('0');
+        await panel.getByLabel('最大 SP',{exact:true}).fill('0');
+        await panel.getByLabel('POW',{exact:true}).fill('0');
+        assert.equal(await basePct.inputValue(),'11688');
+        assert.equal(await finalPct.textContent(),'21,038.40%');
+        await panel.getByLabel('計算模式').selectOption('aura');
+        assert.equal(await basePct.inputValue(),'11687.5');
+
+        await job.selectOption('月影忍者/疾風忍者');
+        await skill.selectOption('冷焰砲');
+        assert.equal(await basePct.inputValue(),'16775');
+        assert.equal(await bonusPct.inputValue(),'414');
+        assert.equal(await finalPct.textContent(),'86,223.50%');
+        assert.equal(await times.textContent(),'×862.24');
+        await panel.getByLabel('暗戰砲等級',{exact:true}).fill('0');
+        assert.equal(await basePct.inputValue(),'14025');
+        await skill.selectOption('海市蜃樓');
+        assert.equal(await basePct.inputValue(),'');
+        assert.equal(await finalPct.textContent(),'—');
+        await skill.selectOption('消除噩夢');
+        assert.ok(await basePct.isDisabled());
+
+        await job.selectOption('禁咒魔導士');
+        assert.equal(await basePct.inputValue(),'5200');
+        await panel.getByLabel('魔力巔峰',{exact:true}).check();
+        assert.equal(await basePct.inputValue(),'7100');
+        assert.equal(await finalPct.textContent(),'112,748.00%');
+        await job.selectOption('');
+        assert.ok(await skill.isHidden());
+        await basePct.fill('1000');
+        await bonusPct.fill('-20');
+        assert.equal(await finalPct.textContent(),'800.00%');
+        assert.equal(await times.textContent(),'×8.00');
+        await bonusPct.fill('-101');
+        assert.equal(await finalPct.textContent(),'—');
+        await bonusPct.clear();
+        assert.equal(await finalPct.textContent(),'—');
+        assert.equal(await p.locator('#bestAttackStatHeader').textContent(),'PATK');
+        assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        assert.equal(await p.locator('#damageTestPanel').count(),0);
       }
       if(url==='collection-advanced.html'){
         assert.equal(await p.locator('#jroMvpBox').count(),0,'JRO search should be moved out of collection');

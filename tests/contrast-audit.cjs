@@ -86,6 +86,11 @@ async function clickIf(p,selector){
      await p.locator('#exchangeXrSources summary').click();
      await runAxe(p,report,file,mode,'gacha-exchange');
 
+    }else if(file==='shadow.html'){
+     const skills=p.locator('#skillMultiplierCalculator');
+     await skills.getByLabel('職業',{exact:true}).selectOption('月影忍者/疾風忍者');
+     await skills.getByLabel('技能',{exact:true}).selectOption('冷焰砲');
+     await runAxe(p,report,file,mode,'shadow-skill-parameters');
     }else if(file==='CASH.html'){
      await p.locator('#cumulativeRewardsDetails > summary').click();
      await p.locator('#cumulativeAmount').fill('1000');

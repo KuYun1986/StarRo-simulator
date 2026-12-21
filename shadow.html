@@ -36,6 +36,18 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 .zero{color:#ffb36a}
 @media(max-width:720px){.wrap{padding:12px}h1{font-size:23px}.card{padding:14px}.summary{grid-template-columns:1fr}}
 
+
+#skillMultiplierCalculator{scroll-margin-top:20px}
+.skill-multiplier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:12px 0}
+.skill-multiplier-grid[hidden],.skill-multiplier-grid label[hidden]{display:none}
+.skill-multiplier-grid label{display:grid;align-content:start;gap:5px;min-width:0;font-weight:700}
+.skill-multiplier-grid :is(input:not([type="checkbox"]),select){width:100%;min-width:0;min-height:42px;padding:8px 10px;font:inherit;color:#294654;background:#fff;border:1px solid #8099a7;border-radius:8px}
+.skill-multiplier-grid :is(input,select):focus-visible{outline:2px solid #326a68;outline-offset:2px}
+.skill-multiplier-grid label.skill-multiplier-switch{display:flex;align-items:center;gap:8px;min-height:44px;align-self:end}
+#skillMultiplierCalculator .summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+#skillMultiplierCalculator .stat b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#skillMultiplierMethod{overflow-wrap:anywhere}
+
 #crystalRows select:disabled{opacity:.45;cursor:not-allowed;background:#10151c;color:#7f8996}
 </style>
 
@@ -73,6 +85,7 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 <a href="admin.html">🔐 管理後台</a>
 </nav>
 <div class="sub">影子結晶、升級素質與傷害倍率比較。</div>
+<div class="actions"><a class="game-page-link" href="#skillMultiplierCalculator">⚔️ 技能倍率試算</a></div>
 <section class="card" id="crystalSimulator">
 <h2>💎 影子區</h2>
 <div class="tiny">影子結晶試算｜預計等級為 Lv.0 時「原本等級」會鎖定；取得推薦或選擇預計等級後才可輸入原本等級。</div><div id="shadowMainPanel"><div class="note" id="damageMultiplierCompare" style="margin-top:14px">
@@ -235,6 +248,25 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
       吸血收藏x6(A)=SMATK+24%
     </div>
 </div></div></section>
+<section class="card" id="skillMultiplierCalculator" aria-labelledby="skillMultiplierHeading">
+<h2 id="skillMultiplierHeading">⚔️ 技能倍率試算</h2>
+<p class="tiny">選職業及技能，或自訂倍率。繁星技能平衡後倍率＝原始倍率 ×（1 ＋ 平衡加成 ÷ 100）。</p>
+<div class="skill-multiplier-grid">
+  <label>職業<select id="skillMultiplierJob"></select></label>
+  <label id="skillMultiplierNameLabel">技能<select id="skillMultiplierName"></select></label>
+</div>
+<div class="skill-multiplier-grid" id="skillMultiplierParams" hidden></div>
+<p class="note" id="skillMultiplierMethod"></p>
+<div class="skill-multiplier-grid">
+  <label>技能原始倍率（%）<input id="skillMultiplierOriginal" type="number" min="0" step="any"></label>
+  <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" min="-100" step="any"></label>
+</div>
+<div class="summary" role="status">
+  <div class="stat"><span class="label">平衡後技能倍率</span><b id="skillMultiplierPercent">—</b></div>
+  <div class="stat"><span class="label">倍率倍數</span><b id="skillMultiplierTimes">—</b></div>
+</div>
+<p class="tiny">採用舊版技能公式和繁星平衡表。舊版未列加成的技能以 0% 試算。<a href="https://github.com/KuYun1986/StarRo-simulator/blob/d12df43d8f55a12b699127dcdd985e6b60580feb/shadow.html#L1258">查看舊版來源</a></p>
+</section>
 </div>
 <script id="crystalSimulatorScript">
 (function(){
@@ -736,6 +768,7 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
   recalcDamageCompare();
 })();
 </script>
+<script src="skill-multipliers.js?v=20261221"></script>
 <script src="ro-front-theme.js"></script>
 <script src="front-cms.js"></script>
 <script src="starro-polish.js?v=20261125"></script>

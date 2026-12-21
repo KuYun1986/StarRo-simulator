@@ -15,6 +15,8 @@
 - UR 隨機服飾書盒的估值取 64 本書的等機率均價，同步物價表及累儲；本機可保存試算書價。物價表支援名稱及編號搜尋，手機可展開編輯欄位，後台可指定移動位置。
 - 後台深色摺疊標題使用亮色文字。現金區每日禮以 `features.cash.dailyRewards` 保存，透過現金區統一儲存流程驗證與發布，公用清單與瀏覽器的個人試算可各自使用。
 
+- 影子區新增技能倍率試算，`skill-multipliers.js` 收錄舊版 19 組職業、107 個技能選項，支援天龍氣息兩種模式、忍者前置技能、部分禁咒魔導士的魔力巔峰倍率及自訂試算。原始資料取自 `d12df43d`，現行繁星平衡數值待遊戲內驗證。
+
 ## 資料與登入（從 SQL/程式確認）
 - localStorage 支援未登入設定及收藏；支援 XLSX 匯出及勾選還原、JSON 備份及還原。Google OAuth 與 Supabase 個人進度同步、版本/衝突保護；詳細設定見 COLLECTION_GOOGLE_SETUP.md。
 - supabase_setup.sql：public.site_config(id text PK, config jsonb, updated_at timestamptz)，RLS 公開讀、授權管理員寫。勿複製既有識別資訊或 key。
