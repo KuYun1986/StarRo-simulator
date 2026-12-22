@@ -6,6 +6,7 @@
 - 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、skills、game、CASH、collection、catalog、admin；十一個頁面共用十個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
+- 收藏專區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
 - UI 共享主題與 contrast AA CSS，桌面/手機、瀏覽器及資料 regression。
 - 現金區首區為單筆儲值，第二區為累計儲值道具。累儲以深綠實底、淺琥珀及白底灰框區分已儲值、預計達成與未儲值，明示下一階。對比檢查涵蓋展開的累儲獎勵。

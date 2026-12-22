@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#e8eff3">
+  <title>怪物圖鑑｜繁星仙境模擬器</title>
+  <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
+  <link rel="stylesheet" href="starro-gallery-unified.css?v=20261125-light">
+  <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
+  <link rel="stylesheet" href="starro-global-navigation.css?v=20261125-topactions">
+  <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
+  <link rel="stylesheet" href="monsters.css?v=20261223">
+  <script defer src="starro-global-navigation.js?v=20261223-monsters"></script>
+  <script defer src="monsters.js?v=20261223"></script>
+  <script defer src="starro-polish.js?v=20261125"></script>
+</head>
+<body>
+  <main class="wrap monster-page">
+    <h1>怪物圖鑑</h1>
+    <nav class="starro-navigation starro-global-nav" data-starro-unified-nav aria-label="全站分區導覽">
+      <a href="collection.html">📚 收藏專區</a>
+    </nav>
+    <section class="card monster-controls" aria-label="搜尋與篩選">
+      <div class="monster-control-row">
+        <label>資料版本
+          <select id="monsterEdition">
+            <option value="re">Renewal</option>
+            <option value="pre-re">Pre-Renewal（經典）</option>
+          </select>
+        </label>
+        <label class="monster-search">搜尋怪物或掉落物
+          <input id="monsterSearch" type="search" placeholder="名稱或編號" autocomplete="off">
+        </label>
+      </div>
+      <div class="monster-control-row" id="monsterFilters">
+        <label>階級<select id="monsterRank"></select></label>
+        <label>種族<select id="monsterRace"></select></label>
+        <label>屬性<select id="monsterElement"></select></label>
+        <label>屬性等級<select id="monsterElementLevel"></select></label>
+        <label>體型<select id="monsterSize"></select></label>
+        <button type="button" id="monsterReset">清除篩選</button>
+      </div>
+      <details class="monster-source">
+        <summary>rAthena 公開基礎掉率，繁星本服待核對</summary>
+        <p>每列顯示原始掉落項目的基礎機率，同道具可能有多筆。等差、伺服器倍率與掉落加成會影響實際機率。MVP 獎勵也受抽取順序與伺服器設定影響。</p>
+        <p><a href="data/monsters/README.md">資料來源與授權</a></p>
+      </details>
+    </section>
+    <p id="monsterStatus" role="status">載入怪物資料…</p>
+    <button type="button" id="monsterRetry" hidden>重新載入資料</button>
+    <div id="monsterResults" class="monster-grid"></div>
+    <nav class="monster-pages" aria-label="怪物結果分頁" id="monsterPages" hidden>
+      <button type="button" id="monsterPrev">上一頁</button>
+      <span id="monsterPageNumber"></span>
+      <button type="button" id="monsterNext">下一頁</button>
+    </nav>
+  </main>
+  <dialog class="monster-dialog" id="monsterDialog" aria-labelledby="monsterTitle">
+    <form method="dialog"><button type="submit" aria-label="關閉怪物詳情">關閉</button></form>
+    <div id="monsterDetail"></div>
+  </dialog>
+</body>
+</html>

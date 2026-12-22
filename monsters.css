@@ -1,0 +1,96 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
+.monster-page { max-width: 1240px; margin: auto; padding: 18px clamp(12px, 3vw, 30px) 36px; }
+.monster-page h1 { font-size: clamp(1.65rem, 4vw, 2.1rem); margin: 0 0 12px; }
+.monster-page .card, .monster-dialog {
+  border: 1px solid #b9cdd6;
+  border-radius: 14px;
+  background: #f8fbfc;
+  color: #263e4d;
+  padding: 14px;
+}
+.monster-controls { margin-block: 14px; }
+.monster-control-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 10px;
+  margin-block: 10px;
+  align-items: end;
+}
+.monster-search { grid-column: span 3; }
+.monster-page label { display: grid; gap: 4px; font-weight: 700; }
+.monster-page :is(input, select, button), .monster-dialog button {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #849eac;
+  border-radius: 8px;
+  background: #fff;
+  color: #203b4f;
+  font: inherit;
+  padding: 7px 10px;
+}
+.monster-page input, .monster-page select { width: 100%; }
+.monster-page button, .monster-dialog button { cursor: pointer; }
+.monster-page button:disabled { opacity: .55; cursor: default; }
+:is(.monster-page, .monster-dialog) :focus-visible {
+  outline: 2px solid #27655e;
+  outline-offset: 3px;
+}
+.monster-source summary {
+  color: #39576a;
+  cursor: pointer;
+  padding-block: 9px;
+  min-height: 44px;
+}
+.monster-source p { margin: 6px 0; }
+.monster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  gap: 10px;
+}
+.monster-page button.monster-card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  padding: 13px;
+  text-align: left;
+  background: #f8fbfc;
+  overflow-wrap: anywhere;
+}
+.monster-card:hover { border-color: #27655e; }
+.monster-card strong { font-size: 1.1rem; }
+.monster-card span { color: #3f5e70; }
+.monster-card small { font-weight: 700; color: #244e55; }
+.monster-pages { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 15px; }
+.monster-page [hidden] { display: none; }
+.monster-dialog { width: min(94vw, 690px); max-height: 86dvh; overflow: auto; }
+.monster-dialog::backdrop { background: #132735ac; }
+.monster-dialog form { display: flex; justify-content: end; }
+.monster-dialog h2 { margin: 3px 0 6px; font-size: 1.5rem; overflow-wrap: anywhere; }
+.monster-dialog h3 { margin: 18px 0 6px; font-size: 1.05rem; }
+.monster-dialog p { margin-block: 6px; overflow-wrap: anywhere; }
+.monster-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.monster-meta div { padding: 7px 9px; background: #e6eff3; border-radius: 7px; overflow-wrap: anywhere; }
+.monster-meta dt, .monster-loot small { color: #415d70; }
+.monster-meta dd { margin: 0; font-weight: 700; }
+.monster-loot {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 5px 0 12px;
+  font-size: .93rem;
+}
+.monster-loot :is(th, td) { text-align: left; padding: 7px 8px; border-bottom: 1px solid #c7d8e0; }
+.monster-loot thead { background: #e6eff3; }
+.monster-loot td:first-child { overflow-wrap: anywhere; }
+.monster-loot :is(th, td):last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.monster-loot small { display: block; }
+@media (max-width: 600px) {
+  .monster-control-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monster-search { grid-column: 1 / -1; }
+}
