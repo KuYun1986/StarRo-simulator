@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
   const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true});
   const failures=[],details=[];
-  const pages=['skills.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html'];
+  const pages=['skills.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html','monsters.html'];
   const expectedNav=[
     ['index.html','🏠 主頁'],['game.html','🎮 遊戲區'],
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
@@ -32,7 +32,7 @@ const server=http.createServer((req,res)=>{
     ['shadow.html','💎 影子區'],['skills.html','⚔️ 技能區'],['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
-    const canonical=url==='catalog.html'?'collection.html':url;
+    const canonical=['catalog.html','monsters.html'].includes(url)?'collection.html':url;
     const links=page.locator('.starro-global-nav a, .starro-account-actions a[href="admin.html"]');
     await links.first().waitFor({timeout:10000});
     const actual=await links.evaluateAll(elements=>elements.map(link=>({
@@ -538,6 +538,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#search').fill('');
       }
       if(url==='catalog.html'||url==='collection.html'){
+        assert.equal(await p.getByRole('link',{name:'怪物圖鑑',exact:true}).getAttribute('href'),'monsters.html');
         assert.equal(await p.locator('#catalogTabSpecial').getAttribute('aria-selected'),'true');
         assert.ok(await p.locator('.catalog-save-note').isVisible(),'inline save reminder missing');
         await p.locator('#catalogTabCollection').click();
@@ -875,6 +876,43 @@ const server=http.createServer((req,res)=>{
         });
         await p.getByText('有 1 項收藏未對應', {exact:false}).waitFor();
         assert.equal(await p.locator('#simSelected').textContent(),'1');
+      }
+      if(url==='monsters.html'){
+        const summary=p.locator('#monsterStatus');
+        const cards=p.locator('.monster-card');
+        const search=p.getByRole('searchbox',{name:'搜尋怪物或掉落物'});
+        const detail=p.getByRole('dialog');
+        const close=detail.getByRole('button',{name:'關閉怪物詳情'});
+        await p.getByText('符合 2,675／2,675 筆怪物',{exact:true}).waitFor();
+        assert.equal(await cards.count(),30);
+        await p.getByRole('button',{name:'下一頁',exact:true}).click();
+        assert.equal(await p.locator('#monsterPageNumber').textContent(),'第 2／90 頁');
+        await search.fill('波利卡片');
+        const poring=p.locator('[data-monster-id="1002"]');
+        await poring.click();
+        const poringDrops=detail.getByRole('table',{name:'一般掉落',exact:true});
+        assert.match(await poringDrops.getByRole('row',{name:/#909/}).textContent(),/70\.00%/);
+        await close.click();
+        await p.getByLabel('階級',{exact:true}).selectOption('Boss');
+        assert.equal(await poring.count(),0);
+        await p.getByRole('button',{name:'清除篩選'}).click();
+        await p.getByLabel('屬性',{exact:true}).selectOption('Dark');
+        await p.getByLabel('階級',{exact:true}).selectOption('Mvp');
+        await search.fill('巴風特');
+        const baphomet=p.locator('[data-monster-id="1039"]');
+        await baphomet.click();
+        assert.match(await detail.getByRole('table',{name:'一般掉落'}).getByRole('row',{name:/#1466/}).textContent(),/2\.00%/);
+        assert.ok(await detail.getByRole('table',{name:'MVP 獎勵',exact:true}).isVisible());
+        assert.ok(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        await close.click();
+        await p.getByLabel('資料版本').selectOption('pre-re');
+        await p.waitForFunction(()=>document.querySelector('#monsterStatus').textContent.includes('／1,004'));
+        await baphomet.click();
+        assert.match(await detail.getByRole('table',{name:'一般掉落'}).getByRole('row',{name:/#1466/}).textContent(),/4\.00%/);
+        await p.goto(base+'/monsters.html?version=re&monster=3799');
+        const mapDrops=detail.getByRole('table',{name:'地圖限定掉落 · tur_d03_i',exact:true});
+        await mapDrops.waitFor();
+        assert.match(await mapDrops.getByRole('row',{name:/#100417/}).textContent(),/0\.005%/);
       }
       await p.screenshot({path:path.join(screenshots,url.replace('.html','')+'-'+mode+'.png'),fullPage:false});
       details.push({page:url,mode,nav,viewport:extent.window,pageWidth:extent.scroll,errors:errors.slice(0,8)});

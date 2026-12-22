@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜怪物圖鑑
+
+- 以 `094114c` 為基準，新增收藏專區的怪物圖鑑。Renewal 2,675 筆與 Pre-Renewal 1,004 筆可分開搜尋，提供五種篩選、雙向掉落物搜尋及可分享的單筆詳情。顯示公開基礎機率，區分一般、MVP 與地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
+
 ## 2026-12-21｜冰刃斬與毀滅彗星倍率試算
 
 - 以 `3183708` 為基準，交叉核對冰刃斬（5237）公開公式。兩份資料的 SPL 項同為 ×5，rAthena 的 Lv.5 基礎值與舊站的 5,200%／7,100% 一致，RO Calculator 分別為 5,150%／7,050%。冰刃斬採 rAthena 基礎值及等級修正。毀滅彗星兩份資料在 Lv.5 均為 6,000% 再作等級修正。頁面標示本服原始倍率待實測，支援手填。 [rAthena 冰刃斬](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills/mage/frozenslash.cpp#L15) · [rAthena 彗星](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills/mage/comet.cpp#L20) · [等級修正](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/config/const.hpp#L93) · [RO Calculator](https://github.com/Landgris/ROCalculator/blob/b70700e2f44511e4e706db5311c4cf9095f78cf4/data/skills.json)

@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
  }catch(e){res.writeHead(500);res.end(String(e));}
 });
 const pages=['index.html','game.html','enchant.html','identify.html','collection.html',
- 'catalog.html','equipment.html','CASH.html','shadow.html','skills.html','admin.html'];
+ 'catalog.html','equipment.html','CASH.html','shadow.html','skills.html','monsters.html','admin.html'];
 function summarize(out,file,mode,state,axeResult){
  const problems=axeResult.violations.flatMap(v=>v.nodes.map(n=>({
   id:v.id,impact:v.impact,page:file,mode,state,
@@ -86,6 +86,10 @@ async function clickIf(p,selector){
      await p.locator('#exchangeXrSources summary').click();
      await runAxe(p,report,file,mode,'gacha-exchange');
 
+    }else if(file==='monsters.html'){
+     await p.locator('#monsterSearch').fill('波利');
+     await p.locator('[data-monster-id="1002"]').click();
+     await runAxe(p,report,file,mode,'monster-detail');
     }else if(file==='skills.html'){
      const skills=p.locator('#skillMultiplierCalculator[data-ready="true"]');
      await skills.getByLabel('職業',{exact:true}).selectOption('月影忍者/疾風忍者');
