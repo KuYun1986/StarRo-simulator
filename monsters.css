@@ -48,7 +48,7 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
   gap: 10px;
 }
-.monster-page button.monster-card {
+#monsterResults .monster-card {
   display: grid;
   align-content: start;
   gap: 4px;
@@ -56,9 +56,10 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
   padding: 13px;
   text-align: left;
   background: #f8fbfc;
+  color: #203b4f;
   overflow-wrap: anywhere;
 }
-.monster-card:hover { border-color: #27655e; }
+#monsterResults .monster-card:hover { border-color: #27655e; }
 .monster-card strong { font-size: 1.1rem; }
 .monster-card span { color: #3f5e70; }
 .monster-card small { font-weight: 700; color: #244e55; }
