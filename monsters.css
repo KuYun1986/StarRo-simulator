@@ -50,8 +50,9 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 }
 #monsterResults .monster-card {
   display: grid;
-  align-content: start;
-  gap: 4px;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   width: 100%;
   padding: 13px;
   text-align: left;
@@ -63,6 +64,24 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .monster-card strong { font-size: 1.1rem; }
 .monster-card span { color: #3f5e70; }
 .monster-card small { font-weight: 700; color: #244e55; }
+.monster-card__text { display: grid; gap: 4px; }
+.monster-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 64px;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #e6eff3;
+  color: #3f5e70;
+}
+.monster-portrait__empty { font-size: .75rem; }
+.monster-portrait img { position: absolute; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+.monster-portrait--ready img { visibility: visible; }
+.monster-portrait--ready .monster-portrait__empty { visibility: hidden; }
+.monster-detail-head { display: flex; align-items: center; gap: 12px; }
+.monster-detail-head .monster-portrait { inline-size: 96px; flex: 0 0 96px; }
+.monster-detail-head > div { min-width: 0; }
 .monster-pages { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 15px; }
 .monster-page [hidden] { display: none; }
 .monster-dialog { width: min(94vw, 690px); max-height: 86dvh; overflow: auto; }

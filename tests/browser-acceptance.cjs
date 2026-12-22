@@ -29,10 +29,11 @@ const server=http.createServer((req,res)=>{
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
     ['collection.html','📚 收藏專區'],
     ['equipment.html','💰 裝備成本區'],['CASH.html','💳 現金區'],
-    ['shadow.html','💎 影子區'],['skills.html','⚔️ 技能區'],['admin.html','🔐 管理後台']
+    ['shadow.html','💎 影子區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],
+    ['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
-    const canonical=['catalog.html','monsters.html'].includes(url)?'collection.html':url;
+    const canonical=url==='catalog.html'?'collection.html':url;
     const links=page.locator('.starro-global-nav a, .starro-account-actions a[href="admin.html"]');
     await links.first().waitFor({timeout:10000});
     const actual=await links.evaluateAll(elements=>elements.map(link=>({
@@ -40,11 +41,17 @@ const server=http.createServer((req,res)=>{
       label:link.textContent.trim(),
       current:link.getAttribute('aria-current')
     })));
-    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain ten entrances');
+    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain eleven entrances');
     assert.deepEqual(actual.map(link=>[link.href,link.label]).sort(),expectedNav.slice().sort(),url+' navigation labels or order differ');
     assert.deepEqual(actual.filter(link=>link.current==='page').map(link=>link.href),[canonical],url+' current-page marker is wrong');
     const shadowIndex=actual.findIndex(link=>link.href==='shadow.html');
     assert.equal(actual[shadowIndex+1]?.href,'skills.html',url+' should put skills next to shadow');
+    assert.equal(actual[shadowIndex+2]?.href,'monsters.html',url+' should put the monster guide next to skills');
+    if(url==='skills.html'){
+      const skills=await page.locator('.starro-global-nav a[href="skills.html"]').boundingBox();
+      const monsters=await page.locator('.starro-global-nav a[href="monsters.html"]').boundingBox();
+      assert.ok(monsters.x>skills.x&&Math.abs(monsters.y-skills.y)<1,'The monster guide should be on the right of skills');
+    }
     const notVisible=await links.evaluateAll(elements=>elements.filter(link=>{
       const rect=link.getBoundingClientRect();
       const style=getComputedStyle(link);
@@ -69,6 +76,15 @@ const server=http.createServer((req,res)=>{
       const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAYAAAAdQkUa1r/+BiOh/AAA=','base64');
       await ctx.route('https://ro-collectitem-yuno.netlify.app/gacha-art/*.webp',
         route=>route.fulfill({contentType:'image/webp',body:webp}));
+    }
+    if(url==='monsters.html'){
+      const portrait=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAYAAAAdQkUa1r/+BiOh/AAA=','base64');
+      await ctx.route('https://static.divine-pride.net/images/mobs/png/*.png',route=>{
+        const id=new URL(route.request().url()).pathname.split('/').pop();
+        return id==='1002.png'
+          ? route.fulfill({contentType:'image/webp',body:portrait})
+          : route.fulfill({status:404,body:''});
+      });
     }
     const p=await ctx.newPage();
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -878,18 +894,34 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#simSelected').textContent(),'1');
       }
       if(url==='monsters.html'){
-        const summary=p.locator('#monsterStatus');
         const cards=p.locator('.monster-card');
         const search=p.getByRole('searchbox',{name:'搜尋怪物或掉落物'});
         const detail=p.getByRole('dialog');
         const close=detail.getByRole('button',{name:'關閉怪物詳情'});
         await p.getByText('符合 2,675／2,675 筆怪物',{exact:true}).waitFor();
         assert.equal(await cards.count(),30);
+        const missing=p.locator('[data-monster-id="1001"] .monster-portrait');
+        const missingImage=missing.locator('img');
+        await missing.scrollIntoViewIfNeeded();
+        await p.waitForFunction(()=>{
+          const image=document.querySelector('[data-monster-id="1001"] .monster-portrait img');
+          return image?.complete&&image.naturalWidth===0;
+        });
+        assert.ok(await missing.getByText('圖片待補').isVisible());
+        assert.ok(await missingImage.isHidden());
         await p.getByRole('button',{name:'下一頁',exact:true}).click();
         assert.equal(await p.locator('#monsterPageNumber').textContent(),'第 2／90 頁');
         await search.fill('波利卡片');
         const poring=p.locator('[data-monster-id="1002"]');
+        const cardPortrait=poring.locator('img');
+        assert.equal(await cardPortrait.getAttribute('loading'),'lazy');
+        assert.equal(await cardPortrait.getAttribute('src'),'https://static.divine-pride.net/images/mobs/png/1002.png');
+        await poring.scrollIntoViewIfNeeded();
+        await poring.locator('.monster-portrait--ready img').waitFor();
         await poring.click();
+        const detailPortrait=detail.getByRole('img',{name:'波利',exact:true});
+        await detailPortrait.waitFor();
+        assert.equal(await detailPortrait.getAttribute('src'),await cardPortrait.getAttribute('src'));
         const poringDrops=detail.getByRole('table',{name:'一般掉落',exact:true});
         assert.match(await poringDrops.getByRole('row',{name:/#909/}).textContent(),/70\.00%/);
         await close.click();

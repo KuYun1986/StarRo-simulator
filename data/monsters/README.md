@@ -6,6 +6,7 @@
 - 普通掉落與 MVP 獎勵保留原始順序與以萬分比記錄的數值。地圖對特定怪物指定的額外掉落保留地圖代號與十萬分比數值。實際機率受伺服器倍率、角色條件、額外掉落機制及 MVP 獎勵順序影響。
 - MVP 依 rAthena 的 `Modes.Mvp`，其餘標為 `Class`。具備 MVP 獎勵資料的怪物會顯示該表，實際是否發放依相關條件。
 - 繁中名稱按怪物或道具編號比對。未提供繁中名稱時沿用原始英文。圖鑑資料保留道具編號和怪物代號以供核對。
+- 怪物圖依編號連到 Divine Pride 的公開圖片端點。圖像由原權利人保有，公開資料的 GPL 授權涵蓋本目錄的衍生 JSON。 [圖片來源](https://www.divine-pride.net/) · [編號對應方式](https://github.com/rathena/FluxCP/blob/98cd4b8fd83228c11b36fb3d097b8e0f7c105a8d/lib/Flux/Template.php)
 
 ## 來源與授權
 
