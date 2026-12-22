@@ -202,3 +202,13 @@ body .catalog-app .catalog-exchange__fields :is(input,select,textarea){
 .catalog-exchange__gacha a{font-weight:750}
 
 #catalogRankOptions label[hidden]{display:none}
+
+.catalog-craft{color:#294654;overflow-wrap:anywhere}
+.catalog-craft summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:750}
+.catalog-craft__steps{padding-inline-start:1.5rem;margin:8px 0 12px}
+.catalog-craft__steps>li{padding:10px;margin:6px 0;border:1px solid #c4d5dc;border-radius:8px;background:#f4f7f8}
+.catalog-craft__steps :is(h4,h5){margin:2px 0 6px;font-size:inherit}
+.catalog-craft__npc{margin:10px 0 0}
+.catalog-craft__npc>div{display:grid;grid-template-columns:minmax(75px,max-content) minmax(0,1fr);gap:8px;margin:4px 0}
+.catalog-craft__npc dd{margin:0}
+.catalog-craft__original{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:#174d70}

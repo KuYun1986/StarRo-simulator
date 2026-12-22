@@ -69,6 +69,8 @@ const server=http.createServer((req,res)=>{
       const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAYAAAAdQkUa1r/+BiOh/AAA=','base64');
       await ctx.route('https://ro-collectitem-yuno.netlify.app/gacha-art/*.webp',
         route=>route.fulfill({contentType:'image/webp',body:webp}));
+      await ctx.route(base+'/assets/collection-guides/browser-acceptance.webp',
+        route=>route.fulfill({contentType:'image/webp',body:webp}));
     }
     const p=await ctx.newPage();
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -595,8 +597,39 @@ const server=http.createServer((req,res)=>{
         const sourceItemColor=await p.locator('.catalog-selected-sources .catalog-source-line button > span').first().evaluate(el=>getComputedStyle(el).color);
         assert.ok(/^rgb\(3[0-9], 6[0-9], 8[0-9]\)$/.test(sourceItemColor)||sourceItemColor==='rgb(38, 63, 83)','source item name should be dark and readable');
 
+        await p.evaluate(()=>{
+          window.StarroCatalogCrafting['翡翠玉結晶戰靴-LT[1]']={
+            original:'assets/collection-guides/browser-acceptance.webp',
+            orderConfirmed:true,
+            steps:[
+              {title:'兌換測試中間材料',materials:[{name:'測試素材',quantity:120}],
+                npc:{name:'測試 NPC',location:'測試地圖 (100,200)'}},
+              {title:'兌換測試目標',materials:[{name:'測試中間材料',quantity:null}]}
+            ]
+          };
+        });
         await p.locator('.catalog-source-line button').first().click();
         assert.ok(await p.locator('#catalogDialog').isVisible(),'source item detail dialog missing');
+        const crafting=p.locator('#catalogDialog .catalog-craft');
+        assert.ok(await crafting.getByText('取得方式與製作材料').isVisible());
+        assert.equal(await crafting.getAttribute('open'),null);
+        await crafting.locator('summary').click();
+        assert.deepEqual(await crafting.locator('ol>li>h4').allTextContents(),['兌換測試中間材料','兌換測試目標']);
+        assert.ok(await crafting.getByText('測試素材 × 120',{exact:true}).isVisible());
+        assert.ok(await crafting.getByText('測試中間材料 × 待確認',{exact:true}).isVisible());
+        assert.ok(await crafting.getByText('測試地圖 (100,200)',{exact:true}).isVisible());
+        assert.equal(await crafting.getByText('待確認',{exact:true}).count(),2);
+        assert.ok(await crafting.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        const [original]=await Promise.all([
+          ctx.waitForEvent('page'),
+          crafting.getByRole('link',{name:'查看原圖（可放大）'}).click()
+        ]);
+        await original.waitForURL('**/assets/collection-guides/browser-acceptance.webp');
+        await original.waitForFunction(()=>{
+          const img=document.querySelector('img');
+          return img?.complete&&img.naturalWidth===2;
+        });
+        await original.close();
         assert.ok((await p.locator('#catalogDialogContent').textContent()).includes('已登錄取得來源'));
         assert.ok(await p.locator('#catalogDialogContent .starro-online-lookup').count()>=1,'online item research entry missing');
         assert.ok(await p.locator('#catalogDialogContent a[href*="divine-pride.net/database/item"]').count()>=1,'Divine Pride lookup missing');
@@ -617,6 +650,15 @@ const server=http.createServer((req,res)=>{
         const citation=await p.locator('#catalogDialogContent .starro-data-source-note a[href*="ro.gnjoy.com.tw"]').first().getAttribute('href');
         assert.ok(citation?.includes('205519'),'specific official source URL is not in detail footer');
         assert.ok(await p.locator('#catalogDialogContent a[href*="google.com/search"]').count()>=1,'online equipment name search missing');
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('2280');
+        const sakkatCard=p.locator('#catalogResults .catalog-card').filter({hasText:'草帽'});
+        await sakkatCard.locator('button[data-action="equipment"]').click();
+        await crafting.locator('summary').click();
+        assert.ok(await crafting.getByText('瑪哪樹枝 × 120',{exact:true}).isVisible());
+        assert.ok(await crafting.getByText('Zeny × 10,000',{exact:true}).isVisible());
+        assert.ok(await crafting.getByText(/aldeba_in \(152,166\)/).isVisible());
+        assert.ok(await crafting.getByRole('link',{name:'配方核對來源'}).isVisible());
         await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogReset').click();
         await p.locator('#catalogTabAll').click();
