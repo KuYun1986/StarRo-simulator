@@ -30,6 +30,7 @@ body .starro-global-nav--admin{max-width:1320px;margin:12px auto 0!important}
   padding:8px!important;
  }
  body .starro-global-nav a{padding:8px 4px!important;font-size:11.5px!important;min-width:0}
+ body .starro-global-nav a[href="skills.html"]:has(+ a[href="monsters.html"]){grid-column:1}
  body .starro-global-nav--admin{width:calc(100% - 16px)}
 }
 @media(max-width:350px){

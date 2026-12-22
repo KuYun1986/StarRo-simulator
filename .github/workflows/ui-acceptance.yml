@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           SITE="https://kuyun1986.github.io/StarRo-simulator/"
-          files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-exchange-planner.js identify.html shadow.html skills.html skill-multipliers.js CASH.html admin.html admin-enhancements.js starro-config.js starro-polish.css monsters.html monsters.js monsters.css data/monsters/re.json data/monsters/pre-re.json)
+          files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-exchange-planner.js identify.html shadow.html skills.html skill-multipliers.js CASH.html admin.html admin-enhancements.js starro-config.js starro-polish.css starro-global-navigation.js starro-global-navigation.css monsters.html monsters.js monsters.css data/monsters/re.json data/monsters/pre-re.json)
           for file in "${files[@]}"; do
             url="${SITE}${file}"
             if [ "$file" = "index.html" ]; then url="$SITE"; fi
@@ -37,6 +37,24 @@ jobs:
               echo "::error::Published file does not match the tested revision: $file"
               exit 1
             fi
+          done
+  public-portraits:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_public_pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check public Divine Pride images by monster ID
+        run: |
+          set -euo pipefail
+          for id in 1002 1039; do
+            curl --fail --silent --show-error --location --max-time 15 "https://static.divine-pride.net/images/mobs/png/$id.png" -o /tmp/starro-portrait.png
+            python3 - <<'PYIMAGE'
+          import struct
+          with open("/tmp/starro-portrait.png", "rb") as image:
+              header = image.read(24)
+          assert header[:4] == bytes((137, 80, 78, 71)) and header[12:16] == b"IHDR"
+          assert min(struct.unpack(">II", header[16:24])) > 1
+          PYIMAGE
           done
   collection-cloud-readiness:
     if: github.event_name == 'workflow_dispatch' && inputs.check_public_supabase

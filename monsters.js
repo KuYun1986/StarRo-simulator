@@ -12,6 +12,7 @@
     Holy:'聖', Dark:'暗', Ghost:'念', Undead:'不死'
   };
   const sizes = {Small:'小型', Medium:'中型', Large:'大型'};
+  const portraitBase = 'https://static.divine-pride.net/images/mobs/png/';
   const $ = id => document.getElementById(id);
   const edition = $('monsterEdition');
   const search = $('monsterSearch');
@@ -65,6 +66,20 @@
     }
   }
 
+  function portraitHtml(monster, detail = false){
+    const size = detail ? 96 : 64;
+    return '<span class="monster-portrait"><span class="monster-portrait__empty">圖片待補</span>'+
+      '<img src="'+portraitBase+encodeURIComponent(monster.id)+'.png" alt="'+(detail?escapeHtml(monster.name):'')+
+      '" width="'+size+'" height="'+size+'" loading="'+(detail?'eager':'lazy')+'" decoding="async" referrerpolicy="no-referrer"></span>';
+  }
+
+  function showPortrait(event){
+    const img = event.target;
+    if(img instanceof HTMLImageElement && img.matches('.monster-portrait img') && img.naturalWidth > 1 && img.naturalHeight > 1){
+      img.parentElement.classList.add('monster-portrait--ready');
+    }
+  }
+
   function render(){
     if(!current)return;
     const query = normalize(search.value);
@@ -82,9 +97,10 @@
       : '找不到符合條件的怪物。';
     results.innerHTML = rows.slice((page-1)*perPage, page*perPage).map(({monster}) =>
       '<button type="button" class="monster-card" data-monster-id="'+monster.id+'">'+
+      portraitHtml(monster)+'<span class="monster-card__text">'+
       '<small>'+escapeHtml(label(ranks, monster.rank))+' · #'+monster.id+' · Lv. '+monster.level+'</small>'+
       '<strong>'+escapeHtml(monster.name)+'</strong>'+
-      '<span>'+escapeHtml([label(races, monster.race), label(elements, monster.element)+monster.elementLevel, label(sizes, monster.size)].join(' · '))+'</span></button>'
+      '<span>'+escapeHtml([label(races, monster.race), label(elements, monster.element)+monster.elementLevel, label(sizes, monster.size)].join(' · '))+'</span></span></button>'
     ).join('');
     $('monsterPages').hidden = pageCount < 2;
     $('monsterPageNumber').textContent = '第 '+page+'／'+pageCount+' 頁';
@@ -126,11 +142,13 @@
       if(drops.length)loot += lootTable('地圖限定掉落 · '+map, drops, 100000);
     }
     const link = '?version='+encodeURIComponent(current.data.edition)+'&monster='+monster.id;
-    $('monsterDetail').innerHTML = '<h2 id="monsterTitle">'+escapeHtml(monster.name)+'</h2>'+
-      '<p>'+escapeHtml([monster.english, monster.code, '#'+monster.id, current.name].join(' · '))+'</p>'+
+    $('monsterDetail').innerHTML = '<div class="monster-detail-head">'+portraitHtml(monster,true)+
+      '<div><h2 id="monsterTitle">'+escapeHtml(monster.name)+'</h2>'+
+      '<p>'+escapeHtml([monster.english, monster.code, '#'+monster.id, current.name].join(' · '))+'</p></div></div>'+
       '<p>rAthena 公開基礎掉率，繁星本服待核對。</p>'+
       '<dl class="monster-meta">'+fields.map(([key, value]) => '<div><dt>'+key+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join('')+'</dl>'+
-      loot+'<p><a href="'+link+'">此怪物的專屬連結</a></p>';
+      loot+'<p><a href="'+link+'">此怪物的專屬連結</a> · <a href="https://www.divine-pride.net/database/monster/'+
+      encodeURIComponent(monster.id)+'">Divine Pride 圖片來源</a></p>';
     dialog.showModal();
     dialog.scrollTop = 0;
   }
@@ -183,6 +201,8 @@
   });
   $('monsterPrev').addEventListener('click', () => {page--;render();});
   $('monsterNext').addEventListener('click', () => {page++;render();});
+  results.addEventListener('load', showPortrait, true);
+  dialog.addEventListener('load', showPortrait, true);
   results.addEventListener('click', event => {
     const card = event.target.closest('[data-monster-id]');
     if(card)openDetail(Number(card.dataset.monsterId));
