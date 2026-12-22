@@ -6,7 +6,7 @@
 - 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、skills、game、CASH、collection、catalog、admin；十一個頁面共用十個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
-- 收藏道具詳情的製作攻略介面在開發分支，支援展開、逐步材料數量、NPC 位置、待確認標示及原圖連結。待取得攻略原始檔、核對並登錄正式資料後發布。
+- 收藏道具詳情的製作攻略介面在開發分支，支援按材料搜尋、展開查看逐步材料數量、Zeny 費用、NPC 位置、待確認標示及原圖連結。待取得攻略原始檔、核對並登錄正式資料後發布。
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
 - UI 共享主題與 contrast AA CSS，桌面/手機、瀏覽器及資料 regression。
 - 現金區首區為單筆儲值，第二區為累計儲值道具。累儲以深綠實底、淺琥珀及白底灰框區分已儲值、預計達成與未儲值，明示下一階。對比檢查涵蓋展開的累儲獎勵。

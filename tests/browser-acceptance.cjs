@@ -654,12 +654,16 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogSearch').fill('2280');
         const sakkatCard=p.locator('#catalogResults .catalog-card').filter({hasText:'草帽'});
         await sakkatCard.locator('button[data-action="equipment"]').click();
+        assert.ok(await crafting.locator('summary').getByText('公開配方・繁星待確認').isVisible());
         await crafting.locator('summary').click();
-        assert.ok(await crafting.getByText('瑪哪樹枝 × 120',{exact:true}).isVisible());
-        assert.ok(await crafting.getByText('Zeny × 10,000',{exact:true}).isVisible());
+        assert.deepEqual(await crafting.locator('.catalog-detail-list li').allTextContents(),['瑪哪樹枝 × 120']);
+        assert.ok(await crafting.getByText('兌換費用',{exact:true}).isVisible());
+        assert.ok(await crafting.getByText('10,000 Zeny',{exact:true}).isVisible());
         assert.ok(await crafting.getByText(/aldeba_in \(152,166\)/).isVisible());
         assert.ok(await crafting.getByRole('link',{name:'配方核對來源'}).isVisible());
         await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('瑪哪樹枝');
+        assert.ok(await sakkatCard.isVisible(),'Material search should find the destination item');
         await p.locator('#catalogReset').click();
         await p.locator('#catalogTabAll').click();
         await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
