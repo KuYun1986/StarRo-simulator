@@ -23,8 +23,8 @@
     </nav>
     <section class="card monster-controls" aria-label="搜尋與篩選">
       <div class="monster-control-row">
-        <label>資料版本
-          <select id="monsterEdition">
+        <label><span id="monsterEditionLabel">資料版本</span>
+          <select id="monsterEdition" aria-labelledby="monsterEditionLabel">
             <option value="re">Renewal</option>
             <option value="pre-re">Pre-Renewal（經典）</option>
           </select>
@@ -34,11 +34,11 @@
         </label>
       </div>
       <div class="monster-control-row" id="monsterFilters">
-        <label>階級<select id="monsterRank"></select></label>
-        <label>種族<select id="monsterRace"></select></label>
-        <label>屬性<select id="monsterElement"></select></label>
-        <label>屬性等級<select id="monsterElementLevel"></select></label>
-        <label>體型<select id="monsterSize"></select></label>
+        <label><span id="monsterRankLabel">階級</span><select id="monsterRank" aria-labelledby="monsterRankLabel"></select></label>
+        <label><span id="monsterRaceLabel">種族</span><select id="monsterRace" aria-labelledby="monsterRaceLabel"></select></label>
+        <label><span id="monsterElementLabel">屬性</span><select id="monsterElement" aria-labelledby="monsterElementLabel"></select></label>
+        <label><span id="monsterElementLevelLabel">屬性等級</span><select id="monsterElementLevel" aria-labelledby="monsterElementLevelLabel"></select></label>
+        <label><span id="monsterSizeLabel">體型</span><select id="monsterSize" aria-labelledby="monsterSizeLabel"></select></label>
         <button type="button" id="monsterReset">清除篩選</button>
       </div>
       <details class="monster-source">
