@@ -2,6 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const gachaCatalog=window.StarroCatalogGacha;
+const craftingGuides=window.StarroCatalogCrafting||{};
 const clean=s=>String(s??'').trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const safeImage=s=>{
@@ -27,6 +28,7 @@ const equipDetail=name=>{
   const manual=allManual[name]||Object.entries(allManual).find(([n])=>eqName(n)===eqName(name))?.[1]||{};
   const info=window.StarroReferenceLookup.merge(name,imported,manual);
   const result={...info,officialEffect:info.effectRecord||null};
+  if(!result.itemId&&craftingGuides[name]?.itemId)result.itemId=craftingGuides[name].itemId;
   equipmentDetails.set(name,result);
   return result;
 };
@@ -96,6 +98,10 @@ function equipmentEntries(){
     const key=eqName(item.name);
     if(!m.has(key))m.set(key,{name:item.name,collections:[],sources:[]});
   }
+  for(const name of Object.keys(craftingGuides)){
+    const key=eqName(name);
+    if(!m.has(key))m.set(key,{name,collections:[],sources:[]});
+  }
   for(const pool of configuredPools())for(const item of pool.items||[]){
     const key=eqName(item.name);
     if(!m.has(key))m.set(key,{name:item.name,collections:[],sources:[]});
@@ -108,12 +114,20 @@ function equipmentFor(name){
   equipmentEntries();
   return equipmentByKey.get(eqName(name));
 }
+function itemCraftingGuide(name,itemId){
+  if(!Object.hasOwn(craftingGuides,name))return null;
+  const guide=craftingGuides[name];
+  return guide.itemId&&guide.itemId!==String(itemId??'')?null:guide;
+}
 function equipmentFilters(item){
   const q=normalize(state.query);
   if(!q&&!state.slots.length)return true;
   const meta=equipDetail(item.name);
   if(!inSlot(item.name+' '+(meta.type||'')))return false;
-  return !q||normalize([item.name,meta.type,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
+  if(!q)return true;
+  const guide=itemCraftingGuide(item.name,meta.itemId);
+  const materials=guide?.steps.flatMap(step=>step.materials.map(material=>material.name))||[];
+  return normalize([item.name,meta.type,meta.itemId,meta.description,meta.stats,meta.alias,...materials,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
 }
 function relatedCollectionHtml(items){
   return items.length?'<div class="catalog-related">'+items.slice(0,80).map(x=>
@@ -141,6 +155,34 @@ function registeredSourceHtml(source){
   if(matches.length!==1)return esc(source);
   return esc(prefix)+poolLink(matches[0],title)+esc(source.slice(prefix.length+title.length));
 }
+function craftingGuideHtml(name,itemId){
+  const guide=itemCraftingGuide(name,itemId);
+  if(!guide)return '';
+  const list=guide.orderConfirmed?'ol':'ul';
+  const steps=guide.steps.map(step=>{
+    const materials=step.materials.map(({name,quantity})=>
+      (name||'道具名稱待確認')+' × '+(Number.isSafeInteger(quantity)&&quantity>0?quantity.toLocaleString('zh-TW'):'待確認'));
+    const rows=[['NPC',step.npc?.name||'待確認'],['NPC 位置',step.npc?.location||'待確認']];
+    if(Object.hasOwn(step,'zeny')){
+      const fee=Number.isSafeInteger(step.zeny)&&step.zeny>=0?step.zeny.toLocaleString('zh-TW')+' Zeny':'待確認';
+      rows.unshift(['兌換費用',fee]);
+    }
+    return '<li><h4>'+esc(step.title||'兌換項目待確認')+'</h4>'+
+      '<h5>製作材料</h5><ul class="catalog-detail-list">'+(materials.length?materials:['待確認'])
+        .map(material=>'<li>'+esc(material)+'</li>').join('')+'</ul>'+
+      '<dl class="catalog-craft__npc">'+rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'+
+      (step.note?'<p>'+esc(step.note)+'</p>':'')+'</li>';
+  });
+  const original=/^assets\/collection-guides\/[a-z0-9_-]+\.(?:png|jpe?g|webp)$/i.test(guide.original||'')?guide.original:'';
+  const source=/^https:\/\//i.test(guide.sourceUrl||'')?guide.sourceUrl:'';
+  const status=guide.referenceOnly?'<span class="catalog-craft__status">公開配方・繁星待確認</span>':'';
+  return '<details class="catalog-detail-section catalog-craft"><summary>取得方式與製作材料'+status+'</summary>'+
+    (guide.orderConfirmed?'':'<p>兌換順序待確認。</p>')+
+    (steps.length?'<'+list+' class="catalog-craft__steps">'+steps.join('')+'</'+list+'>':'<p>製作材料、數量及 NPC 位置待確認。</p>')+
+    (source?'<p><a href="'+esc(source)+'" target="_blank" rel="noopener">配方核對來源</a></p>':'')+
+    (original?'<a class="catalog-craft__original" href="'+esc(original)+'" target="_blank" rel="noopener">查看原圖（可放大）</a>':
+      '<p>原圖待補。</p>')+'</details>';
+}
 function equipmentDetailHtml(item){
   const info=equipDetail(item.name),src=imageFor(item.name,info.image||item.sources[0]?.image);
   const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供'],['裝備描述',info.description||'尚未登錄裝備描述'],
@@ -153,7 +195,7 @@ function equipmentDetailHtml(item){
   return detailHeader(item.name,src,'equipment')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
-    rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+online+
+    rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+craftingGuideHtml(item.name,info.itemId)+online+
     confirmedExchangeLink(info.itemId)+
     '<div class="catalog-detail-section"><h3>被哪些收藏需要？（'+item.collections.length+'）</h3>'+relatedCollectionHtml(item.collections)+'</div>'+
     detailSection('已登錄取得來源',sources.length?sources:['尚未登錄取得方式或轉蛋來源，不代表沒有其他取得途徑'],registeredSourceHtml);
