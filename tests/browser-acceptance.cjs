@@ -1205,7 +1205,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="sizeFinal"]').textContent(),'25%');
         assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'2');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/進階寵物夢境耳環/);
-        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/寵物・隔離測試寵物（等級 \+10、能力待補）/);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/寵物・隔離測試寵物（等級 \+10、能力待確認）/);
         assert.equal(await after.textContent(),'1,176,586.88');
         await mode.selectOption('physical');
         await p.getByLabel('面板 ATK',{exact:true}).fill('1000');
