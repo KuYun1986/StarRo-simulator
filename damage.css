@@ -92,6 +92,15 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-fields, .damage-slots { display: grid; gap: 7px; }
 .damage-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px),1fr)); }
 .damage-fields label, .damage-character label { display: grid; gap: 4px; }
+.damage-buff-options, .damage-support-grid { margin-bottom: 8px; }
+.damage-buff-options label, .damage-support-grid label:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+}
+.damage-support-grid { display: grid; gap: 6px; }
+.damage-support-grid > div { display: grid; grid-template-columns: 1fr minmax(70px, 38%); gap: 8px; align-items: end; }
 .damage-slots > label, :is(.damage-front-slot,.damage-shadow-slot) > label,
 :is(#damagePetSelectField,#damagePetLevelField) > label { display: grid; grid-template-columns: minmax(65px,max-content) minmax(0,1fr); align-items: center; gap: 8px; font-size: .9rem; }
 .damage-page :is(input, select):not([type=checkbox]) {

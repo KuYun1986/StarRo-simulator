@@ -49,7 +49,7 @@ const StarroDamageLoadout = (() => {
   const supportBonuses = [
     ['CRI',''],['HIT',''],['ASPD',''],['ASPD','%'],['DEF',''],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],
     ['技能 SP 消耗','%'],['攻擊後延遲','%'],['技能後延遲','%'],
-    ['變動詠唱','%'],['固定詠唱','秒'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
+    ['變動詠唱','%'],['固定詠唱','秒'],['固定詠唱','%'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
     ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%'],
     ['部分恢復道具的 HP 恢復效果','%'],
     ['全體型傷害抗性','%'],['全階級傷害抗性','%'],['全種族傷害抗性','%'],['全屬性傷害抗性','%'],
@@ -163,6 +163,50 @@ const StarroDamageLoadout = (() => {
       return {...effect,note:'已套用'};
     });
     return {panel,skill,results};
+  }
+
+  function battleBuffs({potion,feast,rice,juice,candy,speedPotion,feastStats=6,skills={},stats={}}){
+    const effects = [];
+    const add = (source,rows) => effects.push(...rows.map(([name,value,unit=''])=>({source,name,value,unit})));
+    if(potion)add('極限藥水',[['MHP',5,'%'],['MSP',5,'%'],['暴擊傷害',5,'%'],
+      ['遠距離物理傷害',5,'%'],['全屬性魔法傷害',5,'%'],['詠唱不會中斷',null]]);
+    if(feast)add('頂級滿漢全席',[['全屬性',feastStats]]);
+    if(rice)add('真萬能年糕',[['全屬性',10],['ATK',30],['MATK',30],['移動速度上升',null]]);
+    if(juice)add('攻速增加濃縮汁',[['攻擊後延遲',-10,'%']]);
+    const potions = {concentration:['集中藥水',4],awakening:['覺醒藥水',6],berserk:['菠色克藥水',9]};
+    const speed = potions[speedPotion];
+    if(speed)add(speed[0],[['攻速藥水係數',speed[1]]]);
+    const {clementia,canto,blessing,increaseAgi,sacrament,suffragium,focus,bragi,sunset,swing} = skills;
+    const bless = clementia ? 10+Math.floor(clementia/10) : blessing;
+    if(bless)add(clementia?'慈悲術':'天使之賜福',[['STR',bless],['DEX',bless],['INT',bless],['HIT',2*bless]]);
+    const agiBuff = Math.max(canto?10+Math.floor(canto/10):0,increaseAgi||0,candy?5:0);
+    if(agiBuff)add(canto?'純白百合花':agiBuff===increaseAgi?'加速術':'爪哇糖',
+      [['AGI',agiBuff+2],['攻擊後延遲',-agiBuff,'%']]);
+    if(candy && (speed || agiBuff>5)){
+      add('爪哇糖',[[agiBuff>5?'加速效果共用，採較高級效果':'攻速藥水效果由目前藥水覆蓋',null]]);
+    }
+    if(focus){
+      add('心神凝聚',['AGI','DEX'].map(key=>[key,Math.floor((stats[key]||0)*(focus+2)/100)]));
+    }
+    const fixedCast = Math.max((sacrament||0)*10,(swing||0)*6);
+    if(fixedCast)add(sacrament*10===fixedCast?'聖典':'搖擺舞',[['固定詠唱',-fixedCast,'%']]);
+    if(suffragium)add('犧牲祈福',[['變動詠唱',-(5+5*suffragium),'%']]);
+    if(bragi)add('布萊奇之詩',[['變動詠唱',-2*bragi,'%'],['技能後延遲',-3*bragi,'%']]);
+    else if(sunset)add('刺客的黃昏',[['攻擊後延遲',-(sunset===10?20:2*sunset-1),'%']]);
+    if(swing)add('搖擺舞',[['攻擊後延遲',-5*swing,'%']]);
+    const gain = key=>effects.filter(effect=>effect.name===key || effect.name==='全屬性')
+      .reduce((total,effect)=>total+effect.value,0);
+    return {effects,agi:gain('AGI'),dex:gain('DEX'),potion:speed?.[1]||0,
+      delay:-effects.filter(effect=>effect.name==='攻擊後延遲').reduce((total,effect)=>total+effect.value,0)};
+  }
+
+  function buffedAspd({base,measured,agi,dex,agiGain,dexGain,potion,delay,ranged}){
+    if(Number.isFinite(measured))return measured;
+    if(!Number.isFinite(base))return null;
+    const speed = (agi,dex)=>Math.hypot(agi*Math.SQRT1_2,dex/Math.sqrt(ranged?7:5))/4;
+    const statGain = Number.isFinite(agi) && Number.isFinite(dex) ? speed(agi+agiGain,dex+dexGain)-speed(agi,dex) : 0;
+    const withStats = base+statGain+(Number.isFinite(agi)?potion*(agi+agiGain)/200:0);
+    return Math.min(Math.max(base,193),withStats+Math.max(195-withStats,2)*delay/100);
   }
 
   function runeEffects(set,level){
@@ -370,7 +414,7 @@ const StarroDamageLoadout = (() => {
 
   const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
 
-  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
+  return {evaluateEffects,battleBuffs,buffedAspd,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
     shadowGrades,shadowCollectionEffects,huajinEquipmentEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
     ur2Stones,ur2StoneEffect,supportBonuses,attackElements,attackElementBonusTerms,elementMatchup};
 })();
