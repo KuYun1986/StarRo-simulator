@@ -10,8 +10,8 @@
       ['dragon','🐉 龍甲附魔'],['evil','⚔️ 善惡武器附魔'],['timeBoot','💎 時光超越靴附魔'],['isHead','🪽 伊斯頭幻象附魔']
     ]},
     identify:{file:'identify.html',label:'洗詞鑑定區',icon:'🔍',title:'🔍 繁星洗詞鑑定區',subtitle:'古雲防上頭用V777（機率僅供參考，實際依遊戲為主）',blockMode:'selectors',blocks:[
-      ['huajinArmor','🔥 華金一條龍(鎧甲/戰靴)','[data-starro-feature="huajinArmor"]'],
-      ['huajinAccessory','💎 華金一條龍(耳環/飾品)','[data-starro-feature="huajinAccessory"]'],
+      ['huajinArmor','🔥 華金一條龍(鎧甲/戰靴)','#huajinArmorCard'],
+      ['huajinAccessory','💎 華金一條龍(耳環/飾品)','#huajinAccessoryCard'],
       ['auctionNeedle','🪡 競標針','#auctionNeedleCard'],
       ['weaponIdentify','🗡️ 進階武器鑑定','#weaponIdentifyCard'],
       ['weaponChip','💠 武器指定晶片','#weaponChipCard'],

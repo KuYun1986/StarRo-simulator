@@ -531,7 +531,10 @@ const server=http.createServer((req,res)=>{
         assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/本次花費 49 紅利/);
         assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/全技能最終傷害/);
         assert.equal(await petWash.locator('#petAffixResult').textContent(),'尚未洗詞');
-        await p.getByRole('link',{name:'寵物鑑定',exact:true}).click();
+        const identifyShortcuts=p.getByRole('navigation',{name:'本頁功能快速導覽'});
+        assert.equal(await identifyShortcuts.getByRole('link',{name:'💠 武器指定晶片',exact:true}).getAttribute('href'),'#weaponChipCard');
+        assert.equal(await p.getByRole('link',{name:'寵物鑑定',exact:true}).count(),1);
+        await identifyShortcuts.getByRole('link',{name:'寵物鑑定',exact:true}).click();
         await p.waitForURL('**/identify.html#petEquipmentIdentifyCard');
         await p.evaluate(()=>{Math.random=()=>0.9;});
         await p.locator('button[onclick="auctionNeedleBatch(10)"]').click();

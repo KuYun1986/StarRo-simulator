@@ -115,8 +115,7 @@ a{color:#77a9ff}
 
 
 .topnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}.game-page-link{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:9px;border:1px solid #3a4654;background:linear-gradient(180deg,#1b2430,#141b25);color:#f5f7fb;font-weight:700;min-height:42px}
-.identify-shortcuts{margin:0 0 12px}
-.wrap:has(#petEquipmentIdentifyCard.cms-hidden) .identify-shortcuts{display:none}
+.grid > .ux-section-index{grid-column:1/-1}
 #petEquipmentIdentifyCard{scroll-margin-top:12px}
 #petEquipmentIdentifyCard details{margin-top:8px}
 #petEquipmentIdentifyCard summary{cursor:pointer;font-weight:700;padding:7px 0}
@@ -214,11 +213,8 @@ a{color:#77a9ff}
 <a href="admin.html">🔐 管理後台</a>
 </nav>
 <div class="sub">古雲防上頭用V777（機率僅供參考，實際依遊戲為主）</div>
-<div class="identify-shortcuts">
-  <a class="game-page-link" href="#petEquipmentIdentifyCard">寵物鑑定</a>
-</div>
 <div class="grid">
-<section class="card" data-starro-feature="huajinArmor">
+<section class="card" id="huajinArmorCard" data-starro-feature="huajinArmor">
 <h2>🔥 華金一條龍(鎧甲/戰靴)</h2>
 <p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽終傷 +1%～+15%。</p>
 <div class="row"><span>每次洗詞花費</span><input id="huajinCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
@@ -239,7 +235,7 @@ a{color:#77a9ff}
 
 
 </section>
-<section class="card" data-starro-feature="huajinAccessory">
+<section class="card" id="huajinAccessoryCard" data-starro-feature="huajinAccessory">
 <h2>💎 華金一條龍(耳環/飾品)</h2>
 <p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽「全技能傷害 +1%～+20%」。</p>
 <div class="row"><span>每次洗詞花費</span><input id="accessoryCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
