@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=20261223-front-grade">
+  <link rel="stylesheet" href="damage.css?v=20261223-shadow-crystals">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -22,11 +22,13 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=20261223-front-grade"></script>
+  <script defer src="damage-loadout-effects.js?v=20261223-shadow-crystals"></script>
   <script defer src="starro-official-equipment.js?v=20261125-verified3"></script>
   <script defer src="front-gear-reference.js?v=20261223-front-grade"></script>
+  <script defer src="shadow-crystal-data.js?v=20261223"></script>
+  <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-calculator.js?v=20261223-front-grade"></script>
+  <script defer src="damage-calculator.js?v=20261223-shadow-crystals"></script>
   <script defer src="skill-multipliers.js?v=20261223-level-285"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
@@ -241,7 +243,20 @@
             <option value="detailed">六段公式</option>
           </select>
         </label>
+        <label>爆擊公式
+          <select id="damageCriticalFormula" aria-label="爆擊公式" data-damage-persist>
+            <option value="">依目前試算公式</option>
+            <option value="crit">爆傷版</option>
+            <option value="skill">技爆版</option>
+          </select>
+        </label>
       </div>
+      <details class="damage-modifiers">
+        <summary>結晶換算加成</summary>
+        <p class="tiny">P.ATK、S.MATK、C.RATE 請填已含百分比、未含此處所選結晶的面板值。這裡填入的百分比只換算結晶平面值。星座之印請在符合武器條件且已觸發時選用。 <a href="shadow.html#damageMultiplierCompare">比對影子結晶公式</a></p>
+        <p class="tiny">爆傷版採完整爆傷，技爆版採一半爆傷。兩者的 C.RATE 係數皆為（140 ＋ C.RATE 面板）÷ 100。</p>
+        <div class="damage-fields" id="damageCrystalSettings"></div>
+      </details>
       <details id="damageDetailedFields" hidden>
         <summary>六段公式的武器、素質與增傷</summary>
         <p class="tiny">請填未含已選裝備加成的原始值。技能原始倍率及平衡加成沿用上方技能設定。</p>
@@ -257,8 +272,8 @@
             <li>前段總 ATK＝（1 ＋ Base Lv. ÷ 4 ＋ STR ＋ DEX ÷ 5 ＋ LUK ÷ 3 ＋ POW × 5）× 2</li>
             <li>武器總 ATK＝武器基礎 ATK ×（1 ＋ STR ÷ 200 × 5 × 0.05）＋ 精煉 ATK</li>
             <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）＋ ATK%］</li>
-            <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK ×（1 ＋ PATK 增加%）÷ 100］×（1 ＋ 遠傷%）×（1 ＋ 爆傷%）</li>
-            <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1 ＋ 40% ＋ CRATE ×（1 ＋ CRATE 增加%）÷ 100］</li>
+            <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK 面板 ÷ 100］×（1 ＋ 遠傷%）× 爆傷係數</li>
+            <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1.4 ＋ CRATE 面板 ÷ 100］</li>
             <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 背刺終傷%）×（1 ＋ 反逆終傷%）×（1 ＋ 滲透終傷%）×（1 ＋ 物終傷%）×（1 ＋ 遠終傷%）×（1 ＋ 爆終傷%）×（1 ＋ 屬性終傷%）×（1 ＋ 種族終傷%）×（1 ＋ 階級終傷%）×（1 ＋ 體型終傷%）</li>
           </ol>
           <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。</p>
@@ -270,7 +285,7 @@
             <li>前段 MATK＝素質 MATK</li>
             <li>武器總 MATK＝武器基礎 MATK ＋ 精煉 MATK</li>
             <li>後段 MATK＝武器總 MATK ＋ 卡裝 MATK（含詞條、符文與收藏的固定 MATK）</li>
-            <li>全段 MATK＝（前段 MATK ＋ 後段 MATK）×（1 ＋ MATK%）×（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬法傷%）×［1 ＋ SMATK ×（1 ＋ SMATK 增加%）÷ 100］× 爆傷係數</li>
+            <li>全段 MATK＝（前段 MATK ＋ 後段 MATK）×（1 ＋ MATK%）×（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬法傷%）×［1 ＋ SMATK 面板 ÷ 100］× 爆傷係數</li>
             <li>技能傷害＝全段 MATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 魔法範圍增傷%）× C.RATE 係數</li>
             <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 法終傷%）× 各適用的終傷係數</li>
           </ol>
