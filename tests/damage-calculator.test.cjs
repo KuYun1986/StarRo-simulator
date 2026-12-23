@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical} = require('../damage-calculator.js');
 const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
-  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect} = require('../damage-loadout-effects.js');
+  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -14,6 +14,35 @@ const base = {
   }
 };
 const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `${actual} should be ${expected}`);
+
+test('element counter stone uses the target attribute at impact and excludes fire resistance reduction on Earth', () => {
+  const spell = {attackElement:'neutral',stoneActive:true,fireBloom:true,targetLevel:1};
+  assert.deepEqual(elementMatchup({...spell,target:'neutral'}),{
+    hitElement:'neutral',effectiveness:100,fireBloomApplies:false,multiplier:1
+  });
+  assert.deepEqual(elementMatchup({...spell,target:'earth'}),{
+    hitElement:'fire',effectiveness:150,fireBloomApplies:false,multiplier:1.5
+  });
+  assert.deepEqual(elementMatchup({...spell,attackElement:'fire',target:'earth',targetLevel:3}),{
+    hitElement:'fire',effectiveness:200,fireBloomApplies:false,multiplier:2
+  });
+  assert.equal(elementMatchup({...spell,attackElement:'fire',target:'neutral'}).fireBloomApplies,true);
+  assert.equal(elementMatchup({...spell,stoneActive:false,target:'earth'}).multiplier,1);
+});
+
+test('element-specific equipment checks the attack attribute before the stone counters the target', () => {
+  const effects = [
+    {name:'無屬性魔法傷害',value:100,unit:'%'},
+    {name:'火屬性魔法傷害',value:500,unit:'%'},
+    {name:'聖屬性物理傷害',value:100,unit:'%'},
+    {name:'對全屬性魔物的魔法攻擊增加',value:50,unit:'%'}
+  ];
+  const panels = (mode,attackElement) => evaluateEffects(effects,{mode,attackElement,element:'earth'}).panel;
+  assert.deepEqual([...panels('magic','neutral')],[['elementMagic',100],['element',50]]);
+  assert.deepEqual([...panels('magic','fire')],[['elementMagic',500],['element',50]]);
+  assert.equal(panels('physical','neutral').has('elementAttack'),false);
+  assert.equal(panels('physical','holy').get('elementAttack'),100);
+});
 
 test('physical attack percent is added inside the term for target and element factors', () => {
   const estimate = damageEstimate({...base, mode:'physical'});

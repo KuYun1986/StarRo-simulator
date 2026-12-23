@@ -27,9 +27,9 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const timeLord = card('300621', '升級時間支配者卡片');
   const tiara = card('65856', '提亞拉卡片');
   const fire = gear('火焰符文鎧甲', '450200');
-  const casterHead = gear('伊斯加爾特魔法師頭冠[1]', '400106', {family:'伊斯頭', enchants:['大法師 Lv.3','法師','恩典']});
+  const casterHead = gear('伊斯加爾特魔法師頭冠[1]', '400106', {family:'伊斯頭', enchants:['68752','68739','68735']});
   const fighterHead = gear('伊斯加爾特戰士頭冠[1]', '400105', {
-    family:'伊斯頭', enchants:['遊俠','射手','恩典'],
+    family:'伊斯頭', enchants:['68746','68737','68735'],
     alternatives:'遠距可改遊俠頭冠，附魔按近／遠距及現有爆傷選擇。'
   });
   const dragonMagic = gear('粗暴者龍影鎧甲-LT', '450357', {family:'龍甲', cards:[nidhogg]});

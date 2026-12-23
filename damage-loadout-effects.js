@@ -44,10 +44,53 @@ const StarroDamageLoadout = (() => {
   register(['在魔物背後物理攻擊時最終傷害%'],'backFinal','physical','背面');
 
   const supportBonuses = [
-    ['CRI',''],['HIT',''],['ASPD',''],['攻擊後延遲','%'],['技能後延遲','%'],
-    ['變動詠唱','%'],['誘導攻擊機率','%']
+    ['CRI',''],['HIT',''],['ASPD',''],['DEF',''],['MDEF',''],['攻擊後延遲','%'],['技能後延遲','%'],
+    ['變動詠唱','%'],['固定詠唱','秒'],['全技能冷卻','秒'],['誘導攻擊機率','%']
   ];
   for(const [name,unit] of supportBonuses)register([name+unit],name+unit);
+
+  const attackElements = {
+    neutral:'無',water:'水',earth:'地',fire:'火',wind:'風',poison:'毒',holy:'聖',dark:'闇',ghost:'念',undead:'不死'
+  };
+
+  function attackElementBonusTerms(element,mode){
+    const label = attackElements[element];
+    const type = mode==='magic' ? '魔法' : '物理';
+    if(!label)return [];
+    const names = element==='dark' ? [label,'暗'] : [label];
+    return names.flatMap(name=>['傷害','攻擊','攻擊力','攻擊傷害'].map(term=>name+'屬性'+type+term+'%'));
+  }
+
+  for(const [element,label] of Object.entries(attackElements)){
+    for(const [mode,key] of [['physical','elementAttack'],['magic','elementMagic']]){
+      register(attackElementBonusTerms(element,mode),key,mode,label+'屬性攻擊');
+    }
+  }
+
+  // Renewal 屬性相剋參考值，四欄為目標屬性 Lv.1～4。
+  // https://github.com/rathena/rathena/blob/master/db/re/attr_fix.yml
+  const elementCounters = {
+    water:[['wind'],[150,175,200,200]],earth:[['fire'],[150,175,200,200]],
+    fire:[['water'],[150,175,200,200]],wind:[['earth'],[150,175,200,200]],
+    poison:[['water','earth','fire','wind'],[150,150,125,125]],
+    holy:[['dark','undead'],[125,150,175,200]],dark:[['holy'],[125,150,175,200]],
+    ghost:[['ghost'],[125,150,175,200]],undead:[['holy','fire'],[125,150,175,200]]
+  };
+
+  function elementMatchup({attackElement,target,targetLevel,stoneActive,fireBloom}){
+    const knownTarget = Object.hasOwn(attackElements,target);
+    const [counters,rates] = stoneActive && Object.hasOwn(elementCounters,target)
+      ? elementCounters[target] : [[],[]];
+    const counter = counters.includes(attackElement) ? attackElement : counters[0];
+    const effectiveness = rates[targetLevel-1] ?? 100;
+    const fireBloomApplies = fireBloom && knownTarget && target!=='earth' && attackElement==='fire';
+    return {
+      hitElement:counter || attackElement,
+      effectiveness,
+      fireBloomApplies,
+      multiplier:effectiveness/100*(fireBloomApplies ? 2 : 1)
+    };
+  }
 
   for(const [kind,key] of [['種族','race'],['體型','size'],['階級','rank'],['屬性','element']]){
     register(['對全'+kind+'魔物最終傷害%'],key+'Final');
@@ -72,10 +115,10 @@ const StarroDamageLoadout = (() => {
   ]) skillStats.set(name,key);
 
   function effectKey(name,unit){
-    return name.normalize('NFKC').trim().toUpperCase()+(unit.startsWith('%') ? '%' : '');
+    return name.normalize('NFKC').trim().toUpperCase()+(unit.startsWith('%') ? '%' : unit==='秒' ? unit : '');
   }
 
-  function evaluateEffects(effects,{mode,attackRange,rank,position,area,element,race}){
+  function evaluateEffects(effects,{mode,attackRange,rank,position,area,element,race,attackElement}){
     const panel = new Map();
     const skill = new Map();
     const conditions = {
@@ -83,6 +126,7 @@ const StarroDamageLoadout = (() => {
       '背面':position==='back','範圍':area==='area','單體':area==='single',
       '闇屬性':element==='dark','無形':race==='formless'
     };
+    for(const [key,label] of Object.entries(attackElements))conditions[label+'屬性攻擊'] = key===attackElement;
     const results = effects.map(effect => {
       const {name,value,unit='',blocked} = effect;
       if(blocked)return {...effect,note:blocked};
@@ -292,7 +336,7 @@ const StarroDamageLoadout = (() => {
 
   return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
     shadowGrades,shadowCollectionEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
-    ur2Stones,ur2StoneEffect,supportBonuses};
+    ur2Stones,ur2StoneEffect,supportBonuses,attackElements,attackElementBonusTerms,elementMatchup};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = StarroDamageLoadout;
