@@ -43,7 +43,7 @@
   const gearFinalGroups = [
     ['stoneFinal','單體／範圍石終傷'],['weaponFinal4','武器第 4 詞全技能最終傷害'],['weaponFinal5','武器第 5 詞全技能最終傷害'],
     ['shadowSkillFinal','高級結晶全技能終傷'],['shadowPhysicalAreaFinal','物理範圍終傷'],
-    ['shadowMagicAreaFinal','魔法範圍終傷'],['shadowMeleeFinal','近距物理終傷']
+    ['shadowMagicAreaFinal','魔法範圍終傷'],['shadowMeleeFinal','近距物理終傷'],['comboDamage','連擊增傷']
   ];
   const detailedFields = [
     ['BLV','Base Lv.',285,'physical'],['STR','STR',0,'physical'],['DEX','DEX',0,'physical'],
@@ -158,7 +158,7 @@
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
   const shadowEnchantReference = STARRO_SHADOW_ENCHANTS;
   const shadowGear = Object.entries(shadowEnchantReference.gear);
-  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects} = StarroDamageLoadout;
+  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect} = StarroDamageLoadout;
   const damageCrystals = STARRO_SHADOW_CRYSTALS.names.filter(name => !name.endsWith('抵抗'));
   const crystalScalingGear = [
     {id:'damageCrystalIsgardBonus',slotId:'frontSlot0',refineId:'damageRefine0',equipment:'伊斯頭',values:[
@@ -191,7 +191,7 @@
   ]);
   const urStoneOptions = [
     ['未鑲嵌',''],...[...commonStones.keys()].map(name=>[name+'（通用）Lv.3',name]),
-    ...window.StarroConfig.defaults.features.cash.urBox2.filter(({name})=>!commonStones.has(name)).map(({name})=>[name,name])
+    ...[...ur2Stones.keys()].map(name=>[name+'（通用）Lv.3',name])
   ];
   function addStoneInfo(select){
     const summary = select.closest('details').querySelector('summary');
@@ -204,8 +204,14 @@
     select.after(info);
     const proc=selectField(select.parentElement.parentElement,select.id+'Proc','魔法爆發狀態',[['未觸發',''],['已觸發（10 秒）','on']]);
     select.parentElement.after(proc.parentElement);
+    const stacks=persistable(document.createElement('input'),select.id+'Stacks');
+    Object.assign(stacks,{type:'number',min:0,step:1,inputMode:'numeric',value:'0'});
+    const stackLabel=labeledControl(select.parentElement.parentElement,'目前連擊層數',stacks);
+    stackLabel.hidden=true;
+    select.parentElement.after(stackLabel);
     select.stoneInfo=info;
     select.proc=proc;
+    select.stacks=stacks;
     select.stoneSummary=badge;
   }
   const fourthAffixes = ['種族','體型','階級','屬性']
@@ -989,8 +995,12 @@
           if(input.hasAttribute('data-front-equipment')){
             const label = guideItems.has(savedValue) ? savedValue+'（古雲）' : savedValue+'（原有設定）';
             input.add(new Option(label,savedValue));
-          }else if(input.id.endsWith('UrStone') && guideStoneNames.has(savedValue)){
-            input.add(new Option(savedValue+' Lv.3（待確認）',savedValue));
+          }else if(input.id.endsWith('UrStone')){
+            if(guideStoneNames.has(savedValue))input.add(new Option(savedValue+' Lv.3（待確認）',savedValue));
+            else{
+              input.value = '';
+              continue;
+            }
           }else{
             const spec = input.dataset.frontSpec;
             const legacyRefine = spec==='refine' && /^(0|[1-9]\d?)$/.test(savedValue) && Number(savedValue)<frontRefineMinimum;
@@ -1124,7 +1134,7 @@
       const slots = [...costumeSlots,'寵物裝備'];
       const stones = [...costumeSlots.map((_,index) => preset.stones?.[index]),preset.petStone];
       lines.push('UR 石頭｜'+slots.map((slot,index) =>
-        slot+'・'+(stones[index] ? recommendedStone(stones[index])+' Lv.3' : '攻略未指定')
+        slot+'・'+(stones[index] ? recommendedStone(stones[index])+' Lv.3' : '未配置')
       ).join('、'));
     }
     $('damagePresetContents').replaceChildren(...lines.map(text => {
@@ -1202,12 +1212,13 @@
       damagePetSelection:pet?.id || (pet?.name ? 'custom' : ''),
       damagePetName:pet?.name || '',damagePetLevel:String(pet?.level ?? 10),
       damagePetEquipment:pet?.gear || '',damagePetRefine:'0',damagePetIntimacy:'close',
-      damagePetUrStone:recommendedStone(preset.petStone) || '',damagePetUrStoneProc:'',
+      damagePetUrStone:recommendedStone(preset.petStone) || '',damagePetUrStoneProc:'',damagePetUrStoneStacks:'0',
       damageCrystalIsgardBonus:'',damageCrystalOlympusBonus:preset.front['披肩']?.crystalScaling || ''
     });
     for(const [index] of costumeSlots.entries()){
       values['damageCostume'+index+'UrStone'] = recommendedStone(preset.stones?.[index]) || '';
       values['damageCostume'+index+'UrStoneProc'] = '';
+      values['damageCostume'+index+'UrStoneStacks'] = '0';
     }
     return values;
   }
@@ -1367,13 +1378,21 @@
     let stoneCrit='';
     const books = new Set(applyGear.checked ? affixFields.filter(f=>f.source==='costume').map(f=>f.select.value) : []);
     const fullFromBook = books.has('UR服飾魔法書(技能爆擊)');
+    const ur2Selections = [];
     for(const [name,id] of stoneSlots){
       const el=$(id), stone=el.value, data=commonStones.get(stone);
+      const ur2=ur2Stones.get(stone);
       el.proc.parentElement.hidden=stone!=='魔法爆發石';
+      el.stacks.parentElement.hidden=!ur2?.maxStacks;
+      el.stacks.max=ur2?.maxStacks ?? '';
       el.stoneInfo.textContent='';
       el.stoneSummary.hidden = !stone;
       el.stoneSummary.textContent = stone ? '・'+stone+' Lv.3' : '';
       const petIssue = id==='damagePetUrStone' ? wrongPet ? '寵物與裝備不符' : !petEquipment ? '請先選擇寵物裝備' : '' : '';
+      if(ur2){
+        ur2Selections.push({el,name,stone,ur2,petIssue});
+        continue;
+      }
       if(!data){
         if(stone){
           const note = ['數值與觸發效果待確認',petIssue].filter(Boolean).join('，');
@@ -1410,6 +1429,36 @@
       el.stoneInfo.textContent='#'+code+' '+desc+'（'+note+'）';
       records.push(name+'・'+stone+' Lv.3（'+note+'）');
     }
+    const critical = resolveCritical({
+      requested:$('damageCriticalFormula').value,
+      forced:stoneCrit==='技能爆擊石'||books.has('UR服飾魔法書(爆擊傷害)'),
+      full:stoneCrit==='爆擊傷害石'||fullFromBook,
+      magicEnabled:mode==='magic' && $('damageMagicCritical').checked,mode
+    });
+    const requiredDefenses = new Set();
+    for(const {el,name,stone,ur2,petIssue} of ur2Selections){
+      const {defense,key} = ur2;
+      let note = !applyGear.checked ? '暫停套用' : petIssue;
+      if(!note){
+        if(defense && ur2.mode===mode)requiredDefenses.add(defense);
+        const result = ur2StoneEffect(ur2,{
+          mode,range,critical:critical.active,
+          defense:defense ? value($('damageTarget'+defense),NaN) : undefined,
+          stacks:value(el.stacks,NaN)
+        });
+        note = result.note || (seen.has(stone) ? '同名疊加待確認，試算先計一顆' : '');
+        if(!note){
+          seen.add(stone);
+          addStone(key,result.amount);
+          note = key==='recastChance' ? '再施放機率 60%，另計期望傷害'
+            : key==='element' ? '已套用 +50%，屬性相剋倍率待確認'
+            : '已套用 '+displayEffect.format(result.amount)+'%';
+        }
+      }
+      el.stoneInfo.textContent = '#'+ur2.id+' '+ur2.description+'（'+note+'）';
+      records.push(name+'・'+stone+' Lv.3（'+note+'）');
+    }
+    for(const defense of ['DEF','MDEF'])$('damageTarget'+defense).parentElement.hidden=!requiredDefenses.has(defense);
     for(const field of affixFields){
       const name = field.select.value;
       if(!name || field.fixed && field.amount.value==='')continue;
@@ -1511,11 +1560,7 @@
       item.textContent = text;
       return item;
     }));
-    return {
-      ...result,crystalPoints,weapon:applyGear.checked ? weapon : {},
-      forcedCrit:stoneCrit==='技能爆擊石'||books.has('UR服飾魔法書(爆擊傷害)'),
-      fullCrit:stoneCrit==='爆擊傷害石'||fullFromBook
-    };
+    return {...result,crystalPoints,critical,weapon:applyGear.checked ? weapon : {}};
   }
 
   function updateSkillBonuses(gearStats,allocated){
@@ -1563,10 +1608,7 @@
 
     const range = $('damageAttackRange').value;
     const gear = loadoutEffects(mode,range,detailed,allocated);
-    const {active:critical,formula:criticalMode} = resolveCritical({
-      requested:$('damageCriticalFormula').value,forced:gear.forcedCrit,full:gear.fullCrit,
-      magicEnabled:magic && $('damageMagicCritical').checked,mode
-    });
+    const {active:critical,formula:criticalMode} = gear.critical;
     const stats = updateSkillBonuses(gear.skill,allocated);
     const traitPanel = renderTraitPanel(stats);
     const derived = allocated ? traitPanel : null;
@@ -1672,6 +1714,7 @@
         const bonus = detailed && magic && !critical && key==='critFinal' ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
         if(bonus)appendTotal(totals,key,label,bonus,'%');
       }
+      if(gearValue('recastChance'))appendTotal(totals,'recastChance','再次施放機率',gearValue('recastChance'),'%');
       for(const [key,label] of pointIncreaseTerms){
         const bonus = pointIncreases[key];
         if(bonus && key in values)appendTotal(totals,key+'Increase',label+' 結晶換算加成',bonus,'%');
@@ -1696,10 +1739,12 @@
       );
     }
 
+    const formatDamage = amount => amount > 0 && amount < 0.01 ? amount.toExponential(4) : displayNumber.format(amount);
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
-    $('damageAfter').textContent = result
-      ? result.after > 0 && result.after < 0.01 ? result.after.toExponential(4) : displayNumber.format(result.after)
-      : '—';
+    $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
+    const recastChance = gearValue('recastChance');
+    $('damageRecast').hidden = !result || !recastChance;
+    $('damageRecastExpected').textContent = result && recastChance ? formatDamage(result.after*factor(recastChance)) : '';
     $('damageMessage').textContent = result ? (collection.needsRange ? '選擇近／遠距類型以套用對應收藏。' : '')
       : !mode ? '請選擇傷害類型。'
       : !Number.isFinite(detailed ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
@@ -1802,6 +1847,7 @@
     }else if(profile){
       refreshFrontCards();
     }
+    if(event.target.stacks)event.target.stacks.value='0';
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
     if(event.target === applyCollection){
       refreshCollection();

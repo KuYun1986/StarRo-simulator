@@ -22,14 +22,14 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=advanced-shadow-crystals"></script>
+  <script defer src="damage-loadout-effects.js?v=ur2-level-three"></script>
   <script defer src="front-gear-reference.js?v=applied-stats"></script>
   <script defer src="damage-weapon-reference.js?v=applied-stats"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-recommended-loadouts.js?v=advanced-shadow-crystals"></script>
-  <script defer src="damage-calculator.js?v=advanced-shadow-crystals"></script>
+  <script defer src="damage-recommended-loadouts.js?v=ur2-level-three"></script>
+  <script defer src="damage-calculator.js?v=ur2-level-three"></script>
   <script defer src="skill-multipliers.js?v=damage-cloud"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -170,6 +170,7 @@
           <output id="damageAfter">—</output>
           <small>減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
         </div>
+        <p class="tiny" id="damageRecast" hidden>含再次施放的平均傷害 <strong id="damageRecastExpected"></strong><br>以追加一次相同傷害估算。</p>
         <p id="damageMessage">填入面板數值以計算傷害。</p>
       </section>
 
@@ -252,6 +253,12 @@
             <option value="normal">一般魔物</option>
             <option value="boss">首領類魔物</option>
           </select>
+        </label>
+        <label hidden>目標 DEF
+          <input id="damageTargetDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
+        </label>
+        <label hidden>目標 MDEF
+          <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
         </label>
         <label id="damageTargetElementField" hidden>目標屬性
           <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>

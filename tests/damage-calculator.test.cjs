@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical} = require('../damage-calculator.js');
 const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
-  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects} = require('../damage-loadout-effects.js');
+  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -113,6 +113,26 @@ test('an explicit skill critical formula takes precedence and applies each facto
   check(result.before,normal.before*1.4*1.9);
   assert.deepEqual(resolveCritical({forced:true,full:false,mode:'magic'}),{active:true,formula:'skill'});
   assert.deepEqual(resolveCritical({forced:false,full:true,mode:'magic'}),{active:false,formula:''});
+});
+
+test('UR2 Lv.3 bonuses follow the stone conditions and verified caps', () => {
+  const effect = (name,options) => ur2StoneEffect(ur2Stones.get(name),options);
+  assert.deepEqual([...ur2Stones.values()].map(stone=>stone.id),[68591,69945,68597,68590,68589,68587,68586,68585,68584]);
+  assert.equal(effect('屬性克制石',{mode:'physical'}).amount,50);
+  assert.equal(effect('屬性克制石',{mode:'magic'}).amount,50);
+  assert.equal(effect('物理滲透石',{mode:'physical',defense:109}).amount,24);
+  assert.equal(effect('魔法滲透石',{mode:'magic',defense:129}).amount,28.8);
+  assert.equal(effect('魔法滲透石',{mode:'magic',defense:9}).amount,0);
+  assert.match(effect('物理滲透石',{mode:'physical'}).note,/DEF/);
+  assert.match(effect('魔法滲透石',{mode:'physical',defense:99}).note,/限魔法/);
+  assert.equal(effect('遠距離物理終傷石',{mode:'physical',range:'遠距離'}).amount,90);
+  assert.match(effect('近距離物理終傷石',{mode:'physical',range:'遠距離'}).note,/限近距離/);
+  assert.equal(effect('再次施放石',{mode:'magic'}).amount,60);
+  assert.equal(effect('物理連擊石',{mode:'physical',stacks:100}).amount,100);
+  assert.match(effect('魔法連擊石',{mode:'magic',stacks:101}).note,/0～100/);
+  assert.equal(effect('爆擊連擊石',{mode:'magic',critical:true,stacks:75}).amount,75);
+  assert.match(effect('爆擊連擊石',{mode:'magic',critical:true,stacks:76}).note,/0～75/);
+  assert.match(effect('爆擊連擊石',{mode:'magic',critical:false,stacks:75}).note,/未設定爆擊/);
 });
 
 test('advanced shadow crystals use their own grades and count the highest copy once', () => {
