@@ -1592,8 +1592,12 @@ const server=http.createServer((req,res)=>{
         await p.getByLabel('反面裝 影子手套',{exact:true}).fill('影子大師手套');
         const glove=p.locator('.damage-shadow-extra').filter({has:p.locator('#backSlot5Crystal')});
         await glove.locator('summary').click();
-        await p.locator('#backSlot5Enchant4').selectOption('4704');
-        assert.match(await p.locator('#damageLoadoutEffects li').filter({hasText:'影子手套第 4 洞'}).allTextContents().then(items=>items.join(' ')),/STR \+5/);
+        await p.locator('#backSlot5Enchant3').selectOption('312189');
+        assert.match(await p.locator('#damageLoadoutEffects li').filter({hasText:'影子手套第 3 洞'}).allTextContents().then(items=>items.join(' ')),/POW \+3/);
+        assert.ok(await p.locator('#backSlot5Enchant4').isHidden());
+        assert.equal(await p.locator('#backSlot5Crystal').getAttribute('aria-label'),'影子手套第 4 洞結晶石');
+        await p.locator('#backSlot5Grade').selectOption('S');
+        assert.match(await glove.textContent(),/目前 S 級・繁星階級追加值待確認/);
         await p.locator('#backSlot5Crystal').selectOption('特殊物理');
         await p.locator('#backSlot5CrystalLevel').selectOption('10');
         await p.getByText('傷害加成',{exact:true}).click();
@@ -1605,7 +1609,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#backSlot5Crystal').selectOption('無');
         assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'300');
         await p.reload({waitUntil:'domcontentloaded'});
-        assert.equal(await p.locator('#backSlot5Enchant4').inputValue(),'4704');
+        assert.equal(await p.locator('#backSlot5Enchant3').inputValue(),'312189');
         assert.equal(await p.locator('#backSlot5CrystalLevel').inputValue(),'10');
 
         const presetType=p.getByLabel('配裝類型',{exact:true});
@@ -1643,7 +1647,7 @@ const server=http.createServer((req,res)=>{
         await undoPreset.click();
         assert.equal(await mode.inputValue(),'physical');
         assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon);
-        assert.equal(await p.locator('#backSlot5Enchant4').inputValue(),'4704');
+        assert.equal(await p.locator('#backSlot5Enchant3').inputValue(),'312189');
 
         for(const type of ['physical','magic']){
           await presetType.selectOption(type);
@@ -1651,6 +1655,19 @@ const server=http.createServer((req,res)=>{
             await presetStage.selectOption(stage);
             await applyPreset.click();
             assert.equal(await mode.inputValue(),type);
+            assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
+            assert.match(await p.locator('#damageCriticalStatus').textContent(),/^技爆版・爆傷 ×/);
+            for(const slot of [0,1,2,3])assert.notEqual(await p.locator('#damageCostume'+slot+'UrStone').inputValue(),'');
+            assert.equal(Boolean(await p.locator('#damagePetUrStone').inputValue()),Number(stage)>=3);
+            if(stage==='3'){
+              const stone=type==='magic'?'魔法範圍石':'物理範圍石';
+              assert.equal(await p.locator('#damagePetUrStone').inputValue(),stone);
+              assert.ok((await p.locator('#damageLoadoutEffects').textContent()).includes('寵物裝備・'+stone+' Lv.3（請先選擇寵物裝備）'));
+            }
+            if(stage==='5'){
+              assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),'custom');
+              assert.equal(await p.locator('#backSlot4Crystal').inputValue(),'暴傷');
+            }
             assert.equal(await p.locator('#damageRefine0').inputValue(),stage==='1'?'14':stage==='5'?'30':'20');
             assert.equal(await p.locator('#damageRefine0 option[value="15"]').count(),0);
             assert.equal(await p.locator('#backSlot4CrystalLevel').inputValue(),({1:'1',2:'4',3:'6',4:'8',5:'10'})[stage]);

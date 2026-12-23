@@ -19,3 +19,20 @@ create policy "collection progress update own" on public.collection_progress
  with check (auth.uid()=user_id);
 revoke all on public.collection_progress from anon;
 grant select,insert,update on public.collection_progress to authenticated;
+
+-- Optional equipment and stat snapshot for the same authenticated owner.
+alter table public.collection_progress
+  add column if not exists damage_profile jsonb
+  constraint collection_damage_profile_shape check (
+    damage_profile is null or (
+      pg_column_size(damage_profile) <= 65536
+      and coalesce(
+        jsonb_typeof(damage_profile) = 'object'
+        and damage_profile->'version' = '1'::jsonb
+        and jsonb_typeof(damage_profile->'loadout') = 'object'
+        and jsonb_typeof(damage_profile->'stats') = 'object'
+        and jsonb_typeof(damage_profile->'skill') in ('null','object'),
+        false
+      )
+    )
+  );

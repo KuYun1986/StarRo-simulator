@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues} = require('../damage-calculator.js');
+const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical} = require('../damage-calculator.js');
 const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects} = require('../damage-loadout-effects.js');
 
 const base = {
@@ -100,6 +100,18 @@ test('crystal points scale the crystal contribution and both critical settings k
   assert.equal(pointTotal(260,0,50),260);
   assert.deepEqual(criticalFactors(80,50,'crit'),{crit:1.8,crate:1.9});
   assert.deepEqual(criticalFactors(80,50,'skill'),{crit:1.4,crate:1.9});
+});
+
+test('an explicit skill critical formula takes precedence and applies each factor once', () => {
+  const resolved = resolveCritical({requested:'skill',forced:true,full:true,magicEnabled:true,mode:'magic'});
+  assert.deepEqual(resolved,{active:true,formula:'skill'});
+  const normal = damageEstimate({...base,mode:'magic'});
+  const result = damageEstimate({...base,mode:'magic',values:{
+    ...base.values,crit:80,crate:50,criticalMode:resolved.formula
+  }});
+  check(result.before,normal.before*1.4*1.9);
+  assert.deepEqual(resolveCritical({forced:true,full:false,mode:'magic'}),{active:true,formula:'skill'});
+  assert.deepEqual(resolveCritical({forced:false,full:true,mode:'magic'}),{active:false,formula:''});
 });
 
 test('selected affixes and leveled runes use the active mode and combat conditions', () => {

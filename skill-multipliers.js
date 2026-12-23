@@ -506,6 +506,33 @@
     if(activeFormula)updateOriginal(original.value !== calculatedOriginal);
     else renderResult();
   });
-  setJob(root.dataset.defaultSkill || '天龍氣息');
+  let cloudSkill;
+  if(root.hasAttribute('data-compact')){
+    const restoreKey = 'starro_damage_cloud_skill_restore';
+    try{
+      cloudSkill = JSON.parse(localStorage.getItem(restoreKey) || 'null');
+      localStorage.removeItem(restoreKey);
+    }catch{}
+    root.cloudSkillProfile = () => ({
+      job:job.value,skill:skill.value,values:{...values},balance:bonus.value,extra:extra.value,
+      original:original.value===calculatedOriginal ? null : original.value
+    });
+  }
+  if(cloudSkill && [...job.options].some(option => option.value===cloudSkill.job)){
+    job.value = cloudSkill.job;
+    const manual = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
+    for(const [key,value] of Object.entries(cloudSkill.values || {})){
+      if(Object.hasOwn(numericFields,key) && (Number.isFinite(value) || value===null))manual[key] = value ?? NaN;
+      else if(key==='variant' && ['normal','aura','explosion'].includes(value))manual[key] = value;
+      else if(key==='climax' && typeof value==='boolean')manual[key] = value;
+    }
+  }
+  setJob(cloudSkill?.skill || root.dataset.defaultSkill || '天龍氣息');
+  if(cloudSkill){
+    if(typeof cloudSkill.balance==='string')bonus.value = cloudSkill.balance;
+    if(typeof cloudSkill.extra==='string')extra.value = cloudSkill.extra;
+    if(typeof cloudSkill.original==='string')original.value = cloudSkill.original;
+    renderResult();
+  }
   root.dataset.ready = 'true';
 })();
