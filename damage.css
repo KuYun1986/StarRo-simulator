@@ -90,6 +90,13 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-rune label { display: block; }
 .damage-rune p { white-space: pre-line; margin: 6px 0 0; }
 .damage-collections label, .damage-rune label:has(input) { display: flex; gap: 7px; align-items: center; min-height: 40px; }
+.damage-plan-group { min-width: 0; margin: 12px 0 0; padding: 8px 10px 10px; border: 1px solid #bfd0d7; border-radius: 8px; }
+.damage-plan-group legend { padding: 0 4px; font-weight: 700; }
+.damage-plan-group p, #damageStatPlanStatus { margin: 0 0 7px; }
+.damage-plan-group p[data-over-budget="true"] { color: #9b3428; font-weight: 700; }
+#damageCharacterStats { scroll-margin-top: 12px; }
+.damage-character-plan h3 { margin: 0 0 5px; font-size: 1rem; }
+.damage-character-plan > p { margin: 0 0 8px; }
 .damage-page input[type=checkbox] { min-width: 18px; height: 18px; accent-color: #27655e; }
 .damage-collections dl { display: grid; grid-template-columns: minmax(0,1fr) max-content; gap: 3px 12px; max-width: 540px; }
 .damage-collections dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }

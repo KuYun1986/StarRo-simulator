@@ -1,0 +1,23 @@
+.charcalc{margin-top:10px;background:#fff;color:#20384a;border:1px solid #c5d5dd;border-radius:10px;padding:10px 12px}
+.charcalc summary{font-weight:700;cursor:pointer}
+.charcalc-note{font-size:12px;color:#415b6b;margin:8px 0}
+.charcalc-levelrow,.charcalc-actions{display:flex;gap:8px;align-items:center;margin:8px 0}
+.charcalc input[type=number]{background:#fff;color:#20384a;border:1px solid #9fb8c6;border-radius:5px;width:100%;min-width:0;padding:4px}
+.charcalc-levelrow input{max-width:85px}
+.charcalc-pointbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.charcalc-pointcard{border:1px solid #ccdce2;border-radius:6px;padding:6px;background:#edf4f6}
+.charcalc-pointcard .k{font-size:11px}
+.charcalc-pointcard .v{font-weight:700}
+.charcalc-pointcard .badv{color:#a32222}
+.charcalc-pointcard .okv,.cc-add{color:#176447}
+.charcalc-group{margin-top:12px}
+.charcalc-title{font-weight:700}
+.charcalc-head,.charcalc-row{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr));align-items:center;gap:6px;padding:5px;border-bottom:1px solid #d5e0e6;font-size:12px}
+.charcalc-row .cc-label{overflow-wrap:anywhere}
+.charcalc-head{font-weight:700}
+
+#characterCalcDetails { scroll-margin-top: 16px; }
+.charcalc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.charcalc-levelrow { flex-wrap: wrap; }
+.charcalc :is(.charcalc-actions label, label[for="charCalcLevel"], label.charcalc-note) { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+.charcalc-actions button { background: #173149; color: #fff; border: 1px solid #37556a; border-radius: 7px; padding: 8px 12px; }

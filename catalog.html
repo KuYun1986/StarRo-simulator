@@ -57,77 +57,8 @@
    <div id="simStats" class="catalog-sim-stats" aria-live="polite"></div>
   </details>
   <details class="catalog-sim-effects"><summary>條件式效果 <span id="simConditionCount"></span></summary><div id="simConditions" class="catalog-sim-conditions"></div></details>
-<details class="catalog-sim-effects"><summary>💾 收藏保存與匯出</summary><div class="catalog-cloud-tools"><button type="button" id="simLocalSave">保存本機進度</button><button type="button" id="simExportExcel">匯出 Excel (.xlsx)</button><button type="button" id="simExportBackup">下載備份</button><button type="button" id="simImportBackup">還原 JSON／Excel</button><input id="simBackupFile" type="file" accept=".json,.xlsx" hidden></div><p id="simSaveStatus" role="status">勾選時會自動保存到本機。</p><h3>☁️ Google 雲端登入與保存</h3><div class="catalog-cloud-tools"><button type="button" id="collectionCloudSave" style="display:none">儲存到雲端</button><button type="button" id="collectionCloudLoad" style="display:none">載入雲端進度</button></div><p id="collectionCloudStatus" role="status">未登入・目前進度僅保存在此瀏覽器</p></details><details class="catalog-sim-effects"><summary>📦 已選收藏需求道具 <span id="simRequiredCount"></span></summary><p>預設勾選為已有，取消勾選標記缺少。</p><div id="simRequiredList" class="catalog-sim-required"></div></details><details class="catalog-sim-effects"><summary>❗ 缺少道具 <span id="simMissingCount"></span></summary><div id="simMissingList" class="catalog-sim-required"></div></details><div class="charcalc">
-<details id="characterCalcDetails">
-<summary>🧮 角色素質計算機</summary>
-<div class="charcalc-note">
-參考 RO Calculator 的角色素質欄位配置製作成本地版。左欄輸入角色目前基礎／面板值；
-勾選收藏後，「收藏加成」會自動帶入並計算總值。
-</div>
-<div class="charcalc-levelrow">
-  <b>Base Lv.</b>
-  <input id="charCalcLevel" type="number" min="1" max="275" step="1" value="275">
-  <span class="charcalc-note">預設 275 等</span>
-</div>
-
-<div class="charcalc-pointbar">
-  <div class="charcalc-pointcard">
-    <div class="k">基本素質｜可分配點數</div>
-    <div class="v" id="charBasicAvailable">0</div>
-  </div>
-  <div class="charcalc-pointcard">
-    <div class="k">基本素質｜已使用點數</div>
-    <div class="v" id="charBasicUsed">0</div>
-  </div>
-  <div class="charcalc-pointcard">
-    <div class="k">基本素質｜剩餘點數</div>
-    <div class="v okv" id="charBasicRemain">0</div>
-  </div>
-</div>
-
-<div class="charcalc-pointbar">
-  <div class="charcalc-pointcard">
-    <div class="k">特性素質｜可分配點數</div>
-    <div class="v" id="charTraitAvailable">0</div>
-  </div>
-  <div class="charcalc-pointcard">
-    <div class="k">特性素質｜已使用點數</div>
-    <div class="v" id="charTraitUsed">0</div>
-  </div>
-  <div class="charcalc-pointcard">
-    <div class="k">特性素質｜剩餘點數</div>
-    <div class="v okv" id="charTraitRemain">0</div>
-  </div>
-</div>
-<div class="charcalc-actions">
-  <button id="charCalcReset">清空角色輸入</button>
-</div>
-
-<div class="charcalc-group">
-  <div class="charcalc-title">基本素質</div>
-  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
-  <div class="charcalc-grid" id="charCalcBasic"></div>
-</div>
-
-<div class="charcalc-group">
-  <div class="charcalc-title">四轉特性素質</div>
-  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
-  <div class="charcalc-grid" id="charCalcTrait"></div>
-</div>
-
-<div class="charcalc-group">
-  <div class="charcalc-title">戰鬥面板</div>
-  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
-  <div class="charcalc-grid" id="charCalcCombat"></div>
-</div>
-
-<div class="charcalc-group">
-  <div class="charcalc-title">百分比加成</div>
-  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
-  <div class="charcalc-grid" id="charCalcPct"></div>
-</div>
-</details>
-</div>
+<details class="catalog-sim-effects"><summary>💾 收藏保存與匯出</summary><div class="catalog-cloud-tools"><button type="button" id="simLocalSave">保存本機進度</button><button type="button" id="simExportExcel">匯出 Excel (.xlsx)</button><button type="button" id="simExportBackup">下載備份</button><button type="button" id="simImportBackup">還原 JSON／Excel</button><input id="simBackupFile" type="file" accept=".json,.xlsx" hidden></div><p id="simSaveStatus" role="status">勾選時會自動保存到本機。</p><h3>☁️ Google 雲端登入與保存</h3><div class="catalog-cloud-tools"><button type="button" id="collectionCloudSave" style="display:none">儲存到雲端</button><button type="button" id="collectionCloudLoad" style="display:none">載入雲端進度</button></div><p id="collectionCloudStatus" role="status">未登入・目前進度僅保存在此瀏覽器</p></details><details class="catalog-sim-effects"><summary>📦 已選收藏需求道具 <span id="simRequiredCount"></span></summary><p>預設勾選為已有，取消勾選標記缺少。</p><div id="simRequiredList" class="catalog-sim-required"></div></details><details class="catalog-sim-effects"><summary>❗ 缺少道具 <span id="simMissingCount"></span></summary><div id="simMissingList" class="catalog-sim-required"></div></details>
+<p id="characterCalcDetails"><a href="skills.html#characterCalcDetails">🧮 前往技能區的角色素質計算機</a></p>
  </section>
  <section class="catalog-controls" aria-label="搜尋與篩選">
   <p class="catalog-save-note">收藏進度會保存在這台裝置，也可以使用頁首的 Google 登入同步。</p>
@@ -236,7 +167,7 @@
 <script src="collection-export.js?v=20261210-restore"></script>
 <script src="catalog-gacha.js?v=20261223-bonus-order"></script>
 <script src="catalog-exchange-planner.js?v=20261213-pool-art"></script>
-<script src="catalog.js?v=20261223-damage"></script>
+<script src="catalog.js?v=20261223-level-285"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="collection-cloud.js?v=20261210-conflict"></script>
 <footer style="max-width:1460px;margin:24px auto;padding:14px 20px;text-align:center;color:#294657;background:#f1f6f8;border:1px solid #c4d5dc;border-radius:12px;font:14px/1.8 system-ui,sans-serif">StarRo 繁星收藏專區｜<a style="color:#174d70" href="privacy.html">隱私權政策</a>｜<a style="color:#174d70" href="terms.html">服務條款</a></footer>
