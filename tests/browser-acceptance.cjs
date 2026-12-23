@@ -1350,6 +1350,15 @@ const server=http.createServer((req,res)=>{
         await top.selectOption('信仰頭');
         assert.equal(await p.getByLabel('頭上裝備型號',{exact:true}).inputValue(),'400401');
         assert.ok(await p.getByLabel('頭上第 4 洞附魔',{exact:true}).isVisible());
+        await top.selectOption('伊斯頭');
+        await p.getByLabel('頭上裝備型號',{exact:true}).selectOption('400106');
+        await p.locator('.damage-front-specs summary').click();
+        const topRefine=p.getByLabel('頭上精煉',{exact:true});
+        const baseMatkPercent=Number((await total.locator('[data-bonus-key="matkPercent"]').textContent()).slice(0,-1));
+        await topRefine.selectOption('4');
+        assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),(baseMatkPercent+6)+'%');
+        await topRefine.selectOption('');
+        await p.locator('.damage-front-specs summary').click();
         await top.selectOption('');
 
         await p.evaluate(()=>document.querySelector('#frontCard4').closest('details').open=true);
@@ -1429,6 +1438,9 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'526');
         assert.equal(await p.locator('#damageMatkEstimate').textContent(),'配點素質 MATK 526');
         assert.notEqual(await after.textContent(),'—');
+        await formulaMode.selectOption('detailed');
+        assert.equal(await total.locator('[data-bonus-key="traitMatk"]').textContent(),'526');
+        await formulaMode.selectOption('panel');
         await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
         assert.equal(await total.locator('[data-bonus-key="smatk"]').textContent(),'34');
         assert.equal(await total.locator('[data-bonus-key="crate"]').textContent(),'2');
