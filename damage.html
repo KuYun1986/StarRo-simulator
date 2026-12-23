@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=equipment-search">
+  <link rel="stylesheet" href="damage.css?v=instant-cast-dps">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -22,18 +22,18 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=cape-talismans"></script>
+  <script defer src="damage-loadout-effects.js?v=skill-cooldown"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
   <script defer src="front-gear-reference.js?v=headgear-sets"></script>
   <script defer src="damage-weapon-reference.js?v=penitent-sword-mace"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
-  <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-recommended-loadouts.js?v=headgear-sets"></script>
+  <script defer src="character-stat-points.js?v=recommended-stats"></script>
+  <script defer src="damage-recommended-loadouts.js?v=recommended-stats"></script>
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
-  <script defer src="damage-calculator.js?v=talisman-shoe-enchants"></script>
+  <script defer src="damage-calculator.js?v=instant-cast-dps"></script>
   <script defer src="skill-multipliers.js?v=skill-balance"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -117,7 +117,8 @@
         <button id="damageApplyPreset" type="button">套用推薦配裝</button>
         <button id="damageUndoPreset" type="button" hidden>復原套用</button>
       </div>
-      <p class="tiny">套用會替換正面、影子、寵物和 UR 石頭，可復原上一套。待確認的效果會標在各部位。</p>
+      <label><input id="damageApplyPresetStats" type="checkbox" checked data-damage-persist> 同時套用推薦配點</label>
+      <p class="tiny">配點先補 DEX、INT。填入技能基礎冷卻後，若套裝仍有冷卻，優先配置一顆冷卻石。可復原套用。</p>
       <p id="damagePresetStatus" role="status" class="tiny"></p>
       <div id="damageAppliedGearSection" class="damage-applied-stats" hidden>
         <h3 id="damageAppliedGearTitle">目前配裝的已知加成</h3>
@@ -192,10 +193,36 @@
             <option value="99.9999999999">-99.9999999999%</option>
           </select>
         </label>
+        <details class="damage-plan-group">
+          <summary>無詠唱、冷卻與 DPS</summary>
+          <div id="damageCastInputs">
+            <div class="damage-fields">
+              <label>無詠唱 DEX
+                <input id="damageCastDex" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
+              </label>
+              <label>無詠唱 INT
+                <input id="damageCastInt" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
+              </label>
+            </div>
+            <p class="tiny">請填未含本站另計的裝備與收藏素質。留空時沿用六段 DEX 和技能 INT。</p>
+          </div>
+          <label>目前技能的基礎冷卻（秒）
+            <input id="damageBaseCooldown" type="number" min="0" step="0.001" inputmode="decimal">
+          </label>
+          <input id="damageSkillCooldowns" type="hidden" data-damage-persist>
+          <p class="tiny">以 2 × DEX ＋ INT ≥ 530 判定素質無變動詠唱。套用角色配點時會自動帶入。 <a href="https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54" target="_blank" rel="noopener">Renewal 門檻</a></p>
+        </details>
         <div class="damage-result" role="status">
-          <span>減傷後估計傷害</span>
+          <span>減傷後單下傷害</span>
           <output id="damageAfter">—</output>
           <small>減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
+          <div class="damage-dps">
+            <span id="damageDpsLabel">每秒傷害（DPS）</span>
+            <output id="damageDps" aria-labelledby="damageDpsLabel">—</output>
+            <small id="damageCastStatus"></small>
+            <small id="damageCooldownStatus"></small>
+            <small id="damageCastAssumption" hidden>理論值以固定詠唱和施放延遲已排除為前提。</small>
+          </div>
           <dl class="damage-final-multipliers" aria-label="滲透與連擊倍率">
             <div><dt>滲透倍率</dt><dd id="damagePenetrationMultiplier">—</dd></div>
             <div><dt>連擊倍率</dt><dd id="damageComboMultiplier">—</dd></div>

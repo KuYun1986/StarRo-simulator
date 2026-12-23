@@ -3,6 +3,8 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
+- 傷害區顯示減傷後單下與每秒傷害。素質達 2 × DEX ＋ INT ≥ 530 時，按每秒最高 7 次與已知剩餘冷卻試算。冷卻石、已核對全技能冷卻、競標與寵物冷卻詞及 UR 冷卻書計入縮減。 [Renewal 素質門檻](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54)
+- 古雲一至五階可預覽、套用和復原推薦配點。依等級點數上限優先配置 DEX、INT，再按物理近距、遠距或法系分配。技能基礎冷卻已輸入且套裝仍有冷卻時，推薦競標披肩優先配置一顆冷卻石。
 - 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、monsters、admin 共用十二個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 競標服裝鑑定針依遊戲截圖提供 23／30／24 種詞條。第 2 詞出現率 50%，第 2 詞出現後再以 10% 判定第 3 詞。任一特殊詞單抽機率約 0.01984%，理論期望 5,040 抽。

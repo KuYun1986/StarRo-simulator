@@ -69,6 +69,30 @@ const STARRO_DAMAGE_HEADGEAR_PRESETS = {
   }
 };
 
+const STARRO_DAMAGE_STAT_TARGETS = {
+  magic:[
+    {basic:[['VIT',90],['AGI',65],['LUK',65],['STR',20]],trait:[['SPL',108],['CON',90],['WIS',72],['CRT',60]]},
+    {basic:[['VIT',90],['AGI',70],['LUK',65],['STR',25]],trait:[['SPL',110],['CON',100],['WIS',60],['CRT',60]]},
+    {basic:[['AGI',82],['VIT',78],['LUK',66],['STR',30]],trait:[['SPL',110],['CON',110],['WIS',60],['CRT',50]]},
+    {basic:[['VIT',95],['LUK',75],['AGI',55],['STR',30]],trait:[['SPL',110],['CON',110],['CRT',80],['WIS',30]]},
+    {basic:[['VIT',90],['LUK',85],['AGI',55],['STR',30]],trait:[['SPL',110],['CON',110],['CRT',110]]}
+  ],
+  melee:[
+    {basic:[['STR',90],['VIT',75],['AGI',60],['LUK',50]],trait:[['POW',108],['CON',90],['CRT',90],['STA',42]]},
+    {basic:[['STR',95],['VIT',70],['AGI',55],['LUK',55]],trait:[['POW',110],['CON',100],['CRT',90],['STA',30]]},
+    {basic:[['STR',100],['VIT',65],['LUK',65],['AGI',50]],trait:[['POW',110],['CON',100],['CRT',100],['STA',20]]},
+    {basic:[['STR',105],['LUK',75],['VIT',60],['AGI',40]],trait:[['POW',110],['CON',110],['CRT',100],['STA',10]]},
+    {basic:[['STR',108],['LUK',78],['VIT',60],['AGI',35]],trait:[['POW',110],['CON',110],['CRT',110]]}
+  ],
+  ranged:[
+    {basic:[['AGI',90],['VIT',75],['LUK',60],['STR',50]],trait:[['CON',110],['POW',100],['CRT',80],['STA',40]]},
+    {basic:[['AGI',92],['LUK',70],['VIT',65],['STR',50]],trait:[['CON',110],['POW',105],['CRT',90],['STA',25]]},
+    {basic:[['AGI',95],['LUK',78],['VIT',60],['STR',45]],trait:[['CON',110],['POW',110],['CRT',90],['STA',20]]},
+    {basic:[['AGI',100],['LUK',82],['VIT',55],['STR',40]],trait:[['CON',110],['POW',110],['CRT',100],['STA',10]]},
+    {basic:[['AGI',105],['LUK',84],['VIT',50],['STR',35]],trait:[['CON',110],['POW',110],['CRT',110]]}
+  ]
+};
+
 /* 古雲一至五階，摘自玩家提供的繁星裝備攻略。最低建議值只用於明確的詞綴。 */
 const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const gear = (name, id, options = {}) => ({name, id, ...options});
