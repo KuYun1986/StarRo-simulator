@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=preset-stones">
+  <link rel="stylesheet" href="damage.css?v=slot-colors">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -29,7 +29,7 @@
   <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
   <script defer src="damage-recommended-loadouts.js?v=magic-five-stones"></script>
-  <script defer src="damage-calculator.js?v=faith-head-fourth-max"></script>
+  <script defer src="damage-calculator.js?v=slot-colors"></script>
   <script defer src="skill-multipliers.js?v=damage-cloud"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -179,7 +179,7 @@
         <p class="tiny">展開四件競標服飾，各可設定五個詞條。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
         <div class="damage-slots" id="damageBackSlots"></div>
         <p class="tiny">影子評級合計 <output id="damageShadowGradeTotal">0</output>。評級會套用到已勾選的對應收藏。</p>
-        <div class="damage-slots damage-pet-slot">
+        <div class="damage-slots damage-slot-card damage-pet-slot" data-slot="寵物" role="group" aria-label="寵物設定">
           <div id="damagePetSelectField"></div>
           <label id="damagePetNameField" hidden>自訂寵物名稱<input id="damagePetName" type="text" maxlength="100" data-damage-persist></label>
           <div id="damagePetLevelField"></div>
@@ -195,7 +195,7 @@
           </label>
           <p id="damagePetInfo" class="tiny" hidden></p>
         </div>
-        <details class="damage-pet-equipment">
+        <details class="damage-pet-equipment damage-slot-card" data-slot="寵物裝備">
           <summary>寵物裝備</summary>
           <div id="damagePetEquipmentFields"></div>
           <label>寵物裝備精煉
@@ -204,7 +204,7 @@
           <div id="damagePetAffixes"></div>
           <p class="tiny"><a href="identify.html#petEquipmentIdentifyCard" target="_blank" rel="noopener">寵物裝備詞池與洗詞試算</a></p>
         </details>
-        <details class="damage-runes">
+        <details class="damage-runes damage-slot-card" data-slot="符文">
           <summary id="damageRuneSummary">符文</summary>
           <p class="tiny">可複選已啟用的套組，各自設定強化等級。</p>
           <div id="damageRuneOptions"></div>

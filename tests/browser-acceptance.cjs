@@ -1045,6 +1045,24 @@ const server=http.createServer((req,res)=>{
         await back.fill('測試影子手套');
         await talisman.fill('測試護身符');
         assert.deepEqual(await p.locator('.damage-costume summary').allTextContents(),['競標頭上','競標頭中','競標頭下','競標披肩']);
+        const frontColors=await p.locator('#damageFrontSlots .damage-front-slot').evaluateAll(slots=>
+          slots.map(slot=>[slot.dataset.slot,getComputedStyle(slot).backgroundColor])
+        );
+        assert.equal(frontColors.length,11);
+        assert.equal(new Set(frontColors.map(([,color])=>color)).size,frontColors.length);
+        const costumeColors=await p.locator('.damage-costume').evaluateAll(slots=>
+          slots.map(slot=>[slot.dataset.slot,getComputedStyle(slot).backgroundColor])
+        );
+        const expectedColors=new Map(frontColors);
+        for(const [slot,color] of costumeColors)assert.equal(color,expectedColors.get(slot));
+        const shadowColors=await p.locator('#damageBackSlots .damage-shadow-slot').evaluateAll(slots=>
+          slots.map(slot=>[slot.dataset.slot,getComputedStyle(slot).backgroundColor])
+        );
+        assert.equal(new Set(shadowColors.map(([,color])=>color)).size,6);
+        for(const [slot,color] of shadowColors)if(expectedColors.has(slot))assert.equal(color,expectedColors.get(slot));
+        assert.deepEqual(await p.locator('.damage-slot-card').evaluateAll(slots=>
+          [...new Set(slots.map(slot=>getComputedStyle(slot).borderInlineStartWidth))]
+        ),['4px']);
         assert.deepEqual(await p.locator('.damage-costume').evaluateAll(
           costumes=>costumes.map(costume=>costume.querySelectorAll('select[data-affix-choice]').length)
         ),[5,5,5,5]);

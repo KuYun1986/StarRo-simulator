@@ -802,9 +802,19 @@
     }
   }
 
-  frontSlots.forEach((text,index) => {
-    const parent = $('damageFrontSlots');
-    const id = 'frontSlot'+index;
+  function addEquipmentCard(container,slotName,label,className){
+    const card = document.createElement('div');
+    card.className = 'damage-slot-card '+className;
+    card.dataset.slot = slotName;
+    card.setAttribute('role','group');
+    card.setAttribute('aria-label',label+'裝備欄');
+    $(container).append(card);
+    return card;
+  }
+
+  [...frontSlots,'護身符'].forEach((text,index) => {
+    const parent = addEquipmentCard('damageFrontSlots',text,text,'damage-front-slot');
+    const id = text==='護身符' ? 'frontTalisman' : 'frontSlot'+index;
     const equipment = frontEquipmentChoices[text];
     if(equipment){
       const select = selectField(parent,id,text==='鎧甲'?'衣服（鎧甲）':text,[['未選擇',''],...equipment.map(name=>[name,name])]);
@@ -834,8 +844,10 @@
       });
       parent.append(details);
     }
+    if(text==='護身符')return;
     const fields = document.createElement('div');
-    fields.className = 'damage-front-spec';
+    fields.className = 'damage-slot-card damage-front-spec';
+    fields.dataset.slot = text;
     fields.hidden = closedFrontSpecs.has(text);
     selectField(fields,'damageRefine'+index,text+'精煉',[
       ['未設定',''],...Array.from({length:frontRefineMaximum-frontRefineMinimum+1},(_,offset) => {
@@ -848,17 +860,13 @@
     ]).dataset.frontSpec = 'grade';
     $('damageFrontSpecs').append(fields);
   });
-  slot($('damageFrontSlots'),'frontTalisman','護身符','正面裝');
-  addFrontProfile($('damageFrontSlots'),frontSlots.length,'護身符',$('frontTalisman'));
   costumeSlots.forEach((text,index) => {
-    const costume = document.createElement('div');
-    costume.className = 'damage-costume';
+    const costume = addEquipmentCard('damageBackSlots',text.slice('競標'.length),text,'damage-costume');
     addCostumeFields(costume,text,index);
-    $('damageBackSlots').append(costume);
   });
   backSlots.forEach(row => {
     const {name,source,id} = row;
-    const parent = $('damageBackSlots');
+    const parent = addEquipmentCard('damageBackSlots',name.slice('影子'.length),name,'damage-shadow-slot');
     slot(parent,id,name,'反面裝');
     selectField(parent,id+'Grade',name+'評級',shadowGradeOptions).value = '';
     addShadowEquipmentFields(row,parent);
