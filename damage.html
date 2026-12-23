@@ -11,14 +11,15 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=20261223-collection">
+  <link rel="stylesheet" href="damage.css?v=20261223-costumes">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
   <script defer src="collection-data.js?v=20261205-source18"></script>
   <script defer src="collection-simulation-core.js?v=20261223-damage"></script>
   <script defer src="rune-monument-data.js?v=20261223"></script>
-  <script defer src="damage-calculator.js?v=20261223-collection"></script>
+  <script defer src="auction-needle-data.js?v=20261223-costumes"></script>
+  <script defer src="damage-calculator.js?v=20261223-costumes"></script>
   <script defer src="skill-multipliers.js?v=20261223-collection"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
@@ -48,10 +49,7 @@
 
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
-        <div class="damage-equipment-head">
-          <h2 id="damageFrontTitle">正面裝</h2>
-          <a href="collection.html?tab=equipment#catalogSearch" target="_blank" rel="noopener">收藏專區・裝備百科</a>
-        </div>
+        <h2 id="damageFrontTitle">正面裝</h2>
         <div class="damage-slots" id="damageFrontSlots"></div>
         <details class="damage-front-specs">
           <summary>精煉與評級</summary>
@@ -101,6 +99,7 @@
 
       <section class="card damage-section damage-equipment" aria-labelledby="damageBackTitle">
         <h2 id="damageBackTitle">反面裝</h2>
+        <p class="tiny">展開四件競標服飾，各可設定五個詞條。傷害加成請填入傷害面板。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
         <div class="damage-slots" id="damageBackSlots"></div>
         <details class="damage-runes">
           <summary id="damageRuneSummary">符文</summary>

@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           SITE="https://kuyun1986.github.io/StarRo-simulator/"
-          files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-exchange-planner.js identify.html shadow.html skills.html skill-multipliers.js skill-multipliers.css damage.html damage.css damage-calculator.js collection-simulation-core.js rune-monument-data.js assets/damage-classes.webp assets/damage-fourth-classes.webp CASH.html admin.html admin-enhancements.js starro-config.js starro-polish.css starro-global-navigation.js starro-global-navigation.css monsters.html monsters.js monsters.css data/monsters/re.json data/monsters/pre-re.json)
+          files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-exchange-planner.js identify.html shadow.html skills.html skill-multipliers.js skill-multipliers.css damage.html damage.css damage-calculator.js collection-simulation-core.js rune-monument-data.js auction-needle-data.js assets/damage-classes.webp assets/damage-fourth-classes.webp CASH.html admin.html admin-enhancements.js starro-config.js starro-polish.css starro-global-navigation.js starro-global-navigation.css monsters.html monsters.js monsters.css data/monsters/re.json data/monsters/pre-re.json)
           for file in "${files[@]}"; do
             url="${SITE}${file}"
             if [ "$file" = "index.html" ]; then url="$SITE"; fi

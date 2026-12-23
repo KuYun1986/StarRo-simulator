@@ -67,7 +67,24 @@
   if(!page)return;
   const $ = id => document.getElementById(id);
   const frontSlots = ['頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品左','飾品右'];
-  const backSlots = ['服飾頭上','服飾頭中','服飾頭下','服飾披肩','影子鎧甲','影子武器','影子盾牌','影子鞋子','影子耳環','影子墜子'];
+  const costumeSlots = ['競標頭上','競標頭中','競標頭下','競標披肩'];
+  const backSlots = ['影子鎧甲','影子武器','影子盾牌','影子鞋子','影子耳環','影子墜子'];
+  const fourthAffixes = ['種族','體型','階級','屬性']
+    .map(kind => ['對全'+kind+'魔物最終傷害',5,25,'%']);
+  const urBooks = [
+    ['冷卻',0.3,0.6,'秒','技能冷卻時間減少'],
+    ['近攻',25,75,'%','近距離物理傷害增加'],
+    ['遠攻',25,75,'%','遠距離物理傷害增加'],
+    ['種族物理傷害',15,45,'%','對種族魔物的物理攻擊增加'],
+    ['種族魔法傷害',15,45,'%','對種族魔物的魔法攻擊增加'],
+    ['背刺',50,150,'%','背面攻擊最終傷害增加'],
+    ['屬性詛咒',25,75,'%','全屬性物理傷害增加'],
+    ['元素魔法',25,75,'%','全屬性魔法傷害增加'],
+    ['物理範圍',30,90,'%','物理範圍技能最終傷害增加'],
+    ['魔法範圍',30,90,'%','魔法範圍技能最終傷害增加'],
+    ['爆擊傷害',null,null,'','所有技能套用爆擊。'],
+    ['技能爆擊',null,null,'','技能爆擊時的額外傷害不會被減半。']
+  ].map(([name,...effect]) => ['UR服飾魔法書('+name+')',...effect]);
   const portraits = {
     '盧恩龍爵':'dragon-knight', '樞機主教':'cardinal', '禁咒魔導士':'arch-mage',
     '風鷹狩獵者':'wind-hawk', '十字影武':'shadow-cross', '機甲神匠':'meister',
@@ -91,6 +108,7 @@
   const storageKey = 'starro_damage_loadout';
   let selectedSkill = {};
   let collectionTotals = new Map();
+  const costumeFields = [];
 
   function persistable(element,id){
     element.id = id;
@@ -119,6 +137,103 @@
     return select;
   }
 
+  function addCostumeFields(parent,slotName,slotIndex){
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = slotName;
+    details.append(summary);
+    for(let number=1;number<=5;number++){
+      const id = 'damageCostume'+slotIndex+'Affix'+number;
+      const row = document.createElement('div');
+      row.className = 'damage-costume-affix';
+      const select = selectField(row,id,'第 '+number+' 詞',[['未選擇','']]);
+      select.setAttribute('aria-label',slotName+'第 '+number+' 詞');
+      const amount = persistable(document.createElement('input'),id+'Value');
+      amount.type = 'number';
+      amount.inputMode = 'decimal';
+      amount.setAttribute('aria-label',slotName+'第 '+number+' 詞數值');
+      const description = document.createElement('p');
+      description.id = id+'Effect';
+      description.className = 'tiny';
+      row.append(description);
+      amount.setAttribute('aria-describedby',description.id);
+      labeledControl(row,'數值',amount);
+      const status = document.createElement('p');
+      status.className = 'tiny';
+      status.setAttribute('role','status');
+      row.append(status);
+      details.append(row);
+      costumeFields.push({number,select,amount,description,status});
+    }
+    parent.append(details);
+  }
+
+  function updateCostumeAmount(field, previous = ''){
+    const {select,amount,description} = field;
+    const item = field.options.get(select.value);
+    const hasValue = Boolean(item && Number.isFinite(item.min) && Number.isFinite(item.max) && item.min <= item.max);
+    amount.parentElement.hidden = !hasValue;
+    amount.required = hasValue;
+    if(hasValue){
+      amount.min = item.min;
+      amount.max = item.max;
+      amount.step = item.step;
+      amount.value = previous || String(item.min);
+      const unit = item.unit.startsWith('%') ? '%' : item.unit;
+      const suffix = item.unit.startsWith('%') ? item.unit.slice(1) : '';
+      description.textContent = (item.effect ? item.effect+' ' : '')+item.min+'～'+item.max+unit+suffix;
+    }else{
+      amount.value = select.value && !item ? previous : '';
+      description.textContent = item?.effect || (select.value && !item ? '此詞條未列於目前詞池，請核對後重新選擇。' : '');
+    }
+    description.hidden = !description.textContent;
+    validateCostumeAmount(field);
+  }
+
+  function validateCostumeAmount({amount,status}){
+    const invalid = amount.required && !amount.validity.valid;
+    amount.setAttribute('aria-invalid',String(invalid));
+    status.textContent = invalid ? '請輸入範圍內的有效數值。' : '';
+    status.hidden = !invalid;
+  }
+
+  function refreshCostumeOptions(saved, auctionOnly = false){
+    const config = window.StarroConfig?.get('features.auctionNeedle',{});
+    for(const field of costumeFields){
+      const {number,select,amount} = field;
+      if(auctionOnly && number > 3)continue;
+      const selected = saved?.[select.id] ?? select.value;
+      const previous = saved?.[amount.id] ?? amount.value;
+      const rows = number === 4 ? fourthAffixes : number === 5 ? urBooks : STARRO_AUCTION_NEEDLE.pool(number,config);
+      const options = new Map();
+      for(const row of rows){
+        if(!Array.isArray(row) || typeof row[0] !== 'string' || !row[0] || options.has(row[0]))continue;
+        const [name,min,max,rawUnit,effect=''] = row;
+        const unit = typeof rawUnit === 'string' ? rawUnit : '';
+        const inTenths = unit === '0.1秒';
+        options.set(name,{
+          min:inTenths ? min/10 : min,max:inTenths ? max/10 : max,
+          unit:inTenths ? '秒' : unit,step:inTenths ? '0.1' : number <= 3 ? '1' : 'any',
+          effect:effect || (min === null ? name : '')
+        });
+      }
+      if(number === 3){
+        for(const name of [STARRO_AUCTION_NEEDLE.specialMagic,STARRO_AUCTION_NEEDLE.specialBuff]){
+          options.set(name,{effect:name});
+        }
+      }
+      field.options = options;
+      select.replaceChildren(new Option('未選擇',''),...[...options.keys()].map(name => new Option(name,name)));
+      if(typeof selected === 'string' && selected && !options.has(selected)){
+        const unavailable = new Option(selected+'（待核對）',selected);
+        unavailable.disabled = true;
+        select.add(unavailable);
+      }
+      select.value = typeof selected === 'string' ? selected : '';
+      updateCostumeAmount(field,typeof previous === 'string' ? previous : '');
+    }
+  }
+
   frontSlots.forEach((text,index) => {
     slot($('damageFrontSlots'),'frontSlot'+index,text,'正面裝');
     const fields = document.createElement('div');
@@ -132,7 +247,13 @@
     $('damageFrontSpecs').append(fields);
   });
   slot($('damageFrontSlots'),'frontTalisman','護身符','正面裝');
-  backSlots.forEach((text,index) => slot($('damageBackSlots'),'backSlot'+index,text,'反面裝'));
+  costumeSlots.forEach((text,index) => {
+    const costume = document.createElement('div');
+    costume.className = 'damage-costume';
+    addCostumeFields(costume,text,index);
+    $('damageBackSlots').append(costume);
+  });
+  backSlots.forEach((text,index) => slot($('damageBackSlots'),'backSlot'+(index+costumeSlots.length),text,'反面裝'));
   for(const [key,text,mode] of panelFields){
     const input = persistable(document.createElement('input'),'panel-'+key);
     input.type = 'number';
@@ -169,8 +290,9 @@
   });
 
   const savedFields = [...page.querySelectorAll('[data-damage-persist]')];
+  let saved;
   try{
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
     for(const input of savedFields){
       const savedValue = saved?.[input.id];
       if(input.type === 'checkbox'){
@@ -181,6 +303,10 @@
       }
     }
   }catch{}
+  refreshCostumeOptions(saved);
+  const legacyCostumeNames = Object.fromEntries(Object.entries(saved ?? {}).filter(
+    ([key,value]) => /^backSlot[0-3]$/.test(key) && typeof value === 'string' && value
+  ));
 
   function renderRunes(){
     let count = 0;
@@ -254,18 +380,27 @@
     renderDamage();
   });
 
-  document.addEventListener('starro-config-applied',refreshCollection);
+  document.addEventListener('starro-config-applied',()=>{
+    refreshCostumeOptions(null,true);
+    refreshCollection();
+  });
   window.addEventListener('storage',event => {
     if(event.key === collectionSimulation.progressKey || event.key === null)refreshCollection();
   });
   page.addEventListener('input', event => {
+    const costume = costumeFields.find(field => field.select === event.target || field.amount === event.target);
+    if(costume?.select === event.target)updateCostumeAmount(costume);
+    if(costume?.amount === event.target)validateCostumeAmount(costume);
     if(event.target.hasAttribute('data-damage-persist')){
       try{
-        localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(savedFields.map(input => [
+        const validFields = savedFields.filter(input => !input.required || input.validity.valid);
+        const loadout = Object.fromEntries(validFields.map(input => [
           input.id,input.type === 'checkbox' ? input.checked : input.value
-        ]))));
+        ]));
+        localStorage.setItem(storageKey,JSON.stringify({...legacyCostumeNames,...loadout}));
       }catch{}
     }
+    if(costume)return;
     if(event.target === applyCollection){
       refreshCollection();
       return;
