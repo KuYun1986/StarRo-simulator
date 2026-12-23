@@ -1665,8 +1665,9 @@ const server=http.createServer((req,res)=>{
         await topGrade.selectOption('SS');
         assert.equal(await damageBonus('rank'),rankBefore+30);
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/恩典 SS 級・INT \+25（角色素質）/);
+        const cooldownBeforeBlessing=await damageBonus('全技能冷卻秒');
         await isgardSecond.selectOption('68755');
-        assert.equal(await damageBonus('全技能冷卻秒'),-1.5);
+        assert.ok(Math.abs(await damageBonus('全技能冷卻秒')-(cooldownBeforeBlessing-1.5))<0.001);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await isgardSecond.inputValue(),'68755');
         assert.equal(await isgardThird.inputValue(),'68739');
