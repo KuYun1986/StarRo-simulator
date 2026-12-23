@@ -2,6 +2,13 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-24｜五階龍甲預設與特級附魔
+
+- 法系五階一鍵套用特級魔力尼夫、魔力星雲 Lv.5 與咒術星團 Lv.5。 [桌面與手機驗收](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 龍甲增加十三款特級附魔。物理五階近距套用力量尼夫、鬥志星雲、威力星團，遠距套用靈巧尼夫、名弓星雲、專注星團。
+- 生命循環披肩分列春、夏、秋、冬。第 4 洞加入五種殿堂附魔，第 3 洞加入三種殿堂能量，第 2 洞依季節提供生命 20Lv。古雲二、三階帶入秋、冬生命，三階另外帶入法系的智慧與真理、物理的致命與霸氣。 [道具編號](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua#L352853-L352981)
+- 吉芬分列魔法屏障及暴力魔法各兩款。試算依繁星截圖套用披肩自身及搭配鎧甲的精煉效果。四款共用第 2～4 洞附魔，第 4 洞詠頌先列待確認。
+
 ## 2026-12-24｜凱薩甲與龍甲附魔選單
 
 - 凱薩甲 LT 的選單提供第 4 洞 Lv.3 尼夫與第 2 洞 Lv.3 星團。兩系列第 3 洞加入四款 Lv.5 星雲，第 2 洞加入四款 Lv.5 星團。星雲按精煉計算，星團按評級與基礎素質計算。古雲二階在選定凱薩鎧甲型號後帶入對應的 Lv.3 附魔。 [桌面與手機驗收](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)

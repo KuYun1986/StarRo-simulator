@@ -1826,11 +1826,16 @@ const server=http.createServer((req,res)=>{
         await presetType.selectOption('magic');
         await presetStage.selectOption('5');
         assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon,'preview must leave equipped gear alone');
+        const armorPreview=p.locator('#damagePresetContents li').filter({hasText:'鎧甲｜'});
+        assert.match(await armorPreview.textContent(),/特級魔力尼夫.*魔力星雲Lv\.5.*咒術星團Lv\.5/);
         await applyPreset.click();
         assert.equal(await p.locator('#frontVariant0').inputValue(),'400106');
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69823');
         assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'69803');
         assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'69599');
+        assert.equal(await p.locator('#frontEnchant3-4').inputValue(),'68535');
+        assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'67446');
+        assert.equal(await p.locator('#frontEnchant3-2').inputValue(),'67459');
         assert.equal(await p.locator('#frontCard0').inputValue(),'300680');
         assert.equal(await p.locator('#damageRefine0').inputValue(),'30');
         assert.equal(await p.locator('#damageGrade0').inputValue(),'SSS');
@@ -1865,11 +1870,19 @@ const server=http.createServer((req,res)=>{
         await applyPreset.click();
         assert.equal(await rangeField.inputValue(),'近距離');
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69808');
+        for(const [hole,id] of [[4,'68533'],[3,'68539'],[2,'68545']]){
+          assert.equal(await p.locator('#frontEnchant3-'+hole).inputValue(),id);
+        }
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/特級威力星團 SS 級・物理終傷 \+10%（已套用）/);
         await rangeField.selectOption('遠距離');
         assert.match(await headPreview.textContent(),/虛幻刻印\(貫穿\)Lv\.5/);
+        assert.match(await armorPreview.textContent(),/特級靈巧尼夫.*特級名弓星雲.*特級專注星團/);
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69808');
         await applyPreset.click();
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69813');
+        for(const [hole,id] of [[4,'68536'],[3,'68540'],[2,'68547']]){
+          assert.equal(await p.locator('#frontEnchant3-'+hole).inputValue(),id);
+        }
         assert.equal(await rangeField.inputValue(),'遠距離');
         assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'69803');
         assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'69594');
@@ -1956,6 +1969,12 @@ const server=http.createServer((req,res)=>{
             if(stage==='3'){
               assert.equal(await p.locator('#frontEnchant3-4').inputValue(),type==='magic'?'29002':'4996');
               assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'310735');
+              assert.equal(await p.locator('#frontEnchant6-3').inputValue(),type==='magic'?'68000':'67999');
+              assert.equal(await p.locator('#frontEnchant6-4').inputValue(),type==='magic'?'67995':'67997');
+            }
+            if(stage==='2' || stage==='3'){
+              assert.equal(await p.locator('#frontVariant6').inputValue(),type==='magic'?'480351':'480352');
+              assert.equal(await p.locator('#frontEnchant6-2').inputValue(),type==='magic'?'312618':'312638');
             }
             if(stage==='1' && type==='physical'){
               assert.match(await p.locator('#frontSlot6').inputValue(),/火焰符文斗篷/);
@@ -1964,6 +1983,9 @@ const server=http.createServer((req,res)=>{
           }
         }
         await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#frontEnchant3-4').inputValue(),'68535');
+        assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'67446');
+        assert.equal(await p.locator('#frontEnchant3-2').inputValue(),'67459');
         assert.equal(await p.locator('#damageCostume2UrStoneStacks').inputValue(),'60');
         assert.equal(await p.locator('#damageCostume3UrStoneStacks').inputValue(),'80');
         assert.equal(await damageBonus('comboDamage'),140);
@@ -2003,6 +2025,63 @@ const server=http.createServer((req,res)=>{
         const olympusEffects=(await p.locator('#damageLoadoutEffects li').filter({hasText:'披肩第'}).allTextContents()).join(' ');
         assert.match(olympusEffects,/免疫被施放任何魔法/);
         assert.match(olympusEffects,/免疫擊退/);
+        await p.locator('#frontSlot6').selectOption('生命');
+        const lifeCape=p.getByLabel('披肩裝備型號',{exact:true});
+        assert.deepEqual(await options(lifeCape),['','480349','480350','480351','480352']);
+        await lifeCape.selectOption('480351');
+        const lifeEffects=p.locator('#damageLoadoutEffects');
+        assert.match(await lifeEffects.textContent(),/生命循環：秋・技能 SP 消耗 \+15%（已套用）/);
+        const lifeFourth=p.locator('#frontEnchant6-4');
+        const lifeThird=p.locator('#frontEnchant6-3');
+        const lifeSecond=p.locator('#frontEnchant6-2');
+        assert.deepEqual(await options(lifeFourth),['','67994','67995','67996','67997','67998']);
+        assert.deepEqual(await options(lifeThird),['','67999','68000','68001']);
+        assert.deepEqual(await options(lifeSecond),['','312618']);
+        await lifeFourth.selectOption('67995');
+        await lifeThird.selectOption('68000');
+        await lifeSecond.selectOption('312618');
+        assert.match(await lifeEffects.textContent(),/殿堂的智慧 B 級・MATK \+375（已套用）/);
+        assert.match(await lifeEffects.textContent(),/殿堂能量\(真理\) SS 級・S\.MATK \+60%（已套用）/);
+        assert.match(await lifeEffects.textContent(),/秋天的生命20Lv・S\.MATK \+20（已套用）/);
+        await mode.selectOption('physical');
+        await rangeField.selectOption('近距離');
+        await lifeCape.selectOption('480349');
+        assert.deepEqual(await options(lifeSecond),['','312578']);
+        assert.match(await lifeEffects.textContent(),/生命循環：春 C 級・近距離物理傷害 \+7%（已套用）/);
+        await lifeCape.selectOption('480350');
+        assert.deepEqual(await options(lifeSecond),['','312598']);
+        assert.match(await lifeEffects.textContent(),/生命循環：夏 C 級・遠距離物理傷害 \+7%（適用條件：遠距離）/);
+        await rangeField.selectOption('遠距離');
+        assert.match(await lifeEffects.textContent(),/生命循環：夏 C 級・遠距離物理傷害 \+7%（已套用）/);
+        await lifeCape.selectOption('480352');
+        assert.deepEqual(await options(lifeSecond),['','312638']);
+        assert.match(await lifeEffects.textContent(),/生命循環：冬 C 級・CRI \+10（已套用）/);
+        await p.locator('#frontSlot6').selectOption('吉芬');
+        assert.deepEqual(await options(lifeCape),['','480065','480066','480067','480068']);
+        await lifeCape.selectOption('480066');
+        await mode.selectOption('magic');
+        const geffenPair=p.getByLabel('吉芬披肩搭配鎧甲',{exact:true});
+        await p.locator('.damage-front-specs').evaluate(details=>details.open=true);
+        const geffenArmorRefine=p.getByLabel('鎧甲精煉',{exact:true});
+        await geffenArmorRefine.selectOption('');
+        await geffenPair.selectOption('光明聖耀戰袍');
+        assert.match(await lifeEffects.textContent(),/魔法屏障披肩・MATK \+50（已套用）/);
+        assert.doesNotMatch(await lifeEffects.textContent(),/魔法屏障披肩・全屬性魔法傷害 \+5%/);
+        await geffenArmorRefine.selectOption('20');
+        assert.match(await lifeEffects.textContent(),/魔法屏障披肩・變動詠唱 -10%（已套用）/);
+        await geffenPair.selectOption('魔法護身長袍');
+        assert.match(await lifeEffects.textContent(),/魔法屏障披肩・ASPD \+10%（已套用）/);
+        assert.deepEqual(await options(lifeSecond),['','67124']);
+        assert.deepEqual(await options(lifeThird),['','67112','67115','67100','67103','67109']);
+        assert.deepEqual(await options(lifeFourth),['','67094','67097','67121','server:黑夜吉芬的詠頌 Lv.3']);
+        await lifeSecond.selectOption('67124');
+        await lifeThird.selectOption('67115');
+        await lifeFourth.selectOption('server:黑夜吉芬的詠頌 Lv.3');
+        assert.match(await lifeEffects.textContent(),/黑夜吉芬能量\(解放\) C 級・MATK \+300（已套用）/);
+        assert.match(await lifeEffects.textContent(),/黑夜吉芬能量\(真理\) Lv\.3 S 級・全種族魔法傷害 \+30%（已套用）/);
+        assert.match(await lifeEffects.textContent(),/黑夜吉芬的詠頌 Lv\.3（繁星效果待確認）/);
+        await lifeCape.selectOption('480068');
+        assert.match(await lifeEffects.textContent(),/暴力魔法披肩・攻擊時有低機率在 10 秒內每秒恢復 350 HP 與 20 SP/);
         await presetType.selectOption('magic');
         await presetStage.selectOption('1');
         await applyPreset.click();

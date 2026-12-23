@@ -65,11 +65,11 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const blackCat = gear('(JRO)肩上小黑貓', '410247', {enchants:['災厄的魔將']});
   const dimension = gear('(JRO)次元穿越器', '410323', {enchants:[hero]});
   const lifeMagic = gear('生命循環：秋', '480351', {
-    ...s20, family:'生命', enchants:['魔法之花 Lv.5','魔法果實 Lv.20','秋之氣息 Lv.20'],
+    ...s20, family:'生命', enchants:['魔法之花 Lv.5','魔法果實 Lv.20','312618'],
     alternatives:'地獄後補真理、智慧，披肩卡選升級職業卡。'
   });
   const lifePhysical = gear('生命循環：冬', '480352', {
-    ...s20, family:'生命', enchants:['力量之花 Lv.5','力量果實 Lv.20','冬之氣息 Lv.20'],
+    ...s20, family:'生命', enchants:['力量之花 Lv.5','力量果實 Lv.20','312638'],
     alternatives:'地獄後補霸氣、致命或集中，披肩卡選升級職業卡。'
   });
 
@@ -164,7 +164,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '鎧甲':{...dragonMagic,...s20,enchants:['29002','310735','310688'],
       alternatives:'可再升宇宙咒術星團或繁星特級。'},
     '武器':{...moralWeapon,cards:magic1['武器'].cards,alternatives:magic1['武器'].alternatives},
-    '披肩':{...lifeMagic,enchants:['真理','智慧']},
+    '披肩':{...lifeMagic,enchants:['67995','68000','312618']},
     '飾品左':gear('(JRO)真理解放附魔飾品（依職業）','',{enchants:['真理解放','無視 MDEF 50%'],cards:[beelzebub]})
   };
   const physical3 = {
@@ -172,7 +172,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭中':gear('古代夢羅克貴族首飾-LT','',{cards:physical1['頭中'].cards}),
     '鎧甲':{...dragonPhysical,...ss20,enchants:['4996','310735','310685'],alternatives:'可按攻擊距離選名弓星雲。'},
     '武器':{...moralWeapon,cards:physical1['武器'].cards,alternatives:physical1['武器'].alternatives},
-    '披肩':{...lifePhysical,enchants:['霸氣','致命']},
+    '披肩':{...lifePhysical,enchants:['67997','67999','312638']},
     '鞋子':gear('時光超越靴-LT','',{...graded(20,'A'),family:'超越',enchants:['闇答以上','幸運日'],cards:[morroc],alternatives:'可選餓熊。'}),
     '飾品右':physical2['飾品左'],
     '飾品左':gear('時光超越者之戒-LT','',{cards:physicAccessoryCards.slice(0,1),alternatives:'雙飾品搭配夢羅克套卡。'})
@@ -208,7 +208,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭上':{...casterHead,...sss30,enchants:['68752','69823','69803'],cards:[coelacanth]},
     '頭中':{...dimension,enchants:['時間注視者','無視 MDEF 50%',hero],cards:[card('300731','超越的塔奧群卡片')]},
     '頭下':{...lowerIro,enchants:['69599']},
-    '鎧甲':{...dragonMagicTop,...sss30},
+    '鎧甲':{...dragonMagicTop,...sss30,enchants:['68535','67446','67459']},
     '武器':{...magic4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':gear('(IRO)毒液盾牌','460185',{...sss30,family:'毒盾'}),
     '披肩':{...capeMagic,...sss30},
@@ -220,7 +220,9 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭上':{...fighterHead,...sss30,enchants:['68746',{melee:'69808',ranged:'69813'},'69803'],cards:[coelacanth]},
     '頭中':gear('頭中（依職業）','',{enchants:['依職業選擇'],cards:physical4['頭中'].cards}),
     '頭下':{...lowerIro,enchants:['69594']},
-    '鎧甲':{...dragonPhysicalTop,...sss30},
+    '鎧甲':{...dragonPhysicalTop,...sss30,enchants:[
+      {melee:'68533',ranged:'68536'},{melee:'68539',ranged:'68540'},{melee:'68545',ranged:'68547'}
+    ]},
     '武器':{...physical4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':{...physical4['盾牌'],...sss30,cards:[]},
     '披肩':{...capePhysical,...sss30},
