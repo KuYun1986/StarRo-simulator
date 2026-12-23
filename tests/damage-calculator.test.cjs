@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
+const weaponEnergies = require('../weapon-skill-energies.js');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical} = require('../damage-calculator.js');
 const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
   advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
@@ -14,6 +15,18 @@ const base = {
   }
 };
 const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `${actual} should be ${expected}`);
+
+test('weapon energies are matched by the selected skill across the three weapon families',()=>{
+  assert.deepEqual(Object.values(weaponEnergies.labels).map(labels=>labels.length),[81,45,46]);
+  assert.deepEqual(weaponEnergies.available('聖光打擊(書)'),[
+    '善惡能量(聖光打擊)','生體能量(聖光打擊)','悔恨能量(聖光打擊)'
+  ]);
+  assert.equal(weaponEnergies.matches('善惡能量(聖光打擊-自詠)','聖光打擊(書)'),false);
+  assert.equal(weaponEnergies.matches('生體能量(風魔飛鏢 - 構築)','風魔飛鏢-構築'),true);
+  assert.equal(weaponEnergies.matches('善惡能量(深淵墳場)','深淵墜落'),true);
+  assert.equal(weaponEnergies.matches('悔恨能量(冰刃斬)','毀滅彗星'),false);
+  assert.equal(weaponEnergies.matches('','冰刃斬'),false);
+});
 
 test('Huajin pieces accumulate their verified refinement bonuses', () => {
   const values = (id,refine) => huajinEquipmentEffects(id,refine).effects.map(({name,unit,value})=>[name+unit,value]);

@@ -271,11 +271,16 @@
 
   const root = document.getElementById('skillMultiplierCalculator');
   if(!root) return;
+  const equipmentMode = root.hasAttribute('data-compact');
+  const energyControl = equipmentMode ? '' :
+    '<label id="skillMultiplierEnergyLabel">武器第 4 洞能量<select id="skillMultiplierEnergy" aria-label="武器第 4 洞能量"></select></label>';
   const controls = `
 <div class="skill-multiplier-grid">
   <label><span id="skillMultiplierJobCaption">職業</span><select id="skillMultiplierJob" aria-labelledby="skillMultiplierJobCaption"></select></label>
   <label id="skillMultiplierNameLabel"><span id="skillMultiplierNameCaption">技能</span><select id="skillMultiplierName" aria-labelledby="skillMultiplierNameCaption"></select></label>
+  ${energyControl}
 </div>
+<p class="tiny" id="skillMultiplierEnergyStatus" role="status" hidden></p>
 `;
   const parameters = `
 <fieldset class="note skill-multiplier-stats" id="skillMultiplierStats" aria-describedby="skillMultiplierStatsHint" hidden>
@@ -300,13 +305,15 @@
 `;
   const mount = root.querySelector('#skillMultiplierControls');
   if(mount){
-    mount.innerHTML = controls + (root.hasAttribute('data-compact')
+    mount.innerHTML = controls + (equipmentMode
       ? '<details class="note skill-multiplier-advanced"><summary>技能倍率與角色素質</summary>'+parameters+'</details>'
       : parameters);
   }
   const field = id => root.querySelector('#'+id);
   const job = field('skillMultiplierJob');
   const skill = field('skillMultiplierName');
+  const energy = field('skillMultiplierEnergy');
+  const energyStatus = field('skillMultiplierEnergyStatus');
   const original = field('skillMultiplierOriginal');
   const bonus = field('skillMultiplierBonus');
   const extra = field('skillMultiplierExtra');
@@ -341,13 +348,21 @@
 
   function renderResult(){
     const skillFinal = extra.valueAsNumber + (root.additionalBonuses?.['技能終傷%'] || 0);
-    const totalBonus = bonus.valueAsNumber + skillFinal;
+    const equipped = equipmentMode ? root.weaponSkillEnergy : energy.value;
+    const matches = STARRO_WEAPON_ENERGIES.matches(equipped,skill.value);
+    const balance = matches || (!equipmentMode && !job.value) ? bonus.valueAsNumber : 0;
+    const totalBonus = balance + skillFinal;
     const adjusted = original.disabled ? null : finalMultiplier(original.valueAsNumber, totalBonus);
     percent.textContent = adjusted===null ? '—' : format.format(adjusted)+'%';
     times.textContent = adjusted===null ? '—' : '×'+format.format(1+totalBonus/100);
+    energyStatus.hidden = !skill.value || original.disabled;
+    energyStatus.textContent = matches
+      ? equipped+'已啟用繁星技能平衡 '+statFormat.format(balance)+'%。'
+      : equipped ? equipped+'適用其他技能。繁星技能平衡 +0%。'
+        : '選擇對應的武器第 4 洞能量可啟用繁星技能平衡。目前 +0%。';
     root.dispatchEvent(new CustomEvent('starro-skill-change', {detail:{
       job:job.value,skill:skill.value,percent:adjusted,original:original.disabled ? NaN : original.valueAsNumber,
-      balance:bonus.valueAsNumber,skillFinal
+      balance,skillFinal
     }}));
   }
 
@@ -452,6 +467,13 @@
     activeFormula = entry ? formulas.get(name) : null;
     original.disabled = bonus.disabled = extra.disabled = name==='消除噩夢';
     bonus.value = presetBonus ?? 0;
+    if(energy){
+      const previous = energy.value;
+      const choices = STARRO_WEAPON_ENERGIES.available(name);
+      field('skillMultiplierEnergyLabel').hidden = !name || original.disabled;
+      energy.replaceChildren(new Option('未選擇能量',''),...choices.map(label=>new Option(label,label)));
+      energy.value = choices.includes(previous) ? previous : '';
+    }
     balanceEvidence.hidden = !entry;
     balanceEvidence.textContent = presetBonus==null
       ? '提供的繁星技能平衡截圖未列此項，暫以 0% 試算。'
@@ -502,13 +524,14 @@
   original.addEventListener('input',renderResult);
   bonus.addEventListener('input',renderResult);
   extra.addEventListener('input',renderResult);
+  energy?.addEventListener('change',renderResult);
   root.addEventListener('starro-skill-bonuses-change',()=>{
     syncAllocatedStats();
     if(activeFormula)updateOriginal(original.value !== calculatedOriginal);
     else renderResult();
   });
   let cloudSkill;
-  if(root.hasAttribute('data-compact')){
+  if(equipmentMode){
     const restoreKey = 'starro_damage_cloud_skill_restore';
     try{
       cloudSkill = JSON.parse(localStorage.getItem(restoreKey) || 'null');
