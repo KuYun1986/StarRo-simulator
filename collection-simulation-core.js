@@ -11,7 +11,7 @@ const ALIAS={
 const CONDITIONAL=["每","當","時","機率","精煉","Base","base","基礎","習得","裝備一件","達到","以上","以下","依照","根據"];
 function normalizeLabel(label){
   label=label.trim().replace(/^[且並和及同時]+/,"").replace(/^(增加|提升|減少)/,"").trim();
-  return ALIAS[label]||label;
+  return /^allstate$/i.test(label) ? 'ALL' : ALIAS[label]||label;
 }
 function addStat(map,label,val,isPct){
   label=normalizeLabel(label);
@@ -34,14 +34,27 @@ function addStat(map,label,val,isPct){
 function parseDirect(effect){
   const map=new Map(), conditions=[];
   const text=effect.replaceAll("＋","+").replaceAll("－","-").replaceAll("﹑","、");
-  const clauses=text.split(/[，。；;]/).map(x=>x.trim()).filter(Boolean);
-  for(const clause of clauses){
+  const clauses=text.split(/([，。；;])/);
+  let conditionalPrefix = false;
+  for(let index=0;index<clauses.length;index+=2){
+    const rawClause = clauses[index].trim();
+    const conditional = conditionalPrefix || /^(?:當|每|精煉|若|裝備|Base Lv)[^、]*時/.test(rawClause);
+    conditionalPrefix = conditional && clauses[index+1]==='，';
+    const parts = rawClause.split('、').filter(part=>{
+      const direct = part.trim().match(/^(全技能|技能(?:「[^」]+」(?:及「[^」]+」)*)?|\[[^\]]+\])(?:的)?冷卻(?:時間)?\s*([+-])\s*(\d+(?:\.\d+)?)\s*秒$/);
+      if(!direct)return true;
+      if(conditional){conditions.push(part.trim());return false;}
+      const skill = direct[1].startsWith('[') ? '技能「'+direct[1].slice(1,-1)+'」' : direct[1];
+      addStat(map,skill+'冷卻',Number(direct[2]+direct[3]),false);
+      return false;
+    });
+    const clause = parts.join('、');
+    if(!clause)continue;
     if(CONDITIONAL.some(w=>clause.includes(w))){
       conditions.push(clause);
       continue;
     }
     // Split only where each fragment is often an independent stat.
-    const parts=clause.split("、");
     let found=false;
     for(const part of parts){
       const rx=/(.{1,55}?)\s*([+-])\s*(\d+(?:\.\d+)?)\s*(%)?/g;

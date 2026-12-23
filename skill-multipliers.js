@@ -362,7 +362,8 @@
         : '選擇對應的武器第 4 洞能量可啟用繁星技能平衡。目前 +0%。';
     root.dispatchEvent(new CustomEvent('starro-skill-change', {detail:{
       job:job.value,skill:skill.value,percent:adjusted,original:original.disabled ? NaN : original.valueAsNumber,
-      balance,skillFinal
+      balance,skillFinal,level:activeFormula?.fields.includes('SLV') ? values.SLV
+        : activeFormula?.fields.includes('ABYSS_LV') ? values.ABYSS_LV : undefined
     }}));
   }
 

@@ -84,17 +84,32 @@
       basicLeft -= stepCost(key);
       profile[key]++;
     }
-    for(const [key,target] of [...basicTargets,...basicTargets.map(([key])=>[key,bounds(key).max])]){
-      while(profile[key]<target && stepCost(key)<=basicLeft){
-        basicLeft -= stepCost(key);
-        profile[key]++;
-      }
-    }
+    spendBasicPoints(profile,basicTargets,basicLeft);
     for(const [key,target] of traitTargets){
       profile[key] = Math.min(target,traitLeft);
       traitLeft -= profile[key];
     }
     return {level,...profile};
+  }
+
+  function spendBasicPoints(profile,targets,budget){
+    for(const [key,target] of [...targets,...targets.map(([key])=>[key,bounds(key).max])]){
+      while(profile[key]<target && basicStepCost(profile[key])<=budget){
+        budget -= basicStepCost(profile[key]);
+        profile[key]++;
+      }
+    }
+  }
+
+  function reallocateCastStats(profile,targets,surplus,keep){
+    const next = {...profile};
+    for(const [key,weight] of (keep==='INT' ? [['DEX',2],['INT',1]] : [['INT',1],['DEX',2]])){
+      const removed = Math.min(next[key]-bounds(key).min,Math.floor(surplus/weight));
+      next[key] -= removed;
+      surplus -= removed*weight;
+    }
+    spendBasicPoints(next,targets,summarize(next).basic.remaining);
+    return next;
   }
 
   // Renewal derived battle stats, with integer division for threshold bonuses.
@@ -135,7 +150,7 @@
     }catch{}
   }
 
-  const api = {maxLevel,basic,traits,storageKey,bounds,fieldValue,summarize,recommendCastStats,traitPanel,baseMatk,load,save};
+  const api = {maxLevel,basic,traits,storageKey,bounds,fieldValue,summarize,recommendCastStats,reallocateCastStats,traitPanel,baseMatk,load,save};
   root.StarroCharacterStats = api;
   if(typeof module!=='undefined' && module.exports)module.exports = api;
 })(typeof window==='undefined' ? globalThis : window);

@@ -14,6 +14,16 @@
 
   // Renewal vcast_stat_scale and the requested no-cast rate.
   const castStatThreshold = 530;
+  function castRequirements(dex,int,baseCooldown,adjustment){
+    const score = 2*dex+int;
+    const cooldownMargin = baseCooldown===null || !Number.isFinite(baseCooldown)
+      ? null : Math.round((-adjustment-baseCooldown)*1000)/1000;
+    return {
+      castMargin:Number.isFinite(score) ? score-castStatThreshold : null,
+      cooldownMargin,
+      remaining:cooldownMargin===null ? null : Math.max(0,-cooldownMargin)
+    };
+  }
   function instantCastDamage(dex,int,damage,cooldown=null){
     const score = 2*dex+int;
     if(!Number.isFinite(score))return {score:null,rate:null,dps:null};
@@ -140,8 +150,19 @@
     return {values, attack:totals.get(mode === 'magic' ? 'MATK' : 'ATK') || 0, needsRange:mode === 'physical' && !attackRange && melee !== ranged};
   }
 
+  function collectionCooldown(totals,skill){
+    let sum = ['全技能冷卻','全技能冷卻時間','技能冷卻','技能冷卻時間'].reduce((acc,key)=>acc+(totals.get(key)||0),0);
+    if(skill){
+      for(const [key,amount] of totals){
+        if(/^技能「[^」]+」(?:及「[^」]+」)*(?:的)?冷卻(?:時間)?$/.test(key) &&
+          [...key.matchAll(/「([^」]+)」/g)].some(([,name])=>name===skill))sum += amount;
+      }
+    }
+    return sum;
+  }
+
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage};
+    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -517,9 +538,10 @@
     return link;
   }
 
-  function frontSpec(index,key){
+  function frontSpec(index,key,proposed){
     if(closedFrontSpecs.has(frontSlots[index]))return '';
-    return $('damage'+key+index)?.value || '';
+    const id = 'damage'+key+index;
+    return proposed?.[id] ?? $(id)?.value ?? '';
   }
 
   function frontItemId({name,equipment,variant,catalogId}){
@@ -732,6 +754,21 @@
     return id;
   }
 
+  function frontModel(name,equipment,previous){
+    const oldLifeCape = name==='披肩' && frontReference.families['生命'].find(id=>
+      frontReference.gear[id][0]===equipment || id===equipment);
+    const family = oldLifeCape ? '生命' : name==='頭下' ? name : equipment;
+    const hasFamily = Object.hasOwn(frontReference.families,family);
+    const job = selectedSkill.job || skillCalculator.dataset.defaultJob;
+    const ids = name==='武器' ? (weaponReference.byJob[job]?.[family] || [])
+      : hasFamily ? frontReference.families[family] : [];
+    const typedId = oldLifeCape || (name==='頭下' && equipment
+      ? ids.find(id=>id===equipment.trim() || frontReference.gear[id][0]===equipment.trim()) : '');
+    const desired = previous || typedId;
+    const chosen = ids.includes(desired) ? desired : ids.length===1 ? ids[0] : '';
+    return {family,ids,job,chosen,weapon:name==='武器' && hasFamily};
+  }
+
   function refreshFrontProfile(row,preserve={}){
     const {name,equipment,variant,enchants,guideEnchants,info,cardPairs,catalogId,talismanSettings} = row;
     const talisman = talismanSettings && Object.hasOwn(capeTalismans.items,equipment.value.trim())
@@ -758,21 +795,10 @@
         select.parentElement.hidden = !family;
       }
     }
-    const oldLifeCape = name==='披肩' && frontReference.families['生命'].find(id=>
-      frontReference.gear[id][0]===equipment.value || id===equipment.value);
-    const family = oldLifeCape ? '生命' : name==='頭下' ? name : equipment.value;
+    const {family,ids,job,chosen,weapon} = frontModel(name,equipment.value,preserve[variant?.id]);
     if(variant){
-      const hasFamily = Object.hasOwn(frontReference.families,family);
-      const job = selectedSkill.job || skillCalculator.dataset.defaultJob;
-      const ids = name==='武器'
-        ? (weaponReference.byJob[job]?.[family] || [])
-        : hasFamily ? frontReference.families[family] : [];
-      const typedId = oldLifeCape || (name==='頭下' && equipment.value
-        ? ids.find(id => id===equipment.value.trim() || frontReference.gear[id][0]===equipment.value.trim()) : '');
-      const previous = preserve[variant.id] || typedId;
-      const weapon = name==='武器' && hasFamily;
       const placeholder = weapon ? (ids.length ? '選擇'+job+'的武器' : '目前職業無已核對武器') : '選擇裝備型號';
-      frontOptions(variant,placeholder,ids,frontReference.gear,ids.includes(previous) ? previous : ids.length===1 ? ids[0] : '');
+      frontOptions(variant,placeholder,ids,frontReference.gear,chosen);
       variant.parentElement.hidden = !ids.length && !weapon;
       variant.disabled = weapon && !ids.length;
       const item = frontItem(row);
@@ -834,20 +860,24 @@
     }
   }
 
-  function selectedFrontEffects(records,effects,{baseLevel,allocated,mode}){
+  function selectedFrontEffects(records,effects,{baseLevel,allocated,mode,projection}){
     const weapon = {};
-    const weaponStone = $('frontEnchant4-3').value;
+    const profiles = projection?.front || frontProfiles;
+    const read = id=>projection?.values[id] ?? fieldValue($(id));
+    const weaponStone = profiles.find(row=>row.name==='武器').enchants.find(row=>row.hole===3).select.value;
     const pairedStone = Object.hasOwn(moralWeaponStones,weaponStone) ? frontReference.enchants[weaponStone][0] : '';
-    const pairs = new Set(pairedStone ? [pairedStone] : graceStonePairs.filter((_,index)=>$('damageGraceStone'+index).checked));
-    for(const index of graceStonePairs.keys())$('damageGraceStone'+index).disabled = Boolean(pairedStone);
-    const graceWeaponPair = $('damageGraceWeaponPair');
-    graceWeaponPair.textContent = pairedStone ? '已搭配武器附魔 '+pairedStone : '';
-    graceWeaponPair.hidden = !pairedStone;
-    pairs.add($('damageGraceNebula').value);
-    const armor = frontProfiles.find(row=>row.name==='鎧甲');
+    const pairs = new Set(pairedStone ? [pairedStone] : graceStonePairs.filter((_,index)=>read('damageGraceStone'+index)));
+    if(!projection){
+      for(const index of graceStonePairs.keys())$('damageGraceStone'+index).disabled = Boolean(pairedStone);
+      const graceWeaponPair = $('damageGraceWeaponPair');
+      graceWeaponPair.textContent = pairedStone ? '已搭配武器附魔 '+pairedStone : '';
+      graceWeaponPair.hidden = !pairedStone;
+    }
+    pairs.add(read('damageGraceNebula'));
+    const armor = profiles.find(row=>row.name==='鎧甲');
     for(const {select} of armor.enchants)pairs.add(select.value);
     for(const [label,{slot,items,cards}] of Object.entries({...frontReference.headgearPairs,...shoeEnchants.pairs})){
-      const present = frontProfiles.some(row=>{
+      const present = profiles.some(row=>{
         if(![slot].flat().some(name=>row.name===name || row.position===name) || !row.equipment.value.trim())return false;
         if(items)return items.includes(frontItemId(row));
         return row.cards.some(card=>!card.disabled && cards.includes(resolveFrontCard(row,card.value)));
@@ -855,20 +885,23 @@
       if(present)pairs.add(label);
     }
     const allocatedTotal = names=>[names].flat().reduce((sum,name)=>sum+(allocated?.[name]||0),0);
-    const sssCount = frontProfiles.filter(row=>row.equipment.value.trim() && frontSpec(row.index,'Grade')==='SSS').length;
+    const spec = (index,key)=>frontSpec(index,key,projection?.values);
+    const sssCount = profiles.filter(row=>row.equipment.value.trim() && spec(row.index,'Grade')==='SSS').length;
     const shoeTrigger = $('damageShoeAwakeningActive');
     const shoeGearActive = $('damageShoeGearActive');
-    const shoes = frontProfiles.find(row=>row.name==='鞋子');
+    const shoes = profiles.find(row=>row.name==='鞋子');
     const transcendence = shoeFamily(shoes)==='超越';
-    shoeTrigger.parentElement.hidden = !transcendence || !$('frontEnchant7-3').value;
-    const geffenArmor = $('damageGeffenArmor');
-    geffenArmor.parentElement.hidden = !frontReference.families['吉芬'].includes($('frontVariant6').value);
-    if(!geffenArmor.parentElement.hidden)pairs.add(geffenArmor.value);
-    $('damageIsgardGracePairs').hidden = $('frontEnchant0-4').value!==isgardGrace;
-    for(const row of frontProfiles){
+    const geffen = frontReference.families['吉芬'].includes(frontItemId(profiles.find(row=>row.name==='披肩')));
+    if(geffen)pairs.add(read('damageGeffenArmor'));
+    if(!projection){
+      shoeTrigger.parentElement.hidden = !transcendence || !$('frontEnchant7-3').value;
+      $('damageGeffenArmor').parentElement.hidden = !geffen;
+      $('damageIsgardGracePairs').hidden = $('frontEnchant0-4').value!==isgardGrace;
+    }
+    for(const row of profiles){
       const {index,name,equipment,enchants,cards,guideEnchants} = row;
-      const refine = frontSpec(index,'Refine');
-      const grade = frontSpec(index,'Grade');
+      const refine = spec(index,'Refine');
+      const grade = spec(index,'Grade');
       const gradeRank = frontGrades.indexOf(grade);
       const item = frontItem(row);
       const label = item?.[0] || equipment.value.trim();
@@ -876,7 +909,7 @@
       const job = item?.[2]?.job;
       const referenceSource = item?.[2]?.source || '公開裝備資料';
       const wrongJob = Boolean(job && selectedSkill.job!==job);
-      if(name==='鞋子'){
+      if(name==='鞋子' && !projection){
         shoeGearActive.parentElement.hidden = !item?.[3].some(([, , ,rule])=>rule?.trigger &&
           Number(refine)>=rule.min && (!rule.mode || rule.mode===mode) && (!rule.pair || pairs.has(rule.pair)) &&
           (!rule.grade || gradeRank>=frontGrades.indexOf(rule.grade)));
@@ -891,7 +924,7 @@
         for(const [name,value,unit,{step,refineSlot,min,baseMin,baseStep,statStep,statMin,grade:requiredGrade,skills,pair,mode:effectMode,trigger}={}] of rows){
           if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
           if(effectMode && effectMode!==mode)continue;
-          const effectiveRefine = refineSlot ? frontSpec(frontSlots.indexOf(refineSlot),'Refine') : refine;
+          const effectiveRefine = refineSlot ? spec(frontSlots.indexOf(refineSlot),'Refine') : refine;
           if(min && Number(effectiveRefine)<min)continue;
           if(baseMin && baseLevel<baseMin)continue;
           if(statMin && allocated && allocatedTotal(statMin[0])<statMin[1])continue;
@@ -904,7 +937,7 @@
           const blocked = pair && !pairs.has(pair) ? '需搭配 '+(frontReference.enchants[pair]?.[0] || pair)
             : pure && !allocated ? '需套用角色配點以確認純粹 '+statNames(pure[0])
             : (baseMin || baseStep) && !validBase ? '需有效的 Base Lv.'
-            : trigger && !shoeGearActive.checked ? '需勾選'+trigger
+            : trigger && !read('damageShoeGearActive') ? '需勾選'+trigger
             : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
           effects.push({
             source:requiredGrade ? source+' '+requiredGrade+' 級' : source,
@@ -946,7 +979,7 @@
             if(transcendence){
               records.push(source+'・'+(enchant.whenHit?'受物理／魔法攻擊時':'物理／魔法攻擊時')+'有 3% 機率觸發，持續 5 秒');
               if(select.value==='69440')records.push(source+'・ASPD 上限最高支援至 197');
-              if(shoeTrigger.checked)add(source+'（已觸發）',enchant.trigger,[]);
+              if(read('damageShoeAwakeningActive'))add(source+'（已觸發）',enchant.trigger,[]);
             }
           }
           if(!transcendence)records.push(source+'・搭配時光超越者之靴-LT 可啟用專屬能力');
@@ -1445,27 +1478,58 @@
   const presetStatus = $('damagePresetStatus');
   const undoPreset = $('damageUndoPreset');
   const applyPresetStats = $('damageApplyPresetStats');
+  const applyTunedPreset = $('damageApplyTunedPreset');
   const baseCooldown = $('damageBaseCooldown');
   const savedCooldowns = $('damageSkillCooldowns');
-  const cooldownKey = ({job,skill})=>JSON.stringify([job||'',skill||'']);
+  const cooldownKey = ({job,skill,level})=>JSON.stringify([job||'',skill||'',...(level ? [level] : [])]);
   const skillCooldowns = ()=>{
     try{return new Map(JSON.parse(savedCooldowns.value || '[]'));}
     catch{return new Map();}
   };
+  function skillCooldownOverride(){
+    const saved = skillCooldowns();
+    return saved.get(cooldownKey(selectedSkill)) ?? saved.get(cooldownKey({...selectedSkill,level:undefined}));
+  }
+  function syncSkillCooldown(){
+    const reference = STARRO_SKILL_COOLDOWNS.lookup(selectedSkill.skill,selectedSkill.level);
+    const override = skillCooldownOverride();
+    baseCooldown.value = override ?? reference?.seconds ?? '';
+    const source = $('damageCooldownReference');
+    source.hidden = !reference;
+    if(reference)source.href = reference.source;
+    $('damageCooldownSource').textContent = override!==undefined ? '手動覆寫已保存'
+      : reference ? '技能 Lv.'+reference.level+' · 繁星有差異時可覆寫'
+      : '基礎冷卻待確認，可依遊戲手填';
+    $('damageResetSkillCooldown').hidden = override===undefined;
+  }
+  function saveSkillCooldown(next){
+    const cooldowns = skillCooldowns();
+    cooldowns.delete(cooldownKey({...selectedSkill,level:undefined}));
+    if(next==='')cooldowns.delete(cooldownKey(selectedSkill));
+    else cooldowns.set(cooldownKey(selectedSkill),next);
+    savedCooldowns.value = JSON.stringify([...cooldowns]);
+    saveLoadout();
+  }
   baseCooldown.addEventListener('input',()=>{
     if(baseCooldown.validity.valid){
-      const cooldowns = skillCooldowns();
-      const key = cooldownKey(selectedSkill);
-      if(baseCooldown.value==='')cooldowns.delete(key);
-      else cooldowns.set(key,baseCooldown.value);
-      savedCooldowns.value = JSON.stringify([...cooldowns]);
-      saveLoadout();
+      saveSkillCooldown(baseCooldown.value);
+      $('damageResetSkillCooldown').hidden = baseCooldown.value==='';
     }
     renderDamage();
   });
-  const currentPreset = () => {
-    const preset = recommendations[presetType.value][Number(presetStage.value)-1];
-    return presetStage.value==='1' ? {...preset,shadow:STARRO_DAMAGE_SHADOW_PRESETS.master(selectedSkill.job || skillCalculator.dataset.defaultJob)} : preset;
+  baseCooldown.addEventListener('change',()=>{
+    if(!baseCooldown.validity.valid)return;
+    syncSkillCooldown();
+    renderDamage();
+  });
+  $('damageResetSkillCooldown').addEventListener('click',()=>{
+    saveSkillCooldown('');
+    syncSkillCooldown();
+    renderDamage();
+  });
+  const currentPreset = (stage=Number(presetStage.value)) => {
+    const preset = recommendations[presetType.value][stage-1];
+    return stage===1 ? {...preset,shadow:STARRO_DAMAGE_SHADOW_PRESETS.master(selectedSkill.job || skillCalculator.dataset.defaultJob)} : preset;
   };
   const presetLabel = () => '古雲'+presetType.selectedOptions[0].textContent+presetStage.selectedOptions[0].textContent;
   let previousEquipment;
@@ -1484,9 +1548,13 @@
     return enchants.map(enchant => typeof enchant==='string' ? enchant : ranged ? enchant.ranged : enchant.melee);
   }
 
-  function recommendedStatPlan(){
+  function recommendedStatTargets(stage){
     const style = presetType.value==='magic' ? 'magic' : $('damageAttackRange').value==='遠距離' ? 'ranged' : 'melee';
-    const {basic,trait} = STARRO_DAMAGE_STAT_TARGETS[style][Number(presetStage.value)-1];
+    return STARRO_DAMAGE_STAT_TARGETS[style][stage-1];
+  }
+
+  function recommendedStatPlan(stage=Number(presetStage.value)){
+    const {basic,trait} = recommendedStatTargets(stage);
     return charPoints.recommendCastStats(statPlanInputs.get('level').value,basic,trait);
   }
 
@@ -1531,14 +1599,14 @@
     $('damagePresetNotes').textContent = preset.notes;
   }
 
-  function recommendationValues(preset){
+  function recommendationValues(preset,stage=Number(presetStage.value)){
     const values = {
       damageType:presetType.value, damageUseGear:true,
       damageCriticalFormula:$('damageCriticalFormula').value || 'skill',
       damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:'',damageGeffenArmor:'',
       damageShoeAwakeningActive:false,damageShoeGearActive:false
     };
-    if(presetType.value==='physical' && presetStage.value==='5' && !$('damageAttackRange').value){
+    if(presetType.value==='physical' && stage===5 && !$('damageAttackRange').value){
       values.damageAttackRange = '近距離';
     }
     const affixes = new Map(affixFields.map(field => [field.select.id,field]));
@@ -1607,6 +1675,179 @@
       values['damageCostume'+index+'UrStoneStacks'] = String(recommendedStoneStacks(preset,stone));
     }
     return values;
+  }
+
+  function projectedFront(values){
+    const control = (input,override)=>({value:override ?? values[input.id] ?? input.value});
+    return frontProfiles.map(row=>{
+      const equipment = control(row.equipment);
+      const model = frontModel(row.name,equipment.value,values[row.variant?.id]);
+      const projected = {...row,equipment,catalogId:control(row.catalogId),guideEnchants:control(row.guideEnchants),
+        variant:row.variant ? control(row.variant,model.chosen) : null};
+      const id = frontItemId(projected);
+      const slots = frontItem(projected)?.[1];
+      const pending = ['凱薩','善惡'].includes(model.family) ? new Set(projected.guideEnchants.value.split('、')) : null;
+      projected.enchants = row.enchants.map(({hole,select})=>{
+        const existing = values[select.id] ?? select.value;
+        const proposed = existing || (pending ? takeRecommendedEnchant(id,hole,pending) : '');
+        const accepts = !row.variant || proposed.startsWith('server:') ||
+          (id==='400401' ? frontReference.faithHeadEnchantCaps[hole] : frontEnchantOptions(id,hole,true)).includes(proposed);
+        return {hole,select:control(select,accepts ? proposed : '')};
+      });
+      projected.cards = row.cards.map((card,index)=>({...control(card),disabled:Number.isInteger(slots) && index>=slots}));
+      return projected;
+    });
+  }
+
+  const cooldownStone = '冷卻石';
+  const cooldownStoneAdjustment = -0.6;
+  const costumeStoneIds = costumeSlots.map((_,index)=>'damageCostume'+index+'UrStone');
+
+  function readBaseCooldown(){
+    if(!baseCooldown.validity.valid)return NaN;
+    return value(baseCooldown,STARRO_SKILL_COOLDOWNS.lookup(selectedSkill.skill,selectedSkill.level)?.seconds ?? null);
+  }
+
+  function forecastStage(values,preset,profile,front){
+    const mode = values.damageType;
+    const plan = profile ? {BLV:profile.level,...profile} : applyStatPlan.checked && characterPlan?.valid ? characterPlan.stats : null;
+    const levelField = $('damageFormulaMode').value==='detailed' && mode==='physical' ? $('detail-BLV')
+      : skillCalculator.querySelector('input[name="BLV"]');
+    const baseLevel = plan?.BLV ?? (levelField ? value(levelField,NaN) : charPoints.maxLevel);
+    const effects = [];
+    const petId = values.damagePetSelection;
+    const pet = StarroDamageLoadout.petEffects(petId,{baseLevel,baseVit:plan?.VIT ?? value($('damagePetVit'))});
+    const petGear = values.damagePetEquipment;
+    const petGearInfo = StarroDamageLoadout.petGearInfo(petGear);
+    const usePetGear = petGear && (!petGearInfo || !pet || petGearInfo.owner.id===petId);
+    if(pet)effects.push(...pet.effects);
+    if(usePetGear){
+      const equipment = StarroDamageLoadout.petGearEffects(petGear,{
+        intimacy:values.damagePetIntimacy,level:Number(values.damagePetLevel),refine:Number(values.damagePetRefine)
+      });
+      if(equipment)effects.push(...equipment);
+    }
+    for(const field of affixFields){
+      const effect = loadoutAffixEffect(field,{petEquipment:petGear,wrongPet:!usePetGear,proposed:values});
+      if(effect)effects.push(effect);
+    }
+    for(const {selected,levelSelect,set,series} of runeRows){
+      if(selected.checked && series!=='極限塔')effects.push(...StarroDamageLoadout.runeEffects(set,Number(levelSelect.value)).effects);
+    }
+    selectedFrontEffects([],effects,{baseLevel,allocated:plan,mode,projection:{values,front}});
+    for(const item of preset.shadow){
+      const huajin = huajinEquipmentEffects(item.id,item.refine);
+      if(huajin)effects.push(...huajin.effects);
+      const enchant = shadowEnchantReference.enchants[item.enchants?.[0]];
+      if(enchant)for(const [name,value,unit,requirements] of enchant[1]){
+        if(!requirements)effects.push({name,value,unit});
+      }
+    }
+    const gear = StarroDamageLoadout.evaluateEffects(effects,{mode,attackRange:values.damageAttackRange ?? $('damageAttackRange').value});
+    const bonuses = new Map(collectionTotals);
+    for(const [key,value] of gear.skill)bonuses.set(key,(bonuses.get(key)||0)+value);
+    const manualInt = skillCalculator.querySelector('#skillMultiplierStats input[name="INT"]');
+    const dex = (plan?.DEX ?? value($('damageCastDex'),value($('detail-DEX'))))+collectionSimulation.statBonus('DEX',bonuses);
+    const int = (plan?.INT ?? value($('damageCastInt'),manualInt ? value(manualInt) : 0))+collectionSimulation.statBonus('INT',bonuses);
+    const hasStone = costumeStoneIds.some(id=>values[id]===cooldownStone) || (usePetGear && values.damagePetUrStone===cooldownStone);
+    const adjustment = (gear.panel.get('全技能冷卻秒')||0)+collectionCooldown(collectionTotals,selectedSkill.skill)+
+      (hasStone ? cooldownStoneAdjustment : 0);
+    return castRequirements(dex,int,readBaseCooldown(),adjustment);
+  }
+
+  function configurePresetStone(values,id,stone,preset){
+    values[id] = stone;
+    values[id+'Proc'] = '';
+    values[id+'Stacks'] = String(recommendedStoneStacks(preset,stone));
+  }
+
+  function replacementStone(values,original,id){
+    if(original[id] && original[id]!==cooldownStone)return original[id];
+    const magic = values.damageType==='magic';
+    const area = $('damageAttackArea').value==='single' ? '單體' : '範圍';
+    const kind = magic ? '魔法' : '物理';
+    const options = [kind+area+'石',magic ? '全屬性魔法終傷石' : recommendedStone('近距離物理終傷石')];
+    return options.find(stone=>!costumeStoneIds.some(slot=>slot!==id && values[slot]===stone)) || '';
+  }
+
+  function stageCastRecommendation(stage){
+    const preset = currentPreset(stage);
+    const original = recommendationValues(preset,stage);
+    const values = {...original};
+    const profile = applyPresetStats.checked ? recommendedStatPlan(stage) : null;
+    const front = projectedFront(values);
+    const defaultStone = costumeStoneIds.find(id=>values[id]===cooldownStone);
+    const ownedStone = costumeStoneIds.find(id=>$(id).value===cooldownStone);
+    if(ownedStone && !defaultStone)configurePresetStone(values,ownedStone,cooldownStone,preset);
+    const before = forecastStage(values,preset,profile,front);
+    const cooldownSlot = defaultStone || ownedStone || costumeStoneIds.at(-1);
+    const stoneBefore = values[cooldownSlot];
+    if(before.remaining!==null){
+      if(stoneBefore===cooldownStone){
+        const replacement = replacementStone(values,original,cooldownSlot);
+        configurePresetStone(values,cooldownSlot,replacement,preset);
+        if(forecastStage(values,preset,profile,front).remaining>0){
+          configurePresetStone(values,cooldownSlot,cooldownStone,preset);
+        }
+      }else if(before.remaining>0){
+        configurePresetStone(values,cooldownSlot,cooldownStone,preset);
+      }
+    }
+    let stats = profile;
+    let after = forecastStage(values,preset,stats,front);
+    if(stats && after.castMargin>0){
+      const {basic} = recommendedStatTargets(stage);
+      const keep = values.damageType==='magic' ? 'INT' : 'DEX';
+      const candidate = charPoints.reallocateCastStats(stats,basic,after.castMargin,keep);
+      const check = forecastStage(values,preset,candidate,front);
+      if(check.castMargin>=0 && (after.remaining===null || check.remaining<=after.remaining)){
+        stats = candidate;
+        after = check;
+      }
+    }
+    const changes = [];
+    for(const key of ['DEX','INT']){
+      if(profile && stats[key]<profile[key])changes.push(key+' 可少點 '+(profile[key]-stats[key]));
+    }
+    const originalStone = original[cooldownSlot];
+    const tunedStone = values[cooldownSlot];
+    if(originalStone!==tunedStone)changes.push(tunedStone===cooldownStone ? '配置冷卻石'
+      : tunedStone ? '冷卻石換成'+tunedStone : '騰出冷卻石欄位');
+    else if(ownedStone && stoneBefore===cooldownStone && tunedStone!==cooldownStone)changes.push('沿用階段傷害石');
+    return {values,stats,before,after,changes};
+  }
+
+  function formatCastMargin(margin,unit){
+    if(margin===null)return '待確認';
+    if(margin===0)return '達標';
+    return (margin>0?'餘 ':'差 ')+Math.abs(margin)+unit;
+  }
+
+  function renderCastComparison(){
+    const active = Number(presetStage.value);
+    applyTunedPreset.disabled = true;
+    const rows = [1,2,3,4,5].map(stage=>{
+      const plan = stageCastRecommendation(stage);
+      const row = document.createElement('tr');
+      row.dataset.stage = stage;
+      if(stage===active){
+        row.setAttribute('aria-current','true');
+        applyTunedPreset.disabled = !plan.changes.length;
+      }
+      const name = document.createElement('th');
+      name.scope = 'row';
+      name.textContent = presetStage.options[stage-1].textContent;
+      row.append(name);
+      const after = plan.changes.length ? plan.changes.join('、')+
+        '（'+formatCastMargin(plan.after.castMargin,' 點')+'／'+formatCastMargin(plan.after.cooldownMargin,' 秒')+'）' : '沿用原配裝';
+      for(const content of [formatCastMargin(plan.before.castMargin,' 點'),formatCastMargin(plan.before.cooldownMargin,' 秒'),after]){
+        const cell = document.createElement('td');
+        cell.textContent = content;
+        row.append(cell);
+      }
+      return row;
+    });
+    $('damagePresetCastComparison').replaceChildren(...rows);
   }
 
   function setShadowPresetValues(values,shadow){
@@ -1693,18 +1934,25 @@
     undoPreset.hidden = !previousEquipment;
   }
 
-  presetType.addEventListener('change',previewRecommendation);
-  presetStage.addEventListener('change',previewRecommendation);
-  $('damageApplyPreset').addEventListener('click',() => {
-    const values = recommendationValues(currentPreset());
-    const stats = applyPresetStats.checked ? recommendedStatPlan() : null;
+  for(const select of [presetType,presetStage])select.addEventListener('change',()=>{
+    previewRecommendation();
+    renderCastComparison();
+  });
+  function applyRecommendation(values,stats,tuned=false){
     if(stats)values.damageUseStatPlan = true;
     previousEquipment = {
       values:Object.fromEntries(Object.keys(values).map(id => [id,fieldValue($(id))])),
       stats:stats ? charPoints.load() : null
     };
-    finishRecommendation(values,'已套用'+presetLabel()+(stats?'及 Lv.'+stats.level+' 推薦配點。':'。')+
-      '武器型號依上方所選職業顯示。',stats,true);
+    finishRecommendation(values,'已套用'+presetLabel()+(tuned?'門檻推薦':'')+(stats?'及 Lv.'+stats.level+' 推薦配點。':'。')+
+      '武器型號依上方所選職業顯示。',stats,!tuned && skillCooldownOverride()!==undefined);
+  }
+  $('damageApplyPreset').addEventListener('click',() => {
+    applyRecommendation(recommendationValues(currentPreset()),applyPresetStats.checked ? recommendedStatPlan() : null);
+  });
+  applyTunedPreset.addEventListener('click',()=>{
+    const {values,stats} = stageCastRecommendation(Number(presetStage.value));
+    applyRecommendation(values,stats,true);
   });
   undoPreset.addEventListener('click',() => {
     const {values,stats} = previousEquipment;
@@ -1801,6 +2049,22 @@
     return preview;
   }
 
+  function loadoutAffixEffect(field,{petEquipment,wrongPet,proposed}){
+    const name = proposed?.[field.select.id] ?? field.select.value;
+    const raw = proposed?.[field.amount.id] ?? field.amount.value;
+    if(!name || field.fixed && raw==='')return null;
+    const item = field.options.get(name);
+    const hasAmount = field.amount.required || field.fixed;
+    const amount = hasAmount ? Object.hasOwn(proposed || {},field.amount.id)
+      ? raw==='' ? NaN : Number(raw) : value(field.amount,NaN) : null;
+    const blocked = !item ? '詞池待核對'
+      : hasAmount && !Number.isFinite(amount) ? '數值待修正'
+      : field.source==='pet' && !petEquipment ? '先選擇寵物裝備'
+      : field.source==='pet' && wrongPet ? '所選寵物與裝備不相符' : '';
+    const ruleName = field.source==='frontWeapon' && field.number>=4 ? '武器第 '+field.number+' 詞最終傷害' : name;
+    return {source:field.slotName+' 第 '+field.number+' 詞',name,ruleName,value:amount,unit:item?.unit,description:item?.effect,blocked};
+  }
+
   function loadoutEffects(mode,range,detailed,allocated,attackElement){
     const effects = [];
     const records = [];
@@ -1882,7 +2146,7 @@
         if($('damageAttackPosition').value==='back')addStone('backFinal',150);
         else note='限背面';
       }else if(code===64546)addStone('element',90);
-      else if(code===64534)addStone('全技能冷卻秒',-0.6);
+      else if(code===64534)addStone('全技能冷卻秒',cooldownStoneAdjustment);
       else if(code===64527){addStone('elementMagic',45);addStone('race',30);}
       else if(code===64519){
         if(el.proc.value==='on')addStone('elementMagic',150);
@@ -1930,18 +2194,10 @@
     }
     for(const defense of ['DEF','MDEF'])$('damageTarget'+defense).parentElement.hidden=!requiredDefenses.has(defense);
     for(const field of affixFields){
-      const name = field.select.value;
-      if(!name || field.fixed && field.amount.value==='')continue;
-      const item = field.options.get(name);
-      const hasAmount = field.amount.required || field.fixed;
-      const amount = hasAmount ? value(field.amount,NaN) : null;
-      const blocked = !item ? '詞池待核對'
-        : hasAmount && !Number.isFinite(amount) ? '數值待修正'
-        : field.source==='pet' && !petEquipment ? '先選擇寵物裝備'
-        : field.source==='pet' && wrongPet ? '所選寵物與裝備不相符' : '';
-      if(!blocked && STARRO_HUAJIN_AFFIXES[field.source])huajinSlots.add(field.slotName);
-      const ruleName = field.source==='frontWeapon' && field.number>=4 ? '武器第 '+field.number+' 詞最終傷害' : name;
-      effects.push({source:field.slotName+' 第 '+field.number+' 詞',name,ruleName,value:amount,unit:item?.unit,description:item?.effect,blocked});
+      const effect = loadoutAffixEffect(field,{petEquipment,wrongPet});
+      if(!effect)continue;
+      if(!effect.blocked && STARRO_HUAJIN_AFFIXES[field.source])huajinSlots.add(field.slotName);
+      effects.push(effect);
     }
     for(const {selected,levelSelect,set,series} of runeRows){
       if(!selected.checked)continue;
@@ -2263,19 +2519,19 @@
     const manualInt = skillInt ? value(skillInt) : 0;
     const dex = (allocated?.DEX ?? value($('damageCastDex'),advanced.DEX))+stats.DEX;
     const int = (allocated?.INT ?? value($('damageCastInt'),manualInt))+stats.INT;
-    const reductionSeconds = gearValue('全技能冷卻秒');
-    const originalCooldown = baseCooldown.validity.valid ? value(baseCooldown,null) : NaN;
-    const remaining = originalCooldown===null ? null : Math.max(0,Math.round((originalCooldown+reductionSeconds)*1000)/1000);
+    const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
+    const originalCooldown = readBaseCooldown();
+    const {remaining} = castRequirements(dex,int,originalCooldown,reductionSeconds);
     currentCooldown = {remaining,stoneActive:gear.cooldownStoneActive};
-    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,remaining);
+    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining);
     $('damageCastInputs').hidden = Boolean(allocated);
     $('damageDps').textContent = dps===null ? '—' : formatDamage(dps);
     $('damageCastStatus').textContent = score===null ? '請確認 DEX 與 INT。'
       : (score>=castStatThreshold ? '素質無變動詠唱' : '尚未達到素質無變動詠唱')+
         ' · '+score+'／'+castStatThreshold+(rate ? ' · '+displayNumber.format(rate)+' 下／秒' : '');
-    const cooldownBonus = reductionSeconds ? ' · 裝備 '+displayEffect.format(reductionSeconds)+' 秒' : '';
-    $('damageCooldownStatus').textContent = remaining===null ? '技能冷卻未填，顯示理論上限'+cooldownBonus
-      : !Number.isFinite(remaining) ? '請確認技能基礎冷卻。'
+    const cooldownBonus = reductionSeconds ? ' · 總調整 '+displayEffect.format(reductionSeconds)+' 秒' : '';
+    $('damageCooldownStatus').textContent = Number.isNaN(originalCooldown) ? '請確認技能基礎冷卻。'
+      : remaining===null ? '基礎冷卻待確認，顯示理論上限'+cooldownBonus
       : (remaining===0 ? '技能無冷卻' : '剩餘冷卻 '+remaining+' 秒')+cooldownBonus;
     $('damageCastAssumption').hidden = !rate;
     const penetration = factor(finalBonus('penetrationFinal'));
@@ -2291,6 +2547,7 @@
       : !Number.isFinite(detailed ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
       : !detailed && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
       : '請核對傷害面板數值。';
+    renderCastComparison();
   }
 
   function renderEquipmentStats(mode,{skill,panel,crystalPoints,weapon},scaledCrystals){
@@ -2317,9 +2574,9 @@
     const next = event.detail;
     const hadJob = Boolean(selectedSkill.job);
     const changedJob = next.job !== selectedSkill.job;
-    const changedSkill = next.skill !== selectedSkill.skill;
+    const changedSkill = next.skill !== selectedSkill.skill || next.level !== selectedSkill.level;
     selectedSkill = next;
-    if(changedJob || changedSkill)baseCooldown.value = skillCooldowns().get(cooldownKey(next)) ?? '';
+    if(changedJob || changedSkill)syncSkillCooldown();
     if(changedJob){
       const name = next.job || '自訂角色';
       $('damagePortrait').dataset.portrait = portraits[next.job] || 'novice';
@@ -2511,6 +2768,7 @@
   }
   initEquipmentSearch();
   readCharacterPlan();
+  syncSkillCooldown();
   refreshCollection();
   renderRunes();
 })();
