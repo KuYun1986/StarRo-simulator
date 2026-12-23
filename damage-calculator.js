@@ -282,6 +282,10 @@
     3:['68991','68992','68993'],
     4:['69000','69001','69002']
   };
+  const armorLevelFiveEnchants = {
+    2:['67455','67457','67458','67459'],
+    3:['67443','67444','67445','67446']
+  };
   const starBlessing = '420569';
   const starBlessingEnchants = ['69594','69599'];
   const graceEffects = frontReference.enchants[isgardGrace][1];
@@ -604,9 +608,12 @@
     if(itemId===starBlessing)return hole===4 ? starBlessingEnchants : [];
     const pools = frontReference.gear[itemId]?.[5] || [];
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
-    if(includeLegacy || !frontReference.families['凱薩'].includes(itemId))return ids;
+    const kaisar = frontReference.families['凱薩'].includes(itemId);
+    const levelFive = (kaisar || frontReference.families['龍甲'].includes(itemId)) ? armorLevelFiveEnchants[hole] || [] : [];
+    if(includeLegacy || !kaisar)return [...ids,...levelFive];
     const type = hole===4 ? '尼夫' : hole===2 ? '星團' : '';
-    return type ? ids.filter(id=>frontReference.enchants[id][0].endsWith(type+'Lv.3')) : [];
+    const levelThree = type ? ids.filter(id=>frontReference.enchants[id][0].endsWith(type+'Lv.3')) : [];
+    return [...levelThree,...levelFive];
   }
 
   function takeRecommendedEnchant(itemId,hole,remaining){
@@ -745,7 +752,8 @@
         if(!enchant)continue;
         const starBlessingEnchant = starBlessingEnchants.includes(select.value);
         const source = (starBlessingEnchant ? name+'專屬附魔 ' : name+'第 '+hole+' 洞 ')+enchant[0];
-        const fromStarRo = starBlessingEnchant || isgardEnchants[hole]?.includes(select.value) || olympusEnchants[hole]?.includes(select.value);
+        const fromStarRo = starBlessingEnchant || isgardEnchants[hole]?.includes(select.value) ||
+          olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
       }
