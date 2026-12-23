@@ -128,7 +128,7 @@
   const $ = id => document.getElementById(id);
   const frontSlots = ['頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品左','飾品右'];
   const frontEquipmentChoices = {
-    '頭上':['信仰頭','伊斯頭'],'鎧甲':['龍甲','凱薩'],'武器':['懺悔','神話','善惡','黯淡'],
+    '頭上':['信仰頭','伊斯頭'],'鎧甲':['龍甲','凱薩'],'武器':['懺悔','神話','善惡','黯淡','次元'],
     '盾牌':['龜盾','石盾','普盾','毒盾'],'披肩':['吉芬','生命','奧林'],'鞋子':['超越','龍靴','萬神','墮落']
   };
   const frontAffixes = {
@@ -239,7 +239,19 @@
   const affixFields = [];
   const statPlanInputs = new Map();
   const numberMenus = new WeakMap();
-  const frontReference = STARRO_FRONT_REFERENCE;
+  const weaponReference = STARRO_DAMAGE_WEAPONS;
+  const frontReference = {
+    ...STARRO_FRONT_REFERENCE,
+    families:{...STARRO_FRONT_REFERENCE.families,'次元':Object.keys(weaponReference.dimensional)},
+    gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional}
+  };
+  const recommendations = STARRO_RECOMMENDED_LOADOUTS;
+  const guideItems = new Map(Object.values(recommendations).flat().flatMap(({front}) =>
+    Object.values(front).map(item => [item.name,item])));
+  const guideCards = new Map(Object.values(recommendations).flat().flatMap(({front}) =>
+    Object.values(front).flatMap(({cards=[]}) => cards.map(card => ['guide:'+card.id,card]))));
+  const guideStoneNames = new Set(Object.values(recommendations).flat().flatMap(({stones=[],petStone}) =>
+    [...stones,petStone].filter(Boolean)));
   const frontProfiles = [];
   const frontGrades = ['D','C','B','A','S','SS','SSS'];
   const frontRefineMinimum = 20;
@@ -316,14 +328,15 @@
   }
 
   function refreshShadowEnchant(row,saved){
-    const selected = row.equipment.value.normalize('NFKC').trim();
-    const choice = row.equipmentOptions.find(([id,[name]]) => id===selected || name.normalize('NFKC')===selected);
+    const selected = row.equipment.value.normalize('NFKC').trim().replace(/^\+\d+\s+/, '');
+    const itemId = selected.match(/\(#(\d+)\)$/)?.[1];
+    const choice = row.equipmentOptions.find(([id,[name]]) => id===selected || id===itemId || name.normalize('NFKC')===selected);
     const item = choice?.[1];
     row.gearLink.hidden = !selected;
     row.gearLink.replaceChildren();
     if(selected)row.gearLink.append(equipmentCatalogLink(item?.[0] || selected));
     for(const {hole,select} of row.enchants){
-      const previous = saved ? saved[select.id] : select.value;
+      const previous = saved?.[select.id] ?? select.value;
       frontOptions(select,'未附魔',item ? shadowEnchantReference.pools[item[2]][hole-1] || [] : [],
         shadowEnchantReference.enchants,previous);
       select.add(new Option('自訂附魔','custom'));
@@ -343,7 +356,8 @@
   function crystalScalingEffects(effects,records){
     for(const {id,slotId,refineId,equipment,values} of crystalScalingGear){
       const selected = $(id);
-      const equipped = $(slotId).value===equipment;
+      const value = $(slotId).value;
+      const equipped = value===equipment || guideItems.get(value)?.family===equipment;
       selected.parentElement.hidden = !equipped;
       if(!equipped || !selected.value)continue;
       const [variant,name,at20,at30] = values.find(row => row[0]===selected.value);
@@ -382,34 +396,69 @@
     return $('damage'+key+index)?.value || '';
   }
 
+  function frontItem({equipment,variant}){
+    return frontReference.gear[variant?.value || guideItems.get(equipment.value)?.id];
+  }
+
   function showFrontCard(row){
-    const {index,name,card,cardInfo,summary} = row;
-    const selected = card.tagName==='SELECT' ? frontReference.cards[card.value] : null;
-    const suffix = card.disabled ? ' ・ 此裝備無卡槽' : '';
-    cardInfo.hidden = !card.value.trim();
-    cardInfo.textContent = selected
-      ? [selected[0]+'（'+card.value+'）',frontCardText(selected,frontSpec(index,'Refine'))].join(' ・ ')+suffix
-      : '自訂卡片效果待確認';
-    if(selected)cardInfo.append(' ・ ',equipmentCatalogLink(selected[0],'查看卡片圖鑑'));
-    summary.textContent = name+'附魔與卡片'+(card.value && !card.disabled ? '・已插卡' : '');
+    const {index,name,cards,cardInfo,summary} = row;
+    cardInfo.replaceChildren();
+    const inserted = cards.filter(card => card.value);
+    cardInfo.hidden = !inserted.length;
+    for(const card of inserted){
+      const resolved = resolveWeaponGuideCard(row,card.value);
+      const known = frontReference.cards[resolved];
+      const guide = guideCards.get(card.value);
+      const label = known?.[0] || guide?.name;
+      if(!label)continue;
+      if(cardInfo.childNodes.length)cardInfo.append(document.createElement('br'));
+      const note = card.disabled ? (frontItem(row)?.[1]===0?'此裝備無卡槽':'卡槽不足')
+        : known ? frontCardText(known,frontSpec(index,'Refine')) : '卡片效果或適用部位待確認';
+      cardInfo.append(label+'（'+(known ? resolved : guide.id)+'） ・ '+note+' ・ ',equipmentCatalogLink(label,'查看卡片圖鑑'));
+    }
+    summary.textContent = name+'附魔與卡片'+(inserted.some(card => !card.disabled) ? '・已插卡' : '');
   }
 
   function refreshFrontCards(saved){
-    const related = [...new Set(frontProfiles.flatMap(({variant}) =>
-      frontReference.gear[variant?.value]?.[6]?.flatMap(([,cards]) => cards) || []
+    const related = [...new Set(frontProfiles.flatMap(row =>
+      frontItem(row)?.[6]?.flatMap(([,cards]) => cards) || []
     ))];
     for(const row of frontProfiles){
-      const {name,card,position} = row;
-      const previous = saved?.[card.id] ?? card.value;
-      const allowed = id => [name,position,'全部'].includes(frontReference.cards[id]?.[1]);
-      const ids = related.filter(allowed);
-      frontOptions(card,ids.length ? '未插卡' : '未插卡・無已確認搭配',ids,frontReference.cards,previous);
-      if(previous && !ids.includes(previous) && allowed(previous)){
-        card.add(new Option(frontReference.cards[previous][0]+'（原有卡片）',previous));
-        card.value = previous;
+      const ids = related.filter(id => cardFits(row,id));
+      const slots = frontItem(row)?.[1];
+      for(const [index,card] of row.cards.entries()){
+        const previous = saved?.[card.id] ?? card.value;
+        frontOptions(card,ids.length ? '未插卡' : '未插卡・無已確認搭配',ids,frontReference.cards,previous);
+        if(previous && !ids.includes(previous) && cardFits(row,previous)){
+          card.add(new Option(frontReference.cards[previous][0]+'（原有卡片）',previous));
+          card.value = previous;
+        }else if(guideCards.has(previous)){
+          const guide = guideCards.get(previous);
+          const resolved = resolveWeaponGuideCard(row,previous);
+          const known = frontReference.cards[resolved];
+          const label = known ? known[0]+'（'+resolved+'・古雲）' : guide.name+'（'+guide.id+'・待確認）';
+          card.add(new Option(label,previous));
+          card.value = previous;
+        }
+        card.disabled = Number.isInteger(slots) && index>=slots;
+        card.parentElement.hidden = index>0 && !previous && !(slots>index);
       }
       showFrontCard(row);
     }
+  }
+
+  function cardFits({name,position},id){
+    return [name,position,'全部'].includes(frontReference.cards[id]?.[1]);
+  }
+
+  function resolveWeaponGuideCard(row,previous){
+    const single = '300442';
+    const double = '300265';
+    if(row.name!=='武器' || previous!=='guide:'+single)return previous;
+    if(!['善惡','次元'].includes(row.equipment.value))return previous;
+    const id = row.variant.value;
+    if(weaponReference.staffTypes['雙手杖'].includes(id))return double;
+    return weaponReference.staffTypes['單手杖'].includes(id) ? single : 'guide:'+single;
   }
 
   function addFrontProfile(parent,index,name,equipment){
@@ -432,25 +481,40 @@
       hole,select:selectField(group,'frontEnchant'+index+'-'+hole,name+'第 '+hole+' 洞附魔',[])
     })) : [];
     const position = name.startsWith('頭') ? '頭飾' : name.startsWith('飾品') ? '飾品' : name;
-    const card = selectField(group,'frontCard'+index,name+'卡片',[['未插卡','']]);
+    const guideEnchants = persistable(document.createElement('input'),'frontGuideEnchants'+index);
+    guideEnchants.type = 'text';
+    guideEnchants.maxLength = 180;
+    labeledControl(group,'攻略附魔（洞位或效果待確認）',guideEnchants).hidden = true;
+    const cards = [selectField(group,'frontCard'+index,name+'卡片',[['未插卡','']])];
+    if(name==='武器'){
+      cards.push(selectField(group,'frontCard'+index+'Second',name+'第 2 張卡片',[['未插卡','']]));
+    }
     const cardInfo = document.createElement('p');
     cardInfo.className = 'tiny damage-card-info';
     cardInfo.hidden = true;
     group.append(cardInfo);
     parent.append(group);
-    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,card,info,cardInfo,cardPairs,position});
+    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,cards,guideEnchants,info,cardInfo,cardPairs,position});
   }
 
   function refreshFrontProfile(row,preserve={}){
-    const {name,equipment,variant,enchants,card,info,cardPairs} = row;
+    const {name,equipment,variant,enchants,guideEnchants,info,cardPairs} = row;
     const family = name==='頭下' ? name : equipment.value;
     if(variant){
-      const ids = Object.hasOwn(frontReference.families,family) ? frontReference.families[family] : [];
+      const hasFamily = Object.hasOwn(frontReference.families,family);
+      const job = selectedSkill.job || skillCalculator.dataset.defaultJob;
+      const ids = name==='武器'
+        ? (weaponReference.byJob[job]?.[family] || [])
+        : hasFamily ? frontReference.families[family] : [];
       const typedId = name==='頭下' && equipment.value
         ? ids.find(id => id===equipment.value.trim() || frontReference.gear[id][0]===equipment.value.trim()) : '';
-      frontOptions(variant,'選擇裝備型號',ids,frontReference.gear,preserve[variant.id] || typedId || (ids.length===1 ? ids[0] : ''));
-      variant.parentElement.hidden = !ids.length;
-      const item = frontReference.gear[variant.value];
+      const previous = preserve[variant.id] || typedId;
+      const weapon = name==='武器' && hasFamily;
+      const placeholder = weapon ? (ids.length ? '選擇'+job+'的武器' : '目前職業無已核對武器') : '選擇裝備型號';
+      frontOptions(variant,placeholder,ids,frontReference.gear,ids.includes(previous) ? previous : ids.length===1 ? ids[0] : '');
+      variant.parentElement.hidden = !ids.length && !weapon;
+      variant.disabled = weapon && !ids.length;
+      const item = frontItem(row);
       const enhanceLater = family==='伊斯頭';
       for(const {hole,select} of enchants){
         const options = [...new Set(item?.[5].flatMap(id => frontReference.pools[id][hole-1] || []))];
@@ -465,9 +529,9 @@
         select.disabled = enhanceLater;
         select.parentElement.hidden = enhanceLater || !options.length && !levels.length;
       }
-      card.disabled = item?.[1]===0;
     }
-    const item = frontReference.gear[variant?.value];
+    guideEnchants.parentElement.hidden = !guideEnchants.value;
+    const item = frontItem(row);
     const familyHasVariants = variant && name!=='頭下' && Object.hasOwn(frontReference.families,family);
     const lookup = item?.[0] || (familyHasVariants ? '' : equipment.value.trim());
     info.hidden = !lookup;
@@ -488,11 +552,11 @@
   function selectedFrontEffects(records,effects){
     const weapon = {};
     for(const row of frontProfiles){
-      const {index,name,equipment,variant,enchants,card} = row;
+      const {index,name,equipment,enchants,cards,guideEnchants} = row;
       const refine = frontSpec(index,'Refine');
       const grade = frontSpec(index,'Grade');
       const gradeRank = frontGrades.indexOf(grade);
-      const item = frontReference.gear[variant?.value];
+      const item = frontItem(row);
       const label = item?.[0] || equipment.value.trim();
       if(label || refine!=='' || grade){
         records.push(name+'・'+[label,refine===''?'':'+'+refine,grade].filter(Boolean).join(' ')+
@@ -530,14 +594,17 @@
         records.push(source+'（公開附魔資料）');
         add(source,enchant[1],enchant[2]);
       }
-      const chosenCard = card.tagName==='SELECT' ? frontReference.cards[card.value] : null;
-      if(chosenCard){
-        const source = name+'卡片 '+chosenCard[0];
-        records.push(source+(card.disabled ? '（此裝備無卡槽）' : ''));
-        if(!card.disabled){
-          add(source,chosenCard[2],chosenCard[3]);
-          if(chosenCard[4]?.length)records.push(source+'・'+chosenCard[4].join('；'));
-        }
+      if(guideEnchants.value.trim())records.push(name+'附魔 '+guideEnchants.value.trim()+'（洞位或效果待確認）');
+      for(const card of cards){
+        const guide = guideCards.get(card.value);
+        const chosen = frontReference.cards[resolveWeaponGuideCard(row,card.value)];
+        if(guide && !chosen)records.push(name+'卡片 '+guide.name+'（卡片效果或適用部位待確認）');
+        if(!chosen)continue;
+        const source = name+'卡片 '+chosen[0];
+        records.push(source+(card.disabled ? '（卡槽不足）' : ''));
+        if(card.disabled)continue;
+        add(source,chosen[2],chosen[3]);
+        if(chosen[4]?.length)records.push(source+'・'+chosen[4].join('；'));
       }
     }
     return weapon;
@@ -847,11 +914,12 @@
   const petVitMenu = $('damagePetVit');
   renderNumberMenu(petRefineMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:31,label:n=>'+'+n},'0');
   renderNumberMenu(petVitMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:131},'0');
-  let saved;
-  try{
-    saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+
+  const fieldValue = input => input.type==='checkbox' ? input.checked : input.value;
+
+  function setSavedFields(values){
     for(const input of savedFields){
-      const savedValue = saved?.[input.id];
+      const savedValue = values?.[input.id];
       if(input.type === 'checkbox'){
         if(typeof savedValue === 'boolean')input.checked = savedValue;
       }else if(typeof savedValue === 'string'){
@@ -861,35 +929,195 @@
         }
         if(input.tagName==='SELECT' && ![...input.options].some(option=>option.value===savedValue)){
           if(input.hasAttribute('data-front-equipment')){
-            input.add(new Option(savedValue+'（原有設定）',savedValue));
+            const label = guideItems.has(savedValue) ? savedValue+'（古雲）' : savedValue+'（原有設定）';
+            input.add(new Option(label,savedValue));
+          }else if(input.id.endsWith('UrStone') && guideStoneNames.has(savedValue)){
+            input.add(new Option(savedValue+' Lv.3（待確認）',savedValue));
           }else{
             const spec = input.dataset.frontSpec;
             const legacyRefine = spec==='refine' && /^(0|[1-9]\d?)$/.test(savedValue) && Number(savedValue)<frontRefineMinimum;
             const legacyGrade = spec==='grade' && frontGrades.includes(savedValue);
             if(!legacyRefine && !legacyGrade)continue;
-            const option = new Option((legacyRefine?'+':'')+savedValue+'（舊設定）',savedValue);
+            const guide = guideItems.get(values[input.id.replace('damageRefine','frontSlot')]);
+            const label = legacyRefine && guide?.refine===Number(savedValue) ? '（古雲一階）' : '（舊設定）';
+            const option = new Option((legacyRefine?'+':'')+savedValue+label,savedValue);
             option.disabled = true;
             input.add(option);
           }
         }
         input.value = savedValue;
+        if(input.dataset.frontSpec)input.querySelector('option:disabled:not(:checked)')?.remove();
       }
     }
-  }catch{}
-  for(const profile of frontProfiles){
-    refreshFrontProfile(profile,saved);
   }
-  refreshFrontCards(saved);
-  for(const profile of frontProfiles)profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.card.value);
-  for(const row of backSlots){
-    refreshShadowEnchant(row,saved);
-    refreshShadowDetails(row);
+
+  function restoreEquipment(values){
+    setSavedFields(values);
+    for(const profile of frontProfiles)refreshFrontProfile(profile,values);
+    refreshFrontCards(values);
+    for(const row of backSlots){
+      refreshShadowEnchant(row,values);
+      refreshShadowDetails(row);
+    }
+    refreshAffixOptions(values);
   }
+
+  let saved;
+  try{ saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); }catch{}
+  if(saved?.frontVariant4){
+    const compatible = Object.keys(weaponReference.byJob).filter(job =>
+      weaponReference.byJob[job][saved.frontSlot4]?.includes(saved.frontVariant4));
+    if(compatible.includes(saved.damageWeaponJob))skillCalculator.dataset.defaultJob = saved.damageWeaponJob;
+    else if(compatible.length===1)skillCalculator.dataset.defaultJob = compatible[0];
+  }
+  restoreEquipment(saved);
+  for(const profile of frontProfiles)profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.cards.some(card => card.value));
   if(typeof saved?.damagePetSelection !== 'string' && $('damagePetName').value.trim())$('damagePetSelection').value = 'custom';
-  refreshAffixOptions(saved);
   const legacyCostumeNames = Object.fromEntries(Object.entries(saved ?? {}).filter(
     ([key,value]) => /^backSlot[0-3]$/.test(key) && typeof value === 'string' && value
   ));
+
+  function saveLoadout(){
+    try{
+      const fields = savedFields.filter(input => !input.required || input.validity.valid);
+      const loadout = Object.fromEntries(fields.map(input => [input.id,fieldValue(input)]));
+      localStorage.setItem(storageKey,JSON.stringify({...legacyCostumeNames,...loadout,damageWeaponJob:selectedSkill.job}));
+    }catch{}
+  }
+
+  const presetType = $('damagePresetType');
+  const presetStage = $('damagePresetStage');
+  const presetStatus = $('damagePresetStatus');
+  const undoPreset = $('damageUndoPreset');
+  const currentPreset = () => recommendations[presetType.value][Number(presetStage.value)-1];
+  const presetLabel = () => '古雲'+presetType.selectedOptions[0].textContent+presetStage.selectedOptions[0].textContent;
+  let previousEquipment;
+  presetType.value = type.value || 'magic';
+
+  function previewRecommendation(){
+    const preset = currentPreset();
+    const lines = Object.entries(preset.front).map(([slot,{name,id,refine,grade,enchants=[],cards=[],alternatives}]) => [
+      slot+'｜'+(refine ? '+'+refine+' ('+grade+') ' : '')+name+(id ? ' #'+id : ''),
+      ...enchants.map(entry => frontReference.enchants[entry]?.[0] || entry+'（待確認）'),
+      ...cards.map(card => card.name+' #'+card.id),
+      alternatives
+    ].filter(Boolean).join(' ・ '));
+    lines.push('影子｜'+preset.shadow.map(({name,refine,grade,crystal,enchants,affix}) =>
+      ['+'+refine+' '+name+(grade?' ('+grade+')':''),crystal && crystal[0]+' Lv.'+crystal[1],
+        enchants && enchants.join('、')+'（待確認）',affix && affix[0]+' +'+affix[1]+'%'].filter(Boolean).join('・')
+    ).join('、'));
+    if(preset.pet){
+      const {id,name,level,gear} = preset.pet;
+      lines.push('寵物｜'+(name || StarroDamageLoadout.pets.find(pet => pet.id===id).shortName)+' Lv.'+level+
+        (gear?' ・ '+gear:'（能力待確認）'));
+    }
+    if(preset.stones?.length || preset.petStone){
+      lines.push('UR 石頭｜'+[...(preset.stones || []),preset.petStone].filter(Boolean).join('、'));
+    }
+    $('damagePresetContents').replaceChildren(...lines.map(text => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+    $('damagePresetNotes').textContent = preset.notes;
+  }
+
+  function recommendationValues(preset){
+    const values = {damageType:presetType.value, damageUseGear:true};
+    const affixes = new Map(affixFields.map(field => [field.select.id,field]));
+    for(const {select,amount,source} of affixFields){
+      if(source==='costume')continue;
+      values[select.id] = values[amount.id] = '';
+    }
+    const applyAffix = (id,name,amount) => {
+      const field = affixes.get(id);
+      if(!field?.options.has(name))return;
+      values[field.select.id] = name;
+      values[field.amount.id] = String(amount);
+    };
+    for(const row of frontProfiles){
+      const {index,name,equipment,variant,enchants,cards,guideEnchants} = row;
+      const item = preset.front[name];
+      const familyHasVariants = variant && Object.hasOwn(frontReference.families,item?.family);
+      values[equipment.id] = familyHasVariants ? item.family : item?.name || '';
+      if(index<frontSlots.length){
+        values['damageRefine'+index] = item?.refine ? String(item.refine) : '';
+        values['damageGrade'+index] = item?.grade || '';
+      }
+      if(variant)values[variant.id] = familyHasVariants || name==='頭下' ? item?.id || '' : '';
+      const remaining = new Set(item?.enchants);
+      for(const {hole,select} of enchants){
+        const pools = frontReference.gear[item?.id]?.[5] || [];
+        const ids = pools.flatMap(pool => frontReference.pools[pool][hole-1] || []);
+        const resolved = ids.find(id => remaining.has(id) || remaining.has(frontReference.enchants[id][0]));
+        values[select.id] = resolved || '';
+        if(resolved){
+          remaining.delete(resolved);
+          remaining.delete(frontReference.enchants[resolved][0]);
+        }
+      }
+      values[guideEnchants.id] = [...remaining].map(id => frontReference.enchants[id]?.[0] || id).join('、');
+      for(const [slot,select] of cards.entries()){
+        const id = item?.cards?.[slot]?.id;
+        const needsWeaponType = name==='武器' && id==='300442';
+        values[select.id] = id ? cardFits(row,id) && !needsWeaponType ? id : 'guide:'+id : '';
+      }
+      for(const [offset,amount] of (item?.weaponFinal || []).entries()){
+        applyAffix(equipment.id+'Affix'+(4+offset),'全技能最終傷害',amount);
+      }
+    }
+    for(const [index,row] of backSlots.entries()){
+      const {id,equipment,enchants,crystalType,crystalLevel} = row;
+      const item = preset.shadow[index];
+      values[equipment.id] = '+'+item.refine+' '+item.name+(item.id?' (#'+item.id+')':'');
+      values[id+'Grade'] = item.grade || '';
+      for(const [index,{select,custom}] of enchants.entries()){
+        values[custom.id] = item.enchants?.[index] || '';
+        values[select.id] = values[custom.id] ? 'custom' : '';
+      }
+      values[crystalType.id] = item.crystal?.[0] || '無';
+      values[crystalLevel.id] = String(item.crystal?.[1] || 1);
+      if(item.affix)applyAffix(id+'Affix3',...item.affix);
+    }
+    const pet = preset.pet;
+    Object.assign(values,{
+      damagePetSelection:pet?.id || (pet?.name ? 'custom' : ''),
+      damagePetName:pet?.name || '',damagePetLevel:String(pet?.level ?? 10),
+      damagePetEquipment:pet?.gear || '',damagePetRefine:'0',damagePetIntimacy:'close',
+      damagePetUrStone:preset.petStone || '',damagePetUrStoneProc:'',
+      damageCrystalIsgardBonus:'',damageCrystalOlympusBonus:preset.front['披肩']?.crystalScaling || ''
+    });
+    for(const [index] of costumeSlots.entries()){
+      values['damageCostume'+index+'UrStone'] = preset.stones?.[index] || '';
+      values['damageCostume'+index+'UrStoneProc'] = '';
+    }
+    return values;
+  }
+
+  function finishRecommendation(values,message){
+    restoreEquipment(values);
+    const weapon = frontProfiles.find(profile => profile.name==='武器');
+    weapon.group.open = Boolean(weapon.equipment.value);
+    saveLoadout();
+    renderDamage();
+    presetStatus.textContent = message;
+    undoPreset.hidden = !previousEquipment;
+  }
+
+  presetType.addEventListener('change',previewRecommendation);
+  presetStage.addEventListener('change',previewRecommendation);
+  $('damageApplyPreset').addEventListener('click',() => {
+    const values = recommendationValues(currentPreset());
+    previousEquipment = Object.fromEntries(Object.keys(values).map(id => [id,fieldValue($(id))]));
+    finishRecommendation(values,'已套用'+presetLabel()+'。武器型號依上方所選職業顯示，待確認效果列在各部位。');
+  });
+  undoPreset.addEventListener('click',() => {
+    const values = previousEquipment;
+    previousEquipment = null;
+    finishRecommendation(values,'已復原上一套裝備。');
+    $('damageApplyPreset').focus();
+  });
+  previewRecommendation();
 
   function readCharacterPlan(){
     const profile = charPoints.load();
@@ -995,7 +1223,7 @@
       records.push(petData.pet.name+'・寵物等級 +'+petLevel+'・'+petData.description[0]);
       effects.push(...petData.effects.map(effect => ({...effect,source:petData.pet.name})));
     }else if(petId==='custom'){
-      records.push('寵物・'+(petName || '自訂寵物')+'（等級 +'+petLevel+'、能力待補）');
+      records.push('寵物・'+(petName || '自訂寵物')+'（等級 +'+petLevel+'、能力待確認）');
     }
     if(petEquipment){
       const name = petEquipment+(equipmentInfo?'（編號 '+equipmentInfo.id+'）':'')+'・'+
@@ -1083,7 +1311,8 @@
       const grade = $(id+'Grade').value;
       gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
       if(/華麗金屬|華金/.test(item))huajinSlots.add(name);
-      if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' '));
+      if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' ')+
+        (/^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
       const crystal = refreshShadowDetails(row);
       if(crystal){
         effects.push({...crystal,source:name+' '+crystalType.value+' Lv.'+crystalLevel.value});
@@ -1305,13 +1534,26 @@
 
   skillCalculator.addEventListener('starro-skill-change', event => {
     const next = event.detail;
-    if(next.job !== selectedSkill.job || next.skill !== selectedSkill.skill){
+    const hadJob = Boolean(selectedSkill.job);
+    const changedJob = next.job !== selectedSkill.job;
+    selectedSkill = next;
+    if(changedJob){
       const name = next.job || '自訂角色';
       $('damagePortrait').dataset.portrait = portraits[next.job] || 'novice';
       $('damagePortrait').setAttribute('aria-label',name);
       $('damageJob').textContent = name;
+      const row = frontProfiles.find(profile => profile.name==='武器');
+      const previous = {[row.variant.id]:row.variant.value,
+        ...Object.fromEntries(row.enchants.map(({select}) => [select.id,select.value]))};
+      const ids = weaponReference.byJob[next.job]?.[row.equipment.value] || [];
+      if(!ids.includes(row.variant.value)){
+        for(const {select} of row.enchants)previous[select.id] = '';
+      }
+      refreshFrontProfile(row,previous);
+      refreshFrontCards();
+      if(row.equipment.value && !row.variant.parentElement.hidden)row.group.open = true;
+      if(hadJob && Object.hasOwn(frontReference.families,row.equipment.value))saveLoadout();
     }
-    selectedSkill = next;
     if(!updatingSkillBonuses)renderDamage();
   });
 
@@ -1353,26 +1595,19 @@
         showFrontCard(row);
       }
     }
-    const profile = frontProfiles.find(row => [row.equipment,row.variant,row.card,...row.enchants.map(item => item.select)].includes(event.target));
+    const profile = frontProfiles.find(row => [row.equipment,row.variant,...row.cards].includes(event.target));
     if(profile && event.target===profile.equipment){
+      profile.guideEnchants.value = '';
       refreshFrontProfile(profile);
       refreshFrontCards();
       if(profile.variant && profile.equipment.value)profile.group.open = true;
     }else if(profile && event.target===profile.variant){
       refreshFrontProfile(profile,{[profile.variant.id]:profile.variant.value});
       refreshFrontCards();
-    }else if(profile && event.target===profile.card){
+    }else if(profile){
       refreshFrontCards();
     }
-    if(event.target.hasAttribute('data-damage-persist')){
-      try{
-        const validFields = savedFields.filter(input => !input.required || input.validity.valid);
-        const loadout = Object.fromEntries(validFields.map(input => [
-          input.id,input.type === 'checkbox' ? input.checked : input.value
-        ]));
-        localStorage.setItem(storageKey,JSON.stringify({...legacyCostumeNames,...loadout}));
-      }catch{}
-    }
+    if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
     if(event.target === applyCollection){
       refreshCollection();
       return;

@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜古雲十套推薦配裝與武器職業選單
+
+- 傷害區可分物理、法系選擇一至五階，預覽並套用正面與影子裝備、附魔、卡片及對應配件，也可復原。武器涵蓋懺悔、神話、善惡、黯淡、次元，依所選職業的裝備限制列出型號。驗收覆蓋桌面、手機十套配裝、職業切換及存檔讀回。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-23｜JRO 輔助收藏併入通用
 
 - 古代塔奧群、不祥烏龜、甦醒水晶龍、青冠龍與封印 MVP 組合 (2)、(3) 調整為通用。分類依獨立輔助效果判定。物理 30、法系 23、通用 139，7 項效果待補。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
