@@ -6,7 +6,11 @@
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function getCfg(){try{return cfg}catch(e){return window.StarroConfig?.all?.()||{}}}
   function ensureUi(){const c=getCfg();c.ui=c.ui||{};c.ui.pages=c.ui.pages||{};return c}
-  function pageState(key){const d=defs[key],c=ensureUi().ui.pages[key]||{};const blocks=Array.isArray(c.blocks)?c.blocks:d.blocks.map(b=>({key:b.key,visible:true,title:b.label}));return {enabled:c.enabled!==false,title:c.title??d.title,subtitle:c.subtitle??d.subtitle,blocks,overrides:Array.isArray(c.overrides)?c.overrides:[]}}
+  function pageState(key){
+    const d=defs[key],c=ensureUi().ui.pages[key]||{};
+    const blocks=window.starroCmsPageBlocks?.(d,c.blocks)??(Array.isArray(c.blocks)?c.blocks:d.blocks.map(b=>({key:b.key,visible:true,title:b.label})));
+    return {enabled:c.enabled!==false,title:c.title??d.title,subtitle:c.subtitle??d.subtitle,blocks,overrides:Array.isArray(c.overrides)?c.overrides:[]};
+  }
   function ensurePanel(key){const panels=$('#panels');if(!panels)return null;let p=$(`[data-panel="${key}"]`,panels);if(!p){p=document.createElement('section');p.className='panel';p.dataset.panel=key;panels.appendChild(p)}return p}
   function insertNavButton(key,html,afterKey){const nav=$('#sideNav');if(!nav||$(`[data-open="${key}"]`,nav))return;const b=document.createElement('button');b.dataset.open=key;b.innerHTML=html;const after=$(`[data-open="${afterKey}"]`,nav);if(after)after.insertAdjacentElement('afterend',b);else nav.appendChild(b)}
   function insertFeatureRow(key,title,summary,afterKey){const table=$('#featureTable');if(!table||$(`[data-cms-feature="${key}"]`,table))return;const row=document.createElement('div');row.className='feature-row';row.dataset.cmsFeature=key;row.innerHTML=`<div><div class="feature-title">${title}</div><div class="feature-summary">${summary}</div></div><span class="pill">完整後台</span><button class="btn" data-open="${key}">查看</button>`;const afterBtn=$(`[data-open="${afterKey}"]`,table);const after=afterBtn?.closest('.feature-row');if(after)after.insertAdjacentElement('afterend',row);else table.appendChild(row)}

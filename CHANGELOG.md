@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜寵物鑑定入口與免疫詞
+
+- 以 `ca593a4` 為基準，修正新增寵物卡後的管理設定錯位。洗詞鑑定區改以固定選擇器對應各卡，寵物鑑定獨立登錄並提供直達入口。保留武器指定晶片的設定與流程，舊後台設定可自動顯示寵物鑑定。
+- 寵物鑑定新增「洗到免疫詞」及三種免疫詞和任一免疫詞的單次機率、期望次數。Chrome 桌面與手機驗證涵蓋舊配置、武器晶片獨立操作、免疫詞命中和連洗上限。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-23｜傷害區服飾詞條
 
 - 以 `7494de0` 為基準，移除傷害區的裝備百科捷徑。反面以競標頭上、競標頭中、競標頭下和競標披肩為固定名稱，各提供五個詞條及獨立數值設定。前三詞共用競標針與後台詞池，包括第 3 詞的兩個特殊詞。第 4 詞提供四種 5～25% 終傷，第 5 詞提供十二種 UR 服飾魔法書及對應百分比、秒數或固定效果。Chromium 回歸涵蓋詞池覆寫、數值界線及重整還原。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)

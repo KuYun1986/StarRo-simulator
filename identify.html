@@ -115,6 +115,8 @@ a{color:#77a9ff}
 
 
 .topnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}.game-page-link{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:9px;border:1px solid #3a4654;background:linear-gradient(180deg,#1b2430,#141b25);color:#f5f7fb;font-weight:700;min-height:42px}
+.grid > .ux-section-index{grid-column:1/-1}
+#petEquipmentIdentifyCard{scroll-margin-top:12px}
 #petEquipmentIdentifyCard details{margin-top:8px}
 #petEquipmentIdentifyCard summary{cursor:pointer;font-weight:700;padding:7px 0}
 .pet-affix-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:4px 14px;padding:6px 0}
@@ -122,6 +124,10 @@ a{color:#77a9ff}
 .pet-affix-targets label span{overflow-wrap:anywhere}
 .pet-affix-targets input[type=checkbox]{width:18px;height:18px;accent-color:#27655e}
 #petAffixLimit{max-width:120px}
+.pet-affix-expectation{width:100%;border-collapse:collapse;margin:10px 0}
+.pet-affix-expectation caption{text-align:left;font-weight:700;margin-bottom:5px}
+.pet-affix-expectation :is(th,td){padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.pet-affix-expectation td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <meta property="og:title" content="繁星仙境模擬器">
 <meta property="og:description" content="古雲防上頭用V777（機率僅供參考，實際依遊戲為主）">
@@ -178,9 +184,9 @@ a{color:#77a9ff}
 <script src="supabase-config.js"></script>
 <script src="starro-config.js"></script>
 <script src="auction-needle-data.js?v=20261223-costumes"></script>
-<script defer src="pet-equipment-affixes.js?v=20261223"></script>
-<script defer src="pet-equipment-identify.js?v=20261223"></script>
-<script src="cms-definitions.js"></script>
+<script defer src="pet-equipment-affixes.js?v=20261223-immunity"></script>
+<script defer src="pet-equipment-identify.js?v=20261223-immunity"></script>
+<script src="cms-definitions.js?v=20261223-pet-card"></script>
 <link rel="stylesheet" href="ro-front-theme.css">
 <link rel="stylesheet" href="front-cms.css">
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
@@ -208,7 +214,7 @@ a{color:#77a9ff}
 </nav>
 <div class="sub">古雲防上頭用V777（機率僅供參考，實際依遊戲為主）</div>
 <div class="grid">
-<section class="card" data-starro-feature="huajinArmor">
+<section class="card" id="huajinArmorCard" data-starro-feature="huajinArmor">
 <h2>🔥 華金一條龍(鎧甲/戰靴)</h2>
 <p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽終傷 +1%～+15%。</p>
 <div class="row"><span>每次洗詞花費</span><input id="huajinCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
@@ -229,7 +235,7 @@ a{color:#77a9ff}
 
 
 </section>
-<section class="card" data-starro-feature="huajinAccessory">
+<section class="card" id="huajinAccessoryCard" data-starro-feature="huajinAccessory">
 <h2>💎 華金一條龍(耳環/飾品)</h2>
 <p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽「全技能傷害 +1%～+20%」。</p>
 <div class="row"><span>每次洗詞花費</span><input id="accessoryCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
@@ -307,21 +313,7 @@ a{color:#77a9ff}
   </div>
 </details>
 </section>
-<section class="card" id="petEquipmentIdentifyCard" aria-labelledby="petEquipmentIdentifyTitle">
-<h2 id="petEquipmentIdentifyTitle">寵物裝備洗詞</h2>
-<p class="tiny">每次消耗 1 個寵物裝備激發器（鎖定 0 詞）。詞條機率依遊戲畫面，區間內各數值以等機率試算。</p>
-<div id="petAffixPools"></div>
-<label for="petAffixLimit">連洗次數上限</label>
-<input id="petAffixLimit" type="number" min="1" max="10000" step="1" value="100" required>
-<div class="actions">
-  <button type="button" id="petAffixOnce">洗 1 次</button>
-  <button type="button" class="primary" id="petAffixUntil" disabled>洗到勾選詞</button>
-</div>
-<p class="tiny">洗到任一勾選詞條即停止。</p>
-<p id="petAffixResult" role="status">尚未洗詞</p>
-<ol id="petAffixLines"></ol>
-</section>
-<section class="card">
+<section class="card" id="weaponIdentifyCard">
 <h2>🗡️ 進階武器鑑定</h2>
 <p class="tiny">
 進階武器鑑定晶片：每次 <b>19 紅利</b>。詞數機率：<b>1～4詞 = 100% / 50% / 25% / 10%</b>。只有抽到第4詞時，才顯示完整4條能力。<br>
@@ -338,7 +330,7 @@ a{color:#77a9ff}
 <div id="advWeaponTop" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="weaponChipCard">
 <h2>💠 武器指定晶片</h2>
 <p class="tiny">
 每次 <b>49 紅利</b>，直接鑑定第5詞：<b>全技能最終傷害 +1～25%</b>。階級標示：一般／高級／稀有／頂級。
@@ -354,7 +346,7 @@ a{color:#77a9ff}
 <div id="weaponChipTop" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="midIdentifyCard">
 <h2>🎀 頭中鑑定棒</h2>
 <p class="tiny">詞數機率：1～5詞 = 100% / 75% / 50% / 25% / 10%。只有抽到第5詞時，才顯示完整5條能力。</p>
 <div class="row"><span>每次鑑定花費</span><input id="midWandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
@@ -369,7 +361,7 @@ a{color:#77a9ff}
 <div id="midWandFive" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="midBookCard">
 <h2>📕 頭中指定書</h2>
 <p class="tiny">固定純5詞。第5詞官方階級機率：89.77% / 8.98% / 0.9% / 0.36%。</p>
 <div class="row"><span>每次指定花費</span><input id="midBookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
@@ -384,7 +376,7 @@ a{color:#77a9ff}
 <div id="midBookDist" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="lowIdentifyCard">
 <h2>🎗️ 頭下鑑定棒</h2>
 <p class="tiny">詞數機率：1～5詞 = 100% / 75% / 50% / 25% / 10%。只有抽到第5詞時，才顯示完整5條能力。</p>
 <div class="row"><span>每次鑑定花費</span><input id="lowWandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
@@ -399,7 +391,7 @@ a{color:#77a9ff}
 <div id="lowWandFive" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="lowBookCard">
 <h2>📙 頭下指定書</h2>
 <p class="tiny">固定純5詞。第5詞官方階級機率：89.77% / 8.98% / 0.9% / 0.36%。</p>
 <div class="row"><span>每次指定花費</span><input id="lowBookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
@@ -414,7 +406,7 @@ a{color:#77a9ff}
 <div id="lowBookDist" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="shoeIdentifyCard">
 <h2>👟 鞋子鑑定棒</h2>
 <p class="tiny">詞數機率：1～5詞 = 100% / 75% / 50% / 25% / 10%。只有抽到第5詞時，才顯示完整5條能力。</p>
 <div class="row"><span>每次鑑定花費</span><input id="shoeWandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
@@ -429,7 +421,7 @@ a{color:#77a9ff}
 <div id="shoeWandFive" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="shoeBookCard">
 <h2>📘 鞋子指定書</h2>
 <p class="tiny">固定純5詞，直接抽第5詞能力。官方階級機率：89.77% / 8.98% / 0.9% / 0.36%。第5詞包含 POW、SPL、CON、P.ATK%、S.MATK%、C.RATE%。</p>
 <div class="row"><span>每次指定花費</span><input id="shoeBookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
@@ -444,7 +436,7 @@ a{color:#77a9ff}
 <div id="shoeBookDist" style="margin-top:10px"></div>
 </section>
 
-<section class="card">
+<section class="card" id="accIdentifyCard">
 <h2>🪄 飾品鑑定棒</h2>
 <div class="row"><span>每次鑑定花費</span><input id="wandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
 <p class="tiny">鑑定魔法棒先抽 1～5 詞；只有出現第5詞才抽下方素質。指定魔法書固定為5詞，直接抽第5詞素質。數值區間內目前採整數等機率。</p>
@@ -465,7 +457,7 @@ a{color:#77a9ff}
 </p>
 </section>
 
-<section class="card">
+<section class="card" id="accBookCard">
 <h2>📖 飾品指定魔法書</h2>
 <div class="row"><span>每次指定花費</span><input id="bookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <p class="tiny">固定純 5 詞，直接抽第 5 詞素質階級：89.77% / 8.98% / 0.9% / 0.36%。</p>
@@ -479,6 +471,27 @@ a{color:#77a9ff}
 <div id="bookStats" class="statgrid"></div>
 <div id="bookDist" style="margin-top:10px"></div>
 <p class="tiny">※ 同階級內各詞條及數值區間的細部權重官方未公布，目前採等機率。TOP 20 混合排序換算：POW / SPL / CON +35 = P.ATK / S.MATK / C.RATE +20%。</p>
+</section>
+<section class="card" id="petEquipmentIdentifyCard" aria-labelledby="petEquipmentIdentifyTitle">
+<h2 id="petEquipmentIdentifyTitle">寵物鑑定</h2>
+<p class="tiny">每次消耗 1 個寵物裝備激發器（鎖定 0 詞）。詞條機率依遊戲畫面，區間內各數值以等機率試算。</p>
+<div id="petAffixPools"></div>
+<label for="petAffixLimit">連洗次數上限</label>
+<input id="petAffixLimit" type="number" min="1" max="10000" step="1" value="100" required>
+<div class="actions">
+  <button type="button" id="petAffixOnce">洗 1 次</button>
+  <button type="button" class="primary" id="petAffixUntil" disabled>洗到勾選詞</button>
+  <button type="button" class="primary" id="petAffixUntilImmunity">洗到免疫詞</button>
+</div>
+<p class="tiny">連洗達到目標詞或次數上限即停止。</p>
+<p id="petAffixResult" role="status">尚未洗詞</p>
+<ol id="petAffixLines"></ol>
+<table class="pet-affix-expectation">
+  <caption>免疫詞期望值</caption>
+  <thead><tr><th scope="col">目標</th><th scope="col">單次機率</th><th scope="col">期望次數</th></tr></thead>
+  <tbody id="petAffixImmunityExpectations"></tbody>
+</table>
+<p class="tiny">每次使用 1 個激發器，期望消耗量與上表的期望次數相同。</p>
 </section>
 </div>
 
@@ -2430,6 +2443,6 @@ document.addEventListener("starro-config-applied",()=>{
 });
 </script>
 <script src="ro-front-theme.js"></script>
-<script src="front-cms.js"></script>
+<script src="front-cms.js?v=20261223-pet-card"></script>
 <script src="starro-polish.js?v=20261125"></script>
 </body></html>

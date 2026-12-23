@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {pools,roll} = require('../pet-equipment-affixes.js');
+const {pools,roll,immunityTargets,anyImmunityProbability} = require('../pet-equipment-affixes.js');
 
 test('pet equipment pools match the three in-game panels and their conditional weights', () => {
   assert.deepEqual(pools.map(({rows,totalWeight})=>[rows.length,totalWeight]),[[23,23],[30,45],[23,230]]);
@@ -24,4 +24,16 @@ test('the third pet affix requires the second and limits use in-game values', ()
   assert.deepEqual(boundedRoll(0.99,0.99,0.5,0.99,0.99,0.1,0.99).map(row=>[row.name,row.value]),[
     ['首領類怪物的魔法防禦率忽視',65],['無視所有種族魔法抗性',65],['免疫地獄之權能效果',null]
   ]);
+});
+
+test('immunity expectations use unconditional probability per activator', () => {
+  assert.deepEqual(immunityTargets.map(({index,name})=>[index,name]),[
+    [20,'免疫曼陀羅魔花的尖叫效果'],[21,'免疫魔力凍結效果'],[22,'免疫地獄之權能效果']
+  ]);
+  for(const {probability} of immunityTargets){
+    assert.equal((probability*100).toFixed(5),'0.07317');
+    assert.equal((1/probability).toFixed(2),'1366.61');
+  }
+  assert.equal((anyImmunityProbability*100).toFixed(5),'0.21952');
+  assert.equal((1/anyImmunityProbability).toFixed(2),'455.54');
 });
