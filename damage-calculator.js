@@ -271,6 +271,7 @@
   const frontReference = {
     ...STARRO_FRONT_REFERENCE,
     families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'生命':Object.keys(lifeCapeSeasonEnchants),
+      '吉芬':['480065','480066','480067','480068'],
       '次元':Object.keys(weaponReference.dimensional)},
     gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional}
   };
@@ -596,6 +597,11 @@
       ]);
       group.append(pairFields);
     }
+    if(name==='披肩'){
+      selectField(group,'damageGeffenArmor','吉芬披肩搭配鎧甲',[
+        ['未搭配',''],...Object.values(frontReference.geffenArmors).map(item=>[item,item])
+      ]).parentElement.hidden = true;
+    }
     const position = name.startsWith('頭') ? '頭飾' : name.startsWith('飾品') ? '飾品' : name;
     const guideEnchants = persistable(document.createElement('input'),'frontGuideEnchants'+index);
     guideEnchants.type = 'text';
@@ -714,6 +720,9 @@
     pairs.add($('damageGraceNebula').value);
     const armor = frontProfiles.find(row=>row.name==='鎧甲');
     for(const {select} of armor.enchants)pairs.add(select.value);
+    const geffenArmor = $('damageGeffenArmor');
+    geffenArmor.parentElement.hidden = !frontReference.families['吉芬'].includes($('frontVariant6').value);
+    if(!geffenArmor.parentElement.hidden)pairs.add(geffenArmor.value);
     $('damageIsgardGracePairs').hidden = $('frontEnchant0-4').value!==isgardGrace;
     for(const row of frontProfiles){
       const {index,name,equipment,enchants,cards,guideEnchants} = row;
@@ -732,10 +741,10 @@
       const add = (source,rows,notes) => {
         for(const [name,value,unit,{step,refineSlot,min,baseMin,baseStep,statStep,statMin,grade:requiredGrade,skills,pair}={}] of rows){
           if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
-          if(min && Number(refine)<min)continue;
+          const effectiveRefine = refineSlot ? frontSpec(frontSlots.indexOf(refineSlot),'Refine') : refine;
+          if(min && Number(effectiveRefine)<min)continue;
           if(baseMin && baseLevel<baseMin)continue;
           if(statMin && allocated && allocated[statMin[0]]<statMin[1])continue;
-          const effectiveRefine = refineSlot ? frontSpec(frontSlots.indexOf(refineSlot),'Refine') : refine;
           const validBase = Number.isFinite(baseLevel);
           const times = statStep && allocated ? Math.floor(allocated[statStep[0]]/statStep[1])
             : baseStep && validBase ? Math.floor(baseLevel/baseStep)
@@ -1310,7 +1319,7 @@
     const values = {
       damageType:presetType.value, damageUseGear:true,
       damageCriticalFormula:$('damageCriticalFormula').value || 'skill',
-      damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:''
+      damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:'',damageGeffenArmor:''
     };
     if(presetType.value==='physical' && presetStage.value==='5' && !$('damageAttackRange').value){
       values.damageAttackRange = '近距離';

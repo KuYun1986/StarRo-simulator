@@ -14,7 +14,19 @@ const lifeCapePhysicalEffects = range => [
   ["POW",5,"",{"grade":"B"}],["CON",5,"",{"grade":"B"}],["P.ATK",7,"",{"grade":"B"}],["DEF",50,"",{"grade":"B"}],
   ["P.ATK",9,"",{"grade":"A"}],["屬性魔物物理",7,"%",{"grade":"A"}]
 ];
+const geffenArmors = {holy:"光明聖耀戰袍",ward:"魔法護身長袍"};
+const geffenPhysicalCapeEffects = (mhp,def,range) => [
+  ["DEF",def,""],["MHP",mhp,""],["MHP",1,"%",{"step":2}],["ASPD",2,"%",{"step":3}],
+  [range,5,"%",{"min":9}],[range,7,"%",{"min":11}],
+  ["ATK",50,"",{"pair":geffenArmors.holy}],
+  [range,5,"%",{"pair":geffenArmors.holy,"min":11,"refineSlot":"鎧甲"}],
+  ["ASPD",10,"%",{"pair":geffenArmors.holy,"min":11,"refineSlot":"鎧甲"}],
+  ["ATK",50,"",{"pair":geffenArmors.ward}],
+  [range,5,"%",{"pair":geffenArmors.ward,"min":11,"refineSlot":"鎧甲"}],
+  ["變動詠唱",-10,"%",{"pair":geffenArmors.ward,"min":11,"refineSlot":"鎧甲"}]
+];
 const STARRO_FRONT_REFERENCE = {
+  geffenArmors,
   // 天地樹的信仰。第三洞採繁星試算指定的 Lv.10，第四洞採台版附魔表各分支的最高等。
   "faithHeadEnchantCaps": {
     "3": ["29715","29100","29110","29080","29120","29070","29090"],
@@ -73,6 +85,31 @@ const STARRO_FRONT_REFERENCE = {
       ["全屬性魔法傷害",10,"%",{"min":9}],["MATK",5,"%",{"min":11}],["MATK",3,"%",{"grade":"D"}],
       ["MATK",3,"%",{"grade":"C"}],["S.MATK",2,"",{"grade":"C"}],["全屬性魔法傷害",5,"%",{"grade":"B"}]
     ],["死靈符文三件搭配"],[]],
+    "480065": ["魔法屏障斗篷",1,{"DEF":75,"防具等級":2,"要求等級":230},
+      geffenPhysicalCapeEffects(1500,75,"近距離物理傷害"),[],[]],
+    "480066": ["魔法屏障披肩",1,{"DEF":70,"防具等級":2,"要求等級":230},[
+      ["DEF",70,""],["MHP",1500,""],["MHP",1,"%",{"step":2}],["變動詠唱",-2,"%",{"step":3}],
+      ["MATK",7,"%",{"min":9}],["治癒量",15,"%",{"min":9}],["全屬性魔法傷害",7,"%",{"min":11}],
+      ["MATK",50,"",{"pair":geffenArmors.holy}],
+      ["全屬性魔法傷害",5,"%",{"pair":geffenArmors.holy,"min":11,"refineSlot":"鎧甲"}],
+      ["變動詠唱",-10,"%",{"pair":geffenArmors.holy,"min":11,"refineSlot":"鎧甲"}],
+      ["MATK",50,"",{"pair":geffenArmors.ward}],
+      ["全屬性魔法傷害",5,"%",{"pair":geffenArmors.ward,"min":11,"refineSlot":"鎧甲"}],
+      ["ASPD",10,"%",{"pair":geffenArmors.ward,"min":11,"refineSlot":"鎧甲"}]
+    ],[],[]],
+    "480067": ["暴力魔法斗篷",1,{"DEF":70,"防具等級":2,"要求等級":230},
+      geffenPhysicalCapeEffects(1200,70,"遠距離物理傷害"),[],[]],
+    "480068": ["暴力魔法披肩",1,{"DEF":90,"防具等級":2,"要求等級":230},[
+      ["DEF",90,""],["MHP",2000,""],["MHP",1,"%",{"step":2}],["ASPD",1,"%",{"step":3}],["變動詠唱",-1,"%",{"step":3}],
+      ["全體型物理傷害",3,"%",{"min":9}],["全體型魔法傷害",3,"%",{"min":9}],
+      ["攻擊時有低機率在 10 秒內每秒恢復 350 HP 與 20 SP",null,"",{"min":11}],
+      ["ATK",50,"",{"pair":geffenArmors.holy}],
+      ["ATK",5,"%",{"pair":geffenArmors.holy,"min":11,"refineSlot":"鎧甲"}],
+      ["ASPD",10,"%",{"pair":geffenArmors.holy,"min":11,"refineSlot":"鎧甲"}],
+      ["MATK",50,"",{"pair":geffenArmors.ward}],
+      ["MATK",5,"%",{"pair":geffenArmors.ward,"min":11,"refineSlot":"鎧甲"}],
+      ["變動詠唱",-10,"%",{"pair":geffenArmors.ward,"min":11,"refineSlot":"鎧甲"}]
+    ],[],[]],
     "480349": ["生命循環：春",1,lifeCapeSpecs,lifeCapePhysicalEffects("近距離物理傷害"),[],[]],
     "480350": ["生命循環：夏",1,lifeCapeSpecs,lifeCapePhysicalEffects("遠距離物理傷害"),[],[]],
     "480351": ["生命循環：秋",1,lifeCapeSpecs,[
