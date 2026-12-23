@@ -503,6 +503,36 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#quickCalcRedResult').textContent(),'= 35.5556 紅');
       }
       if(url==='identify.html'){
+        const weaponChip=p.locator('#weaponChipCard[data-cms-key="weaponChip"]');
+        const petWash=p.locator('#petEquipmentIdentifyCard[data-cms-key="petEquipmentIdentify"]');
+        await weaponChip.getByRole('heading',{name:'💠 武器指定晶片',exact:true}).waitFor();
+        await petWash.getByRole('heading',{name:'寵物鑑定',exact:true}).waitFor();
+        assert.equal(await p.locator('.grid > .card[data-cms-key]').count(),14);
+        const previousConfig=await p.evaluate(()=>{
+          const previous=window.StarroConfig.all();
+          const config=window.StarroConfig.all();
+          const blocks=window.STARRO_CMS_DEFS.identify.blocks
+            .filter(({key})=>key!=='petEquipmentIdentify'&&key!=='weaponChip')
+            .map(({key,label})=>({key,title:label,visible:key!=='weaponIdentify'}));
+          config.ui.pages.identify={blocks:[{key:'weaponChip',title:'隔離驗收武器晶片'},...blocks]};
+          window.StarroConfig.replace(config);
+          return previous;
+        });
+        await weaponChip.getByRole('heading',{name:'隔離驗收武器晶片',exact:true}).waitFor();
+        assert.equal(await p.locator('.grid > .card').first().getAttribute('id'),'weaponChipCard');
+        assert.equal(await p.locator('.grid > .card').last().getAttribute('id'),'petEquipmentIdentifyCard');
+        assert.ok(await p.locator('#weaponIdentifyCard').isHidden());
+        assert.ok(await petWash.getByRole('heading',{name:'寵物鑑定',exact:true}).isVisible());
+        await p.evaluate(config=>window.StarroConfig.replace(config),previousConfig);
+        await weaponChip.getByRole('heading',{name:'💠 武器指定晶片',exact:true}).waitFor();
+        assert.ok(await p.locator('#weaponIdentifyCard').isVisible());
+        await p.evaluate(()=>{Math.random=()=>0;});
+        await weaponChip.getByRole('button',{name:'指定 1 次',exact:true}).click();
+        assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/本次花費 49 紅利/);
+        assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/全技能最終傷害/);
+        assert.equal(await petWash.locator('#petAffixResult').textContent(),'尚未洗詞');
+        await p.getByRole('link',{name:'寵物鑑定',exact:true}).click();
+        await p.waitForURL('**/identify.html#petEquipmentIdentifyCard');
         await p.evaluate(()=>{Math.random=()=>0.9;});
         await p.locator('button[onclick="auctionNeedleBatch(10)"]').click();
         assert.match(await p.locator('#auctionNeedleNow').textContent(),/190 紅利/);
@@ -517,7 +547,6 @@ const server=http.createServer((req,res)=>{
         });
         await p.locator('button[onclick="auctionNeedleBatch(1)"]').click();
         assert.match(await p.locator('#auctionNeedleNow').textContent(),/競標針隔離詞條 \+3%/);
-        const petWash=p.locator('#petEquipmentIdentifyCard');
         await petWash.locator('details').nth(2).locator('summary').click();
         assert.deepEqual(await petWash.locator('details').evaluateAll(details=>
           details.map(detail=>detail.querySelectorAll('input[type="checkbox"]').length)
@@ -531,6 +560,27 @@ const server=http.createServer((req,res)=>{
         await petWash.getByRole('button',{name:'洗到勾選詞',exact:true}).click();
         assert.match(await p.locator('#petAffixResult').textContent(),/洗了 1 次，消耗 1 個寵物裝備激發器。已出現勾選/);
         assert.match(await p.locator('#petAffixLines li').nth(2).textContent(),/對首領類魔物的物理攻擊增加 1%/);
+        const immunityData=await p.locator('#petAffixImmunityExpectations tr').evaluateAll(rows=>
+          rows.map(row=>[...row.cells].map(cell=>cell.textContent))
+        );
+        assert.deepEqual(immunityData,[
+          ['免疫曼陀羅魔花的尖叫效果','0.07317%','1,366.61'],
+          ['免疫魔力凍結效果','0.07317%','1,366.61'],
+          ['免疫地獄之權能效果','0.07317%','1,366.61'],
+          ['任一免疫詞','0.21952%','455.54']
+        ]);
+        await petWash.getByLabel('連洗次數上限',{exact:true}).fill('2');
+        await p.evaluate(()=>{
+          const rolls=[0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0.999];
+          Math.random=()=>rolls.shift()??0;
+        });
+        await petWash.getByRole('button',{name:'洗到免疫詞',exact:true}).click();
+        assert.match(await p.locator('#petAffixResult').textContent(),/洗了 2 次，消耗 2 個寵物裝備激發器。已出現免疫詞/);
+        assert.match(await p.locator('#petAffixLines li').nth(2).textContent(),/免疫地獄之權能效果/);
+        await p.evaluate(()=>{Math.random=()=>0;});
+        await petWash.getByRole('button',{name:'洗到免疫詞',exact:true}).click();
+        assert.match(await p.locator('#petAffixResult').textContent(),/洗了 2 次，消耗 2 個寵物裝備激發器。已達本次設定的連洗上限/);
+        assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/本次花費 49 紅利/);
         for(const [feature,button,stats] of [
           ['huajinArmor','runHuajinOnce','#huajinStats'],['huajinAccessory','runAccessoryOnce','#accessoryStats']
         ]){
@@ -1186,6 +1236,15 @@ const server=http.createServer((req,res)=>{
     assert.ok(await admin.locator('#serviceRulesAdminPanel').count());
     assert.ok(await admin.locator('#airPricesAdminPanel').count());
     assert.ok(await admin.locator('#catManage').count(), 'catalog admin missing');
+    await admin.evaluate(()=>{
+      const page=window.STARRO_CMS_DEFS.identify;
+      cfg.ui.pages.identify={blocks:page.blocks.filter(({key})=>key!=='petEquipmentIdentify')
+        .map(({key,label})=>({key,title:label,visible:true}))};
+    });
+    await admin.locator('#sideNav [data-open="fullCms"]').click();
+    await admin.locator('[data-cms-page="identify"]').click();
+    assert.equal(await admin.locator('[data-block-key="petEquipmentIdentify"] .cms-block-title').inputValue(),'寵物鑑定');
+    assert.equal(await admin.locator('[data-block-key="weaponChip"] .cms-block-title').inputValue(),'💠 武器指定晶片');
     await admin.locator('#sideNav [data-open="auctionNeedle"]').click();
     await admin.locator('#loadAuctionDefaults').click();
     assert.ok(await admin.evaluate(()=>STARRO_AUCTION_NEEDLE.defaults.every((pool,index)=>

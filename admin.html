@@ -38,7 +38,7 @@ details.admin-details{margin-top:12px;border:1px solid #28323e;border-radius:11p
 @media(max-width:900px){.cash-price-head{display:none}.cash-price-row{grid-template-columns:1fr 1fr}.cash-price-row .field:first-child{grid-column:1/-1}.cash-price-row .btn{align-self:end}}
 </style>
 <script src="auction-needle-data.js?v=20261223-costumes"></script>
-<script src="supabase-config.js"></script><script src="starro-config.js?v=20261217-daily"></script><script src="cms-definitions.js"></script>
+<script src="supabase-config.js"></script><script src="starro-config.js?v=20261217-daily"></script><script src="cms-definitions.js?v=20261223-pet-card"></script>
 <link rel="stylesheet" href="admin-enhancements.css"><link rel="stylesheet" href="admin-fullcms.css">
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
 <link rel="stylesheet" href="catalog-admin.css?v=20261125">
@@ -650,7 +650,7 @@ $('#saveAllBtn').onclick=()=>saveAll();$('#historyBtn').onclick=showVersionHisto
 const s=sb();if(s.url&&s.anonKey)$('#cloudSetupWarn').classList.add('hidden');
 try{const saved=JSON.parse(sessionStorage.getItem('starro_admin_session')||'null');if(saved?.access_token&&s.url&&s.anonKey){cloudSession=saved;loadRemoteForAdmin().then(()=>showApp(true)).catch(()=>sessionStorage.removeItem('starro_admin_session'));}}catch(e){}
 </script>
-<script src="admin-enhancements.js?v=20261217-daily"></script><script src="admin-fullcms.js"></script><script src="admin-polish.js?v=20261125"></script><script src="catalog-reference-data.js?v=20261125-full"></script>
+<script src="admin-enhancements.js?v=20261217-daily"></script><script src="admin-fullcms.js?v=20261223-pet-card"></script><script src="admin-polish.js?v=20261125"></script><script src="catalog-reference-data.js?v=20261125-full"></script>
 <script src="catalog-reference-lookup.js?v=20261125-full"></script>
 <script src="catalog-admin.js?v=20261125"></script><script src="catalog-equipment-admin.js?v=20261125"></script>
 </body></html>

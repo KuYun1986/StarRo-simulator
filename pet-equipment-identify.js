@@ -3,14 +3,28 @@
 
   const root = document.getElementById('petEquipmentIdentifyCard');
   if(!root)return;
-  const {pools,roll} = STARRO_PET_AFFIXES;
+  const {pools,roll,immunityTargets,anyImmunityProbability} = STARRO_PET_AFFIXES;
   const targetFields = [];
   const poolContainer = document.getElementById('petAffixPools');
   const limit = document.getElementById('petAffixLimit');
   const until = document.getElementById('petAffixUntil');
+  const untilImmunity = document.getElementById('petAffixUntilImmunity');
   const status = document.getElementById('petAffixResult');
   const lines = document.getElementById('petAffixLines');
   const formatEffect = (name,number,unit) => number === null ? name : name+' '+number+unit;
+  const formatAttempts = new Intl.NumberFormat('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+  const immunityTable = document.getElementById('petAffixImmunityExpectations');
+  for(const {name,probability} of [...immunityTargets,{name:'任一免疫詞',probability:anyImmunityProbability}]){
+    const row = immunityTable.insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = name;
+    row.append(label);
+    row.insertCell().textContent = (probability*100).toFixed(5)+'%';
+    row.insertCell().textContent = formatAttempts.format(1/probability);
+  }
+  const immunitySelections = new Set(immunityTargets.map(({index}) => '2:'+index));
 
   pools.forEach(({rows,totalWeight,chance},slot) => {
     const details = document.createElement('details');
@@ -42,10 +56,10 @@
   }
   root.addEventListener('input',() => {
     until.disabled = selectedTargets().size === 0 || !limit.validity.valid;
+    untilImmunity.disabled = !limit.validity.valid;
   });
 
-  function simulate(max){
-    const targets = selectedTargets();
+  function simulate(max,targets = selectedTargets(),hitMessage = '已出現勾選的詞條。'){
     let result;
     let matched;
     let attempts = 0;
@@ -56,7 +70,7 @@
     }while(!matched && attempts < max);
 
     status.textContent = '本次洗了 '+attempts+' 次，消耗 '+attempts+' 個寵物裝備激發器。'
-      +(matched ? '已出現勾選的詞條。' : max > 1 ? '已達本次設定的連洗上限。' : '');
+      +(matched ? hitMessage : max > 1 ? '已達本次設定的連洗上限。' : '');
     lines.replaceChildren(...pools.map((_,slot) => {
       const item = document.createElement('li');
       const effect = result[slot];
@@ -68,5 +82,8 @@
   document.getElementById('petAffixOnce').addEventListener('click',() => simulate(1));
   until.addEventListener('click',() => {
     if(limit.reportValidity() && selectedTargets().size)simulate(limit.valueAsNumber);
+  });
+  untilImmunity.addEventListener('click',() => {
+    if(limit.reportValidity())simulate(limit.valueAsNumber,immunitySelections,'已出現免疫詞。');
   });
 })();

@@ -4,7 +4,11 @@
   const defs=window.STARRO_CMS_DEFS||{};
   function pageKey(){const f=(location.pathname.split('/').pop()||'index.html').toLowerCase();return Object.keys(defs).find(k=>defs[k].file.toLowerCase()===f)||null}
   function cfgGet(path,fb){try{return window.StarroConfig?.get(path,fb)??fb}catch(e){return fb}}
-  function pageCfg(key){const d=defs[key];const c=cfgGet('ui.pages.'+key,{})||{};return {enabled:c.enabled!==false,title:c.title??d.title,subtitle:c.subtitle??d.subtitle,blocks:Array.isArray(c.blocks)?c.blocks:d.blocks.map(x=>({key:x.key,visible:true,title:x.label})),overrides:Array.isArray(c.overrides)?c.overrides:[]}}
+  function pageCfg(key){
+    const d=defs[key],c=cfgGet('ui.pages.'+key,{})||{};
+    const blocks=window.starroCmsPageBlocks?.(d,c.blocks)??(Array.isArray(c.blocks)?c.blocks:d.blocks.map(x=>({key:x.key,visible:true,title:x.label})));
+    return {enabled:c.enabled!==false,title:c.title??d.title,subtitle:c.subtitle??d.subtitle,blocks,overrides:Array.isArray(c.overrides)?c.overrides:[]};
+  }
   function getBlocks(def){
     if(def.blockMode==='selectors')return def.blocks.map(b=>{let sel=b.selector,idx=0;if(sel&&sel.includes('|')){const a=sel.split('|');sel=a[0];idx=Number(a[1])||0}const els=sel?document.querySelectorAll(sel):[];return {def:b,el:els[idx]||null}}).filter(x=>x.el);
     const els=$$('.card');return def.blocks.map((b,i)=>({def:b,el:els[i]||null})).filter(x=>x.el);

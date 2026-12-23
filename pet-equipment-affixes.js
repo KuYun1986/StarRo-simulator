@@ -9,6 +9,7 @@ const STARRO_PET_AFFIXES = (() => {
   const reflect = [
     '減少物理反射傷害（反射盾及極限痛苦）','減少魔法反射傷害（反射盾及極限痛苦）'
   ];
+  const immunityNames = ['免疫曼陀羅魔花的尖叫效果','免疫魔力凍結效果','免疫地獄之權能效果'];
   const first = [
     ...['STR','AGI','VIT','INT','DEX','LUK'].map(name => [name,1,30,'',1]),
     ...['MHP','MSP','ATK','MATK'].map(name => [name,1,30,'%',1]),
@@ -44,7 +45,7 @@ const STARRO_PET_AFFIXES = (() => {
     ['升階成功率增加',1,5,'%',5],
     ['ASPD最大值',1,2,'',2],
     ['抗性上限',1,9,'（不可疊加）',2],
-    ...['免疫曼陀羅魔花的尖叫效果','免疫魔力凍結效果','免疫地獄之權能效果'].map(name => [name,null,null,'',3])
+    ...immunityNames.map(name => [name,null,null,'',3])
   ];
 
   const pools = [
@@ -52,6 +53,11 @@ const STARRO_PET_AFFIXES = (() => {
     {chance:0.51,rows:second},
     {chance:0.11,rows:third}
   ].map(pool => ({...pool,totalWeight:pool.rows.reduce((sum,row) => sum+row[4],0)}));
+  const thirdChance = pools.reduce((chance,pool) => chance*pool.chance,1);
+  const immunityTargets = pools[2].rows.flatMap(([name,,,,weight],index) =>
+    immunityNames.includes(name) ? [{name,index,probability:thirdChance*weight/pools[2].totalWeight}] : []
+  );
+  const anyImmunityProbability = immunityTargets.reduce((sum,target) => sum+target.probability,0);
 
   function roll(random = Math.random){
     const result = [];
@@ -66,7 +72,7 @@ const STARRO_PET_AFFIXES = (() => {
     return result;
   }
 
-  return {pools,roll};
+  return {pools,roll,immunityTargets,anyImmunityProbability};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = STARRO_PET_AFFIXES;
