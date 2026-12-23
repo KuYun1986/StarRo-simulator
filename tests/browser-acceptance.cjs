@@ -1776,8 +1776,13 @@ const server=http.createServer((req,res)=>{
                 assert.deepEqual(stones,['魔法滲透石','魔法滲透石','爆擊連擊石','魔法連擊石']);
                 const targetMDEF=p.locator('#damageTargetMDEF');
                 await targetMDEF.fill('129');
-                assert.equal(await damageBonus('penetrationFinal'),28.8);
-                assert.match(await p.locator('#damageLoadoutEffects').textContent(),/競標頭中・魔法滲透石 Lv.3（同名疊加待確認，試算先計一顆）/);
+                assert.equal(await damageBonus('penetrationFinal'),57.6);
+                for(const slot of ['頭上','頭中']){
+                  const effect=p.locator('#damageLoadoutEffects li').filter({hasText:'競標'+slot+'・魔法滲透石'});
+                  assert.match(await effect.textContent(),/已套用 \+28\.8%/);
+                }
+                await targetMDEF.fill('130');
+                assert.equal(await damageBonus('penetrationFinal'),62.4);
                 await targetMDEF.clear();
               }
             }
@@ -1919,6 +1924,8 @@ const server=http.createServer((req,res)=>{
         await stone(1).selectOption('物理滲透石');
         await p.locator('#damageTargetDEF').fill('109');
         assert.equal(await bonusValue('penetrationFinal').textContent(),'24%');
+        await stone(3).selectOption('物理滲透石');
+        assert.equal(await bonusValue('penetrationFinal').textContent(),'48%');
         await stone(2).selectOption('爆擊連擊石');
         const stacks=p.locator('#damageCostume2UrStoneStacks');
         await stacks.fill('75');
@@ -1938,9 +1945,13 @@ const server=http.createServer((req,res)=>{
         await job.selectOption('禁咒魔導士');
         await skill.selectOption('冰刃斬');
         await p.locator('#damageMatk').fill('1000');
+        const amount=async id=>Number((await p.locator(id).textContent()).replaceAll(',',''));
+        const oneStoneDamage=await amount('#damageAfter');
+        await stone(3).selectOption('魔法滲透石');
+        assert.equal(await bonusValue('penetrationFinal').textContent(),'57.6%');
+        assert.ok(Math.abs(await amount('#damageAfter')-oneStoneDamage*1.576/1.288)<0.03);
         await stone(3).selectOption('再次施放石');
         assert.equal(await bonusValue('recastChance').textContent(),'60%');
-        const amount=async id=>Number((await p.locator(id).textContent()).replaceAll(',',''));
         assert.ok(Math.abs(await amount('#damageRecastExpected')-1.6*await amount('#damageAfter'))<0.03);
         await formulaMode.selectOption('detailed');
         assert.equal(await bonusValue('penetrationFinal').textContent(),'28.8%');

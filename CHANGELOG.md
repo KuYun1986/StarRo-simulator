@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜滲透石疊加
+
+- 物理／魔法滲透石各依對應傷害類型疊加。古雲法系五階兩顆魔法滲透石依同一個目標 MDEF 加總，例如 MDEF 129 時各 +28.8%，合計 +57.6%。
+
 ## 2026-12-23｜信仰頭第 4 洞與法系競標石頭
 
 - 天地樹的信仰第 4 洞提供官方九條分支的最高等附魔，支援總加成與舊存檔。 [台版客戶端附魔表](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/EnchantList.lua#L15938)
