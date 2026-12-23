@@ -1050,10 +1050,10 @@ const server=http.createServer((req,res)=>{
         ),[5,5,5,5]);
         assert.deepEqual(await p.locator('select[id$="UrStone"]').evaluateAll(
           stones=>stones.map(stone=>stone.options.length)
-        ),[23,23,23,23,23]);
+        ),[24,24,24,24,24]);
         assert.deepEqual(await p.locator('#damageCostume0UrStone option').evaluateAll(options=>
-          options.slice(-9).map(option=>option.value)
-        ),['屬性克制石','物理滲透石','魔法滲透石','遠距離物理終傷石','近距離物理終傷石','再次施放石','爆擊連擊石','魔法連擊石','物理連擊石']);
+          options.slice(-10).map(option=>option.value)
+        ),['屬性克制石','全屬性魔法終傷石','物理滲透石','魔法滲透石','遠距離物理終傷石','近距離物理終傷石','再次施放石','爆擊連擊石','魔法連擊石','物理連擊石']);
         await p.locator('.damage-costume').getByText('競標頭上',{exact:true}).click();
         await p.locator('.damage-costume').getByText('競標披肩',{exact:true}).click();
         const affix=p.locator('#damageCostume0Affix4');
@@ -1412,12 +1412,16 @@ const server=http.createServer((req,res)=>{
         const faithEnchant4=p.getByLabel('頭上第 4 洞附魔',{exact:true});
         const faithEnchant3=p.getByLabel('頭上第 3 洞附魔',{exact:true});
         assert.ok(await faithEnchant4.isVisible());
+        assert.deepEqual(await faithEnchant4.locator('option').evaluateAll(options=>options.map(option=>option.value)),
+          ['','4844','311394','311399','311404','4900','4950','311393','311388','4836']);
         assert.deepEqual(await faithEnchant3.locator('option').allTextContents(),[
           '未附魔','不屈Lv.10（29715）','精弓Lv.10（29100）','金剛Lv.10（29110）',
           '魔精Lv.10（29080）','博愛Lv.10（29120）','霸氣Lv.10（29070）','銳氣Lv.10（29090）'
         ]);
         const faithEffects=p.locator('#damageLoadoutEffects li').filter({hasText:'頭上第 3 洞'});
-        const damageBonus=async key=>Number.parseFloat(await total.locator('[data-bonus-key="'+key+'"]').textContent());
+        const damageBonus=async key=>Number.parseFloat(
+          (await total.locator('[data-bonus-key="'+key+'"]').allTextContents())[0] ?? '0'
+        );
         const baseFaithMatk=await damageBonus('matkPercent');
         const baseFaithCrit=await damageBonus('crit');
         for(const [id,bonuses] of [
@@ -1441,14 +1445,46 @@ const server=http.createServer((req,res)=>{
           const key='starro_damage_loadout';
           const equipped=JSON.parse(localStorage.getItem(key));
           equipped['frontEnchant0-3']='29072';
+          equipped['frontEnchant0-4']='4816';
           localStorage.setItem(key,JSON.stringify(equipped));
         });
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await faithEnchant3.locator('option:checked:disabled').textContent(),'魔精Lv.2（原有設定）');
+        assert.equal(await faithEnchant4.locator('option:checked:disabled').textContent(),'尖銳Lv.3（原有設定）');
         assert.equal(await damageBonus('matkPercent'),baseFaithMatk+8);
         await faithEnchant3.selectOption('');
         assert.equal(await faithEnchant3.locator('option[value="29072"]').count(),0);
         assert.equal(await damageBonus('matkPercent'),baseFaithMatk);
+        const fourthEffects=[
+          ['4844',{CRI:15,HIT:6}],['311394',{ASPD:1,'攻擊後延遲%':-10}],['311399',{HIT:25,'誘導攻擊機率%':15}],
+          ['311404',{'變動詠唱%':-10}],['4900',{'MHP%':5}],['4950',{'技能後延遲%':-6}],['311393',{elementMagic:10}]
+        ];
+        await faithEnchant4.selectOption('');
+        assert.equal(await faithEnchant4.locator('option[value="4816"]').count(),0);
+        const fourthBaseline=new Map();
+        for(const [,effects] of fourthEffects)for(const key of Object.keys(effects)){
+          if(!fourthBaseline.has(key))fourthBaseline.set(key,await damageBonus(key));
+        }
+        for(const [id,effects] of fourthEffects){
+          await faithEnchant4.selectOption(id);
+          for(const [key,amount] of Object.entries(effects))assert.equal(await damageBonus(key),fourthBaseline.get(key)+amount);
+        }
+        const previousMode=await mode.inputValue();
+        const rangeField=p.locator('#damageAttackRange');
+        const previousRange=await rangeField.inputValue();
+        await mode.selectOption('physical');
+        for(const [id,range] of [['311388','近距離'],['4836','遠距離']]){
+          await rangeField.selectOption(range);
+          await faithEnchant4.selectOption('');
+          const baseRange=await damageBonus('range');
+          await faithEnchant4.selectOption(id);
+          assert.equal(await damageBonus('range'),baseRange+10);
+        }
+        await rangeField.selectOption(previousRange);
+        await mode.selectOption(previousMode);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await faithEnchant4.inputValue(),'4836');
+        await faithEnchant4.selectOption('');
         const topCard=p.getByLabel('頭上卡片',{exact:true});
         await topCard.selectOption('4556');
         const topProfile=p.locator('.damage-front-profile').filter({has:topCard});
@@ -1699,8 +1735,7 @@ const server=http.createServer((req,res)=>{
             assert.equal(await mode.inputValue(),type);
             assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
             assert.match(await p.locator('#damageCriticalStatus').textContent(),/^技爆版・爆傷 ×/);
-            const emptySlots = type==='magic' && stage==='5' ? [0,1]
-              : stage==='5' || type==='magic' && stage==='4' ? [0] : [];
+            const emptySlots = type==='physical' && stage==='5' ? [0] : [];
             for(const slot of [0,1,2,3])assert.equal(
               await p.locator('#damageCostume'+slot+'UrStone').inputValue()==='',emptySlots.includes(slot)
             );
@@ -1710,9 +1745,23 @@ const server=http.createServer((req,res)=>{
               assert.equal(await p.locator('#damagePetUrStone').inputValue(),stone);
               assert.ok((await p.locator('#damageLoadoutEffects').textContent()).includes('寵物裝備・'+stone+' Lv.3（請先選擇寵物裝備）'));
             }
+            if(type==='magic' && stage==='4'){
+              assert.equal(await p.locator('#damageCostume0UrStone').inputValue(),'全屬性魔法終傷石');
+              assert.equal(await damageBonus('elementFinal'),90);
+            }
             if(stage==='5'){
               assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),'custom');
               assert.equal(await p.locator('#backSlot4Crystal').inputValue(),'暴傷');
+              if(type==='magic'){
+                const stoneIds=[0,1,2,3].map(index=>'#damageCostume'+index+'UrStone');
+                const stones=await Promise.all(stoneIds.map(id=>p.locator(id).inputValue()));
+                assert.deepEqual(stones,['魔法滲透石','魔法滲透石','爆擊連擊石','魔法連擊石']);
+                const targetMDEF=p.locator('#damageTargetMDEF');
+                await targetMDEF.fill('129');
+                assert.equal(await damageBonus('penetrationFinal'),28.8);
+                assert.match(await p.locator('#damageLoadoutEffects').textContent(),/競標頭中・魔法滲透石 Lv.3（同名疊加待確認，試算先計一顆）/);
+                await targetMDEF.clear();
+              }
             }
             assert.equal(await p.locator('#damageRefine0').inputValue(),stage==='1'?'14':stage==='5'?'30':'20');
             assert.equal(await p.locator('#damageRefine0 option[value="15"]').count(),0);
@@ -1838,7 +1887,8 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         const stone=slot=>p.locator('#damageCostume'+slot+'UrStone');
         assert.equal(await stone(0).inputValue(),'');
-        assert.equal(await stone(1).locator('option[value="全屬性魔法終傷石"]').count(),0);
+        assert.equal(await stone(1).inputValue(),'全屬性魔法終傷石');
+        assert.equal(await stone(1).locator('option[value="無敵石"]').count(),0);
         for(const slot of [0,1,2,3])await stone(slot).evaluate(select=>select.closest('details').open=true);
         await mode.selectOption('physical');
         await p.locator('#damageAttackRange').selectOption('近距離');

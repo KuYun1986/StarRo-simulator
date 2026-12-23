@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜信仰頭第 4 洞與法系競標石頭
+
+- 天地樹的信仰第 4 洞提供官方九條分支的最高等附魔，支援總加成與舊存檔。 [台版客戶端附魔表](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/EnchantList.lua#L15938)
+- 古雲法系五階競標依序套用兩顆魔法滲透石、爆擊連擊石、魔法連擊石 Lv.3。依玩家截圖新增全屬性魔法終傷石 Lv.3（#68588，終傷 +90%），法系四階恢復原配。
+
 ## 2026-12-23｜天地樹的信仰第 3 洞 Lv.10
 
 - 依繁星試算需求提供七種 Lv.10 附魔，效果依台版客戶端道具說明。原存檔選用的低階附魔保留到改選。 [台版客戶端道具資料](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
