@@ -269,7 +269,7 @@
   const weaponReference = STARRO_DAMAGE_WEAPONS;
   const frontReference = {
     ...STARRO_FRONT_REFERENCE,
-    families:{...STARRO_FRONT_REFERENCE.families,'次元':Object.keys(weaponReference.dimensional)},
+    families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'次元':Object.keys(weaponReference.dimensional)},
     gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional}
   };
   const isgardGrace = '68735';
@@ -277,6 +277,10 @@
     2:['68743','68746','68749','68752','68755'],
     3:['68736','68737','68738','68739','69808','69813','69818','69823','69828'],
     4:[isgardGrace,'69803']
+  };
+  const olympusEnchants = {
+    3:['68991','68992','68993'],
+    4:['69000','69001','69002']
   };
   const graceEffects = frontReference.enchants[isgardGrace][1];
   const graceStonePairs = graceEffects.filter(([, , ,rule])=>rule.grade==='S').map(([, , ,rule])=>rule.pair);
@@ -415,7 +419,10 @@
       const selected = $(id);
       const value = $(slotId).value;
       const equipped = value===equipment || guideItems.get(value)?.family===equipment;
-      const fromEnchant = equipment==='伊斯頭' && isgardEnchants[3].includes($('frontEnchant0-3').value);
+      const isgard = equipment==='伊斯頭';
+      const fromEnchant = isgard
+        ? isgardEnchants[3].includes($('frontEnchant0-3').value)
+        : olympusEnchants[3].includes($('frontEnchant6-3').value);
       selected.parentElement.hidden = !equipped || fromEnchant;
       if(!equipped || fromEnchant || !selected.value)continue;
       const [variant,name,at20,at30] = values.find(row => row[0]===selected.value);
@@ -527,7 +534,7 @@
     const summary = document.createElement('summary');
     summary.textContent = name+'附魔與卡片';
     group.append(summary);
-    const supportsVariants = ['頭上','頭下','鎧甲','武器'].includes(name);
+    const supportsVariants = ['頭上','頭下','鎧甲','武器','披肩'].includes(name);
     const variant = supportsVariants ? selectField(group,'frontVariant'+index,name+'裝備型號',[]) : null;
     const info = document.createElement('p');
     info.className = 'tiny';
@@ -577,6 +584,7 @@
 
   function frontEnchantOptions(itemId,hole){
     if(frontReference.families['伊斯頭'].includes(itemId))return isgardEnchants[hole] || [];
+    if(itemId==='480471')return olympusEnchants[hole] || [];
     const pools = frontReference.gear[itemId]?.[5] || [];
     return [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
   }
@@ -625,7 +633,7 @@
     info.hidden = !lookup;
     info.replaceChildren();
     if(lookup)info.append(equipmentCatalogLink(lookup));
-    if(lookup && item && !item[5].length && !frontReference.families['伊斯頭'].includes(variant?.value || guideItems.get(equipment.value)?.id)){
+    if(lookup && item && !item[5].length && !enchants.some(({select})=>!select.parentElement.hidden)){
       info.append(' ・ 專屬附魔待補');
     }
     const pairedCards = [...new Set(item?.[6]?.flatMap(([,ids])=>ids) || [])];
@@ -694,7 +702,7 @@
         const enchant = frontReference.enchants[select.value];
         if(!enchant)continue;
         const source = name+'第 '+hole+' 洞 '+enchant[0];
-        const fromStarRo = isgardEnchants[hole]?.includes(select.value);
+        const fromStarRo = isgardEnchants[hole]?.includes(select.value) || olympusEnchants[hole]?.includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
       }
@@ -1185,14 +1193,22 @@
     return preset.maxComboStacks ? ur2Stones.get(stone)?.maxStacks ?? 0 : 0;
   }
 
+  function recommendedEnchants({enchants=[]}={}){
+    const ranged = $('damageAttackRange').value==='遠距離';
+    return enchants.map(enchant => typeof enchant==='string' ? enchant : ranged ? enchant.ranged : enchant.melee);
+  }
+
   function previewRecommendation(){
     const preset = currentPreset();
-    const lines = Object.entries(preset.front).map(([slot,{name,id,refine,grade,enchants=[],cards=[],alternatives}]) => [
-      slot+'｜'+(refine ? '+'+refine+' ('+grade+') ' : '')+name+(id ? ' #'+id : ''),
-      ...enchants.map(entry => frontReference.enchants[entry]?.[0] || entry+'（待確認）'),
-      ...cards.map(card => card.name+' #'+card.id),
-      alternatives
-    ].filter(Boolean).join(' ・ '));
+    const lines = Object.entries(preset.front).map(([slot,item]) => {
+      const {name,id,refine,grade,cards=[],alternatives} = item;
+      return [
+        slot+'｜'+(refine ? '+'+refine+' ('+grade+') ' : '')+name+(id ? ' #'+id : ''),
+        ...recommendedEnchants(item).map(entry => frontReference.enchants[entry]?.[0] || entry+'（待確認）'),
+        ...cards.map(card => card.name+' #'+card.id),
+        alternatives
+      ].filter(Boolean).join(' ・ ');
+    });
     lines.push('影子｜'+preset.shadow.map(({name,refine,grade,crystal,enchants,affix}) =>
       ['+'+refine+' '+name+(grade?' ('+grade+')':''),crystal && crystal[0]+' Lv.'+crystal[1],
         enchants?.map(label => advancedShadowCrystals.get(shadowCrystalId(label))?.name || label+'（待確認）').join('、'),
@@ -1226,6 +1242,9 @@
       damageCriticalFormula:$('damageCriticalFormula').value || 'skill',
       damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:''
     };
+    if(presetType.value==='physical' && presetStage.value==='5' && !$('damageAttackRange').value){
+      values.damageAttackRange = '近距離';
+    }
     const affixes = new Map(affixFields.map(field => [field.select.id,field]));
     for(const {select,amount,source} of affixFields){
       if(source==='costume')continue;
@@ -1247,7 +1266,7 @@
         values['damageGrade'+index] = item?.grade || '';
       }
       if(variant)values[variant.id] = familyHasVariants || name==='頭下' ? item?.id || '' : '';
-      const remaining = new Set(item?.enchants);
+      const remaining = new Set(recommendedEnchants(item));
       for(const {hole,select} of enchants){
         const ids = frontEnchantOptions(item?.id,hole);
         const resolved = ids.find(id => remaining.has(id) || remaining.has(frontReference.enchants[id][0]));
@@ -1289,7 +1308,7 @@
       damagePetName:pet?.name || '',damagePetLevel:String(pet?.level ?? 10),
       damagePetEquipment:pet?.gear || '',damagePetRefine:'0',damagePetIntimacy:'close',
       damagePetUrStone:petStone,damagePetUrStoneProc:'',damagePetUrStoneStacks:String(recommendedStoneStacks(preset,petStone)),
-      damageCrystalIsgardBonus:'',damageCrystalOlympusBonus:preset.front['披肩']?.crystalScaling || ''
+      damageCrystalIsgardBonus:'',damageCrystalOlympusBonus:''
     });
     for(const [index] of costumeSlots.entries()){
       const stone = recommendedStone(preset.stones?.[index]) || '';

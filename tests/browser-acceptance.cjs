@@ -1805,6 +1805,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon,'preview must leave equipped gear alone');
         await applyPreset.click();
         assert.equal(await p.locator('#frontVariant0').inputValue(),'400106');
+        assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69823');
+        assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'69803');
         assert.equal(await p.locator('#damageRefine0').inputValue(),'30');
         assert.equal(await p.locator('#damageGrade0').inputValue(),'SSS');
         assert.equal(await p.locator('#frontSlot4').inputValue(),'善惡');
@@ -1831,6 +1833,21 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon);
         assert.equal(await p.locator('#backSlot5Enchant3').inputValue(),'312189');
 
+        await presetType.selectOption('physical');
+        await rangeField.selectOption('');
+        const headPreview=p.locator('#damagePresetContents li').filter({hasText:'頭上｜'});
+        assert.match(await headPreview.textContent(),/虛幻刻印\(斬擊\)Lv\.5.*伊斯加爾特幻象Lv\.3/);
+        await applyPreset.click();
+        assert.equal(await rangeField.inputValue(),'近距離');
+        assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69808');
+        await rangeField.selectOption('遠距離');
+        assert.match(await headPreview.textContent(),/虛幻刻印\(貫穿\)Lv\.5/);
+        assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69808');
+        await applyPreset.click();
+        assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69813');
+        assert.equal(await rangeField.inputValue(),'遠距離');
+        assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'69803');
+
         const finalMultipliers=()=>p.locator('.damage-final-multipliers dd').allTextContents();
         for(const type of ['physical','magic']){
           await presetType.selectOption(type);
@@ -1840,9 +1857,14 @@ const server=http.createServer((req,res)=>{
             assert.equal(await mode.inputValue(),type);
             if(Number(stage)>=4){
               assert.equal(await p.locator('#frontEnchant0-2').inputValue(),type==='magic'?'68752':'68746');
-              assert.equal(await p.locator('#frontEnchant0-3').inputValue(),type==='magic'?'68739':'68737');
-              assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'68735');
+              const headThird=stage==='4' ? (type==='magic'?'68739':'68737') : (type==='magic'?'69823':'69813');
+              assert.equal(await p.locator('#frontEnchant0-3').inputValue(),headThird);
+              assert.equal(await p.locator('#frontEnchant0-4').inputValue(),stage==='4'?'68735':'69803');
               assert.equal(await p.locator('#damageGraceStone1').isChecked(),false);
+              assert.equal(await p.locator('#frontVariant6').inputValue(),'480471');
+              assert.equal(await p.locator('#frontEnchant6-3').inputValue(),type==='magic'?'68992':'68991');
+              assert.equal(await p.locator('#frontEnchant6-4').inputValue(),type==='magic'?'69001':'69000');
+              assert.ok(await p.locator('#damageCrystalOlympusBonus').isHidden());
             }
             assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
             assert.match(await p.locator('#damageCriticalStatus').textContent(),/^技爆版・爆傷 ×/);
@@ -1922,6 +1944,23 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontGuideEnchants2').inputValue(),'絕望之神的念想 Lv.5');
         assert.equal(await p.locator('#frontCard4Second').inputValue(),'guide:300621');
         assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'20%');
+        const olympusThird=p.locator('#frontEnchant6-3');
+        const olympusFourth=p.locator('#frontEnchant6-4');
+        assert.equal(await olympusThird.inputValue(),'68992');
+        assert.equal(await olympusFourth.inputValue(),'69001');
+        for(const [select,options] of [
+          [olympusThird,['','68991','68992','68993']],
+          [olympusFourth,['','69000','69001','69002']]
+        ])assert.deepEqual(await select.locator('option').evaluateAll(elements=>elements.map(option=>option.value)),options);
+        await olympusThird.selectOption('68993');
+        await olympusFourth.selectOption('69002');
+        assert.equal(await damageBonus('H.PLUS'),15);
+        assert.equal(await damageBonus('全屬性傷害抗性%'),20);
+        assert.equal(await damageBonus('受到的全屬性傷害%'),-28);
+        assert.equal(await damageBonus('受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率%'),15);
+        const olympusEffects=(await p.locator('#damageLoadoutEffects li').filter({hasText:'披肩第'}).allTextContents()).join(' ');
+        assert.match(olympusEffects,/免疫被施放任何魔法/);
+        assert.match(olympusEffects,/免疫擊退/);
         await presetType.selectOption('magic');
         await presetStage.selectOption('1');
         await applyPreset.click();

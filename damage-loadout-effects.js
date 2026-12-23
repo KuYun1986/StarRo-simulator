@@ -47,11 +47,13 @@ const StarroDamageLoadout = (() => {
   register(['在魔物背後物理攻擊時最終傷害%'],'backFinal','physical','背面');
 
   const supportBonuses = [
-    ['CRI',''],['HIT',''],['ASPD',''],['DEF',''],['MDEF',''],['RES',''],['MRES',''],['攻擊後延遲','%'],['技能後延遲','%'],
+    ['CRI',''],['HIT',''],['ASPD',''],['DEF',''],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],['攻擊後延遲','%'],['技能後延遲','%'],
     ['變動詠唱','%'],['固定詠唱','秒'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
-    ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%']
+    ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%'],
+    ['全體型傷害抗性','%'],['全階級傷害抗性','%'],['全種族傷害抗性','%'],['全屬性傷害抗性','%'],
+    ['受到的全屬性傷害','%'],['受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率','%']
   ];
-  for(const [name,unit] of supportBonuses)register([name+unit],name+unit);
+  for(const [name,unit] of supportBonuses)register([effectKey(name,unit)],name+unit);
 
   const attackElements = {
     neutral:'無',water:'水',earth:'地',fire:'火',wind:'風',poison:'毒',holy:'聖',dark:'闇',ghost:'念',undead:'不死'
