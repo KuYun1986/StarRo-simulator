@@ -43,12 +43,12 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     family:'善惡', ...ss20, enchants:['繁星自創附魔 Lv.5（依技能）']
   });
   const capeMagic = gear('奧林帕斯之翼-LT', '480471', {
-    family:'奧林', enchants:['不朽的靈能','不朽的秘典 Lv.3'],
-    alternatives:'披肩卡選升級職業卡。', crystalScaling:'靈能'
+    family:'奧林', enchants:['68992','69001'],
+    alternatives:'披肩卡選升級職業卡。'
   });
   const capePhysical = gear('奧林帕斯之翼-LT', '480471', {
-    family:'奧林', enchants:['不朽的鬥魂','不朽的怒焰 Lv.3'],
-    alternatives:'披肩卡選升級職業卡。', crystalScaling:'鬥魂'
+    family:'奧林', enchants:['68991','69000'],
+    alternatives:'披肩卡選升級職業卡。'
   });
   const fallenBoots = gear('(IRO)墮落的呻吟', '69393', {family:'墮落', cards:[fallen], enchants:['魔力 Lv.5','覺醒暴走魔法']});
   const dragonBoots = gear('(IRO)傳奇龍靴', '470345', {
@@ -61,7 +61,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const lowerJro = gear('(JRO)阿特奎·波尼滕蒂亞', '420381', {
     enchants:[hero], alternatives:'也可改大地上的暴君＋異界的統轄者。'
   });
-  const lowerIro = gear('(IRO)群星的祝福', '420569', {enchants:['絕望之神的念想 Lv.5']});
+  const lowerIro = gear('(IRO)群星的祝福', '420569');
   const blackCat = gear('(JRO)肩上小黑貓', '410247', {enchants:['災厄的魔將']});
   const dimension = gear('(JRO)次元穿越器', '410323', {enchants:[hero]});
   const lifeMagic = gear('生命循環：秋', '480351', {
@@ -204,9 +204,9 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   };
   const magic5 = {
     ...magic4,
-    '頭上':{...casterHead,...sss30,cards:[coelacanth]},
+    '頭上':{...casterHead,...sss30,enchants:['68752','69823','69803'],cards:[coelacanth]},
     '頭中':{...dimension,enchants:['時間注視者','無視 MDEF 50%',hero],cards:[card('300731','超越的塔奧群卡片')]},
-    '頭下':lowerIro,
+    '頭下':{...lowerIro,enchants:['69599']},
     '鎧甲':{...dragonMagicTop,...sss30},
     '武器':{...magic4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':gear('(IRO)毒液盾牌','460185',{...sss30,family:'毒盾'}),
@@ -216,9 +216,9 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   };
   const physical5 = {
     ...physical4,
-    '頭上':{...fighterHead,...sss30,cards:[coelacanth]},
+    '頭上':{...fighterHead,...sss30,enchants:['68746',{melee:'69808',ranged:'69813'},'69803'],cards:[coelacanth]},
     '頭中':gear('頭中（依職業）','',{enchants:['依職業選擇'],cards:physical4['頭中'].cards}),
-    '頭下':lowerIro,
+    '頭下':{...lowerIro,enchants:['69594']},
     '鎧甲':{...dragonPhysicalTop,...sss30},
     '武器':{...physical4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':{...physical4['盾牌'],...sss30,cards:[]},
