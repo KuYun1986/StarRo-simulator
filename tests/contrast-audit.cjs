@@ -87,6 +87,8 @@ async function clickIf(p,selector){
      await runAxe(p,report,file,mode,'gacha-exchange');
 
     }else if(file==='damage.html'){
+     await p.locator('.skill-multiplier-advanced > summary').click();
+     await p.locator('#damageTraitPanel > summary').click();
      await p.getByText('傷害加成',{exact:true}).click();
      await p.getByText('精煉與評級',{exact:true}).click();
      await p.locator('.damage-costume').getByText('競標頭上',{exact:true}).click();
@@ -106,6 +108,7 @@ async function clickIf(p,selector){
      await p.locator('[data-monster-id="1002"]').click();
      await runAxe(p,report,file,mode,'monster-detail');
     }else if(file==='skills.html'){
+     await p.locator('#characterCalcDetails > summary').click();
      const skills=p.locator('#skillMultiplierCalculator[data-ready="true"]');
      await skills.getByLabel('職業',{exact:true}).selectOption('月影忍者/疾風忍者');
      await skills.getByLabel('技能',{exact:true}).selectOption('冷焰砲');

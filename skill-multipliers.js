@@ -309,6 +309,18 @@
   const bonus = field('skillMultiplierBonus');
   const extra = field('skillMultiplierExtra');
   const stats = field('skillMultiplierStats');
+  const advanced = root.querySelector('.skill-multiplier-advanced');
+  const plan = document.getElementById('damageCharacterStats');
+  if(advanced && plan){
+    const manual = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = '手動面板素質';
+    stats.before(plan,manual);
+    manual.append(summary,stats);
+    const openPlan = ()=>{if(location.hash==='#damageCharacterStats')advanced.open=true;};
+    window.addEventListener('hashchange',openPlan);
+    openPlan();
+  }
   const statsGrid = stats.querySelector('.skill-multiplier-grid');
   const params = field('skillMultiplierParams');
   const method = field('skillMultiplierMethod');
@@ -338,12 +350,12 @@
   function updateOriginal(preserveOriginal = false){
     const inputs = [...stats.elements, ...params.querySelectorAll('input[type="number"]')];
     const valid = inputs.every(input=>!activeFormula.fields.includes(input.name) || (input.value!=='' && input.validity.valid));
-    const effectiveValues = {...values};
+    const effectiveValues = {...values,...root.allocatedStats};
     for(const key of ['POW','SPL','CON','STR','INT','MHP','MSP']){
       if(activeFormula.fields.includes(key)){
         const add = root.additionalBonuses?.[key] || 0;
         const rate = root.additionalBonuses?.[key+'%'] || 0;
-        effectiveValues[key] = (values[key]+add)*(1+rate/100);
+        effectiveValues[key] = (effectiveValues[key]+add)*(1+rate/100);
       }
     }
     const base = valid ? activeFormula.evaluate(effectiveValues) : null;
@@ -433,10 +445,23 @@
     values = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
     stats.hidden = entries.length===0;
     statsGrid.replaceChildren(...(entries.length ? characterStats.map(key=>makeParameter(key)) : []));
+    syncAllocatedStats();
     skill.replaceChildren(...entries.map(([name])=>new Option(name==='深淵墜落' ? '深淵墜落（深淵墳場）' : name, name)));
     field('skillMultiplierNameLabel').hidden = entries.length===0;
     if(entries.some(([name])=>name===preferred)) skill.value = preferred;
     setSkill();
+  }
+
+  function syncAllocatedStats(){
+    for(const input of stats.elements){
+      const allocated = root.allocatedStats?.[input.name];
+      input.readOnly = allocated!==undefined;
+      const shown = allocated ?? values[input.name];
+      input.value = Number.isFinite(shown) ? shown : '';
+    }
+    field('skillMultiplierStatsHint').textContent = root.allocatedStats
+      ? '目前採用角色素質模擬的配點。'
+      : '可填入角色面板數值，試算會依下方技能公式取用。';
   }
 
   job.add(new Option('自訂倍率',''));
@@ -448,6 +473,7 @@
   bonus.addEventListener('input',renderResult);
   extra.addEventListener('input',renderResult);
   root.addEventListener('starro-skill-bonuses-change',()=>{
+    syncAllocatedStats();
     if(activeFormula)updateOriginal(original.value !== calculatedOriginal);
     else renderResult();
   });

@@ -32,7 +32,14 @@ h2{margin:0 0 12px}
 <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
 <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
 <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-<script defer src="skill-multipliers.js?v=20261223-totals"></script>
+<link rel="stylesheet" href="character-stat-calculator.css?v=20261223">
+<script defer src="supabase-config.js"></script>
+<script defer src="starro-config.js"></script>
+<script defer src="collection-data.js?v=20261205-source18"></script>
+<script defer src="collection-simulation-core.js?v=20261223-damage"></script>
+<script defer src="character-stat-points.js?v=20261223"></script>
+<script defer src="skill-multipliers.js?v=20261223-level-285"></script>
+<script defer src="character-stat-calculator.js?v=20261223"></script>
 </head>
 <body>
 <main class="wrap">
@@ -54,6 +61,7 @@ h2{margin:0 0 12px}
 <section class="card" id="skillMultiplierCalculator" aria-labelledby="skillMultiplierHeading">
 <h2 id="skillMultiplierHeading">⚔️ 技能倍率試算</h2>
 <p class="tiny">選職業及技能，或自訂倍率。平衡後倍率＝原始倍率 ×［1 ＋（繁星平衡加成 ＋ 全技能最終傷害）÷ 100］。</p>
+<p class="tiny"><a href="#characterCalcDetails">Lv.285 角色素質計算機</a></p>
 <dl class="note skill-damage-formulas">
   <dt>物理傷害公式</dt>
   <dd>ATK ×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊% ＋ ATK%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類</dd>
@@ -61,6 +69,82 @@ h2{margin:0 0 12px}
   <dd>MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類</dd>
 </dl>
 <div id="skillMultiplierControls"></div>
+</section>
+<section class="card charcalc" aria-label="角色素質計算機">
+<details id="characterCalcDetails">
+<summary>🧮 角色素質計算機</summary>
+<div class="charcalc-note">
+可分配 Lv.1～285 的基本素質與四轉特性。試算會顯示收藏專區已勾選的加成。
+</div>
+<div class="charcalc-levelrow">
+  <label for="charCalcLevel"><b>Base Lv.</b></label>
+  <input id="charCalcLevel" aria-label="角色配點 Base Lv." type="number" min="1" max="285" step="1" value="285">
+  <span class="charcalc-note">預設 285 等 · <a href="damage.html#damageCharacterStats">在傷害區套用配點</a></span>
+</div>
+
+<div class="charcalc-pointbar">
+  <div class="charcalc-pointcard">
+    <div class="k">基本素質｜可分配點數</div>
+    <div class="v" id="charBasicAvailable">0</div>
+  </div>
+  <div class="charcalc-pointcard">
+    <div class="k">基本素質｜已使用點數</div>
+    <div class="v" id="charBasicUsed">0</div>
+  </div>
+  <div class="charcalc-pointcard">
+    <div class="k">基本素質｜剩餘點數</div>
+    <div class="v okv" id="charBasicRemain">0</div>
+  </div>
+</div>
+
+<div class="charcalc-pointbar">
+  <div class="charcalc-pointcard">
+    <div class="k">特性素質｜可分配點數</div>
+    <div class="v" id="charTraitAvailable">0</div>
+  </div>
+  <div class="charcalc-pointcard">
+    <div class="k">特性素質｜已使用點數</div>
+    <div class="v" id="charTraitUsed">0</div>
+  </div>
+  <div class="charcalc-pointcard">
+    <div class="k">特性素質｜剩餘點數</div>
+    <div class="v okv" id="charTraitRemain">0</div>
+  </div>
+</div>
+<div class="charcalc-actions">
+  <button type="button" id="charCalcReset">清空角色輸入</button>
+  <label><input id="charCalcUseSkill" type="checkbox" aria-describedby="charCalcSkillStatus"> 套用配點到技能倍率</label>
+  <span class="charcalc-note" id="charCalcSkillStatus" role="status"></span>
+</div>
+
+<div class="charcalc-group">
+  <div class="charcalc-title">基本素質</div>
+  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
+  <div class="charcalc-grid" id="charCalcBasic"></div>
+</div>
+
+<div class="charcalc-group">
+  <div class="charcalc-title">四轉特性素質</div>
+  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
+  <div class="charcalc-grid" id="charCalcTrait"></div>
+</div>
+
+<div class="charcalc-group">
+  <div class="charcalc-title">戰鬥面板</div>
+  <label class="charcalc-note"><input id="charCalcApplyTraitPanel" type="checkbox" aria-describedby="charCalcTraitPanelHint"> 套用四轉屬性換算</label>
+  <p id="charCalcTraitPanelHint" class="charcalc-note">套用後，戰鬥面板的角色輸入請填未含四轉換算的數值。</p>
+  <p id="charCalcTraitPanel" class="charcalc-note" role="status"></p>
+  <p class="charcalc-note"><a href="https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/src/map/status.cpp#L2637" target="_blank" rel="noopener">公開 Renewal 公式</a></p>
+  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
+  <div class="charcalc-grid" id="charCalcCombat"></div>
+</div>
+
+<div class="charcalc-group">
+  <div class="charcalc-title">百分比加成</div>
+  <div class="charcalc-head"><span>能力</span><span>角色輸入</span><span>收藏加成</span><span>套用後</span></div>
+  <div class="charcalc-grid" id="charCalcPct"></div>
+</div>
+</details>
 </section>
 </main>
 <script src="starro-polish.js?v=20261125"></script>

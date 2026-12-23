@@ -631,6 +631,8 @@ const server=http.createServer((req,res)=>{
         await p.locator('#search').fill('');
       }
       if(url==='catalog.html'||url==='collection.html'){
+        assert.equal(await p.locator('#charCalcLevel').count(),0);
+        assert.equal(await p.locator('#characterCalcDetails a').getAttribute('href'),'skills.html#characterCalcDetails');
         assert.equal(await p.getByRole('link',{name:'怪物圖鑑',exact:true}).getAttribute('href'),'monsters.html');
         assert.equal(await p.locator('#catalogTabSpecial').getAttribute('aria-selected'),'true');
         assert.ok(await p.locator('.catalog-save-note').isVisible(),'inline save reminder missing');
@@ -1360,6 +1362,63 @@ const server=http.createServer((req,res)=>{
         assert.ok(Math.abs(Number((await after.textContent()).replace(/,/g,''))-stageWithOnlyFourth*1.3)<0.05);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await weaponFifth.inputValue(),'30');
+
+        await p.locator('.skill-multiplier-advanced > summary').click();
+        assert.ok(await p.locator('.skill-multiplier-advanced #damageCharacterStats').isVisible());
+        const planLevel=p.locator('#damagePlan-level');
+        assert.equal(await planLevel.inputValue(),'285');
+        assert.match(await p.locator('#damagePlanBasicSummary').textContent(),/可用 4,151 點/);
+        assert.match(await p.locator('#damagePlanTraitSummary').textContent(),/可用 330 點/);
+        const planStats={STR:90,DEX:20,POW:100,SPL:90,CON:20,CRT:6,STA:3,WIS:3};
+        for(const [key,amount] of Object.entries(planStats))await p.locator('#damagePlan-'+key).fill(String(amount));
+        await mode.selectOption('magic');
+        await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).uncheck();
+        await applyCollection.uncheck();
+        await skill.selectOption('冰刃斬');
+        await p.getByText('手動面板素質',{exact:true}).click();
+        const manualSpl=p.getByLabel('SPL',{exact:true});
+        await manualSpl.fill('44');
+        const applyPlan=p.getByRole('checkbox',{name:'套用角色配點',exact:true});
+        await applyPlan.check();
+        assert.equal(await manualSpl.inputValue(),'90');
+        assert.equal(await manualSpl.getAttribute('readonly'),'');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'16102');
+        assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,450');
+        assert.equal(await total.locator('[data-bonus-key="smatk"]').textContent(),'34');
+        assert.equal(await total.locator('[data-bonus-key="crate"]').textContent(),'2');
+        assert.equal(await p.locator('#damageTraitValues [data-bonus-key="RES"]').textContent(),'8');
+        await applyPlan.uncheck();
+        assert.equal(await manualSpl.inputValue(),'44');
+        assert.equal(await manualSpl.getAttribute('readonly'),null);
+        await applyPlan.check();
+
+        const linkedSkills=await ctx.newPage();
+        await linkedSkills.goto(base+'/skills.html#characterCalcDetails',{waitUntil:'domcontentloaded'});
+        assert.ok(await linkedSkills.locator('#characterCalcDetails').evaluate(element=>element.open));
+        assert.equal(await linkedSkills.locator('#charTraitAvailable').textContent(),'330');
+        assert.equal(await linkedSkills.locator('#charCalcTrait [data-char-key="SPL"]').inputValue(),'90');
+        await linkedSkills.locator('#charCalcApplyTraitPanel').check();
+        assert.equal(await linkedSkills.locator('#charCalcCombat [data-char-key="MATK"] + .cc-add + .cc-total').textContent(),'450');
+        await linkedSkills.locator('#charCalcUseSkill').check();
+        assert.equal(await linkedSkills.locator('#skillMultiplierStats input[name="POW"]').inputValue(),'100');
+        await linkedSkills.locator('#charCalcLevel').fill('280');
+        await p.waitForFunction(()=>document.getElementById('damagePlan-level').value==='280');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'15820');
+        await linkedSkills.close();
+        await mode.selectOption('physical');
+        await formulaMode.selectOption('detailed');
+        assert.equal(await stages.locator('[data-bonus-key="stage1"]').textContent(),'1,330.67');
+        assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'37');
+        await planLevel.fill('286');
+        assert.match(await p.locator('#damageStatPlanStatus').textContent(),/有效的等級/);
+        assert.equal(await p.locator('#skillMultiplierStats input[name="BLV"]').getAttribute('readonly'),null);
+        await planLevel.fill('199');
+        assert.match(await p.locator('#damageStatPlanStatus').textContent(),/超過可用點數/);
+        await planLevel.fill('280');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await planLevel.inputValue(),'280');
+        assert.ok(await applyPlan.isChecked());
+        assert.equal(await stages.locator('[data-bonus-key="stage1"]').textContent(),'1,330.67');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

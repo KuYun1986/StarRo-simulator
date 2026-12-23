@@ -174,8 +174,10 @@
   const reductionSelect = $('damageReduction');
   const applyCollection = $('damageUseCollection');
   const applyGear = $('damageUseGear');
+  const applyStatPlan = $('damageUseStatPlan');
   const skillCalculator = $('skillMultiplierCalculator');
   const collectionSimulation = window.StarroCollectionSimulation;
+  const charPoints = window.StarroCharacterStats;
   const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
   const displayCoefficient = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:12});
   const displayEffect = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:4,signDisplay:'exceptZero'});
@@ -184,7 +186,9 @@
   let collectionTotals = new Map();
   let selectedCollections = new Set();
   let updatingSkillBonuses = false;
+  let characterPlan;
   const affixFields = [];
+  const statPlanInputs = new Map();
 
   function persistable(element,id){
     element.id = id;
@@ -393,6 +397,28 @@
     const number = index+1;
     addAffixField($('damagePetAffixes'),'damagePetAffix'+number,'寵物裝備',number,'pet');
   });
+  for(const [group,keys] of [['Level',['level']],['Basic',charPoints.basic],['Traits',charPoints.traits]]){
+    for(const key of keys){
+      const label = key==='level'?'Base Lv.':key;
+      const {min,max} = charPoints.bounds(key);
+      const input = document.createElement('input');
+      input.id = 'damagePlan-'+key;
+      input.type = 'number';
+      input.inputMode = 'numeric';
+      input.min = min;
+      input.max = max;
+      input.step = 1;
+      input.required = key==='level';
+      input.setAttribute('aria-label','配點 '+label);
+      labeledControl($('damagePlan'+group),label,input);
+      statPlanInputs.set(key,input);
+      input.addEventListener('input',()=>{
+        charPoints.save({[key]:input.value});
+        updateCharacterPlan();
+        renderDamage();
+      });
+    }
+  }
   for(const [key,text,mode] of panelFields){
     const input = persistable(document.createElement('input'),'panel-'+key);
     input.type = 'number';
@@ -410,6 +436,7 @@
     input.value = initial;
     const label = labeledControl($('damageDetailedInputs'),text,input);
     if(mode)label.dataset.damageMode = mode;
+    if(['BLV','STR','DEX','LUK','POW'].includes(key))label.dataset.statPlanField = '';
   }
 
   const runeRows = [];
@@ -458,6 +485,33 @@
     ([key,value]) => /^backSlot[0-3]$/.test(key) && typeof value === 'string' && value
   ));
 
+  function readCharacterPlan(){
+    const profile = charPoints.load();
+    for(const [key,input] of statPlanInputs)input.value = profile[key] ?? charPoints.bounds(key).initial;
+    updateCharacterPlan();
+  }
+
+  function updateCharacterPlan(){
+    const profile = Object.fromEntries([...statPlanInputs].map(([key,input]) => [key,input.value]));
+    characterPlan = charPoints.summarize(profile);
+    for(const [name,points] of [['Basic',characterPlan.basic],['Trait',characterPlan.trait]]){
+      const summary = $('damagePlan'+name+'Summary');
+      summary.textContent = '可用 '+displayNumber.format(points.available)+' 點 · 已用 '+displayNumber.format(points.used)+
+        ' 點 · 剩餘 '+displayNumber.format(points.remaining)+' 點';
+      summary.dataset.overBudget = String(points.remaining<0);
+    }
+  }
+
+  function allocatedCharacterStats(){
+    const validFields = characterPlan.validFields && [...statPlanInputs.values()].every(input => input.validity.valid);
+    const active = applyStatPlan.checked && validFields && characterPlan.valid;
+    $('damageStatPlanPanelHint').hidden = !active;
+    $('damageStatPlanStatus').textContent = !validFields ? '請輸入有效的等級與素質整數。'
+      : !characterPlan.valid ? '配點超過可用點數，請先調整。'
+      : active ? '已套用配點。' : '';
+    return active ? characterPlan.stats : null;
+  }
+
   function renderRunes(){
     let count = 0;
     for(const {selected,level,effect} of runeRows){
@@ -499,7 +553,17 @@
     list.append(name,value);
   }
 
-  function loadoutEffects(mode,range,detailed){
+  function renderTraitPanel(stats){
+    const preview = characterPlan.valid && statPlanInputs.get('level').validity.valid
+      ? charPoints.traitPanel(characterPlan.stats,stats) : null;
+    $('damageTraitPanel').hidden = !preview;
+    const list = $('damageTraitValues');
+    list.replaceChildren();
+    for(const [key,bonus] of Object.entries(preview ?? {}))appendTotal(list,key,key,bonus);
+    return preview;
+  }
+
+  function loadoutEffects(mode,range,detailed,allocated){
     const effects = [];
     const records = [];
     const huajinSlots = new Set();
@@ -511,12 +575,13 @@
     const intimacy = $('damagePetIntimacy');
     const baseLevelField = detailed && mode==='physical' ? $('detail-BLV') : skillCalculator.querySelector('input[name="BLV"]');
     const petData = StarroDamageLoadout.petEffects(petId,{
-      baseLevel:baseLevelField ? value(baseLevelField,NaN) : 285,baseVit:value($('damagePetVit'))
+      baseLevel:allocated?.BLV ?? (baseLevelField ? value(baseLevelField,NaN) : charPoints.maxLevel),
+      baseVit:allocated?.VIT ?? value($('damagePetVit'))
     });
     const equipmentInfo = StarroDamageLoadout.petGearInfo(petEquipment);
     const wrongPet = Boolean(equipmentInfo && petData && equipmentInfo.owner.id!==petId);
     $('damagePetNameField').hidden = petId!=='custom';
-    $('damagePetVitField').hidden = petId!=='9163';
+    $('damagePetVitField').hidden = petId!=='9163' || Boolean(allocated);
     $('damageTargetElementField').hidden = $('damageTargetRaceField').hidden = petId!=='9185';
     $('damagePetInfo').hidden = !petData;
     $('damagePetInfo').textContent = petData ? '編號 '+petId+'・'+petData.description.join('。')+'。' : '';
@@ -601,12 +666,14 @@
     return result;
   }
 
-  function updateSkillBonuses(gearStats){
+  function updateSkillBonuses(gearStats,allocated){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
     const bonuses = Object.fromEntries(['POW','STA','WIS','SPL','CON','CRT','STR','AGI','VIT','INT','DEX','LUK','MHP','MSP','MHP%','MSP%','技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
-    if(Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
+    if(allocated!==skillCalculator.allocatedStats ||
+      Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
+      skillCalculator.allocatedStats = allocated;
       skillCalculator.additionalBonuses = bonuses;
       updatingSkillBonuses = true;
       try{skillCalculator.dispatchEvent(new Event('starro-skill-bonuses-change'));}
@@ -625,7 +692,10 @@
     const detailed = Boolean(mode && formulaMode.value==='detailed');
     const magic = mode==='magic';
     const critical = $('damageMagicCritical').checked;
-    for(const field of page.querySelectorAll('[data-damage-mode]'))field.hidden = field.dataset.damageMode !== mode;
+    const allocated = allocatedCharacterStats();
+    for(const field of page.querySelectorAll('[data-damage-mode]')){
+      field.hidden = field.dataset.damageMode!==mode || Boolean(allocated && field.hasAttribute('data-stat-plan-field'));
+    }
     $('damageAtkLabel').hidden = mode!=='physical' || detailed;
     $('damageMatkLabel').hidden = !magic || detailed;
     $('damageDetailedFields').hidden = !detailed;
@@ -640,8 +710,10 @@
     $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
     const range = $('damageAttackRange').value;
-    const gear = loadoutEffects(mode,range,detailed);
-    const stats = updateSkillBonuses(gear.skill);
+    const gear = loadoutEffects(mode,range,detailed,allocated);
+    const stats = updateSkillBonuses(gear.skill,allocated);
+    const traitPanel = renderTraitPanel(stats);
+    const derived = allocated ? traitPanel : null;
     const gearValue = key => gear.panel.get(key)||0;
     const baseAttack = value($(mode === 'magic' ? 'damageMatk' : 'damageAtk'),NaN);
     const collection = collectionDamageValues(collectionTotals,mode,range);
@@ -649,15 +721,22 @@
     const values = Object.fromEntries(fields.map(([key]) => [
       key, value($('panel-'+key)) + collection.values[key] + gearValue(key)
     ]));
+    if(derived){
+      if(magic)values.smatk += derived['S.MATK'];
+      else if(mode==='physical')values.patk += derived['P.ATK'];
+      values.crate += derived['C.RATE'];
+    }
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
-    const attack = baseAttack+attackBonus;
+    const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const extraMultiplier = [...finalGroups,...gearFinalGroups].map(([key])=>gearValue(key))
       .concat(gearValue('areaDamage'),gearValue('allSkill'))
       .reduce((multiplier,bonus)=>multiplier*factor(bonus),1);
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const detailInputs = {
-      ...advanced, STR:advanced.STR+stats.STR, DEX:advanced.DEX+stats.DEX,
-      LUK:advanced.LUK+stats.LUK, POW:advanced.POW+stats.POW,
+      ...advanced, BLV:allocated?.BLV ?? advanced.BLV,
+      STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
+      LUK:(allocated?.LUK ?? advanced.LUK)+stats.LUK, POW:(allocated?.POW ?? advanced.POW)+stats.POW,
+      traitMatk:advanced.traitMatk+(derived?.MATK||0),
       cardAtk:advanced.cardAtk+attackBonus,equipmentMatk:advanced.equipmentMatk+attackBonus,
       areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill')
     };
@@ -706,8 +785,9 @@
       const allSkill = detailed ? detailInputs.allSkill : gearValue('allSkill');
       if(allSkill)appendTotal(totals,'allSkill','全技能傷害',allSkill,'%');
       if(stats['技能終傷%'])appendTotal(totals,'skillFinal','全技能終傷（配裝與收藏）',stats['技能終傷%'],'%');
+      if(allocated)appendTotal(totals,'BLV','Base Lv.',allocated.BLV);
       for(const key of ['STR','AGI','VIT','INT','DEX','LUK','POW','STA','WIS','SPL','CON','CRT','MHP','MSP','MHP%','MSP%']){
-        if(stats[key])appendTotal(totals,key,key,stats[key],key.endsWith('%')?'%':'');
+        if(stats[key] || allocated?.[key])appendTotal(totals,key,key,(allocated?.[key]||0)+stats[key],key.endsWith('%')?'%':'');
       }
     }
     const detailedResults = $('damageDetailedResults');
@@ -747,6 +827,10 @@
     refreshCollection();
   });
   window.addEventListener('storage',event => {
+    if(event.key === charPoints.storageKey || event.key === null){
+      readCharacterPlan();
+      renderDamage();
+    }
     if(event.key === collectionSimulation.progressKey || event.key === null)refreshCollection();
   });
   page.addEventListener('input', event => {
@@ -771,6 +855,7 @@
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist'))renderDamage();
   });
+  readCharacterPlan();
   refreshCollection();
   renderRunes();
 })();
