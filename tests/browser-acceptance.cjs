@@ -1600,13 +1600,15 @@ const server=http.createServer((req,res)=>{
         assert.equal(await damageBonus('受到的物理與魔法最終傷害%'),-13);
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/壁壘.*免疫地獄的權能/);
         await mode.selectOption('physical');
-        const beforeMeleeFinal=await damageBonus('shadowMeleeFinal');
-        const beforeRangedFinal=await damageBonus('rangedFinal');
         await rangeField.selectOption('近距離');
+        const beforeMeleeFinal=await damageBonus('shadowMeleeFinal');
         await isgardThird.selectOption('69808');
         assert.equal(await damageBonus('shadowMeleeFinal'),beforeMeleeFinal+7);
         await rangeField.selectOption('遠距離');
-        assert.equal(await damageBonus('shadowMeleeFinal'),beforeMeleeFinal);
+        const rangedWithMeleeEnchant=await damageBonus('shadowMeleeFinal');
+        await isgardThird.selectOption('');
+        assert.equal(await damageBonus('shadowMeleeFinal'),rangedWithMeleeEnchant);
+        const beforeRangedFinal=await damageBonus('rangedFinal');
         await isgardThird.selectOption('69813');
         assert.equal(await damageBonus('rangedFinal'),beforeRangedFinal+7);
         await rangeField.selectOption(previousRange);
