@@ -124,6 +124,12 @@ a{color:#77a9ff}
 .pet-affix-targets label{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:7px;min-height:38px}
 .pet-affix-targets label span{overflow-wrap:anywhere}
 .pet-affix-targets input[type=checkbox]{width:18px;height:18px;accent-color:#27655e}
+.auction-pool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:10px}
+.auction-pool-grid h3{font-size:inherit}
+.auction-pool-grid ul{list-style:none;margin:0;padding:0}
+.auction-pool-grid li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.auction-pool-grid li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+
 .pet-affix-expectation{width:100%;border-collapse:collapse;margin:10px 0}
 .pet-affix-expectation caption{text-align:left;font-weight:700;margin-bottom:5px}
 .pet-affix-expectation :is(th,td){padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
@@ -182,8 +188,8 @@ a{color:#77a9ff}
 @media(max-width:600px){.starro-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.starro-navigation a{padding:9px 4px;font-size:13px}}
 </style>
 <script src="supabase-config.js"></script>
-<script src="starro-config.js"></script>
-<script src="auction-needle-data.js?v=20261223-costumes"></script>
+<script src="starro-config.js?v=auction-weights"></script>
+<script src="auction-needle-data.js?v=weighted-pools"></script>
 <script src="huajin-affix-data.js?v=20261223"></script>
 <script src="equipment-affix-data.js?v=20261223"></script>
 <script defer src="pet-equipment-affixes.js?v=20261223-immunity"></script>
@@ -262,10 +268,7 @@ a{color:#77a9ff}
 
 <section class="card" id="auctionNeedleCard" data-starro-feature="auctionNeedle">
 <h2>🪡 競標針</h2>
-<p class="tiny">
-每次 <b>19 紅利</b>。固定取得第1詞；第2詞出現率 50%；只有出現第2詞後才判定第3詞 10%；第3詞出現後，兩個特殊詞再各自判定 0.1%。<br>
-同一詞池內所有能力皆為等機率，數值於該能力範圍內等機率隨機。
-</p>
+<p class="tiny" id="auctionNeedleSummary"></p>
 
 <div class="actions">
   <button class="primary" onclick="auctionNeedleBatch(1)">洗 1 次</button>
@@ -282,37 +285,7 @@ a{color:#77a9ff}
 
 <details style="margin-top:12px">
   <summary style="cursor:pointer;font-weight:700">查看目前詞池</summary>
-  <div class="tiny" style="line-height:1.85;margin-top:10px">
-    <b>第1詞（固定出現）</b><br>
-    STR / AGI / VIT / INT / DEX / LUK +1～10<br>
-    MHP / MSP +5～25%<br>
-    ATK / MATK +5～15%<br>
-    DEF / MDEF +5～50、CRI +1～30、完全迴避 +1～10<br>
-    遠距離攻擊增加 +5～25%、近距離物理傷害 +5～25%、全屬性魔法傷害 +5～25%<br>
-    武器不可破壞、鎧甲不可破壞、刪除對武器大小的懲罰、不會被擊退<br>
-    首領類怪物物理防禦忽視 35～65%、首領類怪物魔法防禦忽視 35～65%<br><br>
-
-    <b>第2詞（50%）</b><br>
-    POW / SPL / STA / WIS / CON / CRT +1～10<br>
-    P.ATK / S.MATK / H.PLUS / C.RATE +1～10<br>
-    受到遠距離攻擊傷害減少 +1～5%、受到近距離物理傷害減少 +1～5%<br>
-    對所有屬性攻擊的抗性 +1～5%、變動施法時間減少 +5～25%、技能後延遲減少 +5～25%<br>
-    對首領 / 全體型 / 屬性 / 種族魔物的物理或魔法攻擊增加 +1～15%<br>
-    對所有種族 / 階級 / 體型攻擊的抗性 +1～5%<br>
-    減少物理 / 魔法反射傷害 +15～65%<br>
-    無視所有種族 25～65% 物理抗性 / 魔法抗性<br><br>
-
-    <b>第3詞（10%）</b><br>
-    對首領 / 全體型 / 屬性 / 種族魔物的物理或魔法攻擊增加 +1～15%<br>
-    全屬性增加 +1～10、全特殊屬性增加 +1～5<br>
-    移動速度 +5～65%、誘導攻擊 +0～30%<br>
-    減少物理 / 魔法反射傷害 +5～65%、掉落率 +1～10%<br>
-    技能冷卻時間減少 0.1～0.3 秒、雜物掉落量增加 +1～2<br>
-    精煉成功率增加 +1～3%、升階成功率增加 +1～5%、ASPD上限增加 +1～2<br>
-    抗性 / 減傷類效果上限 +1～9%（不可疊加）<br>
-    無視魔法效果解除、死亡時身上的技能BUFF效果不會被清除（第2詞50% → 第3詞10% → 各自0.1%）<br>
-    10～50% 機率反射單體魔法
-  </div>
+  <div id="auctionNeedlePools" class="auction-pool-grid tiny"></div>
 </details>
 </section>
 <section class="card" id="weaponIdentifyCard">
@@ -2113,9 +2086,6 @@ renderSteps();
 /* ===== 競標針 ===== */
 function auctionNeedleCost(){return Math.max(0,Number(window.StarroConfig?.get("features.auctionNeedle.cost",19)??19));}
 
-function auctionNeedlePool(slot){
-  return STARRO_AUCTION_NEEDLE.pool(slot,window.StarroConfig?.get("features.auctionNeedle",{}));
-}
 const {specialMagic:AUCTION_SPECIAL_MAGIC,specialBuff:AUCTION_SPECIAL_BUFF}=STARRO_AUCTION_NEEDLE;
 
 let auctionNeedleState={
@@ -2128,57 +2098,37 @@ let auctionNeedleState={
   threeResults:[]
 };
 
-function auctionNeedleInt(min,max){
-  return min+Math.floor(Math.random()*(max-min+1));
+function auctionNeedleModel(){
+  return STARRO_AUCTION_NEEDLE.model(window.StarroConfig?.get("features.auctionNeedle",{}));
 }
-function auctionNeedlePick(pool){
-  const x=pool[Math.floor(Math.random()*pool.length)];
-  if(x[1]===null)return x[0];
-  let value=auctionNeedleInt(x[1],x[2]);
-  if(x[3]==="0.1秒") return `${x[0]} ${(value/10).toFixed(1)} 秒`;
-  return `${x[0]} +${value}${x[3]}`;
+function auctionNeedleEffect(name,value,unit){
+  if(value===null)return name;
+  if(unit==="0.1秒")return `${name} ${value} 秒`;
+  return `${name} +${value}${unit??""}`;
 }
-function auctionNeedleThird(){
-  // 第3詞已經通過10%出現判定後：
-  // 特殊詞各自0.1%，以獨立判定處理；若同時中，隨機取其中一條，確保第3詞仍只有一條。
-  const magic=Math.random()<((window.StarroConfig?.get("features.auctionNeedle.specialMagicRate",0.1)||0)/100);
-  const buff=Math.random()<((window.StarroConfig?.get("features.auctionNeedle.specialBuffRate",0.1)||0)/100);
-
-  if(magic && buff){
-    if(Math.random()<0.5){
-      auctionNeedleState.specialMagic++;
-      return {text:AUCTION_SPECIAL_MAGIC,special:true,rank:3};
-    }else{
-      auctionNeedleState.specialBuff++;
-      return {text:AUCTION_SPECIAL_BUFF,special:true,rank:3};
-    }
-  }
-  if(magic){
-    auctionNeedleState.specialMagic++;
-    return {text:AUCTION_SPECIAL_MAGIC,special:true,rank:3};
-  }
-  if(buff){
-    auctionNeedleState.specialBuff++;
-    return {text:AUCTION_SPECIAL_BUFF,special:true,rank:3};
-  }
-
-  return {text:auctionNeedlePick(auctionNeedlePool(3)),special:false,rank:1};
+function refreshAuctionNeedleChances(){
+  const {pools,specialChance}=auctionNeedleModel();
+  const rate=chance=>`${Number((chance*100).toFixed(4))}%`;
+  const captions=["必定出現",`${rate(pools[1].chance)} 機率出現`,`第 2 詞出現後 ${rate(pools[2].chance)} 機率出現`];
+  document.getElementById("auctionNeedleSummary").textContent=
+    `每次 ${auctionNeedleCost()} 紅利。第 1 詞必定出現，第 2 詞 ${rate(pools[1].chance)}。第 2 詞出現後，第 3 詞 ${rate(pools[2].chance)}。任一特殊詞單抽機率約 ${(specialChance*100).toFixed(5)}%。`;
+  document.getElementById("auctionNeedlePools").innerHTML=pools.map(({entries,total},index)=>
+    `<section><h3>第 ${index+1} 詞（${captions[index]}）</h3><ul>`+
+    entries.map(({row:[name,min,max,unit],weight})=>{
+      const range=min===null ? null : unit==="0.1秒" ? `${min/10}～${max/10}` : `${min}～${max}`;
+      return `<li><span>${esc(auctionNeedleEffect(name,range,unit))}</span><span>${(weight/total*100).toFixed(2)}%</span></li>`;
+    }).join("")+"</ul></section>"
+  ).join("");
 }
-function auctionNeedleOnce(){
-  const lines=[auctionNeedlePick(auctionNeedlePool(1))];
-  let special=false;
-
-  if(Math.random()<((window.StarroConfig?.get("features.auctionNeedle.secondRate",50)||0)/100)){
-    lines.push(auctionNeedlePick(auctionNeedlePool(2)));
-    auctionNeedleState.second++;
-
-    if(Math.random()<((window.StarroConfig?.get("features.auctionNeedle.thirdRate",10)||0)/100)){
-      const third=auctionNeedleThird();
-      lines.push(third.text);
-      auctionNeedleState.third++;
-      special=third.special;
-    }
-  }
+function auctionNeedleOnce(model=auctionNeedleModel()){
+  const effects=STARRO_AUCTION_NEEDLE.roll(model);
+  const lines=effects.map(({name,value,unit})=>auctionNeedleEffect(name,unit==="0.1秒"&&value!==null?(value/10).toFixed(1):value,unit));
+  const third=effects[2]?.name;
+  const special=third===AUCTION_SPECIAL_MAGIC || third===AUCTION_SPECIAL_BUFF;
+  if(effects.length>=2)auctionNeedleState.second++;
+  if(third)auctionNeedleState.third++;
+  if(third===AUCTION_SPECIAL_MAGIC)auctionNeedleState.specialMagic++;
+  if(third===AUCTION_SPECIAL_BUFF)auctionNeedleState.specialBuff++;
 
   auctionNeedleState.draws++;
   const rec={
@@ -2201,8 +2151,9 @@ function auctionNeedleOnce(){
 }
 function auctionNeedleBatch(n){
   let last=null,three=[];
+  const model=auctionNeedleModel();
   for(let i=0;i<n;i++){
-    last=auctionNeedleOnce();
+    last=auctionNeedleOnce(model);
     if(last.lines.length===3)three.push(last);
   }
 
@@ -2210,34 +2161,37 @@ function auctionNeedleBatch(n){
   now.innerHTML=
     `<div class="stat"><span class="label">本次 ${n.toLocaleString()} 次｜花費 ${(n*auctionNeedleCost()).toLocaleString()} 紅利</span>`+
     `<div style="line-height:1.9;margin-top:8px"><b>最後一次</b><br>`+
-    last.lines.map((x,i)=>`${i+1}. ${x}`).join("<br>")+
+    last.lines.map((x,i)=>`${i+1}. ${esc(x)}`).join("<br>")+
     `${three.length?`<br><br><b class="ok">本批出現 3 詞：${three.length} 次</b>`:""}`+
     `</div></div>`;
 
   auctionNeedleRender();
 }
 function auctionNeedleUntilSpecial(){
+  const model=auctionNeedleModel();
+  const now=document.getElementById("auctionNeedleNow");
+  if(!model.specialChance){
+    now.textContent="目前設定的特殊詞機率為 0%。";
+    return;
+  }
   let tries=0;
   let rec=null;
-
   do{
     tries++;
-    rec=auctionNeedleOnce();
+    rec=auctionNeedleOnce(model);
   }while(!rec.special);
 
-  const hit=rec.lines[2] || "";
-  const effectiveRate=(window.StarroConfig?.get("features.auctionNeedle.secondRate",50)/100)*(window.StarroConfig?.get("features.auctionNeedle.thirdRate",10)/100)*((window.StarroConfig?.get("features.auctionNeedle.specialMagicRate",0.1)+window.StarroConfig?.get("features.auctionNeedle.specialBuffRate",0.1))/100);
-
-  document.getElementById("auctionNeedleNow").innerHTML=
-    `<div class="stat"><span class="label">洗到特殊詞｜依原始機率實際模擬</span>`+
+  const expected=1/model.specialChance;
+  const format=value=>value.toLocaleString("zh-TW",{minimumFractionDigits:2,maximumFractionDigits:2});
+  now.innerHTML=
+    `<div class="stat"><span class="label">洗到特殊詞</span>`+
     `<div style="line-height:1.9;margin-top:8px">`+
-    `<b class="ok">第 ${tries.toLocaleString()} 抽洗到：${hit}</b><br>`+
-    rec.lines.map((x,i)=>`${i+1}. ${x}`).join("<br>")+
+    `<b class="ok">第 ${tries.toLocaleString()} 抽洗到：${esc(rec.lines[2])}</b><br>`+
+    rec.lines.map((x,i)=>`${i+1}. ${esc(x)}`).join("<br>")+
     `<br><br>本次花費 ${(tries*auctionNeedleCost()).toLocaleString()} 紅利`+
-    `<br>任一特殊詞單抽總機率約 ${(effectiveRate*100).toFixed(4)}%`+
-    `<br>10,000 抽成本 ${(10000*auctionNeedleCost()).toLocaleString()} 紅利`+
+    `<br>任一特殊詞單抽機率約 ${(model.specialChance*100).toFixed(5)}%`+
+    `<br>理論期望 ${format(expected)} 抽，${format(expected*auctionNeedleCost())} 紅利`+
     `</div></div>`;
-
   auctionNeedleRender();
 }
 function auctionNeedleRender(){
@@ -2248,7 +2202,7 @@ function auctionNeedleRender(){
     card("累計花費",(s.draws*auctionNeedleCost()).toLocaleString()+" 紅利")+
     card("第2詞出現",s.second.toLocaleString())+
     card("第3詞出現",s.third.toLocaleString(),"ok")+
-    card("無視魔法效果解除",s.specialMagic.toLocaleString())+
+    card(AUCTION_SPECIAL_MAGIC,s.specialMagic.toLocaleString())+
     card("BUFF不清除",s.specialBuff.toLocaleString());
 
   const top=s.threeResults.slice(0,10);
@@ -2259,7 +2213,7 @@ function auctionNeedleRender(){
         top.map((x,i)=>
           `<div style="padding:8px 0;border-bottom:1px solid var(--line)">`+
           `<b>#${i+1}｜第 ${x.draw.toLocaleString()} 次${x.special?'｜⭐ 特殊詞':''}</b><br>`+
-          x.lines.map((z,j)=>`${j+1}. ${z}`).join("<br>")+
+          x.lines.map((z,j)=>`${j+1}. ${esc(z)}`).join("<br>")+
           `</div>`
         ).join("")+
         `</div></div>`
@@ -2268,7 +2222,7 @@ function auctionNeedleRender(){
   document.getElementById("auctionNeedleRecent").innerHTML=
     s.recent.length
       ? `<div class="stat"><span class="label">最近 10 次</span><div class="tiny" style="line-height:1.9;margin-top:8px">`+
-        s.recent.map(x=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>#${x.draw}</b><br>${x.lines.map((z,j)=>`${j+1}. ${z}`).join("<br>")}</div>`).join("")+
+        s.recent.map(x=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>#${x.draw}</b><br>${x.lines.map((z,j)=>`${j+1}. ${esc(z)}`).join("<br>")}</div>`).join("")+
         `</div></div>`
       : "";
 }
@@ -2295,9 +2249,9 @@ document.addEventListener("starro-config-applied",()=>{
   const h=document.getElementById("huajinCost"),a=document.getElementById("accessoryCost");
   if(h)h.value=StarroConfig.get("features.huajinArmor.cost",49);
   if(a)a.value=StarroConfig.get("features.huajinAccessory.cost",49);
-  const card=document.getElementById("auctionNeedleCard");
-  if(card){const p=card.querySelector("p.tiny");if(p)p.innerHTML=`每次 <b>${StarroConfig.get("features.auctionNeedle.cost",19)} 紅利</b>。固定取得第1詞；第2詞出現率 ${StarroConfig.get("features.auctionNeedle.secondRate",50)}%；只有出現第2詞後才判定第3詞 ${StarroConfig.get("features.auctionNeedle.thirdRate",10)}%；第3詞出現後，兩個特殊詞再各自判定 ${StarroConfig.get("features.auctionNeedle.specialMagicRate",0.1)}% / ${StarroConfig.get("features.auctionNeedle.specialBuffRate",0.1)}%。<br>同一詞池內所有能力皆為等機率，數值於該能力範圍內等機率隨機。`; }
+  refreshAuctionNeedleChances();
 });
+refreshAuctionNeedleChances();
 </script>
 <script src="ro-front-theme.js"></script>
 <script src="front-cms.js?v=20261223-pet-card"></script>

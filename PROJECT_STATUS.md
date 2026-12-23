@@ -5,6 +5,7 @@
 ## 系統與功能
 - 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、monsters、admin 共用十二個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
+- 競標服裝鑑定針依遊戲截圖提供 23／30／24 種詞條。第 2 詞出現率 50%，第 2 詞出現後再以 10% 判定第 3 詞。任一特殊詞單抽機率約 0.01984%，理論期望 5,040 抽。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - 裝備與道具明細的描述、能力及基本資料共用換行處理。1,455 筆以繁星圖鑑核對，六筆星座之印子品項保有原始效果，六把善惡及 37 把神話武器由台灣版補入。共附 731 筆台灣版道具說明，其中 131 筆有階級追加能力段落。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
 - 收藏專區轉蛋道具的紅利 1～63 號與 XR 1～36 號分系列按期數升序，合併清單先列紅利。5 換 1 的相關獎池沿用系列及期數順序。
@@ -21,6 +22,7 @@
 - 善惡武器第 3 洞加入善意之石 Lv.5 與惡意之石 Lv.5。古雲三至五階按傷害類型帶入，恩典搭配取武器當前附魔。第 4 洞收錄 81 款善惡能量，待效果證據補齊後再納入傷害。
 - 傷害區職業對照包含 46 把善惡和 37 把神話。後者依繁星截圖顯示 LT 名稱，裝備圖鑑兩系列均可按系列名稱查詢。
 - 神話武器第 3 洞可選物理能量 5Lv（66593）或魔法能量 5Lv（66598），依武器精煉及評級試算。第 4 洞已列 45 款生體能量名稱。
+- 裝備圖鑑可按懺悔、神話、善惡武器系列篩選。懺悔 36 把型號已有台灣版道具說明，兩把截圖型號已列入圖鑑，編號與效果待核對。已核對的懺悔武器第 3 洞支援物理／魔法能量 5Lv，第 4 洞提供截圖中的 46 款悔恨能量。
 - 古雲配裝的四件競標及三至五階寵物石會帶入對應欄位。爆擊模式依既有選擇，尚未選擇時採技爆版。影子第四洞使用結晶石，第三洞顯示本件評級及繁星追加值的確認狀態。
 - 影子第 3 洞收錄玩家截圖的九顆高級結晶。以各件裝備的評級套用，依物理／魔法、近／遠距及單體／範圍判斷。重複結晶以效果最高的一顆試算。古雲五階與已儲存的對應附魔可套用已核對的結晶。
 - 古雲法系五階的影子鎧甲預帶魔法範圍終傷 +15%，影子耳環預帶技能傷害 +8%。兩件皆為 S 級，且第 4 洞都是暴傷 Lv.10。

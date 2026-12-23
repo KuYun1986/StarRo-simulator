@@ -540,9 +540,22 @@ const server=http.createServer((req,res)=>{
         await p.locator('button[onclick="auctionNeedleBatch(10)"]').click();
         assert.match(await p.locator('#auctionNeedleNow').textContent(),/190 紅利/);
         assert.doesNotMatch(await p.locator('#auctionNeedleNow').textContent(),/第?2\./);
-        await p.evaluate(()=>{Math.random=()=>0;});
+        await p.evaluate(()=>{let index=0;Math.random=()=>index++===6 ? 502.5/504 : 0;});
         await p.locator('button[onclick="auctionNeedleBatch(1)"]').click();
-        assert.match(await p.locator('#auctionNeedleNow').textContent(),/3\. 無視魔法效果解除/);
+        assert.match(await p.locator('#auctionNeedleNow').textContent(),/3\. 免疫魔法效果解除/);
+        const auction=p.locator('#auctionNeedleCard');
+        assert.match(await auction.locator('#auctionNeedleSummary').textContent(),/0\.01984%/);
+        await auction.getByText('查看目前詞池',{exact:true}).click();
+        const auctionPools=auction.locator('#auctionNeedlePools > section');
+        assert.deepEqual(await auctionPools.evaluateAll(rows=>rows.map(row=>row.querySelectorAll('li').length)),[23,30,24]);
+        assert.match(await auctionPools.nth(0).getByText('STR +1～10',{exact:true}).locator('..').textContent(),/4\.35%/);
+        assert.match(await auctionPools.nth(1).getByText('POW +1～10',{exact:true}).locator('..').textContent(),/4\.44%/);
+        assert.match(await auctionPools.nth(2).getByText('免疫魔法效果解除',{exact:true}).locator('..').textContent(),/0\.20%/);
+        assert.match(await auctionPools.nth(2).getByText('移動速度 +25～65%',{exact:true}).locator('..').textContent(),/5\.95%/);
+        await p.evaluate(()=>{let index=0;Math.random=()=>index++===6 ? 502.5/504 : 0;});
+        await auction.getByRole('button',{name:'洗到特殊詞',exact:true}).click();
+        assert.match(await p.locator('#auctionNeedleNow').textContent(),/5,040\.00 抽，95,760\.00 紅利/);
+        await p.evaluate(()=>{Math.random=()=>0;});
         await p.evaluate(()=>{
           const config=window.StarroConfig.all();
           config.features.auctionNeedle.pool1=[['競標針隔離詞條',3,5,'%']];
@@ -746,7 +759,22 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖光劍-LT/);
         assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
         await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('');
+        const weaponSeries=p.getByRole('group',{name:'武器系列',exact:true});
+        for(const [series,count] of [['懺悔武器',38],['神話武器',37],['善惡武器',46]]){
+          const filter=weaponSeries.getByRole('button',{name:series,exact:true});
+          await filter.click();
+          assert.equal(await filter.getAttribute('aria-pressed'),'true');
+          assert.match(await p.locator('#catalogStatus').textContent(),new RegExp('符合條件 '+count+' 筆'));
+        }
+        await weaponSeries.getByRole('button',{name:'懺悔武器',exact:true}).click();
+        await p.locator('#catalogSearch').fill('500019');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.match(await p.locator('#catalogDialogTitle').textContent(),/懺悔覺醒羅馬短劍/);
+        assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
+        await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogReset').click();
+        assert.equal(await weaponSeries.getByRole('button',{name:'全部系列',exact:true}).getAttribute('aria-pressed'),'true');
         await p.locator('#catalogTabAll').click();
         await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
         assert.ok(await p.locator('#catalogResults button[data-action="equipment"]').count()>=1,'unified search did not include equipment');
@@ -2415,6 +2443,14 @@ const server=http.createServer((req,res)=>{
         assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),45);
         await fourthWeaponEnchant.selectOption('server:生體能量(神秘幻滅)');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/生體能量\(神秘幻滅\)（繁星效果待確認）/);
+        await p.locator('#frontSlot4').selectOption('懺悔');
+        await weaponModels.selectOption('640014');
+        assert.ok(await thirdWeaponEnchant.locator('option[value="66593"]').count());
+        await thirdWeaponEnchant.selectOption('66598');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
+        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),46);
+        await fourthWeaponEnchant.selectOption('server:悔恨能量(冰刃斬)');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/悔恨能量\(冰刃斬\)（繁星效果待確認）/);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

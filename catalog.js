@@ -34,7 +34,7 @@ const imageHtml=(src,icon='🎁',loading='lazy')=>{
   const url=safeImage(src);
   return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
-const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',jroUsage:''};
+const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',jroUsage:''};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const collectionSimulation=window.StarroCollectionSimulation;
 const {normalizeSavedKey,keyOf,progressKey,loadSelection,jroCollectionUsage,jroUsageLabels}=collectionSimulation;
@@ -84,8 +84,8 @@ function equipmentEntries(){
     if(!entry.collections.some(x=>keyOf(x)===keyOf(col)))entry.collections.push(col);
   }
   // Reference encyclopedia items remain searchable even when no collection uses them.
-  const refItems=window.StarroReferenceIndex?.items||{};
-  for(const item of Object.values(refItems)){
+  const reference=window.StarroReferenceIndex;
+  for(const item of [...Object.values(reference?.items||{}),...(reference?.pendingEquipment||[])]){
     if(!item||!item.name)continue;
     const key=eqName(item.name);
     if(!m.has(key))m.set(key,{name:item.name,collections:[],sources:[]});
@@ -104,9 +104,10 @@ function equipmentFor(name){
 }
 function equipmentFilters(item){
   const q=normalize(state.query);
-  if(!q&&!state.slots.length)return true;
+  const series=state.tab==='equipment'?state.series:'';
+  if(!q&&!state.slots.length&&!series)return true;
   const meta=equipDetail(item.name);
-  if(!inSlot(item.name+' '+(meta.type||'')))return false;
+  if((series&&series!==meta.series)||!inSlot(item.name+' '+(meta.type||'')))return false;
   return !q||normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
 }
 function relatedCollectionHtml(items){
@@ -398,6 +399,13 @@ function render(){
   $('catalogPagination').hidden=exchange;
   $('catalogGroupMenu').hidden=!unified;
   $('catalogProgress').hidden=gacha||equipment;
+  const seriesFilter=$('catalogWeaponSeries');
+  seriesFilter.hidden=!equipment;
+  for(const button of seriesFilter.querySelectorAll('button')){
+    const active=button.dataset.series===state.series;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  }
   $('catalogViewSwitch').hidden=!gacha;
   $('catalogGachaChannel').hidden=!gacha;
   for(const button of $('catalogGachaChannel').querySelectorAll('button')){
@@ -957,6 +965,10 @@ function init(){
   $('catalogTabSpecial').onclick=()=>{state.tab='special';state.page=1;render()};
   $('catalogTabGacha').onclick=()=>{state.tab='gacha';state.page=1;render()};
   $('catalogTabEquipment').onclick=()=>{state.tab='equipment';state.page=1;render()};
+  $('catalogWeaponSeries').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-series]');
+    if(button){state.series=button.dataset.series;state.page=1;render()}
+  });
   function changeGachaChannel(channel){
     Object.assign(state,{gachaChannel:channel,gachaRanks:[],view:'pools',page:1});
     for(const control of $('catalogRankOptions').querySelectorAll('input'))control.checked=false;
@@ -981,7 +993,7 @@ function init(){
   $('catalogPrev').onclick=()=>{state.page--;render();window.scrollTo({top:250,behavior:'smooth'})};
   $('catalogNext').onclick=()=>{state.page++;render();window.scrollTo({top:250,behavior:'smooth'})};
   $('catalogReset').onclick=()=>{
-    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],page:1,jroUsage:''});
+    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],series:'',page:1,jroUsage:''});
     ['catalogSearch'].forEach(id=>$(id).value='');
     ['catalogProgress'].forEach(id=>$(id).value='all');
     document.querySelectorAll('#catalogSlots input,#catalogGroups input,#catalogRankOptions input').forEach(x=>x.checked=false);
@@ -1058,6 +1070,8 @@ function init(){
     if(['items','pools','exchange'].includes(params.get('view')))state.view=params.get('view');
   }
   if(params.get('tab')==='equipment')state.tab='equipment';
+  const series=params.get('series');
+  if(state.tab==='equipment'&&[...$('catalogWeaponSeries').querySelectorAll('button')].some(button=>button.dataset.series===series))state.series=series;
   const poolId=state.tab==='gacha'&&state.view==='pools'?params.get('pool'):null;
   const query=poolId||params.get('q');
   if(query){state.query=query;$('catalogSearch').value=query;}

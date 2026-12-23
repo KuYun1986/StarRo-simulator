@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-24｜競標鑑定針權重與武器系列篩選
+
+- 依繁星截圖更新競標服裝鑑定針的 23／30／24 筆詞池。第 2 詞出現率為 50%，第 3 詞在第 2 詞出現後以 10% 判定。第 3 池兩種特殊詞各占 1/504，任一種的期望為 5,040 抽。
+- 裝備圖鑑可篩選 38 把懺悔、37 把神話及 46 把善惡武器。懺悔 36 把補入台灣版說明，另兩把按截圖列入待核對。傷害區的懺悔武器第 3 洞可套用兩種能量 5Lv，第 4 洞列出 46 款悔恨能量。 [驗收流程](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-24｜裝備圖鑑換行與善惡武器
 
 - 裝備及道具明細顯示來源的段落與換行。從繁星圖鑑更新 1,455 筆，另附 731 筆台灣版道具說明。魔鬼展翅雙手杖及眾神之王長矛顯示本體、精煉、階級追加及基本資料。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)

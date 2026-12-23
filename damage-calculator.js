@@ -304,7 +304,7 @@
     4:['68533','68534','68535','68536','68537']
   };
   const moralWeaponStones = {'68102':'物理','68107':'法系'};
-  const mythicWeaponEnchants = ['66593','66598'];
+  const weaponEnergyEnchants = ['66593','66598'];
   const moralWeaponEnergy = [
     '四方神符','死靈淨化','忍法砲','詭影閃光','飛刀-旋轉','風魔-構築','風暴衝擊','風暴斬擊','天龍氣息','狂暴粉碎','戰斧熔滅','強力粉碎',
     '三連雷射','閃光衝擊波','聖光打擊-自詠','制裁謳歌','聖光打擊','玄鹿砲','玄鹿葉風','鐵虎咆哮','鐵虎空心爪','金屬狂怒','節奏射擊','大暴雨',
@@ -320,6 +320,12 @@
     '瞬間斬擊','鐵虎咆哮','鐵虎空心爪','致命弱點','ABR','治癒','解除','狼鳥','手推車加農砲','野蠻衝擊','天晨一月','高階陷阱',
     '第三擊：懲治','帝國十字斬','能量轟炸','十字斬擊','追襲射擊','午夜殞落','深淵之塔','心靈波流','神聖花雨'
   ].map(skill=>'生體能量('+skill+')');
+  const penitentWeaponEnergy = [
+    '獨一槍彈','十字斬','大暴雨','玄鹿砲','玄鹿葉風','地獄霜凍','忍法砲','灼熱岩漿','狂暴射擊','制裁謳歌','虎砲','金屬狂怒',
+    '風暴斬擊','風暴衝擊','飛刀','強酸禁地','連續盾擊衝撞','超自然波','夜裡的警惕','暗影刺擊','毀滅風暴','聖十字雨','聖光打擊','雷霆陣地',
+    '戰斧熔滅','爆破衝擊','靈巧刺擊','致命弱點','豔紅魔矢','冰刃斬','鑽石風暴','大地驅動','螺旋射擊','強力粉碎','光輝刺擊','爆發橫掃',
+    '星塵炸裂','追擊突斷','節奏戰波','狂野射擊','神龍貫刺','烈焰爆彈','鐵虎亂舞','雷鳴球','利爪波','羽毛利槍'
+  ].map(skill=>'悔恨能量('+skill+')');
   const starBlessing = '420569';
   const starBlessingEnchants = ['69594','69599'];
   const graceEffects = frontReference.enchants[isgardGrace][1];
@@ -344,7 +350,8 @@
     '龍甲':{4:['Lv.2','Lv.3','特級'],3:['Lv.3','Lv.4','Lv.5','特級']},
     '吉芬':{4:['黑夜吉芬的詠頌 Lv.3']},
     '善惡':{4:moralWeaponEnergy},
-    '神話':{4:mythicWeaponEnergy}
+    '神話':{4:mythicWeaponEnergy},
+    '懺悔':{4:penitentWeaponEnergy}
   };
   function persistable(element,id){
     element.id = id;
@@ -660,7 +667,7 @@
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
     if(hole===3){
       if(frontReference.families['善惡'].includes(itemId))return [...Object.keys(moralWeaponStones),...ids];
-      if(frontReference.families['神話'].includes(itemId))return mythicWeaponEnchants;
+      if(frontReference.families['神話'].includes(itemId)||frontReference.families['懺悔'].includes(itemId))return [...weaponEnergyEnchants,...ids];
     }
     const kaisar = frontReference.families['凱薩'].includes(itemId);
     const dragon = frontReference.families['龍甲'].includes(itemId);
@@ -826,7 +833,7 @@
         const starBlessingEnchant = starBlessingEnchants.includes(select.value);
         const source = (starBlessingEnchant ? name+'專屬附魔 ' : name+'第 '+hole+' 洞 ')+enchant[0];
         const fromStarRo = starBlessingEnchant || Object.hasOwn(moralWeaponStones,select.value) || isgardEnchants[hole]?.includes(select.value) ||
-          mythicWeaponEnchants.includes(select.value) || olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
+          weaponEnergyEnchants.includes(select.value) || olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
           dragonSpecialEnchants[hole]?.includes(select.value) || lifeCapeEnchants[hole]?.includes(select.value) ||
           geffenCapeEnchants[hole]?.includes(select.value) ||
           Object.values(lifeCapeSeasonEnchants).includes(select.value);
@@ -946,7 +953,8 @@
         : STARRO_HUAJIN_AFFIXES[source]?.rows[number-1] ??
           STARRO_EQUIPMENT_AFFIXES[source]?.[number-1] ??
           (number === 4 ? fourthAffixes : number === 5 ? urBooks : STARRO_AUCTION_NEEDLE.pool(number,config));
-      const selected = fixed ? rows[0][0] : saved?.[select.id] ?? select.value;
+      const previousName = fixed ? rows[0][0] : saved?.[select.id] ?? select.value;
+      const selected = source==='costume' && number===3 ? STARRO_AUCTION_NEEDLE.normalizeName(previousName) : previousName;
       const options = new Map();
       for(const row of rows){
         if(!Array.isArray(row) || typeof row[0] !== 'string' || !row[0] || options.has(row[0]))continue;
@@ -959,11 +967,6 @@
           unit:inTenths ? '秒' : unit,step:inTenths || unit==='秒' ? 0.1 : 1,
           effect:effect || (min === null ? name : '')
         });
-      }
-      if(source === 'costume' && number === 3){
-        for(const name of [STARRO_AUCTION_NEEDLE.specialMagic,STARRO_AUCTION_NEEDLE.specialBuff]){
-          options.set(name,{effect:name});
-        }
       }
       field.options = options;
       select.replaceChildren(new Option('未選擇',''),...[...options.keys()].map(name => new Option(name,name)));

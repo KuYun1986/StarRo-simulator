@@ -6,7 +6,7 @@
     features:{
       huajinArmor:{enabled:true,cost:49,stage1Rate:50,stage2Rate:10,ranges:[{min:1,max:5,weight:95},{min:6,max:10,weight:4.5},{min:11,max:14,weight:.45},{min:15,max:15,weight:.05}]},
       huajinAccessory:{enabled:true,cost:49,stage1Rate:50,stage2Rate:10,ranges:[{min:1,max:5,weight:95},{min:6,max:10,weight:4.5},{min:11,max:14,weight:.45},{min:15,max:15,weight:.05}]},
-      auctionNeedle:{enabled:true,cost:19,secondRate:50,thirdRate:10,specialMagicRate:.1,specialBuffRate:.1,pool1:null,pool2:null,pool3:null},
+      auctionNeedle:{enabled:true,cost:19,secondRate:50,thirdRate:10,specialMagicRate:null,specialBuffRate:null,pool1:null,pool2:null,pool3:null},
       dragon:{enabled:true,fourth:{lv2to3:50,lv3toSpecial:25},third:{lv3to4:75,lv4to5:50,lv5toSpecial:25}},
       evilWeapon:{enabled:true,rates:{lv1to2:60,lv2to3:45,lv3to4:30,lv4to5:15}},
       timeBoot:{enabled:true,series:[{name:'希梅爾茲',weight:12},{name:'克羅內克',weight:12},{name:'海茵',weight:12},{name:'施密特',weight:12},{name:'保羅',weight:12},{name:'艾克拉珠',weight:12},{name:'其他',weight:28}],thirdPool:['鬥志','魔力','名弓','尖銳','幸運日','光速瞬移'],types:['力量','敏捷','體質','智力','靈巧','幸運']},
