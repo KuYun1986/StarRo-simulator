@@ -327,16 +327,9 @@
     ['未選擇',''],...StarroDamageLoadout.pets.map(({id,name}) => [name,id]),['自訂寵物','custom']
   ]);
   selectField($('damagePetLevelField'),'damagePetLevel','寵物等級',
-    Array.from({length:11},(_,level) => ['+'+level,String(level)]));
-  const petCollections = new Set([
-    '異常乖巧的女武神','異常乖巧的魔劍士','異常乖巧的魔王','異常乖巧的絕望之神'
-  ]);
-  const petEquipment = [...new Set(ITEMS.filter(item => item.group === '特殊收藏' && petCollections.has(item.name))
-    .flatMap(item => item.required)
-    .filter(name => /^\+\d+\s+(?:進階)?寵物/.test(name))
-    .map(name => name.replace(/^\+\d+\s+/,'')))];
+    Array.from({length:11},(_,level) => ['+'+level,String(level)])).value = '10';
   selectField($('damagePetEquipmentFields'),'damagePetEquipment','寵物裝備',[
-    ['未裝備',''],...petEquipment.map(name => [name,name])
+    ['未裝備',''],...StarroDamageLoadout.petGearOptions
   ]);
   const petStone = selectField($('damagePetEquipmentFields'),'damagePetUrStone','UR 石頭',urStoneOptions);
   petStone.setAttribute('aria-label','寵物裝備 UR 石頭');
@@ -471,8 +464,8 @@
     if(petData){
       records.push(petData.pet.name+'・寵物等級 +'+petLevel+'・'+petData.description[0]);
       effects.push(...petData.effects.map(effect => ({...effect,source:petData.pet.name})));
-    }else if(petName || petLevel){
-      records.push('寵物・'+(petName || '未選擇')+'（等級 +'+petLevel+'、能力待補）');
+    }else if(petId==='custom'){
+      records.push('寵物・'+(petName || '自訂寵物')+'（等級 +'+petLevel+'、能力待補）');
     }
     if(petEquipment){
       const name = petEquipment+(equipmentInfo?'（編號 '+equipmentInfo.id+'）':'')+'・'+

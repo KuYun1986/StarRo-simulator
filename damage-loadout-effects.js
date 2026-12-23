@@ -124,10 +124,10 @@ const StarroDamageLoadout = (() => {
   ]);
 
   const pets = [
-    {id:'9185',name:'(JRO) 蘭特克力斯寵物蛋',skill:'聖母之祈福 Lv.5',minBase:100},
-    {id:'9163',name:'(JRO) 魔王夢羅克寵物蛋',skill:'光之障壁 Lv.1',minBase:100},
-    {id:'9165',name:'(JRO) 絕望之神夢羅克寵物蛋',skill:'化學鎧甲保護 Lv.5'}
-  ];
+    {id:'9185',shortName:'蘭特克力斯',skill:'聖母之祈福 Lv.5',minBase:100},
+    {id:'9163',shortName:'魔王夢羅克',skill:'光之障壁 Lv.1',minBase:100},
+    {id:'9165',shortName:'絕望之神夢羅克',skill:'化學鎧甲保護 Lv.5'}
+  ].map(pet => ({...pet,name:'(JRO) '+pet.shortName+'寵物蛋'}));
 
   function petEffects(id,{baseLevel,baseVit}){
     const pet = pets.find(pet => pet.id===id);
@@ -170,7 +170,9 @@ const StarroDamageLoadout = (() => {
     return item && {id:item.id,owner:pets.find(pet => pet.id===item.petId)};
   }
 
-  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,pets,petEffects};
+  const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
+
+  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = StarroDamageLoadout;

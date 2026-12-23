@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜傷害區寵物裝備清單
+
+- 以 `9ef2b90` 為基準，傷害區只列進階寵物神聖裝甲、進階寵物銀月項鍊及進階寵物夢境耳環，名稱後加上適用寵物。新配裝預設 +10、非常親密，裝備素質與終傷代入總加成。桌面與手機回歸涵蓋選單文字、物理與魔法終傷和舊配裝載入。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-23｜收藏專區轉蛋期數排序
 
 - 紅利轉蛋 1～63 與 XR 轉蛋 1～36 各依期數升序。單獨篩選時各從 1 號開始，合併清單先列紅利系列。5 換 1 的關聯紅利及 XR 來源亦按各自期數排序。回歸驗收覆蓋各系列完整順序及合併清單換頁。 [PR #32](https://github.com/KuYun1986/StarRo-simulator/pull/32)

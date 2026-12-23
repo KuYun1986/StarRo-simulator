@@ -984,6 +984,11 @@ const server=http.createServer((req,res)=>{
         const job=p.getByLabel('職業',{exact:true});
         const portrait=p.getByRole('img',{name:'禁咒魔導士',exact:true});
         assert.equal(await skill.inputValue(),'毀滅彗星');
+        const petLevel=p.getByLabel('寵物等級',{exact:true});
+        const petIntimacy=p.getByLabel('寵物親密度',{exact:true});
+        assert.equal(await petLevel.inputValue(),'10');
+        assert.equal(await petIntimacy.inputValue(),'close');
+        assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/寵物・/);
         assert.ok(await portrait.isVisible());
         assert.equal(await portrait.getAttribute('data-portrait'),'arch-mage');
         assert.equal(await p.locator('#damageJob').textContent(),'禁咒魔導士');
@@ -1073,9 +1078,30 @@ const server=http.createServer((req,res)=>{
         await petSelection.selectOption('custom');
         await p.locator('.damage-pet-equipment summary').click();
         const petEquipment=p.getByLabel('寵物裝備',{exact:true});
-        assert.equal(await petEquipment.locator('option').count(),17);
+        assert.deepEqual(await petEquipment.locator('option').allTextContents(),[
+          '未裝備','進階寵物神聖裝甲（蘭特克力斯）','進階寵物銀月項鍊（魔王夢羅克）','進階寵物夢境耳環（絕望之神夢羅克）'
+        ]);
+        const mode=p.getByLabel('傷害類型',{exact:true});
+        const finalBonus=total.locator('[data-bonus-key="final"]');
+        await petSelection.selectOption('9185');
+        await petEquipment.selectOption('進階寵物神聖裝甲');
+        assert.equal(await total.locator('[data-bonus-key="CRT"]').textContent(),'40');
+        assert.equal(await finalBonus.textContent(),'20%');
+        await mode.selectOption('physical');
+        assert.equal(await finalBonus.textContent(),'20%');
+        await petSelection.selectOption('9163');
+        await petEquipment.selectOption('進階寵物銀月項鍊');
+        assert.equal(await finalBonus.textContent(),'0%');
+        await mode.selectOption('');
+        assert.equal(await finalBonus.textContent(),'30%');
+        await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
+        const after=p.locator('#damageAfter');
+        const withNecklace=Number((await after.textContent()).replace(/,/g,''));
+        await petEquipment.selectOption('');
+        const withoutNecklace=Number((await after.textContent()).replace(/,/g,''));
+        assert.ok(Math.abs(withNecklace-withoutNecklace*1.3)<0.02);
+        await petSelection.selectOption('custom');
         await petEquipment.selectOption('進階寵物夢境耳環');
-        const petLevel=p.getByLabel('寵物等級',{exact:true});
         assert.equal(await petLevel.locator('option').count(),11);
         await petLevel.selectOption('10');
         await p.getByLabel('寵物親密度',{exact:true}).selectOption('close');
@@ -1123,7 +1149,6 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageRuneSummary').textContent(),'符文（已選 2 套）');
 
         await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
-        const after=p.locator('#damageAfter');
         const reduction=p.getByLabel('目標減傷係數',{exact:true});
         assert.match(await p.locator('#damageActiveFormula').textContent(),/魔法傷害＝MATK/);
         assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),'1%');
@@ -1132,7 +1157,6 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/進階寵物夢境耳環/);
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/寵物・隔離測試寵物（等級 \+10、能力待補）/);
         assert.equal(await after.textContent(),'1,176,586.88');
-        const mode=p.getByLabel('傷害類型',{exact:true});
         await mode.selectOption('physical');
         await p.getByLabel('面板 ATK',{exact:true}).fill('1000');
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,215');
@@ -1234,6 +1258,21 @@ const server=http.createServer((req,res)=>{
         assert.equal(await gardenLevel.inputValue(),'15');
         assert.equal(await urLevel.inputValue(),'1');
         assert.equal(await reduction.inputValue(),'99.93');
+        await p.evaluate(()=>{
+          const key='starro_damage_loadout';
+          const saved=JSON.parse(localStorage.getItem(key));
+          saved.damagePetEquipment='寵物神聖裝甲';
+          saved.damagePetLevel='0';
+          saved.damagePetIntimacy='normal';
+          saved.damageUseGear=true;
+          localStorage.setItem(key,JSON.stringify(saved));
+        });
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await petEquipment.inputValue(),'');
+        assert.equal(await petLevel.inputValue(),'0');
+        assert.equal(await petIntimacy.inputValue(),'normal');
+        assert.equal(await petFirst.inputValue(),'MATK');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/MATK.*先選擇寵物裝備/);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
