@@ -22,14 +22,14 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=stack-penetration-stones"></script>
-  <script defer src="front-gear-reference.js?v=faith-head-fourth-max"></script>
+  <script defer src="damage-loadout-effects.js?v=isgard-element-matchup"></script>
+  <script defer src="front-gear-reference.js?v=isgard-enchants"></script>
   <script defer src="damage-weapon-reference.js?v=applied-stats"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-recommended-loadouts.js?v=physical-five-penetration"></script>
-  <script defer src="damage-calculator.js?v=final-multipliers"></script>
+  <script defer src="damage-recommended-loadouts.js?v=isgard-enchants"></script>
+  <script defer src="damage-calculator.js?v=isgard-element-matchup"></script>
   <script defer src="skill-multipliers.js?v=damage-cloud"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -265,11 +265,18 @@
         <label hidden>目標 MDEF
           <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
         </label>
-        <label id="damageTargetElementField" hidden>目標屬性
+        <label>目標屬性
           <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>
-            <option value="">請選擇</option>
-            <option value="dark">闇屬性</option>
+            <option value="">未指定</option>
             <option value="other">其他屬性</option>
+          </select>
+        </label>
+        <label id="damageTargetElementLevelField" hidden>目標屬性等級
+          <select id="damageTargetElementLevel" aria-label="目標屬性等級" data-damage-persist>
+            <option value="1">Lv.1</option>
+            <option value="2">Lv.2</option>
+            <option value="3">Lv.3</option>
+            <option value="4">Lv.4</option>
           </select>
         </label>
         <label id="damageTargetRaceField" hidden>目標種族
@@ -308,6 +315,32 @@
         </label>
       </div>
       <p id="damageCriticalStatus" class="tiny"></p>
+      <details class="damage-modifiers">
+        <summary>攻擊屬性與屬性克制</summary>
+        <div class="damage-fields">
+          <label>技能／武器屬性
+            <select id="damageAttackElement" aria-label="技能／武器屬性" data-damage-persist>
+              <option value="">依技能／未指定</option>
+            </select>
+          </label>
+          <label>轉屬後屬性（糖果／肯貝特）
+            <select id="damageConvertedElement" aria-label="轉屬後屬性" data-damage-persist>
+              <option value="">未轉屬</option>
+            </select>
+          </label>
+        </div>
+        <p id="damageElementStatus" class="tiny"></p>
+        <div class="damage-collections" data-damage-mode="magic">
+          <label><input id="damageFireBloom" type="checkbox" data-damage-persist> 萬紫千紅降火耐 −100%</label>
+          <p class="tiny">以原火耐 0% 試算。地屬性目標不套用。</p>
+        </div>
+        <details>
+          <summary>各攻擊屬性的增傷</summary>
+          <p class="tiny">只計入命中前的攻擊屬性。希梅的無屬性魔法增傷可填在無屬性欄。</p>
+          <div class="damage-fields" id="damageElementBonuses"></div>
+        </details>
+        <p class="tiny">屬剋石的命中倍率採 Renewal 相剋表試算。 <a href="https://github.com/rathena/rathena/blob/master/db/re/attr_fix.yml" target="_blank" rel="noopener">參考屬性表</a></p>
+      </details>
       <details class="damage-modifiers">
         <summary>結晶換算加成</summary>
         <p class="tiny">P.ATK、S.MATK、C.RATE 請填已含百分比、未含此處所選結晶的面板值。這裡填入的百分比只換算結晶平面值。星座之印請在符合武器條件且已觸發時選用。 <a href="shadow.html#damageMultiplierCompare">比對影子結晶公式</a></p>

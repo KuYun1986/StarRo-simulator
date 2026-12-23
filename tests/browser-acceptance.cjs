@@ -1515,7 +1515,14 @@ const server=http.createServer((req,res)=>{
           '伊斯加爾特遊俠頭冠[1]（400107）','伊斯加爾特魔法師頭冠[1]（400106）'
         ]);
         await isgard.selectOption('400106');
-        assert.ok(await p.getByLabel('頭上第 4 洞附魔',{exact:true}).isHidden());
+        const isgardSecond=p.locator('#frontEnchant0-2');
+        const isgardThird=p.locator('#frontEnchant0-3');
+        const isgardFourth=p.locator('#frontEnchant0-4');
+        for(const [select,options] of [
+          [isgardSecond,['','68743','68746','68749','68752','68755']],
+          [isgardThird,['','68736','68737','68738','68739','69808','69813','69818','69823','69828']],
+          [isgardFourth,['','68735','69803']]
+        ])assert.deepEqual(await select.locator('option').evaluateAll(elements=>elements.map(option=>option.value)),options);
         await p.locator('.damage-front-specs summary').click();
         const topRefine=p.getByLabel('頭上精煉',{exact:true});
         const topGrade=p.getByLabel('頭上評級',{exact:true});
@@ -1530,6 +1537,85 @@ const server=http.createServer((req,res)=>{
             assert.ok(abilities.some(entry=>entry.includes(tier+' 級・'+effect)));
           }
         }
+        await mode.selectOption('magic');
+        await topGrade.selectOption('A');
+        await topRefine.selectOption('21');
+        await topGrade.selectOption('A');
+        const magicElementBefore=await damageBonus('elementMagic');
+        const targetElementBefore=await damageBonus('element');
+        const rankBefore=await damageBonus('rank');
+        const defenseBefore=await damageBonus('DEF');
+        const magicDefenseBefore=await damageBonus('MDEF');
+        await isgardSecond.selectOption('68752');
+        await isgardThird.selectOption('68739');
+        await isgardFourth.selectOption('68735');
+        const magicDefense=p.locator('#damageGraceStone1');
+        await magicDefense.check();
+        await p.locator('#damageGraceNebula').selectOption('特級魔力星雲');
+        assert.equal(await damageBonus('elementMagic'),magicElementBefore+200);
+        assert.equal(await damageBonus('element'),targetElementBefore);
+        assert.equal(await damageBonus('DEF'),defenseBefore+150);
+        assert.equal(await damageBonus('MDEF'),magicDefenseBefore+50);
+        assert.equal(await damageBonus('固定詠唱秒'),-1);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/心印\(魔法師\) A 級・S\.MATK \+10%.*?已套用/);
+        await topGrade.selectOption('S');
+        assert.equal(await damageBonus('elementMagic'),magicElementBefore+350);
+        assert.equal(await damageBonus('element'),targetElementBefore+20);
+        assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/恩典 SS 級・INT/);
+        await topGrade.selectOption('SS');
+        assert.equal(await damageBonus('rank'),rankBefore+30);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/恩典 SS 級・INT \+25（角色素質）/);
+        await isgardSecond.selectOption('68755');
+        assert.equal(await damageBonus('全技能冷卻秒'),-1.5);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await isgardSecond.inputValue(),'68755');
+        assert.equal(await isgardThird.inputValue(),'68739');
+        assert.ok(await magicDefense.isChecked());
+        await p.locator('.damage-front-specs').evaluate(details=>details.open=true);
+        await isgardFourth.selectOption('');
+        const baseSize=await damageBonus('size');
+        const baseRace=await damageBonus('race');
+        const baseFinal=await damageBonus('final');
+        await isgardFourth.selectOption('69803');
+        assert.ok(await p.locator('#damageIsgardGracePairs').isHidden());
+        assert.equal(await damageBonus('size'),baseSize+10);
+        assert.equal(await damageBonus('race'),baseRace+10);
+        await topGrade.selectOption('A');
+        assert.equal(await damageBonus('element'),targetElementBefore);
+        await topGrade.selectOption('SS');
+        assert.equal(await damageBonus('element'),targetElementBefore+50);
+        assert.equal(await damageBonus('final'),baseFinal);
+        await topGrade.selectOption('SSS');
+        assert.equal(await damageBonus('final'),baseFinal+3);
+        await isgardThird.selectOption('');
+        const castMatk=await damageBonus('matkPercent');
+        const castRank=await damageBonus('rank');
+        const castFinal=await damageBonus('elementFinal');
+        await isgardThird.selectOption('69823');
+        assert.equal(await damageBonus('matkPercent'),castMatk+150);
+        assert.equal(await damageBonus('rank'),castRank+41);
+        assert.equal(await damageBonus('elementFinal'),castFinal+7);
+        await isgardThird.selectOption('69828');
+        assert.equal(await damageBonus('解除觸發機率%'),15);
+        assert.equal(await damageBonus('受到的物理與魔法最終傷害%'),-13);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/壁壘.*免疫地獄的權能/);
+        await mode.selectOption('physical');
+        await rangeField.selectOption('近距離');
+        const beforeMeleeFinal=await damageBonus('shadowMeleeFinal');
+        await isgardThird.selectOption('69808');
+        assert.equal(await damageBonus('shadowMeleeFinal'),beforeMeleeFinal+7);
+        await rangeField.selectOption('遠距離');
+        const rangedWithMeleeEnchant=await damageBonus('shadowMeleeFinal');
+        await isgardThird.selectOption('');
+        assert.equal(await damageBonus('shadowMeleeFinal'),rangedWithMeleeEnchant);
+        const beforeRangedFinal=await damageBonus('rangedFinal');
+        await isgardThird.selectOption('69813');
+        assert.equal(await damageBonus('rangedFinal'),beforeRangedFinal+7);
+        await rangeField.selectOption(previousRange);
+        await isgardSecond.selectOption('');
+        await isgardThird.selectOption('');
+        await isgardFourth.selectOption('');
+        await mode.selectOption(previousMode);
         await topGrade.selectOption('');
         await topRefine.selectOption('');
         await p.locator('.damage-front-specs summary').click();
@@ -1752,6 +1838,12 @@ const server=http.createServer((req,res)=>{
             await presetStage.selectOption(stage);
             await applyPreset.click();
             assert.equal(await mode.inputValue(),type);
+            if(Number(stage)>=4){
+              assert.equal(await p.locator('#frontEnchant0-2').inputValue(),type==='magic'?'68752':'68746');
+              assert.equal(await p.locator('#frontEnchant0-3').inputValue(),type==='magic'?'68739':'68737');
+              assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'68735');
+              assert.equal(await p.locator('#damageGraceStone1').isChecked(),false);
+            }
             assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
             assert.match(await p.locator('#damageCriticalStatus').textContent(),/^技爆版・爆傷 ×/);
             for(const slot of [0,1,2,3])assert.notEqual(await p.locator('#damageCostume'+slot+'UrStone').inputValue(),'');
@@ -1987,6 +2079,57 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await stacks.inputValue(),'75');
         assert.equal(await p.locator('#damageTargetMDEF').inputValue(),'129');
+        await skill.selectOption('毀滅彗星');
+        await p.locator('#damageDetailedFields').evaluate(details=>details.open=true);
+        await p.locator('#detail-traitMatk').fill('1000');
+        const targetElement=p.locator('#damageTargetElement');
+        const attackConversion=p.locator('#damageConvertedElement');
+        await p.evaluate(()=>{
+          const bonuses=document.querySelector('#damageElementBonuses');
+          bonuses.closest('details').open=true;
+          document.querySelector('#damageAttackElement').closest('details').open=true;
+        });
+        await p.locator('#damageElementBonus-magic-neutral').fill('100');
+        await p.locator('#damageElementBonus-magic-fire').fill('500');
+        await p.locator('#damageFireBloom').check();
+        for(const formula of ['panel','detailed']){
+          await formulaMode.selectOption(formula);
+          await targetElement.selectOption('neutral');
+          const neutralDamage=await amount('#damageAfter');
+          assert.ok(neutralDamage>0);
+          assert.equal(await bonusValue('elementMagic').textContent(),'100%');
+          await targetElement.selectOption('earth');
+          await p.locator('#damageTargetElementLevel').selectOption('1');
+          assert.ok(Math.abs(await amount('#damageAfter')-neutralDamage*1.5)<0.03);
+          assert.equal(await bonusValue('hitElementEffectiveness').textContent(),'150%');
+          await attackConversion.selectOption('fire');
+          assert.equal(await bonusValue('elementMagic').textContent(),'500%');
+          assert.ok(Math.abs(await amount('#damageAfter')-neutralDamage*4.5)<0.07);
+          assert.match(await p.locator('#damageElementStatus').textContent(),/地屬性目標不套用萬紫千紅/);
+          await attackConversion.selectOption('');
+        }
+        await mode.selectOption('physical');
+        await formulaMode.selectOption('panel');
+        await p.locator('#damageAtk').fill('1000');
+        await formulaMode.selectOption('detailed');
+        await p.locator('#detail-weaponAtk').fill('1000');
+        await p.locator('#damageElementBonus-physical-holy').fill('100');
+        await p.locator('#damageAttackElement').selectOption('neutral');
+        for(const formula of ['panel','detailed']){
+          await formulaMode.selectOption(formula);
+          await targetElement.selectOption('neutral');
+          const neutralDamage=await amount('#damageAfter');
+          assert.ok(neutralDamage>0);
+          await targetElement.selectOption('dark');
+          const darkDamage=await amount('#damageAfter');
+          assert.ok(Math.abs(darkDamage-neutralDamage*1.25)<0.03);
+          const front= formula==='detailed' ? await amount('#damageDetailedResults [data-bonus-key="stage1"]') : 0;
+          const back= formula==='detailed' ? await amount('#damageDetailedResults [data-bonus-key="stage3"]') : 1;
+          await attackConversion.selectOption('holy');
+          assert.equal(await bonusValue('elementAttack').textContent(),'100%');
+          assert.ok(Math.abs(await amount('#damageAfter')-darkDamage*(front+2*back)/(front+back))<0.03);
+          await attackConversion.selectOption('');
+        }
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

@@ -56,7 +56,7 @@
     ...finalGroups.map(([key,label]) => [key,label+'（%）',0])
   ];
 
-  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged}){
+  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,hitMultiplier=1}){
     const {BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,allSkill,areaDamage} = inputs;
     if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,
       allSkill,areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
@@ -70,13 +70,13 @@
     const skillDamage = totalAtk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
       factor(areaDamage)*crate;
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
-      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1);
+      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier;
     return Number.isFinite(before) && before >= 0 ? {
       before,after:before*remainingFactor(reduction),stages:[front,weapon,back,totalAtk,skillDamage,before]
     } : null;
   }
 
-  function detailedMagicDamage({inputs,values,skill,groups,reduction,critical}){
+  function detailedMagicDamage({inputs,values,skill,groups,reduction,critical,hitMultiplier=1}){
     const {traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,areaDamage} = inputs;
     if(![traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,
       areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
@@ -89,7 +89,7 @@
     const skillDamage = totalMatk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
       factor(areaDamage)*(critical?crate:1);
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
-      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1);
+      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier;
     return Number.isFinite(before) && before >= 0 ? {
       before,after:before*remainingFactor(reduction),stages:[traitMatk,weapon,back,totalMatk,skillDamage,before]
     } : null;
@@ -158,7 +158,8 @@
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
   const shadowEnchantReference = STARRO_SHADOW_ENCHANTS;
   const shadowGear = Object.entries(shadowEnchantReference.gear);
-  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect,supportBonuses} = StarroDamageLoadout;
+  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect,supportBonuses,
+    attackElements,attackElementBonusTerms,elementMatchup} = StarroDamageLoadout;
   const damageCrystals = STARRO_SHADOW_CRYSTALS.names.filter(name => !name.endsWith('抵抗'));
   const crystalScalingGear = [
     {id:'damageCrystalIsgardBonus',slotId:'frontSlot0',refineId:'damageRefine0',equipment:'伊斯頭',values:[
@@ -271,6 +272,15 @@
     families:{...STARRO_FRONT_REFERENCE.families,'次元':Object.keys(weaponReference.dimensional)},
     gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional}
   };
+  const isgardGrace = '68735';
+  const isgardEnchants = {
+    2:['68743','68746','68749','68752','68755'],
+    3:['68736','68737','68738','68739','69808','69813','69818','69823','69828'],
+    4:[isgardGrace,'69803']
+  };
+  const graceEffects = frontReference.enchants[isgardGrace][1];
+  const graceStonePairs = graceEffects.filter(([, , ,rule])=>rule.grade==='S').map(([, , ,rule])=>rule.pair);
+  const graceNebulaPairs = graceEffects.filter(([, , ,rule])=>rule.grade==='SS').map(([, , ,rule])=>rule.pair);
   const recommendations = STARRO_RECOMMENDED_LOADOUTS;
   const guideItems = new Map(Object.values(recommendations).flat().flatMap(({front}) =>
     Object.values(front).map(item => [item.name,item])));
@@ -405,8 +415,9 @@
       const selected = $(id);
       const value = $(slotId).value;
       const equipped = value===equipment || guideItems.get(value)?.family===equipment;
-      selected.parentElement.hidden = !equipped;
-      if(!equipped || !selected.value)continue;
+      const fromEnchant = equipment==='伊斯頭' && isgardEnchants[3].includes($('frontEnchant0-3').value);
+      selected.parentElement.hidden = !equipped || fromEnchant;
+      if(!equipped || fromEnchant || !selected.value)continue;
       const [variant,name,at20,at30] = values.find(row => row[0]===selected.value);
       const refine = $(refineId).value;
       const source = equipment+'（'+variant+'）';
@@ -529,6 +540,24 @@
     const enchants = variant ? [4,3,2].map(hole => ({
       hole,select:selectField(group,'frontEnchant'+index+'-'+hole,name+'第 '+hole+' 洞附魔',[])
     })) : [];
+    if(name==='頭上'){
+      const pairFields = document.createElement('fieldset');
+      pairFields.id = 'damageIsgardGracePairs';
+      pairFields.className = 'damage-plan-group damage-collections';
+      pairFields.hidden = true;
+      const legend = document.createElement('legend');
+      legend.textContent = '伊斯加爾特的恩典搭配';
+      pairFields.append(legend);
+      for(const [index,pair] of graceStonePairs.entries()){
+        const checkbox = persistable(document.createElement('input'),'damageGraceStone'+index);
+        checkbox.type = 'checkbox';
+        labeledControl(pairFields,pair,checkbox).prepend(checkbox);
+      }
+      selectField(pairFields,'damageGraceNebula','搭配的特級星雲',[
+        ['未搭配',''],...graceNebulaPairs.map(pair=>[pair,pair])
+      ]);
+      group.append(pairFields);
+    }
     const position = name.startsWith('頭') ? '頭飾' : name.startsWith('飾品') ? '飾品' : name;
     const guideEnchants = persistable(document.createElement('input'),'frontGuideEnchants'+index);
     guideEnchants.type = 'text';
@@ -544,6 +573,12 @@
     group.append(cardInfo);
     parent.append(group);
     frontProfiles.push({index,name,equipment,group,summary,variant,enchants,cards,guideEnchants,info,cardInfo,cardPairs,position});
+  }
+
+  function frontEnchantOptions(itemId,hole){
+    if(frontReference.families['伊斯頭'].includes(itemId))return isgardEnchants[hole] || [];
+    const pools = frontReference.gear[itemId]?.[5] || [];
+    return [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
   }
 
   function refreshFrontProfile(row,preserve={}){
@@ -564,9 +599,9 @@
       variant.parentElement.hidden = !ids.length && !weapon;
       variant.disabled = weapon && !ids.length;
       const item = frontItem(row);
-      const enhanceLater = family==='伊斯頭';
+      const itemId = variant.value || guideItems.get(equipment.value)?.id;
       for(const {hole,select} of enchants){
-        const sourceOptions = [...new Set(item?.[5].flatMap(id => frontReference.pools[id][hole-1] || []))];
+        const sourceOptions = frontEnchantOptions(itemId,hole);
         const faithOptions = variant.value==='400401' ? frontReference.faithHeadEnchantCaps[hole] : undefined;
         const options = faithOptions ?? sourceOptions;
         const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
@@ -579,12 +614,8 @@
           legacy.dataset.legacyFrontEnchant = '';
           select.add(legacy);
         }
-        if(enhanceLater && previous && ![...select.options].some(option => option.value===previous)){
-          select.add(new Option('舊設定',previous));
-        }
         select.value = [...select.options].some(option => option.value===previous) ? previous : '';
-        select.disabled = enhanceLater;
-        select.parentElement.hidden = enhanceLater || !options.length && !levels.length;
+        select.parentElement.hidden = !options.length && !levels.length;
       }
     }
     guideEnchants.parentElement.hidden = !guideEnchants.value;
@@ -594,7 +625,9 @@
     info.hidden = !lookup;
     info.replaceChildren();
     if(lookup)info.append(equipmentCatalogLink(lookup));
-    if(lookup && (item && !item[5].length || family==='伊斯頭'))info.append(' ・ 專屬附魔待補');
+    if(lookup && item && !item[5].length && !frontReference.families['伊斯頭'].includes(variant?.value || guideItems.get(equipment.value)?.id)){
+      info.append(' ・ 專屬附魔待補');
+    }
     const pairedCards = [...new Set(item?.[6]?.flatMap(([,ids])=>ids) || [])];
     cardPairs.hidden = !pairedCards.length;
     cardPairs.replaceChildren();
@@ -608,6 +641,9 @@
 
   function selectedFrontEffects(records,effects,{baseLevel,allocated}){
     const weapon = {};
+    const gracePairs = new Set(graceStonePairs.filter((_,index)=>$('damageGraceStone'+index).checked));
+    gracePairs.add($('damageGraceNebula').value);
+    $('damageIsgardGracePairs').hidden = $('frontEnchant0-4').value!==isgardGrace;
     for(const row of frontProfiles){
       const {index,name,equipment,enchants,cards,guideEnchants} = row;
       const refine = frontSpec(index,'Refine');
@@ -623,7 +659,7 @@
       }
       if(wrongJob)continue;
       const add = (source,rows,notes) => {
-        for(const [name,value,unit,{step,min,baseMin,statStep,statMin,grade:requiredGrade,skills}={}] of rows){
+        for(const [name,value,unit,{step,min,baseMin,statStep,statMin,grade:requiredGrade,skills,pair}={}] of rows){
           if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
           if(min && Number(refine)<min)continue;
           if(baseMin && baseLevel<baseMin)continue;
@@ -632,7 +668,8 @@
             : step ? Math.floor(Number(refine)/step) : 1;
           if(!times)continue;
           const pure = statStep || statMin;
-          const blocked = pure && !allocated ? '需套用角色配點以確認純粹 '+pure[0]
+          const blocked = pair && !gracePairs.has(pair) ? '需搭配 '+pair
+            : pure && !allocated ? '需套用角色配點以確認純粹 '+pure[0]
             : baseMin && !Number.isFinite(baseLevel) ? '需有效的 Base Lv.'
             : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
           effects.push({
@@ -657,7 +694,8 @@
         const enchant = frontReference.enchants[select.value];
         if(!enchant)continue;
         const source = name+'第 '+hole+' 洞 '+enchant[0];
-        records.push(source+'（公開附魔資料）');
+        const fromStarRo = isgardEnchants[hole]?.includes(select.value);
+        records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
       }
       if(guideEnchants.value.trim())records.push(name+'附魔 '+guideEnchants.value.trim()+'（洞位或效果待確認）');
@@ -991,6 +1029,19 @@
     $('damageRuneOptions').append(group);
   });
 
+  const elementBonusInputs = {physical:{},magic:{}};
+  for(const [element,label] of Object.entries(attackElements)){
+    for(const id of ['damageAttackElement','damageConvertedElement','damageTargetElement']){
+      $(id).add(new Option(label+'屬性',element));
+    }
+    for(const mode of ['physical','magic']){
+      const input = persistable(document.createElement('input'),'damageElementBonus-'+mode+'-'+element);
+      Object.assign(input,{type:'number',step:'any',inputMode:'decimal'});
+      const labelText = label+'屬性'+(mode==='magic'?'魔法':'物理')+'增傷（%）';
+      labeledControl($('damageElementBonuses'),labelText,input).dataset.damageMode = mode;
+      elementBonusInputs[mode][element] = input;
+    }
+  }
   const savedFields = [...page.querySelectorAll('[data-damage-persist]')];
   const petRefineMenu = $('damagePetRefine');
   const petVitMenu = $('damagePetVit');
@@ -1172,7 +1223,8 @@
   function recommendationValues(preset){
     const values = {
       damageType:presetType.value, damageUseGear:true,
-      damageCriticalFormula:$('damageCriticalFormula').value || 'skill'
+      damageCriticalFormula:$('damageCriticalFormula').value || 'skill',
+      damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:''
     };
     const affixes = new Map(affixFields.map(field => [field.select.id,field]));
     for(const {select,amount,source} of affixFields){
@@ -1197,8 +1249,7 @@
       if(variant)values[variant.id] = familyHasVariants || name==='頭下' ? item?.id || '' : '';
       const remaining = new Set(item?.enchants);
       for(const {hole,select} of enchants){
-        const pools = frontReference.gear[item?.id]?.[5] || [];
-        const ids = pools.flatMap(pool => frontReference.pools[pool][hole-1] || []);
+        const ids = frontEnchantOptions(item?.id,hole);
         const resolved = ids.find(id => remaining.has(id) || remaining.has(frontReference.enchants[id][0]));
         values[select.id] = resolved || '';
         if(resolved){
@@ -1360,7 +1411,7 @@
     return preview;
   }
 
-  function loadoutEffects(mode,range,detailed,allocated){
+  function loadoutEffects(mode,range,detailed,allocated,attackElement){
     const effects = [];
     const records = [];
     const huajinSlots = new Set();
@@ -1380,7 +1431,7 @@
     const wrongPet = Boolean(equipmentInfo && petData && equipmentInfo.owner.id!==petId);
     $('damagePetNameField').hidden = petId!=='custom';
     $('damagePetVitField').hidden = petId!=='9163' || Boolean(allocated);
-    $('damageTargetElementField').hidden = $('damageTargetRaceField').hidden = petId!=='9185';
+    $('damageTargetRaceField').hidden = petId!=='9185';
     $('damagePetInfo').hidden = !petData;
     $('damagePetInfo').textContent = petData ? '編號 '+petId+'・'+petData.description.join('。')+'。' : '';
     if(petData){
@@ -1477,7 +1528,7 @@
           if(!stackable)seen.add(stone);
           addStone(key,result.amount);
           note = key==='recastChance' ? '再施放機率 60%，另計期望傷害'
-            : key==='element' ? '已套用 +50%，屬性相剋倍率待確認'
+            : key==='element' ? '已套用 +50%，命中相剋另依目標屬性計算'
             : '已套用 '+displayEffect.format(result.amount)+'%';
         }
       }
@@ -1565,7 +1616,8 @@
     const gearEffects = applyGear.checked ? effects : effects.map(effect => ({...effect,blocked:'暫停套用'}));
     const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],{
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
-      area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value
+      area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value,
+      attackElement,critical:critical.active
     });
     for(const {slot,value,note} of result.results){
       if(!slot)continue;
@@ -1586,7 +1638,7 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,crystalPoints,critical,weapon:applyGear.checked ? weapon : {}};
+    return {...result,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),weapon:applyGear.checked ? weapon : {}};
   }
 
   function updateSkillBonuses(gearStats,allocated){
@@ -1633,7 +1685,28 @@
     $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
     const range = $('damageAttackRange').value;
-    const gear = loadoutEffects(mode,range,detailed,allocated);
+    const sourceElement = $('damageAttackElement').value || (selectedSkill.skill==='毀滅彗星'?'neutral':'');
+    const attackElement = $('damageConvertedElement').value || sourceElement;
+    const gear = loadoutEffects(mode,range,detailed,allocated,attackElement);
+    const targetElement = $('damageTargetElement').value;
+    const knownTargetElement = Object.hasOwn(attackElements,targetElement);
+    const fireBloom = magic && $('damageFireBloom').checked;
+    const matchup = elementMatchup({
+      attackElement,target:targetElement,targetLevel:Number($('damageTargetElementLevel').value),
+      stoneActive:gear.elementCounterActive,fireBloom
+    });
+    $('damageTargetElementLevelField').hidden = !gear.elementCounterActive || !knownTargetElement || targetElement==='neutral';
+    const elementStatus = [attackElement ? '裝備增傷依'+attackElements[attackElement]+'屬性' : '請指定技能／武器屬性'];
+    if(gear.elementCounterActive){
+      elementStatus.push(!knownTargetElement ? '選擇目標屬性以計算屬剋石命中倍率'
+        : (targetElement==='neutral' ? '無屬性目標' : '命中按'+attackElements[matchup.hitElement]+'屬性相剋')+
+          ' '+matchup.effectiveness+'%');
+    }
+    if(fireBloom){
+      elementStatus.push(targetElement==='earth' ? '地屬性目標不套用萬紫千紅降火耐'
+        : matchup.fireBloomApplies ? '已套用萬紫千紅降火耐' : '萬紫千紅降火耐需火屬性攻擊及已指定的目標屬性');
+    }
+    $('damageElementStatus').textContent = elementStatus.join('。')+'。';
     const {active:critical,formula:criticalMode} = gear.critical;
     const stats = updateSkillBonuses(gear.skill,allocated);
     const traitPanel = renderTraitPanel(stats);
@@ -1649,6 +1722,12 @@
     const values = Object.fromEntries(fields.map(([key]) => [
       key, value($('panel-'+key)) + collection.values[key] + gearValue(key)
     ]));
+    const elementInput = elementBonusInputs[mode]?.[attackElement];
+    if(elementInput){
+      const collectionElement = attackElementBonusTerms(attackElement,mode)
+        .reduce((sum,key)=>sum+(collectionTotals.get(key)||0),0);
+      values[magic?'elementMagic':'elementAttack'] += value(elementInput)+collectionElement;
+    }
     if(derived){
       if(magic)values.smatk += derived['S.MATK'];
       else if(mode==='physical')values.patk += derived['P.ATK'];
@@ -1670,7 +1749,7 @@
     const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
     const extraMultiplier = finalGroupValues
       .concat(gearValue('areaDamage'),gearValue('allSkill')+gearValue('specificSkill'))
-      .reduce((multiplier,bonus)=>multiplier*factor(bonus),1);
+      .reduce((multiplier,bonus)=>multiplier*factor(bonus),1)*matchup.multiplier;
     const detailInputs = {
       ...advanced, BLV:allocated?.BLV ?? advanced.BLV,
       STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
@@ -1708,7 +1787,7 @@
     }else criticalStatus.textContent = '';
     const detailArgs = {
       inputs:detailInputs,groups:finalGroupValues,
-      values,skill:selectedSkill,reduction,critical,ranged:range!=='近距離'
+      values,skill:selectedSkill,reduction,critical,ranged:range!=='近距離',hitMultiplier:matchup.multiplier
     };
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
       : damageEstimate({mode,skillPercent:selectedSkill.percent,reduction,attack,values,extraMultiplier});
@@ -1748,6 +1827,10 @@
         if(bonus)appendTotal(totals,key,name,bonus,unit);
       }
       if(gearValue('recastChance'))appendTotal(totals,'recastChance','再次施放機率',gearValue('recastChance'),'%');
+      if(gear.elementCounterActive && knownTargetElement){
+        appendTotal(totals,'hitElementEffectiveness','屬剋石命中倍率',matchup.effectiveness,'%');
+      }
+      if(matchup.fireBloomApplies)appendTotal(totals,'fireResistance','萬紫千紅火耐性',-100,'%');
       for(const [key,label] of pointIncreaseTerms){
         const bonus = pointIncreases[key];
         if(bonus && key in values)appendTotal(totals,key+'Increase',label+' 結晶換算加成',bonus,'%');
