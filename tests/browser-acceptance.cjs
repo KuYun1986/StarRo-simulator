@@ -1884,7 +1884,7 @@ const server=http.createServer((req,res)=>{
               assert.equal(await damageBonus('elementFinal'),90);
             }
             if(stage==='5'){
-              assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),'custom');
+              assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),type==='magic'?'69700':'custom');
               assert.equal(await p.locator('#backSlot4Crystal').inputValue(),'暴傷');
               const stones=await p.locator('.damage-costume select[id$="UrStone"]').evaluateAll(selects=>selects.map(select=>select.value));
               const damageType=type==='magic'?'魔法':'物理';
@@ -2073,14 +2073,47 @@ const server=http.createServer((req,res)=>{
         await presetType.selectOption('magic');
         await p.locator('#damageAttackArea').selectOption('area');
         await applyPreset.click();
-        assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69700');
+        assert.equal(await armorShadow.inputValue(),'69700');
+        const earringShadow=p.locator('#backSlot8Enchant3');
+        assert.equal(await earringShadow.inputValue(),'69704');
+        for(const slot of ['backSlot4','backSlot8']){
+          assert.equal(await p.locator('#'+slot+'Grade').inputValue(),'S');
+          assert.equal(await p.locator('#'+slot+'Crystal').inputValue(),'暴傷');
+          assert.equal(await p.locator('#'+slot+'CrystalLevel').inputValue(),'10');
+        }
         assert.equal(await p.locator('#backSlot9Enchant3').inputValue(),'69705');
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
         assert.equal(await bonusValue('shadowSkillFinal').textContent(),'6%');
         assert.equal(await bonusValue('shadowPhysicalAreaFinal').count(),0);
+        const shadowEffects=p.locator('#damageLoadoutEffects');
+        const checkedHuajinEffects=(await shadowEffects.locator('li').filter({hasText:'華金本體'}).allTextContents()).join(' ');
+        for(const effect of [
+          /影子鎧甲華金本體・MHP \+5,000（角色素質）/,/影子手套華金本體・MATK \+300（已套用）/,
+          /影子盾牌華金本體・MRES \+50（已套用）/,/影子鞋子華金本體・被治癒量 \+25%（已套用）/,
+          /影子鞋子華金本體・部分恢復道具的 HP 恢復效果 \+25%（已套用）/,
+          /影子耳環華金本體・MATK \+25%（已套用）/,/影子墜子華金本體・ATK \+25%（適用物理）/
+        ])assert.match(checkedHuajinEffects,effect);
+        const gloveShadow=p.locator('#backSlot5');
+        const originalGlove=await gloveShadow.inputValue();
+        await gloveShadow.fill('+9 (#1270018)');
+        assert.match(await shadowEffects.textContent(),/影子手套華金本體・MATK \+190（已套用）/);
+        await gloveShadow.fill('+9 (#1270021)');
+        assert.equal(await shadowEffects.locator('li').filter({hasText:'影子手套華金本體'}).count(),0);
+        await gloveShadow.fill(originalGlove);
+        const skillWithEarring=await damageBonus('allSkill');
+        await earringShadow.evaluate(select=>select.closest('details').open=true);
+        await earringShadow.selectOption('');
+        assert.equal(await damageBonus('allSkill'),skillWithEarring-8);
+        await earringShadow.selectOption('69704');
+        await p.locator('#damageAttackArea').selectOption('single');
+        assert.equal(await bonusValue('shadowMagicAreaFinal').count(),0);
+        assert.equal(await damageBonus('allSkill'),skillWithEarring);
+        await p.locator('#damageAttackArea').selectOption('area');
         await p.reload({waitUntil:'domcontentloaded'});
-        assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69700');
+        assert.equal(await armorShadow.inputValue(),'69700');
+        assert.equal(await earringShadow.inputValue(),'69704');
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
+        assert.equal(await damageBonus('allSkill'),skillWithEarring);
 
         await p.evaluate(()=>localStorage.setItem('starro_damage_loadout',JSON.stringify({
           damageCostume0UrStone:'解除石',damageCostume1UrStone:'全屬性魔法終傷石',
