@@ -15,3 +15,18 @@ test('JRO usage follows the awarded effect rather than a shared trigger',()=>{
  assert.equal(sim.jroCollectionUsage(collection(930100,'自訂測試','物理/魔法攻擊時有機會觸發S.MATK+20%')),'magic');
  assert.equal(sim.jroCollectionUsage({group:'普通收藏',row:1,name:'普通',effect:'MATK+20%'}),null);
 });
+
+test('support JRO collections belong to common, including mixed bonuses and physical hit triggers',()=>{
+ const item=(row,name,effect)=>({group:'特殊收藏',row,name,effect});
+ for(const entry of [
+  item(124,'古代塔奧群組合','物理攻擊命中時，有1%的機率施展「偷竊」Lv.2。'),
+  item(125,'不祥烏龜組合','DEF+10﹑MDEF+3，全屬性魔法傷害+2%。'),
+  item(129,'甦醒水晶龍組合','STR+2﹑VIT+2。'),
+  item(156,'青冠龍組合','ASPD+1、MaxHP+2%、遠距離物理攻擊+2%。'),
+  item(175,'封印MVP組合(2)','減少物理反射傷害1%。'),
+  item(176,'封印MVP組合(3)','減少魔法反射傷害1%。'),
+  item(930101,'自訂輔助','DEF+10，全屬性魔法傷害+2%。'),
+  item(930102,'自訂反射防禦','減少魔法反射傷害1%。')
+ ])assert.equal(sim.jroCollectionUsage(entry),'common',entry.name);
+ assert.equal(sim.jroCollectionUsage(item(160,'米古爾組合','普通物理攻擊時，有1%機率施放「靈魂連擊」Lv.3。')),'physical');
+});

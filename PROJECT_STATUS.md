@@ -7,7 +7,7 @@
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - 收藏專區轉蛋道具的紅利 1～63 號與 XR 1～36 號分系列按期數升序，合併清單先列紅利。5 換 1 的相關獎池沿用系列及期數順序。
-- JRO 收藏已依效果分析為物理 34、法系 25、通用 133 項。另有 7 項效果待補。按類別可篩選或一鍵勾選全部分頁，物理、法系可選擇包含通用。
+- JRO 收藏依效果分為物理 30、法系 23、通用 139 項，另有 7 項效果待補。治癒、減傷、冷卻、攻速及功能性技能等輔助效果，連同含獨立輔助能力的混合收藏，都歸通用。按類別可篩選或一鍵勾選全部分頁，物理、法系可選擇包含通用。
 - 收藏專區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
 - 怪物圖鑑入口位於技能區右側。結果縮圖延後載入，詳情按怪物編號顯示原來源圖片。 [Divine Pride](https://www.divine-pride.net/)
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。

@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜JRO 輔助收藏併入通用
+
+- 古代塔奧群、不祥烏龜、甦醒水晶龍、青冠龍與封印 MVP 組合 (2)、(3) 調整為通用。分類依獨立輔助效果判定。物理 30、法系 23、通用 139，7 項效果待補。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-23｜JRO 收藏用途與一鍵勾選
 
 - JRO 收藏加入物理、法系、通用篩選及跨分頁快速勾選。爆擊、雙系增傷及生存能力歸通用。快速勾選保留原有選擇和雲端版本，缺少效果的資料待補。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)

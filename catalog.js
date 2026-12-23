@@ -597,7 +597,7 @@ function renderJroUsage(collections){
     action.textContent='勾選全部'+label+'（'+remaining.toLocaleString('zh-TW')+'）';
   }
   filter.value=state.jroUsage;
-  $('catalogJroUsageHint').textContent='爆擊、雙系增傷及生存能力歸通用。各類一鍵勾選包含所有分頁。'+
+  $('catalogJroUsageHint').textContent='爆擊、雙系增傷，以及治癒、減傷、冷卻等輔助效果歸通用。各類一鍵勾選包含所有分頁。'+
     (missing?'另有 '+missing.toLocaleString('zh-TW')+' 項效果待補。':'');
 }
 function saveBulkSelection(next,message){
