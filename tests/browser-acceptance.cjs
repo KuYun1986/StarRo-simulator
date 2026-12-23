@@ -2085,6 +2085,20 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
         assert.equal(await bonusValue('shadowSkillFinal').textContent(),'6%');
         assert.equal(await bonusValue('shadowPhysicalAreaFinal').count(),0);
+        const shadowEffects=p.locator('#damageLoadoutEffects');
+        const checkedHuajinEffects=(await shadowEffects.locator('li').filter({hasText:'華金本體'}).allTextContents()).join(' ');
+        for(const effect of [
+          /影子鎧甲華金本體・MHP \+5,000（角色素質）/,/影子手套華金本體・MATK \+300（已套用）/,
+          /影子盾牌華金本體・MRES \+50（已套用）/,/影子鞋子華金本體・被治癒量 \+13%（已套用）/,
+          /影子耳環華金本體・MATK \+25%（已套用）/,/影子墜子華金本體・ATK \+25%（適用物理）/
+        ])assert.match(checkedHuajinEffects,effect);
+        const gloveShadow=p.locator('#backSlot5');
+        const originalGlove=await gloveShadow.inputValue();
+        await gloveShadow.fill('+9 (#1270018)');
+        assert.match(await shadowEffects.textContent(),/影子手套華金本體・MATK \+190（已套用）/);
+        await gloveShadow.fill('+9 (#1270021)');
+        assert.equal(await shadowEffects.locator('li').filter({hasText:'影子手套華金本體'}).count(),0);
+        await gloveShadow.fill(originalGlove);
         const skillWithEarring=await damageBonus('allSkill');
         await earringShadow.evaluate(select=>select.closest('details').open=true);
         await earringShadow.selectOption('');

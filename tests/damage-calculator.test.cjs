@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical} = require('../damage-calculator.js');
 const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
-  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
+  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -14,6 +14,24 @@ const base = {
   }
 };
 const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `${actual} should be ${expected}`);
+
+test('Huajin pieces accumulate their verified refinement bonuses', () => {
+  const values = (id,refine) => huajinEquipmentEffects(id,refine).effects.map(({name,unit,value})=>[name+unit,value]);
+  assert.deepEqual(values('1270017',6),[['MHP',1200]]);
+  assert.deepEqual(values('1270017',7),[['MHP',1900]]);
+  assert.deepEqual(values('1270017',8),[['MHP',2600]]);
+  assert.deepEqual(values('1270017',9),[['MHP',3800]]);
+  assert.deepEqual(values('1270017',10),[['MHP',5000]]);
+  assert.deepEqual(values('1270018',9),[['ATK',190],['MATK',190]]);
+  assert.deepEqual(values('1270018',10),[['ATK',300],['MATK',300]]);
+  assert.deepEqual(values('1270019',10),[['RES',50],['MRES',50]]);
+  assert.deepEqual(values('1270020',10),[['被治癒量%',13],['部分恢復道具的 HP 恢復效果%',13]]);
+  assert.match(huajinEquipmentEffects('1270020',10).note,/\+8 前.*待確認/);
+  assert.deepEqual(values('1270021',10),[['MATK%',25]]);
+  assert.deepEqual(values('1270022',10),[['ATK%',25]]);
+  assert.deepEqual(values('1270018',null),[]);
+  assert.equal(huajinEquipmentEffects('99999',10),null);
+});
 
 test('element counter stone uses the target attribute at impact and excludes fire resistance reduction on Earth', () => {
   const spell = {attackElement:'neutral',stoneActive:true,fireBloom:true,targetLevel:1};

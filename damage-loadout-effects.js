@@ -50,6 +50,7 @@ const StarroDamageLoadout = (() => {
     ['CRI',''],['HIT',''],['ASPD',''],['DEF',''],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],['攻擊後延遲','%'],['技能後延遲','%'],
     ['變動詠唱','%'],['固定詠唱','秒'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
     ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%'],
+    ['部分恢復道具的 HP 恢復效果','%'],
     ['全體型傷害抗性','%'],['全階級傷害抗性','%'],['全種族傷害抗性','%'],['全屬性傷害抗性','%'],
     ['受到的全屬性傷害','%'],['受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率','%']
   ];
@@ -284,6 +285,25 @@ const StarroDamageLoadout = (() => {
   }
 
   const shadowGrades = new Map([['S',5],['A',4],['B',3],['C',2],['D',1],['',0]]);
+  // 繁星道具說明。門檻追加值依 +7、+8、+9、+10 的順序累計。
+  const huajinBonuses = new Map([
+    ['1270017',{perRefine:200,thresholds:[500,500,1000,1000],stats:[['MHP','']]}],
+    ['1270018',{perRefine:10,thresholds:[20,30,50,100],stats:[['ATK',''],['MATK','']]}],
+    ['1270019',{perRefine:1,thresholds:[5,10,10,15],stats:[['RES',''],['MRES','']]}],
+    ['1270020',{perRefine:0,thresholds:[0,3,5,5],stats:[['被治癒量','%'],['部分恢復道具的 HP 恢復效果','%']],
+      note:'戰靴 +8 前的精煉效果待確認'}],
+    ['1270021',{perRefine:1,thresholds:[2,3,5,5],stats:[['MATK','%']]}],
+    ['1270022',{perRefine:1,thresholds:[2,3,5,5],stats:[['ATK','%']]}]
+  ]);
+
+  function huajinEquipmentEffects(id,refine){
+    const item = huajinBonuses.get(id);
+    if(!item)return null;
+    if(!Number.isInteger(refine) || refine<0 || refine>10)return {effects:[],note:'請在裝備名稱前填入 +0～+10 的精煉值'};
+    const value = refine*item.perRefine+item.thresholds.slice(0,Math.max(0,refine-6)).reduce((sum,bonus)=>sum+bonus,0);
+    return {effects:value ? item.stats.map(([name,unit])=>({name,value,unit})) : [],note:item.note || ''};
+  }
+
   // 繁星遊戲道具說明，數值依 D、C、B、A、S 排列。
   const categoryFinal = [2,3,4,5,6];
   const areaFinal = [15,15,15,15,15];
@@ -341,7 +361,7 @@ const StarroDamageLoadout = (() => {
   const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
 
   return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
-    shadowGrades,shadowCollectionEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
+    shadowGrades,shadowCollectionEffects,huajinEquipmentEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
     ur2Stones,ur2StoneEffect,supportBonuses,attackElements,attackElementBonusTerms,elementMatchup};
 })();
 

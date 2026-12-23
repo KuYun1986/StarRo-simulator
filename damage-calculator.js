@@ -158,7 +158,7 @@
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
   const shadowEnchantReference = STARRO_SHADOW_ENCHANTS;
   const shadowGear = Object.entries(shadowEnchantReference.gear);
-  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect,supportBonuses,
+  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,supportBonuses,
     attackElements,attackElementBonusTerms,elementMatchup} = StarroDamageLoadout;
   const damageCrystals = STARRO_SHADOW_CRYSTALS.names.filter(name => !name.endsWith('抵抗'));
   const crystalScalingGear = [
@@ -381,17 +381,26 @@
     parent.append(details);
   }
 
-  function refreshShadowEnchant(row,saved){
-    const selected = row.equipment.value.normalize('NFKC').trim().replace(/^\+\d+\s+/, '');
+  function selectedShadowEquipment(row){
+    const raw = row.equipment.value.normalize('NFKC').trim();
+    const prefix = raw.match(/^\+(\d+)/);
+    const selected = raw.slice(prefix?.[0].length ?? 0).trim();
     const itemId = selected.match(/\(#(\d+)\)$/)?.[1];
-    const choice = row.equipmentOptions.find(([id,[name]]) => id===selected || id===itemId || name.normalize('NFKC')===selected);
-    const item = choice?.[1];
+    const huajinLabel = selected.replace(/^\(JRO\)\s*/,'').replace(/^影子/,'').replace(/^華金/,'華麗金屬')
+      .replace(/^華麗金屬盾牌$/,'華麗金屬神盾');
+    const [id,item] = row.equipmentOptions.find(([id,[name]]) => id===selected || id===itemId ||
+      name.normalize('NFKC')===selected || name==='(JRO)'+huajinLabel) || [];
+    return {selected,id,item,refine:prefix ? Number(prefix[1]) : null};
+  }
+
+  function refreshShadowEnchant(row,saved){
+    const {selected,item} = selectedShadowEquipment(row);
     row.gearLink.hidden = !selected;
     row.gearLink.replaceChildren();
     if(selected)row.gearLink.append(equipmentCatalogLink(item?.[0] || selected));
     for(const {hole,select,custom} of row.enchants){
       const previous = saved?.[select.id] ?? select.value;
-      frontOptions(select,'未附魔',item ? shadowEnchantReference.pools[item[2]][hole-1] || [] : [],
+      frontOptions(select,'未附魔',shadowEnchantReference.pools[item?.[2]]?.[hole-1] || [],
         shadowEnchantReference.enchants,previous);
       const group = document.createElement('optgroup');
       group.label = '高級結晶';
@@ -1609,10 +1618,16 @@
       const {name,id,enchants,crystalType,crystalLevel} = row;
       const item = $(id).value.trim();
       const grade = $(id+'Grade').value;
+      const {id:itemId,refine} = selectedShadowEquipment(row);
+      const huajin = huajinEquipmentEffects(itemId,refine);
       gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
-      if(/華麗金屬|華金/.test(item))huajinSlots.add(name);
+      if(huajin || /華麗金屬|華金/.test(item))huajinSlots.add(name);
       if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' ')+
-        (/^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
+        (huajin ? '（繁星道具說明）' : /^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
+      if(huajin){
+        effects.push(...huajin.effects.map(effect=>({...effect,source:name+'華金本體'})));
+        if(huajin.note)records.push(name+'・'+huajin.note);
+      }
       const crystal = refreshShadowDetails(row);
       if(crystal){
         effects.push({...crystal,source:name+'第 4 洞 '+crystalType.value+' Lv.'+crystalLevel.value});
