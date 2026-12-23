@@ -30,6 +30,20 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-preset-controls #damageUndoPreset { background: #fff; color: #27655e; }
 .damage-preset-controls button:focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
 #damagePresetStatus:empty { display: none; }
+.damage-applied-stats {
+  margin-block: 10px;
+  padding: 10px 12px;
+  border: 1px solid #c6d8df;
+  border-radius: 8px;
+}
+.damage-applied-stats h3 { margin: 0 0 6px; font-size: 1rem; }
+.damage-applied-stats dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+@media (min-width: 630px) {
+  .damage-applied-stats dl { grid-template-columns: repeat(3, minmax(0, 1fr) minmax(0, 1fr)); }
+}
+.damage-applied-stats dt { font-weight: 650; }
+.damage-applied-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.damage-effective-stat { color: #295453; font-weight: 650; }
 .damage-preset-preview li { overflow-wrap: anywhere; }
 .damage-preset-preview ul { padding-inline-start: 1.4em; }
 .damage-character { text-align: center; }

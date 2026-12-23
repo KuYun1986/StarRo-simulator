@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=guyun-loadouts">
+  <link rel="stylesheet" href="damage.css?v=applied-stats">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -23,14 +23,14 @@
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
   <script defer src="damage-loadout-effects.js?v=20261223-shadow-crystals"></script>
-  <script defer src="front-gear-reference.js?v=20261223-front-grade"></script>
-  <script defer src="damage-weapon-reference.js?v=1"></script>
+  <script defer src="front-gear-reference.js?v=applied-stats"></script>
+  <script defer src="damage-weapon-reference.js?v=applied-stats"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
   <script defer src="damage-recommended-loadouts.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=guyun-loadouts"></script>
-  <script defer src="skill-multipliers.js?v=20261223-level-285"></script>
+  <script defer src="damage-calculator.js?v=applied-stats"></script>
+  <script defer src="skill-multipliers.js?v=applied-stats"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -106,6 +106,10 @@
       </div>
       <p class="tiny">套用會替換正面、影子、寵物和 UR 石頭，可復原上一套。待確認的效果會標在各部位。</p>
       <p id="damagePresetStatus" role="status" class="tiny"></p>
+      <div id="damageAppliedGearSection" class="damage-applied-stats" hidden>
+        <h3 id="damageAppliedGearTitle">目前配裝的已知加成</h3>
+        <dl id="damageAppliedGearStats" aria-labelledby="damageAppliedGearTitle"></dl>
+      </div>
       <details class="damage-preset-preview">
         <summary>查看配裝內容</summary>
         <ul id="damagePresetContents"></ul>
@@ -137,6 +141,7 @@
           </label>
         </div>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
+        <p class="tiny damage-effective-stat" id="damageEffectiveAttack" hidden></p>
         <label><span id="damageReductionLabel">目標減傷係數</span>
           <select id="damageReduction" aria-labelledby="damageReductionLabel" data-damage-persist>
             <option value="0">不減傷</option>

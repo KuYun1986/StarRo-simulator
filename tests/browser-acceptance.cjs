@@ -1682,6 +1682,59 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await job.inputValue(),'契靈士');
         assert.equal(await weaponModels.inputValue(),'550061');
+
+        await job.selectOption('禁咒魔導士');
+        await skill.selectOption('冰刃斬');
+        await applyCollection.uncheck();
+        await presetType.selectOption('magic');
+        await presetStage.selectOption('2');
+        await applyPreset.click();
+        const appliedStats=p.locator('#damageAppliedGearStats');
+        const applied=key=>appliedStats.locator('[data-bonus-key="'+key+'"]');
+        assert.equal(await applied('SPL').textContent(),'+29');
+        assert.equal(await applied('CON').textContent(),'+9');
+        assert.equal(await applied('matk').textContent(),'+240');
+        assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'29');
+        assert.equal(await p.locator('#skillMultiplierEffective-SPL').textContent(),'含加成 29');
+        assert.equal(await p.locator('#skillMultiplierStats [name="SPL"]').inputValue(),'0');
+        const matk=p.getByLabel('面板 MATK',{exact:true});
+        await matk.fill('1000');
+        assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'實際 MATK 1,240');
+        await matk.clear();
+        assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 MATK +240');
+        const gearToggle=p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true});
+        await gearToggle.uncheck();
+        assert.ok(await p.locator('#damageAppliedGearSection').isHidden());
+        assert.ok(await p.locator('#skillMultiplierEffective-SPL').getAttribute('hidden')!==null);
+        await gearToggle.check();
+
+        await p.locator('.skill-multiplier-advanced > summary').click();
+        await planLevel.fill('285');
+        await p.locator('#damagePlan-INT').fill('100');
+        await p.locator('#damagePlan-SPL').fill('50');
+        await applyPlan.check();
+        await presetStage.selectOption('1');
+        await applyPreset.click();
+        assert.equal(await applied('SPL').textContent(),'+7','grade C and pure INT supply separate bonuses');
+        assert.equal(await p.locator('#damagePlan-SPL').inputValue(),'50');
+        assert.equal(await p.locator('#damagePlanEffective-SPL').textContent(),'含加成 57（+7）');
+        assert.equal(await p.locator('#skillMultiplierEffective-SPL').textContent(),'含加成 57');
+        await job.selectOption('元素支配者');
+        const traitBefore=await p.locator('#damageMatkEstimate').textContent();
+        const effectiveMatk=async()=>Number((await p.locator('#damageEffectiveAttack').textContent()).replace(/^實際 MATK |,/g,''));
+        const panelBefore=await effectiveMatk();
+        await weaponModels.selectOption('540079');
+        assert.equal(await p.locator('#damageMatkEstimate').textContent(),traitBefore);
+        assert.equal(await effectiveMatk(),panelBefore+240);
+
+        await applyPlan.uncheck();
+        await job.selectOption('盧恩龍爵');
+        await presetType.selectOption('physical');
+        await presetStage.selectOption('2');
+        await applyPreset.click();
+        assert.equal(await applied('POW').textContent(),'+12');
+        assert.equal(await applied('atk').textContent(),'+150');
+        assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 ATK +150');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
