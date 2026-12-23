@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-24｜裝備搜尋與影子預設
+
+- 裝備圖鑑提供 10,370 筆可核對的台灣版裝備與卡片索引。可在傷害區按部位搜尋名稱或編號、加入欄位並隨配裝保存。 [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
+- 影子裝備預設 +10。可獨立套用入門職業大師、初階／中階的猛瑪或真魔力四件，以及高階華金六件組。 [驗收流程](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-24｜競標鑑定針權重與武器系列篩選
 
 - 依繁星截圖更新競標服裝鑑定針的 23／30／24 筆詞池。第 2 詞出現率為 50%，第 3 詞在第 2 詞出現後以 10% 判定。第 3 池兩種特殊詞各占 1/504，任一種的期望為 5,040 抽。

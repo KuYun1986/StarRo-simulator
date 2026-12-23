@@ -71,6 +71,22 @@ function collectionImage(item){
 }
 let cachedEquipmentEntries=null;
 let equipmentByKey;
+let supplementalEquipment;
+let loadingEquipment=false;
+function loadSupplementalEquipment(){
+  if(supplementalEquipment || loadingEquipment)return;
+  loadingEquipment=true;
+  STARRO_EQUIPMENT_SEARCH.load().then(({entries})=>{
+    supplementalEquipment=[...entries.values()].filter(row=>!row.meta);
+    cachedEquipmentEntries=null;
+    loadingEquipment=false;
+    if(state.tab==='equipment' || state.tab==='all')render();
+  }).catch(()=>{
+    supplementalEquipment=[];
+    loadingEquipment=false;
+    if(state.tab==='equipment' || state.tab==='all')render();
+  });
+}
 function equipmentEntries(){
   if(cachedEquipmentEntries)return cachedEquipmentEntries;
   const m=new Map();
@@ -90,12 +106,26 @@ function equipmentEntries(){
     const key=eqName(item.name);
     if(!m.has(key))m.set(key,{name:item.name,collections:[],sources:[]});
   }
+  for(const row of supplementalEquipment||[]){
+    const nameKey=eqName(row.name);
+    const exactKey='id:'+row.id;
+    if(m.has(exactKey)||(nameKey.startsWith('id:')&&m.has(nameKey)))continue;
+    const existing=m.get(nameKey);
+    if(existing && !existing.twro){
+      m.delete(nameKey);
+      m.set(exactKey,{...existing,twro:row});
+    }else m.set(exactKey,{name:row.name,collections:[],sources:[],twro:row});
+  }
   for(const pool of configuredPools())for(const item of pool.items||[]){
     const key=eqName(item.name);
     if(!m.has(key))m.set(key,{name:item.name,collections:[],sources:[]});
     m.get(key).sources.push({pool:pool.name,type:pool.type||'其他',rate:item.rate||'',image:item.image||''});
   }
-  equipmentByKey=m;
+  equipmentByKey=new Map(m);
+  for(const item of m.values()){
+    const key=eqName(item.name);
+    if(!equipmentByKey.has(key) && item.twro)equipmentByKey.set(key,item);
+  }
   return cachedEquipmentEntries=[...m.values()].sort((a,b)=>b.collections.length-a.collections.length||a.name.localeCompare(b.name,'zh-Hant'));
 }
 function equipmentFor(name){
@@ -106,9 +136,17 @@ function equipmentFilters(item){
   const q=normalize(state.query);
   const series=state.tab==='equipment'?state.series:'';
   if(!q&&!state.slots.length&&!series)return true;
-  const meta=equipDetail(item.name);
-  if((series&&series!==meta.series)||!inSlot(item.name+' '+(meta.type||'')))return false;
+  const meta=equipmentInfo(item);
+  if((series&&series!==meta.series)||!inSlot([item.name,meta.type,...(item.twro?.slots||[])].join(' ')))return false;
+  if(state.tab==='equipment' && /^\d+$/.test(q))return String(meta.itemId)===q;
   return !q||normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
+}
+function equipmentInfo(item){
+  const info=equipDetail(item.name);
+  if(!item.twro)return info;
+  const sameItem=info.itemId===item.twro.id ? info : {};
+  return {...sameItem,itemId:item.twro.id,type:sameItem.type||STARRO_EQUIPMENT_SEARCH.displayType(item.twro.slots),
+    twroOnly:true,twroId:item.twro.id};
 }
 function relatedCollectionHtml(items){
   return items.length?'<div class="catalog-related">'+items.slice(0,80).map(x=>
@@ -137,13 +175,22 @@ function registeredSourceHtml(source){
   return esc(prefix)+poolLink(matches[0],title)+esc(source.slice(prefix.length+title.length));
 }
 function twroItemDescription(info){
-  if(!info.twroDescription)return '';
+  if(!info.twroDescription&&!info.twroId)return '';
   return '<div class="catalog-detail-section"><h3>台灣版道具說明</h3>'+
-    '<p class="catalog-item-description">'+esc(info.twroDescription)+'</p>'+
+    (info.twroDescription ? '<p class="catalog-item-description">'+esc(info.twroDescription)+'</p>' :
+      '<p class="catalog-item-description" data-twro-id="'+esc(info.twroId)+'">讀取台灣版道具說明…</p>')+
     '<ul class="catalog-detail-list"><li><a href="https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua" target="_blank" rel="noopener noreferrer">台灣版道具說明來源</a></li></ul></div>';
 }
+function renderDialogContent(html){
+  const content=$('catalogDialogContent');
+  content.innerHTML=html;
+  const body=content.querySelector('[data-twro-id]');
+  if(body)STARRO_EQUIPMENT_SEARCH.description(body.dataset.twroId).then(text=>{
+    body.textContent=text||'目前沒有台灣版道具說明。';
+  }).catch(()=>{body.textContent='台灣版道具說明暫時無法讀取。';});
+}
 function equipmentDetailHtml(item){
-  const info=equipDetail(item.name),src=imageFor(item.name,info.image||item.sources[0]?.image);
+  const info=equipmentInfo(item),src=imageFor(item.name,info.image||item.sources[0]?.image);
   const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供']];
   if(info.series)rows.push(['裝備系列',info.series]);
   if(!info.twroOnly || info.description || info.effect || info.stats){
@@ -156,6 +203,7 @@ function equipmentDetailHtml(item){
   const online=window.StarroOnlineLookup?.render(item.name,info.itemId,ref||sourceSite)||'';
   const sources=registeredSources(item.name);
   return detailHeader(item.name,src,'equipment')+
+    (info.itemId ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">在傷害區選用這件裝備</a></p>' : '')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
     rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+twroItemDescription(info)+online+
@@ -310,7 +358,7 @@ function renderItemCard(it,i){
   '<div class="catalog-card__bottom"><span class="catalog-notpicked">來源查詢</span>'+button('查看來源','drop',String(i))+'</div></article>';
 }
 function renderEquipmentCard(item,i){
-  const info=equipDetail(item.name);
+  const info=equipmentInfo(item);
   return '<article class="catalog-card catalog-card--equipment"><div class="catalog-card__top">'+
     imageHtml(imageFor(item.name,info.image||item.sources[0]?.image),'🛡️')+
     '<div class="catalog-card__name">'+esc(item.name)+'</div></div>'+
@@ -386,6 +434,7 @@ function render(){
   $('catalogTotal').textContent=collections.length.toLocaleString('zh-TW');
   $('catalogPoolTotal').textContent=allPools.length.toLocaleString('zh-TW');
   const unified=state.tab==='all',gacha=state.tab==='gacha',equipment=state.tab==='equipment';
+  if(equipment || (unified&&state.query.trim()))loadSupplementalEquipment();
   const tabs={all:'catalogTabAll',collection:'catalogTabCollection',special:'catalogTabSpecial',equipment:'catalogTabEquipment',gacha:'catalogTabGacha'};
   for(const [key,id] of Object.entries(tabs)){
     $(id).classList.toggle('active',state.tab===key);
@@ -449,7 +498,9 @@ function render(){
     webSearch.href=query?(window.StarroOnlineLookup?.search(query)?.search||'https://www.divine-pride.net/database/item'):'https://www.divine-pride.net/database/item';
     webSearch.textContent=query?'🌐 全網查詢「'+query.slice(0,26)+'」':'🌐 前往 RO 道具資料庫';
   }
-  $('catalogStatus').textContent=(unified?'全部類型｜':'')+'符合條件 '+results.length.toLocaleString('zh-TW')+' 筆｜每頁 '+state.pageSize+' 筆';
+  $('catalogStatus').textContent=equipment&&loadingEquipment&&!results.length
+    ? '正在載入台灣版裝備圖鑑…'
+    : (unified?'全部類型｜':'')+'符合條件 '+results.length.toLocaleString('zh-TW')+' 筆｜每頁 '+state.pageSize+' 筆';
   $('catalogPage').textContent='第 '+state.page+' / '+totalPages+' 頁';
   $('catalogPrev').disabled=state.page<=1;$('catalogNext').disabled=state.page>=totalPages;
   const card=(x,i)=>{
@@ -461,7 +512,8 @@ function render(){
     return renderCollectionCard(entry,i);
   };
   $('catalogResults').innerHTML=rendered.length?rendered.map(card).join(''):
-    '<div class="catalog-empty">'+(gacha&&!allPools.length?'尚未登錄此類轉蛋資料。':'沒有符合條件的項目，請調整關鍵字或分類。')+'</div>';
+    '<div class="catalog-empty">'+(equipment&&loadingEquipment?'正在讀取裝備資料。':
+      gacha&&!allPools.length?'尚未登錄此類轉蛋資料。':'沒有符合條件的項目，請調整關鍵字或分類。')+'</div>';
 }
 
 function detailHeader(name,src,kind){
@@ -547,13 +599,13 @@ function openDetail(kind,i,row=rendered[i]){
     html+=detailSection('相關收藏',related.slice(0,30).map(x=>x.name));
     if(!html.includes('starro-online-lookup'))html+=window.StarroOnlineLookup?.render(entry.name,detail?.itemId,detail?.referenceUrl||detail?.referenceSite)||'';
   }
-  const detailInfo=kind==='equipment'?equipDetail(entry.name):kind==='drop'?equipDetail(entry.catalogName||entry.name):null;
+  const detailInfo=kind==='equipment'?equipmentInfo(entry):kind==='drop'?equipDetail(entry.catalogName||entry.name):null;
   html+=window.StarroEquipmentEnrichment?.sourceFooter(
     detailInfo?.officialEffect,
     detailInfo?.referenceUrl||detailInfo?.referenceSite||(kind==='pool'&&entry.reference?window.StarroReferenceIndex?.site:''),
     entry.name
   )||'';
-  $('catalogDialogContent').innerHTML=html;
+  renderDialogContent(html);
   const dialog=$('catalogDialog');
   if(!dialog.open)dialog.showModal();
 }
@@ -1012,7 +1064,7 @@ function init(){
     if(itemButton){
       const item=equipmentFor(itemButton.dataset.equipmentName);
       const fallback=item||{name:itemButton.dataset.equipmentName,collections:[],sources:[]};
-      $('catalogDialogContent').innerHTML=equipmentDetailHtml({...fallback,name:itemButton.dataset.equipmentName});
+      renderDialogContent(equipmentDetailHtml({...fallback,name:itemButton.dataset.equipmentName}));
       $('catalogDialog').showModal();
       return;
     }
@@ -1031,7 +1083,7 @@ function init(){
     const itemBtn=e.target.closest('[data-equipment-name]');
     if(itemBtn){
       const item=equipmentFor(itemBtn.dataset.equipmentName);
-      if(item)$('catalogDialogContent').innerHTML=equipmentDetailHtml(item);
+      if(item)renderDialogContent(equipmentDetailHtml(item));
       return;
     }
     const relatedBtn=e.target.closest('[data-collection-key]');
