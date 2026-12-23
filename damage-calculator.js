@@ -30,6 +30,7 @@
     ['rangedFinal','遠距終傷'],['critFinal','爆擊終傷'],['elementFinal','屬性終傷'],
     ['raceFinal','種族終傷'],['rankFinal','階級終傷'],['sizeFinal','體型終傷']
   ];
+  const gearFinalGroups = [['weaponFinal4','武器第 4 詞全技能最終傷害'],['weaponFinal5','武器第 5 詞全技能最終傷害']];
   const detailedFields = [
     ['BLV','Base Lv.',285,'physical'],['STR','STR',0,'physical'],['DEX','DEX',0,'physical'],
     ['LUK','LUK',0,'physical'],['POW','POW',1000,'physical'],
@@ -123,8 +124,20 @@
   if(!page)return;
   const $ = id => document.getElementById(id);
   const frontSlots = ['頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品左','飾品右'];
+  const frontAffixes = {
+    '頭中':{source:'frontMid',links:[['midIdentifyCard','頭中鑑定棒'],['midBookCard','頭中指定書']]},
+    '頭下':{source:'frontLow',links:[['lowIdentifyCard','頭下鑑定棒'],['lowBookCard','頭下指定書']]},
+    '鞋子':{source:'frontShoes',links:[['shoeIdentifyCard','鞋子鑑定棒'],['shoeBookCard','鞋子指定書']]},
+    '飾品左':{source:'frontAccessory',links:[['accIdentifyCard','飾品鑑定棒'],['accBookCard','飾品指定魔法書']]},
+    '飾品右':{source:'frontAccessory',links:[['accIdentifyCard','飾品鑑定棒'],['accBookCard','飾品指定魔法書']]},
+    '武器':{source:'frontWeapon',links:[['weaponIdentifyCard','進階武器鑑定晶片']]}
+  };
   const costumeSlots = ['競標頭上','競標頭中','競標頭下','競標披肩'];
-  const backSlots = ['影子鎧甲','影子武器','影子盾牌','影子鞋子','影子耳環','影子墜子'];
+  const backSlots = [
+    ['影子鎧甲','huajinArmor'],['影子武器'],['影子盾牌'],['影子鞋子','huajinArmor'],
+    ['影子耳環','huajinAccessory'],['影子墜子','huajinAccessory']
+  ].map(([name,source],index) => ({name,source,id:'backSlot'+(index+costumeSlots.length)}));
+  const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
   const urStoneOptions = [
     ['未鑲嵌',''],...window.StarroConfig.defaults.features.cash.urBox2.map(({name}) => [name,name])
   ];
@@ -169,6 +182,7 @@
   const storageKey = 'starro_damage_loadout';
   let selectedSkill = {};
   let collectionTotals = new Map();
+  let selectedCollections = new Set();
   let updatingSkillBonuses = false;
   const affixFields = [];
 
@@ -212,27 +226,29 @@
     parent.append(details);
   }
 
-  function addAffixField(parent,id,slotName,number,source){
+  function addAffixField(parent,id,slotName,number,source,fixed = false){
     const row = document.createElement('div');
     row.className = 'damage-affix';
     const select = selectField(row,id,'第 '+number+' 詞',[['未選擇','']]);
     select.setAttribute('aria-label',slotName+'第 '+number+' 詞');
+    select.parentElement.hidden = fixed;
     const amount = persistable(document.createElement('input'),id+'Value');
     amount.type = 'number';
     amount.inputMode = 'decimal';
+    if(fixed)amount.dataset.damageOptionalAffix = '';
     amount.setAttribute('aria-label',slotName+'第 '+number+' 詞數值');
     const description = document.createElement('p');
     description.id = id+'Effect';
     description.className = 'tiny';
     row.append(description);
     amount.setAttribute('aria-describedby',description.id);
-    labeledControl(row,'數值',amount);
+    labeledControl(row,fixed?'第 '+number+' 詞 全技能最終傷害（乘算）':'數值',amount);
     const status = document.createElement('p');
     status.className = 'tiny';
     status.setAttribute('role','status');
     row.append(status);
     parent.append(row);
-    affixFields.push({number,select,amount,description,status,source,slotName});
+    affixFields.push({number,select,amount,description,status,source,slotName,fixed});
   }
 
   function updateAffixAmount(field, previous = ''){
@@ -240,12 +256,12 @@
     const item = field.options.get(select.value);
     const hasValue = Boolean(item && Number.isFinite(item.min) && Number.isFinite(item.max) && item.min <= item.max);
     amount.parentElement.hidden = !hasValue;
-    amount.required = hasValue;
+    amount.required = hasValue && !field.fixed;
     if(hasValue){
       amount.min = item.min;
       amount.max = item.max;
       amount.step = item.step;
-      amount.value = previous || String(item.min);
+      amount.value = previous || (field.fixed ? '' : String(item.min));
       const unit = item.unit.startsWith('%') ? '%' : item.unit;
       const suffix = item.unit.startsWith('%') ? item.unit.slice(1) : '';
       description.textContent = (item.effect ? item.effect+' ' : '')+item.min+'～'+item.max+unit+suffix;
@@ -257,8 +273,8 @@
     validateAffixAmount(field);
   }
 
-  function validateAffixAmount({amount,status}){
-    const invalid = amount.required && !amount.validity.valid;
+  function validateAffixAmount({amount,status,fixed}){
+    const invalid = (amount.required || fixed) && !amount.validity.valid;
     amount.setAttribute('aria-invalid',String(invalid));
     status.textContent = invalid ? '請輸入範圍內的有效數值。' : '';
     status.hidden = !invalid;
@@ -267,12 +283,14 @@
   function refreshAffixOptions(saved, auctionOnly = false){
     const config = window.StarroConfig?.get('features.auctionNeedle',{});
     for(const field of affixFields){
-      const {number,select,amount,source} = field;
+      const {number,select,amount,source,fixed} = field;
       if(auctionOnly && (source !== 'costume' || number > 3))continue;
-      const selected = saved?.[select.id] ?? select.value;
       const previous = saved?.[amount.id] ?? amount.value;
       const rows = source === 'pet' ? STARRO_PET_AFFIXES.pools[number-1].rows
-        : number === 4 ? fourthAffixes : number === 5 ? urBooks : STARRO_AUCTION_NEEDLE.pool(number,config);
+        : STARRO_HUAJIN_AFFIXES[source]?.rows[number-1] ??
+          STARRO_EQUIPMENT_AFFIXES[source]?.[number-1] ??
+          (number === 4 ? fourthAffixes : number === 5 ? urBooks : STARRO_AUCTION_NEEDLE.pool(number,config));
+      const selected = fixed ? rows[0][0] : saved?.[select.id] ?? select.value;
       const options = new Map();
       for(const row of rows){
         if(!Array.isArray(row) || typeof row[0] !== 'string' || !row[0] || options.has(row[0]))continue;
@@ -282,7 +300,7 @@
         const inTenths = unit === '0.1秒';
         options.set(name,{
           min:inTenths ? min/10 : min,max:inTenths ? max/10 : max,
-          unit:inTenths ? '秒' : unit,step:inTenths ? '0.1' : number <= 3 ? '1' : 'any',
+          unit:inTenths ? '秒' : unit,step:inTenths ? '0.1' : number <= 3 || STARRO_EQUIPMENT_AFFIXES[source] ? '1' : 'any',
           effect:effect || (min === null ? name : '')
         });
       }
@@ -304,7 +322,31 @@
   }
 
   frontSlots.forEach((text,index) => {
-    slot($('damageFrontSlots'),'frontSlot'+index,text,'正面裝');
+    const parent = $('damageFrontSlots');
+    const id = 'frontSlot'+index;
+    slot(parent,id,text,'正面裝');
+    const affixes = frontAffixes[text];
+    if(affixes){
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = text+'詞條';
+      details.append(summary);
+      const references = document.createElement('p');
+      references.className = 'tiny';
+      for(const [target,label] of affixes.links){
+        if(references.childElementCount)references.append('／');
+        const link = document.createElement('a');
+        link.href = 'identify.html#'+target;
+        link.textContent = label;
+        references.append(link);
+      }
+      details.append(references);
+      STARRO_EQUIPMENT_AFFIXES[affixes.source].forEach((_,line) => {
+        const number = line+1;
+        addAffixField(details,id+'Affix'+number,text,number,affixes.source,affixes.source==='frontWeapon' && number===5);
+      });
+      parent.append(details);
+    }
     const fields = document.createElement('div');
     fields.className = 'damage-front-spec';
     selectField(fields,'damageRefine'+index,text+'精煉',[
@@ -322,21 +364,28 @@
     addCostumeFields(costume,text,index);
     $('damageBackSlots').append(costume);
   });
-  backSlots.forEach((text,index) => slot($('damageBackSlots'),'backSlot'+(index+costumeSlots.length),text,'反面裝'));
+  backSlots.forEach(({name,source,id}) => {
+    const parent = $('damageBackSlots');
+    slot(parent,id,name,'反面裝');
+    selectField(parent,id+'Grade',name+'評級',shadowGradeOptions).value = '';
+    if(!source)return;
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = name+'詞條';
+    details.append(summary);
+    STARRO_HUAJIN_AFFIXES[source].rows.forEach((_,line) => {
+      const number = line+1;
+      addAffixField(details,id+'Affix'+number,name,number,source);
+    });
+    parent.append(details);
+  });
   selectField($('damagePetSelectField'),'damagePetSelection','寵物',[
     ['未選擇',''],...StarroDamageLoadout.pets.map(({id,name}) => [name,id]),['自訂寵物','custom']
   ]);
   selectField($('damagePetLevelField'),'damagePetLevel','寵物等級',
-    Array.from({length:11},(_,level) => ['+'+level,String(level)]));
-  const petCollections = new Set([
-    '異常乖巧的女武神','異常乖巧的魔劍士','異常乖巧的魔王','異常乖巧的絕望之神'
-  ]);
-  const petEquipment = [...new Set(ITEMS.filter(item => item.group === '特殊收藏' && petCollections.has(item.name))
-    .flatMap(item => item.required)
-    .filter(name => /^\+\d+\s+(?:進階)?寵物/.test(name))
-    .map(name => name.replace(/^\+\d+\s+/,'')))];
+    Array.from({length:11},(_,level) => ['+'+level,String(level)])).value = '10';
   selectField($('damagePetEquipmentFields'),'damagePetEquipment','寵物裝備',[
-    ['未裝備',''],...petEquipment.map(name => [name,name])
+    ['未裝備',''],...StarroDamageLoadout.petGearOptions
   ]);
   const petStone = selectField($('damagePetEquipmentFields'),'damagePetUrStone','UR 石頭',urStoneOptions);
   petStone.setAttribute('aria-label','寵物裝備 UR 石頭');
@@ -420,7 +469,9 @@
 
   function refreshCollection(){
     const items = collectionSimulation.collectionItems(ITEMS,window.StarroConfig?.get('features.catalog.items',[]));
-    const {count,entries,conditions} = collectionSimulation.calculate(items,collectionSimulation.loadSelection());
+    const selected = collectionSimulation.loadSelection();
+    selectedCollections = applyCollection.checked ? selected : new Set();
+    const {count,entries,conditions} = collectionSimulation.calculate(items,selected);
     collectionTotals = new Map(applyCollection.checked ? entries : []);
     $('damageCollectionSummary').textContent = applyCollection.checked
       ? '收藏能力（已勾選 '+count+' 項）' : '收藏能力（暫停套用）';
@@ -451,6 +502,7 @@
   function loadoutEffects(mode,range,detailed){
     const effects = [];
     const records = [];
+    const huajinSlots = new Set();
     const petId = $('damagePetSelection').value;
     const petName = petId==='custom' ? $('damagePetName').value.trim() : '';
     const petEquipment = $('damagePetEquipment').value;
@@ -471,8 +523,8 @@
     if(petData){
       records.push(petData.pet.name+'・寵物等級 +'+petLevel+'・'+petData.description[0]);
       effects.push(...petData.effects.map(effect => ({...effect,source:petData.pet.name})));
-    }else if(petName || petLevel){
-      records.push('寵物・'+(petName || '未選擇')+'（等級 +'+petLevel+'、能力待補）');
+    }else if(petId==='custom'){
+      records.push('寵物・'+(petName || '自訂寵物')+'（等級 +'+petLevel+'、能力待補）');
     }
     if(petEquipment){
       const name = petEquipment+(equipmentInfo?'（編號 '+equipmentInfo.id+'）':'')+'・'+
@@ -489,14 +541,17 @@
     }
     for(const field of affixFields){
       const name = field.select.value;
-      if(!name)continue;
+      if(!name || field.fixed && field.amount.value==='')continue;
       const item = field.options.get(name);
-      const amount = field.amount.required ? value(field.amount,NaN) : null;
+      const hasAmount = field.amount.required || field.fixed;
+      const amount = hasAmount ? value(field.amount,NaN) : null;
       const blocked = !item ? '詞池待核對'
-        : field.amount.required && !Number.isFinite(amount) ? '數值待修正'
+        : hasAmount && !Number.isFinite(amount) ? '數值待修正'
         : field.source==='pet' && !petEquipment ? '先選擇寵物裝備'
         : field.source==='pet' && wrongPet ? '所選寵物與裝備不相符' : '';
-      effects.push({source:field.slotName+' 第 '+field.number+' 詞',name,value:amount,unit:item?.unit,description:item?.effect,blocked});
+      if(!blocked && STARRO_HUAJIN_AFFIXES[field.source])huajinSlots.add(field.slotName);
+      const ruleName = field.source==='frontWeapon' && field.number>=4 ? '武器第 '+field.number+' 詞最終傷害' : name;
+      effects.push({source:field.slotName+' 第 '+field.number+' 詞',name,ruleName,value:amount,unit:item?.unit,description:item?.effect,blocked});
     }
     for(const {selected,levelSelect,set,series} of runeRows){
       if(!selected.checked)continue;
@@ -516,12 +571,20 @@
       const grade = $('damageGrade'+index).value;
       if(name || refine!=='' || grade)records.push(slot+'・'+[name,refine===''?'':'+'+refine,grade].filter(Boolean).join(' ')+'（裝備能力由面板輸入）');
     }
-    for(const [slot,id] of [['護身符','frontTalisman'],...backSlots.map((name,index) => [name,'backSlot'+(costumeSlots.length+index)])]){
-      const name = $(id).value.trim();
-      if(name)records.push(slot+'・'+name+'（裝備能力由面板輸入）');
+    const talisman = $('frontTalisman').value.trim();
+    if(talisman)records.push('護身符・'+talisman+'（裝備能力由面板輸入）');
+    let gradeTotal = 0;
+    for(const {name,id} of backSlots){
+      const item = $(id).value.trim();
+      const grade = $(id+'Grade').value;
+      gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
+      if(/華麗金屬|華金/.test(item))huajinSlots.add(name);
+      if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' '));
     }
-    const result = StarroDamageLoadout.evaluateEffects(applyGear.checked ? effects
-      : effects.map(effect => ({...effect,blocked:'暫停套用'})),{
+    $('damageShadowGradeTotal').textContent = gradeTotal;
+    const linked = StarroDamageLoadout.shadowCollectionEffects(selectedCollections,{gradeTotal,huajinCount:huajinSlots.size});
+    const gearEffects = applyGear.checked ? effects : effects.map(effect => ({...effect,blocked:'暫停套用'}));
+    const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],{
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
       area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value
     });
@@ -541,7 +604,7 @@
   function updateSkillBonuses(gearStats){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
-    const bonuses = Object.fromEntries(['POW','SPL','CON','CRT','STR','INT','DEX','LUK','MHP','MSP','MHP%','MSP%','技能終傷%']
+    const bonuses = Object.fromEntries(['POW','STA','WIS','SPL','CON','CRT','STR','AGI','VIT','INT','DEX','LUK','MHP','MSP','MHP%','MSP%','技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
     if(Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
       skillCalculator.additionalBonuses = bonuses;
@@ -588,17 +651,25 @@
     ]));
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
     const attack = baseAttack+attackBonus;
-    const extraMultiplier = [...finalGroups.map(([key])=>gearValue(key)),gearValue('areaDamage')]
+    const extraMultiplier = [...finalGroups,...gearFinalGroups].map(([key])=>gearValue(key))
+      .concat(gearValue('areaDamage'),gearValue('allSkill'))
       .reduce((multiplier,bonus)=>multiplier*factor(bonus),1);
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const detailInputs = {
       ...advanced, STR:advanced.STR+stats.STR, DEX:advanced.DEX+stats.DEX,
       LUK:advanced.LUK+stats.LUK, POW:advanced.POW+stats.POW,
       cardAtk:advanced.cardAtk+attackBonus,equipmentMatk:advanced.equipmentMatk+attackBonus,
-      areaDamage:advanced.areaDamage+gearValue('areaDamage')
+      areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill')
     };
+    const pointIncreaseTerms = [['patk','P.ATK'],['smatk','S.MATK'],['crate','C.RATE']];
+    for(const [key] of pointIncreaseTerms){
+      const increase = key+'Increase';
+      detailInputs[increase] += gearValue(increase);
+      if(!detailed && key in values)values[key] *= factor(gearValue(increase));
+    }
     const detailArgs = {
-      inputs:detailInputs,groups:finalGroups.map(([key]) => magic && !critical && key==='critFinal' ? 0 : advanced[key]+gearValue(key)),
+      inputs:detailInputs,groups:[...finalGroups,...gearFinalGroups].map(([key]) =>
+        magic && !critical && key==='critFinal' ? 0 : (advanced[key]??0)+gearValue(key)),
       values,skill:selectedSkill,reduction,critical,ranged:range!=='近距離'
     };
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
@@ -623,11 +694,19 @@
         const activeLabel = key==='final' ? finalLabel : detailed && key==='range' ? '遠傷' : label.replace('（%）','');
         appendTotal(totals,key,activeLabel,values[key],points?'':'%');
       }
-      for(const [key,label] of [...finalGroups,['areaDamage','範圍增傷']]){
-        const bonus = detailed && magic && !critical && key==='critFinal' ? 0 : (detailed ? advanced[key] : 0)+gearValue(key);
+      for(const [key,label] of [...finalGroups,...gearFinalGroups,['areaDamage','範圍增傷']]){
+        const bonus = detailed && magic && !critical && key==='critFinal' ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
         if(bonus)appendTotal(totals,key,label,bonus,'%');
       }
-      for(const key of ['STR','INT','DEX','LUK','POW','SPL','CON','CRT','MHP','MSP','MHP%','MSP%']){
+      for(const [key,label] of pointIncreaseTerms){
+        const increase = key+'Increase';
+        const bonus = detailed ? detailInputs[increase] : gearValue(increase);
+        if(bonus && key in values)appendTotal(totals,increase,label+' 增加',bonus,'%');
+      }
+      const allSkill = detailed ? detailInputs.allSkill : gearValue('allSkill');
+      if(allSkill)appendTotal(totals,'allSkill','全技能傷害',allSkill,'%');
+      if(stats['技能終傷%'])appendTotal(totals,'skillFinal','全技能終傷（配裝與收藏）',stats['技能終傷%'],'%');
+      for(const key of ['STR','AGI','VIT','INT','DEX','LUK','POW','STA','WIS','SPL','CON','CRT','MHP','MSP','MHP%','MSP%']){
         if(stats[key])appendTotal(totals,key,key,stats[key],key.endsWith('%')?'%':'');
       }
     }
@@ -676,7 +755,8 @@
     if(affix?.amount === event.target)validateAffixAmount(affix);
     if(event.target.hasAttribute('data-damage-persist')){
       try{
-        const validFields = savedFields.filter(input => !input.required || input.validity.valid);
+        const validFields = savedFields.filter(input =>
+          (!input.required && !input.hasAttribute('data-damage-optional-affix')) || input.validity.valid);
         const loadout = Object.fromEntries(validFields.map(input => [
           input.id,input.type === 'checkbox' ? input.checked : input.value
         ]));

@@ -13,9 +13,17 @@ const StarroDamageLoadout = (() => {
   register(['P.ATK','PATK'],'patk','physical');
   register(['S.MATK','SMATK'],'smatk','magic');
   register(['C.RATE','CRATE'],'crate');
+  register(['P.ATK%'],'patkIncrease','physical');
+  register(['S.MATK%'],'smatkIncrease','magic');
+  register(['C.RATE%'],'crateIncrease');
   register(['暴擊傷害%','爆擊傷害%'],'crit');
   register(['物理終傷%'],'final','physical');
   register(['魔法終傷%'],'final','magic');
+  register(['全技能傷害%'],'allSkill');
+  register(['武器第 4 詞最終傷害%'],'weaponFinal4');
+  register(['武器第 5 詞最終傷害%'],'weaponFinal5');
+  register(['全屬性魔法終傷%'],'elementFinal','magic');
+  register(['近遠距離物理終傷%'],'rangedFinal','physical');
   register(['對闇屬性敵人傷害%'],'element',null,'闇屬性');
   register(['對無形敵人傷害%'],'race',null,'無形');
   register(['遠距離攻擊增加%','遠距離物理傷害%','遠距離物理攻擊%','UR服飾魔法書(遠攻)%'],'range','physical','遠距離');
@@ -42,12 +50,15 @@ const StarroDamageLoadout = (() => {
   }
   for(const [type,mode] of [['物理','physical'],['魔法','magic']]){
     register(['對首領類魔物的'+type+'攻擊增加%'],'rank',mode,'首領');
+    register(['對種族'+type+'攻擊%'],'race',mode);
+    register(['對屬性'+type+'攻擊%'],'element',mode);
   }
 
-  const skillStats = new Map(['POW','SPL','CON','CRT','STR','INT','DEX','LUK','MHP','MSP','MHP%','MSP%'].map(name => [name,name]));
+  const skillStats = new Map(['POW','STA','WIS','SPL','CON','CRT','STR','AGI','VIT','INT','DEX','LUK','MHP','MSP','MHP%','MSP%'].map(name => [name,name]));
   for(const [name,key] of [
     ['MAXHP','MHP'],['MAXSP','MSP'],['MAXHP%','MHP%'],['MAXSP%','MSP%'],
-    ['全屬性','ALL'],['全屬性增加','ALL'],['全特殊屬性','全特殊屬性'],['全特殊屬性增加','全特殊屬性']
+    ['全屬性','ALL'],['全屬性增加','ALL'],['全特殊屬性','全特殊屬性'],['全特殊屬性增加','全特殊屬性'],
+    ['全技能終傷%','技能終傷%']
   ]) skillStats.set(name,key);
 
   function effectKey(name,unit){
@@ -66,11 +77,11 @@ const StarroDamageLoadout = (() => {
       const {name,value,unit='',blocked} = effect;
       if(blocked)return {...effect,note:blocked};
       if(!Number.isFinite(value))return {...effect,note:'效果記錄'};
-      const nameWithUnit = effectKey(name,unit);
+      const nameWithUnit = effectKey(effect.ruleName||name,unit);
       const stat = skillStats.get(nameWithUnit);
       if(stat){
         skill.set(stat,(skill.get(stat)||0)+value);
-        return {...effect,note:'角色素質'};
+        return {...effect,note:stat==='技能終傷%'?'已套用':'角色素質'};
       }
       const rule = rules.get(nameWithUnit);
       if(!rule)return {...effect,note:'效果記錄'};
@@ -124,10 +135,10 @@ const StarroDamageLoadout = (() => {
   ]);
 
   const pets = [
-    {id:'9185',name:'(JRO) 蘭特克力斯寵物蛋',skill:'聖母之祈福 Lv.5',minBase:100},
-    {id:'9163',name:'(JRO) 魔王夢羅克寵物蛋',skill:'光之障壁 Lv.1',minBase:100},
-    {id:'9165',name:'(JRO) 絕望之神夢羅克寵物蛋',skill:'化學鎧甲保護 Lv.5'}
-  ];
+    {id:'9185',shortName:'蘭特克力斯',skill:'聖母之祈福 Lv.5',minBase:100},
+    {id:'9163',shortName:'魔王夢羅克',skill:'光之障壁 Lv.1',minBase:100},
+    {id:'9165',shortName:'絕望之神夢羅克',skill:'化學鎧甲保護 Lv.5'}
+  ].map(pet => ({...pet,name:'(JRO) '+pet.shortName+'寵物蛋'}));
 
   function petEffects(id,{baseLevel,baseVit}){
     const pet = pets.find(pet => pet.id===id);
@@ -170,7 +181,23 @@ const StarroDamageLoadout = (() => {
     return item && {id:item.id,owner:pets.find(pet => pet.id===item.petId)};
   }
 
-  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,pets,petEffects};
+  const shadowGrades = new Map([['S',5],['A',4],['B',3],['C',2],['D',1],['',0]]);
+  function shadowCollectionEffects(selected,{gradeTotal,huajinCount}){
+    const perTwoGrades = Math.floor(gradeTotal/2)*2;
+    return [
+      [69,'影子華麗金屬光芒','C.RATE',huajinCount],
+      [71,'萬神陣列','P.ATK',perTwoGrades],
+      [72,'吸血鬼的火花','S.MATK',perTwoGrades],
+      [73,'伊卡魯斯的喧鬧','C.RATE',perTwoGrades],
+      [74,'驚駭幻獸之略','全屬性魔法終傷',gradeTotal],
+      [84,'英雄擁護者的記憶','近遠距離物理終傷',gradeTotal]
+    ].filter(([row,collection,,value]) => value && selected.has('特殊收藏|'+row+'|'+collection))
+      .map(([,collection,name,value]) => ({source:'收藏・'+collection,name,value,unit:'%'}));
+  }
+
+  const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
+
+  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,shadowGrades,shadowCollectionEffects};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = StarroDamageLoadout;

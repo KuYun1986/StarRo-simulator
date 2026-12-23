@@ -184,6 +184,8 @@ a{color:#77a9ff}
 <script src="supabase-config.js"></script>
 <script src="starro-config.js"></script>
 <script src="auction-needle-data.js?v=20261223-costumes"></script>
+<script src="huajin-affix-data.js?v=20261223"></script>
+<script src="equipment-affix-data.js?v=20261223"></script>
 <script defer src="pet-equipment-affixes.js?v=20261223-immunity"></script>
 <script defer src="pet-equipment-identify.js?v=20261223-unlimited"></script>
 <script src="cms-definitions.js?v=20261223-pet-card"></script>
@@ -654,22 +656,14 @@ function renderRandomStats(mn,mx){
 function resetRandomStats(){randomCounts={};randomDraws=0;randomNow.innerHTML="";randomStats.innerHTML=""}
 
 
-function huajinLine1(){
- return `${pick(["STR","AGI","VIT","INT","DEX","LUK"])} +${randint(1,10)}`;
-}
-function huajinLine2(){
- let k=pick(["P.ATK","S.MATK","C.RATE"]);
- return `${k} +${randint(1,10)}`;
+function huajinLine(feature,index){
+ const [name,min,max]=pick(STARRO_HUAJIN_AFFIXES[feature].rows[index]);
+ return `${name} +${randint(min,max)}`;
 }
 
 let hj={tries:0,pass50:0,pass10:0,values:{},top3:[]};
-function weightedFinalDamage(){
- const groups=[
-   {min:1,max:5,w:95},
-   {min:6,max:10,w:4.5},
-   {min:11,max:14,w:0.45},
-   {min:15,max:15,w:0.05}
- ];
+function weightedHuajinDamage(feature){
+ const {groups}=STARRO_HUAJIN_AFFIXES[feature];
  let total=groups.reduce((s,g)=>s+g.w,0);
  let r=Math.random()*total,chosen=groups[0];
  for(const g of groups){r-=g.w;if(r<0){chosen=g;break}}
@@ -700,10 +694,10 @@ function huajinTrial(show=true){
    return;
  }
  hj.pass10++;
- const v=weightedFinalDamage();
+ const v=weightedHuajinDamage('huajinArmor');
  if(v===15) starroSaiGaoBroadcast("華金鎧甲／戰靴","全技能終傷 +15%",hj.tries,huajinCost.value);
  hj.values[v]=(hj.values[v]||0)+1;
- const l1=huajinLine1(),l2=huajinLine2();
+ const l1=huajinLine('huajinArmor',0),l2=huajinLine('huajinArmor',1);
  hj.top3.push({value:v,lines:[l1,l2,`全技能終傷 +${v}%`]});
  if(show){
    huajinNow.innerHTML=`<div class="stat"><span class="label">本次完整 3 詞</span><div style="font-size:20px;line-height:1.8"><b>${l1}</b><br><b>${l2}</b><br><b class="ok">全技能終傷 +${v}%</b></div><span class="tiny">只有成功出現第 3 詞時才顯示完整三條</span></div>`;
@@ -739,18 +733,6 @@ function resetHuajin(){hj={tries:0,pass50:0,pass10:0,values:{},top3:[]};huajinNo
 
 
 let acc={tries:0,pass50:0,pass10:0,values:{},top3:[]};
-function weightedSkillDamage(){
- const groups=[
-   {min:1,max:5,w:95},
-   {min:6,max:10,w:4.5},
-   {min:11,max:19,w:0.5},
-   {min:20,max:20,w:0.1}
- ];
- let total=groups.reduce((s,g)=>s+g.w,0);
- let r=Math.random()*total,chosen=groups[0];
- for(const g of groups){r-=g.w;if(r<0){chosen=g;break}}
- return Math.floor(Math.random()*(chosen.max-chosen.min+1))+chosen.min;
-}
 function accessoryTrial(show=true){
  const [first,second]=huajinStageRates('huajinAccessory');
  acc.tries++;
@@ -764,10 +746,10 @@ function accessoryTrial(show=true){
    return;
  }
  acc.pass10++;
- const v=weightedSkillDamage();
+ const v=weightedHuajinDamage('huajinAccessory');
  if(v===20) starroSaiGaoBroadcast("華金耳環／飾品","全技能傷害 +20%",acc.tries,accessoryCost.value);
  acc.values[v]=(acc.values[v]||0)+1;
- const l1=huajinLine1(),l2=huajinLine2();
+ const l1=huajinLine('huajinAccessory',0),l2=huajinLine('huajinAccessory',1);
  acc.top3.push({value:v,lines:[l1,l2,`全技能傷害 +${v}%${starroMaxTag(v===20)}`]});
  if(show){
    accessoryNow.innerHTML=`<div class="stat"><span class="label">本次完整 3 詞</span><div style="font-size:20px;line-height:1.8"><b>${l1}</b><br><b>${l2}</b><br><b class="ok">全技能傷害 +${v}%${starroMaxTag(v===20)}</b></div><span class="tiny">只有成功出現第 3 詞時才顯示完整三條</span></div>`;
@@ -802,38 +784,27 @@ function resetAccessory(){acc={tries:0,pass50:0,pass10:0,values:{},top3:[]};acce
 
 
 const identifyTiers=[
- {p:89.77, label:"第5詞一般（89.77%）", pool:[
-   ["對種族物理攻擊",5,10],["對種族魔法攻擊",5,10],
-   ["對屬性物理攻擊",5,10],["對屬性魔法攻擊",5,10],
-   ["全屬性物理攻擊",5,10],["全屬性魔法攻擊",5,10]
- ]},
- {p:8.98, label:"第5詞高級（8.98%）", pool:[
-   ["對種族物理攻擊",10,15],["對種族魔法攻擊",10,15],
-   ["對屬性物理攻擊",10,15],["對屬性魔法攻擊",10,15],
-   ["全屬性物理攻擊",10,15],["全屬性魔法攻擊",10,15]
- ]},
- {p:0.9, label:"第5詞稀有（0.9%）", pool:[
-   ["對種族物理攻擊",15,25],["對種族魔法攻擊",15,25],
-   ["對屬性物理攻擊",15,25],["對屬性魔法攻擊",15,25],
-   ["全屬性物理攻擊",15,25],["全屬性魔法攻擊",15,25]
- ]},
- {p:0.36, label:"第5詞頂級（0.36%）", pool:[
-   ["對種族物理攻擊",25,35],["對種族魔法攻擊",25,35],
-   ["對屬性物理攻擊",25,35],["對屬性魔法攻擊",25,35],
-   ["全屬性物理攻擊",25,35],["全屬性魔法攻擊",25,35]
- ]}
-];
+ [89.77,"一般",5,10],[8.98,"高級",10,15],[0.9,"稀有",15,25],[0.36,"頂級",25,35]
+].map(([p,tier,min,max])=>({
+ p,label:`第5詞${tier}（${p}%）`,pool:STARRO_EQUIPMENT_AFFIXES.frontAccessory[4].map(([name])=>[name,min,max])
+}));
 let idStats={total:0,tiers:{},lines:{},fiveResults:[]};
 
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
-function wandLine1(){let n=randint(10,150);return `${pick(["ATK","MATK"])} +${n}`}
-function wandLine2(){
- let type=pick(["技能後延遲","變動施法時間","ASPD"]);
- if(type==="ASPD") return "ASPD +1";
- return `${type} -${randint(1,20)}%`;
+function equipmentAffixLine(pool,index){
+ const [name,min,max,unit,direction]=pick(STARRO_EQUIPMENT_AFFIXES[pool][index]);
+ const amount=min===max?min:randint(min,max);
+ return `${name} ${direction==="減少"?"-":"+"}${amount}${unit==="毫秒"?" 毫秒":unit}`;
 }
-function wandLine3(){return `${pick(["POW","SPL","STA","WIS","CON","CRT"])} +${randint(1,5)}`}
-function wandLine4(){return `${pick(["P.ATK","S.MATK","C.RATE"])} +${randint(1,10)}`}
+function wandLine1(){
+ const [,min,max]=STARRO_EQUIPMENT_AFFIXES.frontAccessory[0][0];
+ const amount=randint(min,max);
+ const [name]=pick(STARRO_EQUIPMENT_AFFIXES.frontAccessory[0]);
+ return `${name} +${amount}`;
+}
+function wandLine2(){return equipmentAffixLine('frontAccessory',1)}
+function wandLine3(){return equipmentAffixLine('frontAccessory',2)}
+function wandLine4(){return equipmentAffixLine('frontAccessory',3)}
 
 function weightedTier(){
  let total=identifyTiers.reduce((a,x)=>a+x.p,0),r=Math.random()*total;
@@ -969,33 +940,15 @@ function shoeTier(){
 function shoeFifth(){
  let t=shoeTier();
  // 六種第五詞皆可出現；目前同階內六種詞條採等機率
- const pool=[
-   {name:"POW",key:"pow",pct:false},
-   {name:"SPL",key:"spl",pct:false},
-   {name:"CON",key:"con",pct:false},
-   {name:"P.ATK",key:"patk",pct:true},
-   {name:"S.MATK",key:"smatk",pct:true},
-   {name:"C.RATE",key:"crate",pct:true}
- ];
- let item=pool[Math.floor(Math.random()*pool.length)];
- let rg=t[item.key],v=randint(rg[0],rg[1]);
- return {tier:t.label,name:item.name,value:v,pct:item.pct,isMax:v===(item.pct?30:50),text:`${item.name} +${v}${item.pct?"%":""}`};
-}function shoeLine1(){return `${pick(["ATK","MATK"])} +${randint(10,150)}`}
-function shoeLine2(){
- let k=pick(["技能後延遲","變動施法時間","ASPD","固定詠唱"]);
- if(k==="ASPD")return "ASPD +1";
- if(k==="固定詠唱")return `固定詠唱 -${randint(10,200)} 毫秒`;
- return `${k} -${randint(1,20)}%`;
+ const [name,,,unit]=pick(STARRO_EQUIPMENT_AFFIXES.frontShoes[4]);
+ const pct=unit==="%",key=name.toLowerCase().replaceAll(".","");
+ const [min,max]=t[key],v=randint(min,max);
+ return {tier:t.label,name,value:v,pct,isMax:v===(pct?30:50),text:`${name} +${v}${unit}`};
 }
-function shoeLine3(){
- let k=pick(["ATK","MATK","DEF","MDEF","完全迴避","CRI"]);
- let rg=(k==="ATK"||k==="MATK")?[5,15]:(k==="DEF"?[10,100]:(k==="MDEF"?[5,25]:(k==="完全迴避"?[5,25]:[10,50])));
- return `${k} +${randint(rg[0],rg[1])}`;
-}
-function shoeLine4(){
- let k=pick(["P.ATK","S.MATK","C.RATE"]);
- return `${k} +${randint(1,10)}`;
-}
+function shoeLine1(){return equipmentAffixLine('frontShoes',0)}
+function shoeLine2(){return equipmentAffixLine('frontShoes',1)}
+function shoeLine3(){return equipmentAffixLine('frontShoes',2)}
+function shoeLine4(){return equipmentAffixLine('frontShoes',3)}
 let sw={total:0,five:[]};
 function shoeWandTrial(show=true){
  sw.total++; let r=Math.random(),n=1;
@@ -1073,46 +1026,21 @@ function midTier(){
 }
 
 function midWandFifth(){
-  const kinds=[
-    ["對種族魔物的物理攻擊增加",5,35],
-    ["對種族魔物的魔法攻擊增加",5,35],
-    ["對屬性魔物的物理攻擊增加",5,35],
-    ["對屬性魔物的魔法攻擊增加",5,35],
-    ["對首領類魔物的物理攻擊增加",5,35],
-    ["對首領類魔物的魔法攻擊增加",5,35]
-  ];
-  const x=pick(kinds);
-  const v=randint(x[1],x[2]);
-  return {
-    name:x[0],
-    value:v,
-    isMax:v===35,
-    text:`${x[0]} ${v}%${starroMaxTag(v===35)}`
-  };
+ const [name,min,max]=pick(STARRO_EQUIPMENT_AFFIXES.frontMid[4]);
+ const v=randint(min,max),isMax=v===max;
+ return {name,value:v,isMax,text:`${name} ${v}%${starroMaxTag(isMax)}`};
 }
-
 function midFifth(){
- let t=midTier();
- let kinds=[
-   ["對種族魔物的物理攻擊增加","race"],
-   ["對種族魔物的魔法攻擊增加","race"],
-   ["對屬性魔物的物理攻擊增加","race"],
-   ["對屬性魔物的魔法攻擊增加","race"],
-   ["對首領類魔物的物理攻擊增加","head"],
-   ["對首領類魔物的魔法攻擊增加","head"]
- ];
- let x=pick(kinds),rg=t[x[1]],v=randint(rg[0],rg[1]);
- return {tier:t.label,name:x[0],value:v,isMax:v===35,text:`${x[0]} ${v}%`};
+ const t=midTier();
+ const [name,,,unit]=pick(STARRO_EQUIPMENT_AFFIXES.frontMid[4]);
+ const [min,max]=name.includes("首領")?t.head:t.race;
+ const v=randint(min,max);
+ return {tier:t.label,name,value:v,isMax:v===35,text:`${name} ${v}${unit}`};
 }
-function midLine1(){return `${pick(["ATK","MATK"])} +${randint(10,150)}`}
-function midLine2(){
- let k=pick(["技能後延遲","變動施法時間","ASPD","固定詠唱"]);
- if(k==="ASPD")return "ASPD +1";
- if(k==="固定詠唱")return `固定詠唱 -${randint(10,200)} 毫秒`;
- return `${k} -${randint(1,20)}%`;
-}
-function midLine3(){return `${pick(["POW","SPL","STA","WIS","CON","CRT"])} +${randint(1,5)}`}
-function midLine4(){return `${pick(["P.ATK","S.MATK","C.RATE"])} +${randint(1,10)}`}
+function midLine1(){return equipmentAffixLine('frontMid',0)}
+function midLine2(){return equipmentAffixLine('frontMid',1)}
+function midLine3(){return equipmentAffixLine('frontMid',2)}
+function midLine4(){return equipmentAffixLine('frontMid',3)}
 
 let mw={total:0,five:[]};
 function midWandTrial(show=true){
@@ -1175,47 +1103,20 @@ function lowTier(){
 }
 
 function lowWandFifth(){
-  const kinds=[
-    "對種族魔物的物理攻擊增加",
-    "對種族魔物的魔法攻擊增加",
-    "對屬性魔物的物理攻擊增加",
-    "對屬性魔物的魔法攻擊增加",
-    "對全體型魔物的物理攻擊增加",
-    "對全體型魔物的魔法攻擊增加"
-  ];
-  const name=pick(kinds);
-  const v=randint(5,35);
-  return {
-    name,
-    value:v,
-    isMax:v===35,
-    text:`${name} ${v}%${starroMaxTag(v===35)}`
-  };
+ const [name,min,max]=pick(STARRO_EQUIPMENT_AFFIXES.frontLow[4]);
+ const v=randint(min,max),isMax=v===max;
+ return {name,value:v,isMax,text:`${name} ${v}%${starroMaxTag(isMax)}`};
 }
-
 function lowFifth(){
- let t=lowTier();
- let kinds=[
-  "對種族魔物的物理攻擊增加","對種族魔物的魔法攻擊增加",
-  "對屬性魔物的物理攻擊增加","對屬性魔物的魔法攻擊增加",
-  "對全體型魔物的物理攻擊增加","對全體型魔物的魔法攻擊增加"
- ];
- let name=pick(kinds),v=randint(t.range[0],t.range[1]);
- return {tier:t.label,name,value:v,isMax:v===35,text:`${name} ${v}%`};
+ const t=lowTier();
+ const [name,,,unit]=pick(STARRO_EQUIPMENT_AFFIXES.frontLow[4]);
+ const v=randint(...t.range);
+ return {tier:t.label,name,value:v,isMax:v===35,text:`${name} ${v}${unit}`};
 }
-function lowLine1(){return `${pick(["ATK","MATK"])} +${randint(10,150)}`}
-function lowLine2(){
- let k=pick(["技能後延遲","變動施法時間","ASPD","固定詠唱"]);
- if(k==="ASPD")return "ASPD +1";
- if(k==="固定詠唱")return `固定詠唱 -${randint(10,200)} 毫秒`;
- return `${k} -${randint(1,20)}%`;
-}
-function lowLine3(){
- let k=pick(["ATK","MATK","DEF","MDEF","完全迴避","CRI"]);
- let rg=(k==="ATK"||k==="MATK")?[5,15]:(k==="DEF"?[10,100]:(k==="MDEF"?[5,25]:(k==="完全迴避"?[5,25]:[10,50])));
- return `${k} +${randint(rg[0],rg[1])}`;
-}
-function lowLine4(){return `${pick(["P.ATK","S.MATK","C.RATE"])} +${randint(1,10)}`}
+function lowLine1(){return equipmentAffixLine('frontLow',0)}
+function lowLine2(){return equipmentAffixLine('frontLow',1)}
+function lowLine3(){return equipmentAffixLine('frontLow',2)}
+function lowLine4(){return equipmentAffixLine('frontLow',3)}
 
 let lw={total:0,five:[]};
 function lowWandTrial(show=true){
@@ -1459,52 +1360,9 @@ const ADV_WEAPON_COST=19;
 function advWeaponRand(min,max){
   return Math.floor(Math.random()*(max-min+1))+min;
 }
-function advWeaponPick(arr){
-  return arr[Math.floor(Math.random()*arr.length)];
-}
-function advWeaponFirst(){
-  const pool=[
-    ()=>`SCR +${advWeaponRand(5,15)}`,
-    ()=>`ATK +${advWeaponRand(50,250)}`,
-    ()=>`MATK +${advWeaponRand(50,250)}`,
-    ()=>`CRI +${advWeaponRand(5,20)}`,
-    ()=>`ASPD +${advWeaponRand(1,3)}`,
-    ()=>`MHP +${advWeaponRand(1,20)}%`,
-    ()=>`MSP +${advWeaponRand(1,20)}%`,
-    ()=>`對所有種族攻擊的抗性 +${advWeaponRand(1,5)}%`,
-    ()=>`對所有階級攻擊的抗性 +${advWeaponRand(1,5)}%`,
-    ()=>`對所有體型攻擊的抗性 +${advWeaponRand(1,5)}%`
-  ];
-  return advWeaponPick(pool)();
-}
-function advWeaponSecond(){
-  const pool=[
-    ()=>`P.ATK +${advWeaponRand(1,15)}`,
-    ()=>`S.MATK +${advWeaponRand(1,15)}`,
-    ()=>`C.RATE +${advWeaponRand(1,10)}`,
-    ()=>`RES +${advWeaponRand(1,15)}`,
-    ()=>`MRES +${advWeaponRand(1,15)}`,
-    ()=>`H.PLUS +${advWeaponRand(1,15)}`
-  ];
-  return advWeaponPick(pool)();
-}
-function advWeaponThird(){
-  const pool=[
-    "對首領類魔物的物理攻擊增加",
-    "對首領類魔物的魔法攻擊增加",
-    "對生命體型魔物的物理攻擊增加",
-    "對生命體型魔物的魔法攻擊增加",
-    "對全體型魔物的物理攻擊增加",
-    "對全體型魔物的魔法攻擊增加",
-    "對全種族魔物的物理攻擊增加",
-    "對全種族魔物的魔法攻擊增加",
-    "必殺技傷害增加"
-  ];
-  return `${advWeaponPick(pool)} +${advWeaponRand(1,35)}%`;
-}
-
-
-
+function advWeaponFirst(){return equipmentAffixLine('frontWeapon',0)}
+function advWeaponSecond(){return equipmentAffixLine('frontWeapon',1)}
+function advWeaponThird(){return equipmentAffixLine('frontWeapon',2)}
 
 function starroDisplayText(v){
   return String(v ?? "").replaceAll("賽高🎉","最頂").replaceAll("賽高","最頂");
