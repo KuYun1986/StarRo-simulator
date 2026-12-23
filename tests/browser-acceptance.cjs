@@ -1969,9 +1969,12 @@ const server=http.createServer((req,res)=>{
             if(stage==='3'){
               assert.equal(await p.locator('#frontEnchant3-4').inputValue(),type==='magic'?'29002':'4996');
               assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'310735');
+              assert.equal(await p.locator('#frontEnchant6-3').inputValue(),type==='magic'?'68000':'67999');
+              assert.equal(await p.locator('#frontEnchant6-4').inputValue(),type==='magic'?'67995':'67997');
             }
             if(stage==='2' || stage==='3'){
               assert.equal(await p.locator('#frontVariant6').inputValue(),type==='magic'?'480351':'480352');
+              assert.equal(await p.locator('#frontEnchant6-2').inputValue(),type==='magic'?'312618':'312638');
             }
             if(stage==='1' && type==='physical'){
               assert.match(await p.locator('#frontSlot6').inputValue(),/火焰符文斗篷/);
@@ -2028,15 +2031,30 @@ const server=http.createServer((req,res)=>{
         await lifeCape.selectOption('480351');
         const lifeEffects=p.locator('#damageLoadoutEffects');
         assert.match(await lifeEffects.textContent(),/生命循環：秋・技能 SP 消耗 \+15%（已套用）/);
+        const lifeFourth=p.locator('#frontEnchant6-4');
+        const lifeThird=p.locator('#frontEnchant6-3');
+        const lifeSecond=p.locator('#frontEnchant6-2');
+        assert.deepEqual(await options(lifeFourth),['','67994','67995','67996','67997','67998']);
+        assert.deepEqual(await options(lifeThird),['','67999','68000','68001']);
+        assert.deepEqual(await options(lifeSecond),['','312618']);
+        await lifeFourth.selectOption('67995');
+        await lifeThird.selectOption('68000');
+        await lifeSecond.selectOption('312618');
+        assert.match(await lifeEffects.textContent(),/殿堂的智慧 B 級・MATK \+375（已套用）/);
+        assert.match(await lifeEffects.textContent(),/殿堂能量\(真理\) SS 級・S\.MATK \+60%（已套用）/);
+        assert.match(await lifeEffects.textContent(),/秋天的生命20Lv・S\.MATK \+20（已套用）/);
         await mode.selectOption('physical');
         await rangeField.selectOption('近距離');
         await lifeCape.selectOption('480349');
+        assert.deepEqual(await options(lifeSecond),['','312578']);
         assert.match(await lifeEffects.textContent(),/生命循環：春 C 級・近距離物理傷害 \+7%（已套用）/);
         await lifeCape.selectOption('480350');
+        assert.deepEqual(await options(lifeSecond),['','312598']);
         assert.match(await lifeEffects.textContent(),/生命循環：夏 C 級・遠距離物理傷害 \+7%（適用條件：遠距離）/);
         await rangeField.selectOption('遠距離');
         assert.match(await lifeEffects.textContent(),/生命循環：夏 C 級・遠距離物理傷害 \+7%（已套用）/);
         await lifeCape.selectOption('480352');
+        assert.deepEqual(await options(lifeSecond),['','312638']);
         assert.match(await lifeEffects.textContent(),/生命循環：冬 C 級・CRI \+10（已套用）/);
         await presetType.selectOption('magic');
         await presetStage.selectOption('1');

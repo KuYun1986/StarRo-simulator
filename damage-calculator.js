@@ -267,9 +267,10 @@
   const statPlanInputs = new Map();
   const numberMenus = new WeakMap();
   const weaponReference = STARRO_DAMAGE_WEAPONS;
+  const lifeCapeSeasonEnchants = {'480349':'312578','480350':'312598','480351':'312618','480352':'312638'};
   const frontReference = {
     ...STARRO_FRONT_REFERENCE,
-    families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'生命':['480349','480350','480351','480352'],
+    families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'生命':Object.keys(lifeCapeSeasonEnchants),
       '次元':Object.keys(weaponReference.dimensional)},
     gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional}
   };
@@ -282,6 +283,10 @@
   const olympusEnchants = {
     3:['68991','68992','68993'],
     4:['69000','69001','69002']
+  };
+  const lifeCapeEnchants = {
+    3:['67999','68000','68001'],
+    4:['67994','67995','67996','67997','67998']
   };
   const armorLevelFiveEnchants = {
     2:['67455','67457','67458','67459'],
@@ -611,6 +616,8 @@
   function frontEnchantOptions(itemId,hole,includeLegacy=false){
     if(frontReference.families['伊斯頭'].includes(itemId))return isgardEnchants[hole] || [];
     if(itemId==='480471')return olympusEnchants[hole] || [];
+    const lifeSeasonEnchant = lifeCapeSeasonEnchants[itemId];
+    if(lifeSeasonEnchant)return hole===2 ? [lifeSeasonEnchant] : lifeCapeEnchants[hole] || [];
     if(itemId===starBlessing)return hole===4 ? starBlessingEnchants : [];
     const pools = frontReference.gear[itemId]?.[5] || [];
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
@@ -764,7 +771,8 @@
         const source = (starBlessingEnchant ? name+'專屬附魔 ' : name+'第 '+hole+' 洞 ')+enchant[0];
         const fromStarRo = starBlessingEnchant || isgardEnchants[hole]?.includes(select.value) ||
           olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
-          dragonSpecialEnchants[hole]?.includes(select.value);
+          dragonSpecialEnchants[hole]?.includes(select.value) || lifeCapeEnchants[hole]?.includes(select.value) ||
+          Object.values(lifeCapeSeasonEnchants).includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
       }
