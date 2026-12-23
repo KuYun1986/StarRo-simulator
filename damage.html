@@ -19,9 +19,11 @@
   <script defer src="collection-simulation-core.js?v=20261223-damage"></script>
   <script defer src="rune-monument-data.js?v=20261223"></script>
   <script defer src="auction-needle-data.js?v=20261223-costumes"></script>
+  <script defer src="huajin-affix-data.js?v=20261223"></script>
+  <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=20261223-pet-gear"></script>
-  <script defer src="damage-calculator.js?v=20261223-pet-gear"></script>
+  <script defer src="damage-loadout-effects.js?v=20261223-equipment-affixes"></script>
+  <script defer src="damage-calculator.js?v=20261223-equipment-affixes"></script>
   <script defer src="skill-multipliers.js?v=20261223-totals"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
@@ -96,6 +98,7 @@
         <h2 id="damageBackTitle">反面裝</h2>
         <p class="tiny">展開四件競標服飾，各可設定五個詞條。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
         <div class="damage-slots" id="damageBackSlots"></div>
+        <p class="tiny">影子評級合計 <output id="damageShadowGradeTotal">0</output>。評級會套用到已勾選的對應收藏。</p>
         <div class="damage-slots damage-pet-slot">
           <div id="damagePetSelectField"></div>
           <label id="damagePetNameField" hidden>自訂寵物名稱<input id="damagePetName" type="text" maxlength="100" data-damage-persist></label>
@@ -225,6 +228,7 @@
             <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1 ＋ 40% ＋ CRATE ×（1 ＋ CRATE 增加%）÷ 100］</li>
             <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 背刺終傷%）×（1 ＋ 反逆終傷%）×（1 ＋ 滲透終傷%）×（1 ＋ 物終傷%）×（1 ＋ 遠終傷%）×（1 ＋ 爆終傷%）×（1 ＋ 屬性終傷%）×（1 ＋ 種族終傷%）×（1 ＋ 階級終傷%）×（1 ＋ 體型終傷%）</li>
           </ol>
+          <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。</p>
         </details>
         <details data-damage-mode="magic">
           <summary>查看魔法六段公式</summary>
@@ -237,7 +241,7 @@
             <li>技能傷害＝全段 MATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 魔法範圍增傷%）× C.RATE 係數</li>
             <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 法終傷%）× 各適用的終傷係數</li>
           </ol>
-          <p class="tiny">套用魔法爆擊時，爆傷係數＝1 ＋ 爆傷%，C.RATE 係數＝1 ＋ C.RATE ×（1 ＋ C.RATE 增加%）÷ 100。關閉時兩項係數皆為 1。</p>
+          <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。套用魔法爆擊時，爆傷係數＝1 ＋ 爆傷%，C.RATE 係數＝1 ＋ C.RATE ×（1 ＋ C.RATE 增加%）÷ 100。關閉時兩項係數皆為 1。</p>
         </details>
       </details>
       <div class="damage-collections">

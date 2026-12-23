@@ -1273,6 +1273,93 @@ const server=http.createServer((req,res)=>{
         assert.equal(await petIntimacy.inputValue(),'normal');
         assert.equal(await petFirst.inputValue(),'MATK');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/MATK.*先選擇寵物裝備/);
+
+        const shadowArmorGrade=p.getByLabel('影子鎧甲評級',{exact:true});
+        assert.deepEqual(await shadowArmorGrade.locator('option').allTextContents(),['S','A','B','C','D','無']);
+        assert.equal(await shadowArmorGrade.inputValue(),'');
+        await shadowArmorGrade.selectOption('A');
+        await p.getByLabel('影子盾牌評級',{exact:true}).selectOption('D');
+        assert.equal(await p.locator('#damageShadowGradeTotal').textContent(),'5');
+        assert.equal(await p.getByLabel('影子武器第 1 詞',{exact:true}).count(),0);
+        assert.equal(await p.getByLabel('影子盾牌第 1 詞',{exact:true}).count(),0);
+        await formulaMode.selectOption('detailed');
+        const stages=p.locator('#damageDetailedResults');
+        const readStage=async key=>Number((await stages.locator('[data-bonus-key="'+key+'"]').textContent()).replace(/,/g,''));
+        const baseSkillDamage=await readStage('stage5');
+        const baseFinalDamage=await readStage('stage6');
+        for(const [slot,term,amount,max] of [
+          ['影子鎧甲','全技能終傷','15','15'],['影子鞋子','全技能終傷','5','15'],
+          ['影子耳環','全技能傷害','20','20'],['影子墜子','全技能傷害','10','20']
+        ]){
+          await p.getByText(slot+'詞條',{exact:true}).click();
+          await p.getByLabel(slot+'第 3 詞',{exact:true}).selectOption(term);
+          const affixAmount=p.getByLabel(slot+'第 3 詞數值',{exact:true});
+          assert.equal(await affixAmount.getAttribute('max'),max);
+          await affixAmount.fill(amount);
+        }
+        assert.equal(await total.locator('[data-bonus-key="skillFinal"]').textContent(),'20%');
+        assert.equal(await total.locator('[data-bonus-key="allSkill"]').textContent(),'30%');
+        assert.ok(Math.abs(await readStage('stage5')-baseSkillDamage*1.3)<0.05);
+        assert.ok(Math.abs(await readStage('stage6')-baseFinalDamage*1.3*1.2)<0.05);
+
+        const shadowCatalog=await ctx.newPage();
+        await shadowCatalog.goto(base+'/collection.html?tab=special',{waitUntil:'domcontentloaded'});
+        for(const [name,row] of [['吸血鬼的火花',72],['影子華麗金屬光芒',69]]){
+          await shadowCatalog.locator('#catalogSearch').fill(name);
+          await shadowCatalog.locator('input[data-pick-key="特殊收藏|'+row+'|'+name+'"]').check();
+        }
+        await p.waitForFunction(()=>document.querySelector('[data-bonus-key="smatkIncrease"]')?.textContent==='4%');
+        assert.equal(await total.locator('[data-bonus-key="crateIncrease"]').textContent(),'4%');
+        await applyCollection.uncheck();
+        assert.equal(await total.locator('[data-bonus-key="smatkIncrease"]').count(),0);
+        assert.equal(await total.locator('[data-bonus-key="allSkill"]').textContent(),'30%');
+        await shadowCatalog.close();
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await shadowArmorGrade.inputValue(),'A');
+        assert.equal(await p.getByLabel('影子耳環第 3 詞數值',{exact:true}).inputValue(),'20');
+
+        for(const [slot,source,term,max] of [
+          ['頭中','midIdentifyCard','對首領類魔物的魔法攻擊增加','35'],
+          ['頭下','lowIdentifyCard','對全體型魔物的魔法攻擊增加','35'],
+          ['鞋子','shoeIdentifyCard','S.MATK','30'],
+          ['飾品左','accIdentifyCard','對種族魔法攻擊','35'],['飾品右','accIdentifyCard','對屬性魔法攻擊','35']
+        ]){
+          const details=p.locator('#damageFrontSlots details').filter({hasText:slot+'詞條'});
+          await details.locator('summary').click();
+          assert.equal(await details.locator('a').first().getAttribute('href'),'identify.html#'+source);
+          assert.equal(await details.locator('select').count(),5);
+          const select=p.getByLabel(slot+'第 5 詞',{exact:true});
+          await select.selectOption(term);
+          assert.equal(await p.getByLabel(slot+'第 5 詞數值',{exact:true}).getAttribute('max'),max);
+        }
+        const weaponDetails=p.locator('#damageFrontSlots details').filter({hasText:'武器詞條'});
+        await weaponDetails.locator('summary').click();
+        assert.equal(await weaponDetails.getByRole('link',{name:'進階武器鑑定晶片'}).getAttribute('href'),'identify.html#weaponIdentifyCard');
+        assert.equal(await weaponDetails.locator('select:visible').count(),4);
+        const weaponFirst=p.getByLabel('武器第 1 詞',{exact:true});
+        await weaponFirst.selectOption('MATK');
+        const weaponMatk=p.getByLabel('武器第 1 詞數值',{exact:true});
+        assert.equal(await weaponMatk.getAttribute('max'),'250');
+        const weaponFourth=p.getByLabel('武器第 4 詞',{exact:true});
+        const weaponFifth=p.getByLabel('武器第 5 詞數值',{exact:true});
+        assert.equal(await weaponFifth.inputValue(),'');
+        assert.equal(await weaponFifth.getAttribute('min'),'1');
+        assert.equal(await weaponFifth.getAttribute('max'),'30');
+        const beforeWeaponFinal=await readStage('stage6');
+        await weaponFourth.selectOption('全技能最終傷害');
+        await p.getByLabel('武器第 4 詞數值',{exact:true}).fill('20');
+        await weaponFifth.fill('30');
+        assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'30%');
+        assert.ok(Math.abs(await readStage('stage6')-beforeWeaponFinal*1.2*1.3)<0.05);
+        await weaponFifth.fill('31');
+        assert.equal(await weaponFifth.getAttribute('aria-invalid'),'true');
+        assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').count(),0);
+        await formulaMode.selectOption('panel');
+        const stageWithOnlyFourth=Number((await after.textContent()).replace(/,/g,''));
+        await weaponFifth.fill('30');
+        assert.ok(Math.abs(Number((await after.textContent()).replace(/,/g,''))-stageWithOnlyFourth*1.3)<0.05);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await weaponFifth.inputValue(),'30');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

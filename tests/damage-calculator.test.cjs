@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues} = require('../damage-calculator.js');
-const {evaluateEffects,runeEffects,petGearEffects,petEffects} = require('../damage-loadout-effects.js');
+const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -137,4 +137,16 @@ test('pet eggs expose skills and apply verified target and defense conditions', 
   assert.deepEqual([...evaluateEffects(eligible.effects,{...condition,race:'other'}).panel],[['element',10]]);
   assert.deepEqual(petEffects('9163',{baseLevel:100,baseVit:29}).effects,[{name:'DEF',value:60},{name:'MDEF',value:6}]);
   assert.deepEqual(petEffects('9165',{baseLevel:1,baseVit:0}).description,['可使用 化學鎧甲保護 Lv.5']);
+});
+
+test('shadow ratings enable bonuses from checked collections and preserve damage type', () => {
+  assert.deepEqual([...shadowGrades.values()],[5,4,3,2,1,0]);
+  const selected=new Set([
+    '特殊收藏|69|影子華麗金屬光芒','特殊收藏|71|萬神陣列','特殊收藏|72|吸血鬼的火花',
+    '特殊收藏|73|伊卡魯斯的喧鬧','特殊收藏|74|驚駭幻獸之略','特殊收藏|84|英雄擁護者的記憶'
+  ]);
+  const effects=shadowCollectionEffects(selected,{gradeTotal:5,huajinCount:2});
+  assert.deepEqual([...evaluateEffects(effects,{mode:'magic'}).panel],[['crateIncrease',6],['smatkIncrease',4],['elementFinal',5]]);
+  assert.deepEqual([...evaluateEffects(effects,{mode:'physical'}).panel],[['crateIncrease',6],['patkIncrease',4],['rangedFinal',5]]);
+  assert.deepEqual(shadowCollectionEffects(new Set(),{gradeTotal:24,huajinCount:6}),[]);
 });
