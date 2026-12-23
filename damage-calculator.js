@@ -2,6 +2,14 @@
   'use strict';
 
   const factor = value => 1 + value / 100;
+  function remainingFactor(reduction){
+    const text = String(reduction);
+    const decimals = text.split('.')[1]?.length ?? 0;
+    if(decimals > 12 || text.includes('e')) return (100 - reduction) / 100;
+    const scale = 10 ** decimals;
+    return Math.round((100 - reduction) * scale) / (100 * scale);
+  }
+
   function damageEstimate({mode, skillPercent, reduction, attack, values}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
@@ -14,11 +22,44 @@
       : (targetFactor * factor(values.elementAttack) + values.atkPercent / 100) *
         factor(values.range) * factor(values.patk);
     const before = attack * attackFactor * sharedFactor * (skillPercent / 100);
-    return Number.isFinite(before) && before >= 0 ? {before, after:before * (1 - reduction / 100)} : null;
+    return Number.isFinite(before) && before >= 0 ? {before, after:before * remainingFactor(reduction)} : null;
+  }
+
+  const panelFields = [
+    ['atkPercent','ATK（%）','physical','ATK%'], ['matkPercent','MATK（%）','magic','MATK%'],
+    ['patk','P.ATK','physical','P.ATK'], ['smatk','S.MATK','magic','S.MATK'], ['final','其他終傷（%）'],
+    ['element','對屬性（%）'], ['rank','對階級（%）'], ['race','對種族（%）'], ['size','對體型（%）'],
+    ['elementAttack','屬性攻擊（%）','physical'], ['range','近／遠距傷害（%）','physical'],
+    ['elementMagic','屬性魔法傷害（%）','magic','全屬性魔法傷害%','所有屬性的魔法傷害%'],
+    ['crit','爆傷（%）',null,'爆擊傷害%'], ['crate','C.RATE',null,'C.RATE']
+  ];
+  const targetTerms = {
+    element:['全屬性物理/魔法傷害%','對全屬性魔物物理/魔法傷害%',
+      '對全屬性敵人的物理傷害%','對全屬性敵人的魔法傷害%'],
+    rank:['全階級物理/魔法傷害%','對全階級物理/魔法傷害%',
+      '對全階級的物理傷害%','全階級魔法傷害%'],
+    race:['全種族物理/魔法傷害%','對全種族物理/魔法傷害%',
+      '對所有種族怪物的物理傷害%','對所有種族怪物的魔法傷害%','對全種族的物理傷害%','對全種族的魔法傷害%'],
+    size:['全體型物理/魔法傷害%','對全體型物理/魔法傷害%',
+      '對所有體型敵人的物理傷害%','對所有體型敵人的魔法傷害%','全體型物理傷害%','全體型魔法傷害%']
+  };
+  function collectionDamageValues(totals,mode,attackRange){
+    const sum = keys => keys.reduce((value,key) => value + (totals.get(key) || 0),0);
+    const values = Object.fromEntries(panelFields.map(([key,,fieldMode,...keys]) => [
+      key, !fieldMode || mode === fieldMode ? sum(keys) : 0
+    ]));
+    for(const [key,names] of Object.entries(targetTerms)){
+      const kind = mode === 'magic' ? '魔法' : '物理';
+      values[key] = sum(names.filter(name => name.includes(kind)));
+    }
+    const melee = sum(['近距離傷害%','近距離物理傷害%']);
+    const ranged = sum(['遠距離傷害%']);
+    values.range = attackRange === '近距離' ? melee : attackRange === '遠距離' ? ranged : melee === ranged ? melee : 0;
+    return {values, attack:totals.get(mode === 'magic' ? 'MATK' : 'ATK') || 0, needsRange:mode === 'physical' && !attackRange && melee !== ranged};
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate};
+    module.exports = {damageEstimate,remainingFactor,collectionDamageValues};
     return;
   }
 
@@ -27,27 +68,13 @@
   const $ = id => document.getElementById(id);
   const frontSlots = ['頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品左','飾品右'];
   const backSlots = ['服飾頭上','服飾頭中','服飾頭下','服飾披肩','影子鎧甲','影子武器','影子盾牌','影子鞋子','影子耳環','影子墜子'];
-  const gearFields = [
-    ['atk','ATK','physical'], ['matk','MATK','magic'],
-    ['atkPercent','ATK（%）','physical'], ['matkPercent','MATK（%）','magic'],
-    ['patk','P.ATK','physical'], ['smatk','S.MATK','magic'], ['final','其他終傷（%）']
-  ];
-  const combatFields = [
-    ['element','對屬性（%）'], ['rank','對階級（%）'], ['race','對種族（%）'], ['size','對體型（%）'],
-    ['elementAttack','屬性攻擊（%）','physical'], ['range','近／遠距傷害（%）','physical'],
-    ['elementMagic','屬性魔法傷害（%）','magic'], ['crit','爆傷（%）'], ['crate','C.RATE']
-  ];
-  const panelFields = [...gearFields.slice(2), ...combatFields];
   const portraits = {
-    '盧恩龍爵':['knight','騎士'], '帝國聖衛軍':['knight','聖衛軍'],
-    '禁咒魔導士':['mage','法師'], '元素支配者':['mage','元素法師'],
-    '機甲神匠':['smith','機匠'], '生命締造者':['smith','鍊金術士'],
-    '十字影武':['rogue','刺客'], '深淵追跡者':['rogue','追跡者'],
-    '樞機主教':['priest','主教'], '聖裁者':['martial','武僧'],
-    '風鷹狩獵者':['archer','獵人'], '夜行使':['archer','槍手'],
-    '天籟頌者':['bard','詩人'], '樂之舞靈':['bard','舞者'],
-    '月影忍者/疾風忍者':['ninja','忍者'], '終極初學者':['novice','初學者'],
-    '魂靈師':['summoner','召喚師'], '契靈士':['sage','契靈士'], '天帝':['sage','天帝']
+    '盧恩龍爵':'dragon-knight', '樞機主教':'cardinal', '禁咒魔導士':'arch-mage',
+    '風鷹狩獵者':'wind-hawk', '十字影武':'shadow-cross', '機甲神匠':'meister',
+    '帝國聖衛軍':'imperial-guard', '聖裁者':'inquisitor', '元素支配者':'elemental-master',
+    '天籟頌者':'troubadour', '樂之舞靈':'trouvere', '深淵追跡者':'abyss-chaser', '生命締造者':'biolo',
+    '夜行使':'archer','月影忍者/疾風忍者':'ninja','終極初學者':'novice',
+    '魂靈師':'summoner','契靈士':'sage','天帝':'sage'
   };
   const damageModes = {
     '盧恩龍爵':'physical', '禁咒魔導士':'magic', '元素支配者':'magic',
@@ -55,51 +82,138 @@
   };
   const type = $('damageType');
   const reductionSelect = $('damageReduction');
-  const customReduction = $('damageCustomReduction');
+  const applyCollection = $('damageUseCollection');
+  const skillCalculator = $('skillMultiplierCalculator');
+  const collectionSimulation = window.StarroCollectionSimulation;
   const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
-  const displayCoefficient = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:4});
+  const displayCoefficient = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:12});
+  const displayEffect = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:4,signDisplay:'exceptZero'});
   const storageKey = 'starro_damage_loadout';
   let selectedSkill = {};
+  let collectionTotals = new Map();
 
-  function addField(parent, prefix, key, text, mode, isEquipmentName = false){
+  function persistable(element,id){
+    element.id = id;
+    element.dataset.damagePersist = '';
+    return element;
+  }
+  function labeledControl(parent,text,input){
     const label = document.createElement('label');
     label.textContent = text;
-    if(mode)label.dataset.damageMode = mode;
-    const input = document.createElement('input');
-    input.id = prefix + key;
-    input.dataset.damagePersist = '';
-    if(isEquipmentName){
-      input.type = 'text';
-      input.maxLength = 100;
-      input.setAttribute('aria-label', (prefix === 'frontSlot' ? '正面裝 ' : '反面裝 ') + text);
-    }else{
-      input.type = 'number';
-      input.step = 'any';
-      input.inputMode = 'decimal';
-      input.value = '0';
-      if(prefix !== 'panel-'){
-        input.setAttribute('aria-label', (prefix === 'front-' ? '正面裝加成 ' : '反面裝加成 ') + text);
-      }
-    }
     label.append(input);
     parent.append(label);
+    return label;
+  }
+  function slot(parent,id,text,side){
+    const input = persistable(document.createElement('input'),id);
+    input.type = 'text';
+    input.maxLength = 100;
+    input.setAttribute('aria-label',side+' '+text);
+    labeledControl(parent,text,input);
+  }
+  function selectField(parent,id,label,options){
+    const select = persistable(document.createElement('select'),id);
+    select.setAttribute('aria-label',label);
+    for(const [text,value] of options)select.add(new Option(text,value));
+    labeledControl(parent,label,select);
+    return select;
   }
 
-  frontSlots.forEach((text,index) => addField($('damageFrontSlots'),'frontSlot',index,text,null,true));
-  backSlots.forEach((text,index) => addField($('damageBackSlots'),'backSlot',index,text,null,true));
-  for(const [key, text, mode] of gearFields){
-    addField($('damageFrontValues'),'front-',key,text,mode);
-    addField($('damageBackValues'),'back-',key,text,mode);
+  frontSlots.forEach((text,index) => {
+    slot($('damageFrontSlots'),'frontSlot'+index,text,'正面裝');
+    const fields = document.createElement('div');
+    fields.className = 'damage-front-spec';
+    selectField(fields,'damageRefine'+index,text+'精煉',[
+      ['未設定',''], ...Array.from({length:31},(_,level) => ['+'+level,String(level)])
+    ]);
+    selectField(fields,'damageGrade'+index,text+'評級',[
+      ['未設定',''], ...['D','C','B','A','S','SS','SSS'].map(grade => [grade,grade])
+    ]);
+    $('damageFrontSpecs').append(fields);
+  });
+  slot($('damageFrontSlots'),'frontTalisman','護身符','正面裝');
+  backSlots.forEach((text,index) => slot($('damageBackSlots'),'backSlot'+index,text,'反面裝'));
+  for(const [key,text,mode] of panelFields){
+    const input = persistable(document.createElement('input'),'panel-'+key);
+    input.type = 'number';
+    input.step = 'any';
+    input.inputMode = 'decimal';
+    input.value = '0';
+    const label = labeledControl($('damagePanelValues'),text,input);
+    if(mode)label.dataset.damageMode = mode;
   }
-  for(const [key, text, mode] of panelFields)addField($('damagePanelValues'),'panel-',key,text,mode);
+
+  const runeRows = [];
+  STARRO_RUNE_MONUMENTS.forEach(({series,sets},seriesIndex) => {
+    const group = document.createElement('details');
+    const heading = document.createElement('summary');
+    heading.textContent = series === '極限塔' ? series : series+'寶石';
+    group.append(heading);
+    sets.forEach(({name,base,refine,permanent},index) => {
+      const id = 'damageRune'+seriesIndex+'-'+index;
+      const row = document.createElement('div');
+      row.className = 'damage-rune';
+      const selected = persistable(document.createElement('input'),id);
+      selected.type = 'checkbox';
+      const label = labeledControl(row,name,selected);
+      label.prepend(selected);
+      const level = selectField(row,id+'Level',name+'強化',Array.from({length:15},(_,i) => ['+'+(i+1),String(i+1)]));
+      const effect = document.createElement('p');
+      effect.className = 'tiny';
+      effect.textContent = [base,refine,permanent].filter(text => text && text !== 'N/A').join('\n');
+      row.append(effect);
+      group.append(row);
+      runeRows.push({selected,level:level.parentElement,effect});
+    });
+    $('damageRuneOptions').append(group);
+  });
+
   const savedFields = [...page.querySelectorAll('[data-damage-persist]')];
-
   try{
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
     for(const input of savedFields){
-      if(typeof saved?.[input.id] === 'string')input.value = saved[input.id];
+      const savedValue = saved?.[input.id];
+      if(input.type === 'checkbox'){
+        if(typeof savedValue === 'boolean')input.checked = savedValue;
+      }else if(typeof savedValue === 'string' && (input.tagName !== 'SELECT' ||
+        [...input.options].some(option => option.value === savedValue))){
+        input.value = savedValue;
+      }
     }
   }catch{}
+
+  function renderRunes(){
+    let count = 0;
+    for(const {selected,level,effect} of runeRows){
+      level.hidden = effect.hidden = !selected.checked;
+      if(selected.checked)count++;
+    }
+    $('damageRuneSummary').textContent = count ? '符文（已選 '+count+' 套）' : '符文';
+  }
+
+  function refreshCollection(){
+    const items = collectionSimulation.collectionItems(ITEMS,window.StarroConfig?.get('features.catalog.items',[]));
+    const {count,entries,conditions} = collectionSimulation.calculate(items,collectionSimulation.loadSelection());
+    collectionTotals = new Map(applyCollection.checked ? entries : []);
+    $('damageCollectionSummary').textContent = applyCollection.checked
+      ? '收藏能力（已勾選 '+count+' 項）' : '收藏能力（暫停套用）';
+    const effects = $('damageCollectionEffects');
+    effects.replaceChildren();
+    for(const [name,value] of entries){
+      const term = document.createElement('dt');
+      term.textContent = name.endsWith('%') ? name.slice(0,-1) : name;
+      const amount = document.createElement('dd');
+      amount.textContent = displayEffect.format(value)+(name.endsWith('%') ? '%' : '');
+      effects.append(term,amount);
+    }
+    $('damageCollectionNotes').textContent = count
+      ? '試算採用與目前公式相符的直接能力。'+(conditions.length ? '另有 '+conditions.length+' 組條件效果待手動確認。' : '')
+      : '可到收藏專區勾選收藏。';
+    const bonuses = Object.fromEntries(['POW','SPL','CON','STR','INT','MHP','MSP','MHP%','MSP%','技能終傷%']
+      .map(key => [key,collectionSimulation.statBonus(key,collectionTotals)]));
+    skillCalculator.collectionBonuses = bonuses;
+    skillCalculator.dispatchEvent(new Event('starro-collection-change'));
+  }
 
   function value(input, empty = 0){
     return input.value === '' ? empty : input.validity.valid ? input.valueAsNumber : NaN;
@@ -108,50 +222,57 @@
   function renderDamage(){
     const mode = type.value;
     for(const field of page.querySelectorAll('[data-damage-mode]'))field.hidden = field.dataset.damageMode !== mode;
-    const custom = reductionSelect.value === 'custom';
-    $('damageCustomReductionLabel').hidden = !custom;
-    const reduction = custom ? value(customReduction,NaN) : Number(reductionSelect.value);
-    $('damageCoefficient').textContent = Number.isFinite(reduction)
-      ? '×'+displayCoefficient.format(1-reduction/100) : '—';
+    const reduction = Number(reductionSelect.value);
+    $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
     const baseAttack = value($(mode === 'magic' ? 'damageMatk' : 'damageAtk'),NaN);
+    const collection = collectionDamageValues(collectionTotals,mode,$('damageAttackRange').value);
     const values = Object.fromEntries(panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode)
-      .map(([key]) => [key, value($('panel-'+key))]));
-    for(const [key, , fieldMode] of gearFields){
-      if(!fieldMode || fieldMode === mode)values[key] = (values[key] ?? 0) + value($('front-'+key)) + value($('back-'+key));
-    }
-    const attack = baseAttack + (mode === 'magic' ? values.matk : values.atk);
-    const result = damageEstimate({mode,skillPercent:selectedSkill.percent,reduction,attack,values});
+      .map(([key]) => [key, value($('panel-'+key)) + collection.values[key]]));
+    const result = damageEstimate({mode,skillPercent:selectedSkill.percent,reduction,attack:baseAttack+collection.attack,values});
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
-    $('damageAfter').textContent = result ? displayNumber.format(result.after) : '—';
-    $('damageMessage').textContent = result ? ''
+    $('damageAfter').textContent = result
+      ? result.after > 0 && result.after < 0.01 ? result.after.toExponential(4) : displayNumber.format(result.after)
+      : '—';
+    $('damageMessage').textContent = result ? (collection.needsRange ? '選擇近／遠距類型以套用對應收藏。' : '')
       : !mode ? '請選擇傷害類型。'
       : !Number.isFinite(selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
-      : !Number.isFinite(reduction) ? '自訂減傷請填 0% 至 100%。'
       : !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
-      : '請核對裝備加成與傷害面板。';
+      : '請核對傷害面板數值。';
   }
 
-  $('skillMultiplierCalculator').addEventListener('starro-skill-change', event => {
+  skillCalculator.addEventListener('starro-skill-change', event => {
     const next = event.detail;
     if(next.job !== selectedSkill.job || next.skill !== selectedSkill.skill){
       type.value = damageModes[next.job] || '';
-      const [portrait, archetype] = portraits[next.job] || ['novice','自訂角色'];
-      $('damagePortrait').dataset.portrait = portrait;
-      $('damagePortrait').setAttribute('aria-label',archetype);
-      $('damageClass').textContent = archetype;
-      $('damageJob').textContent = next.job;
+      const name = next.job || '自訂角色';
+      $('damagePortrait').dataset.portrait = portraits[next.job] || 'novice';
+      $('damagePortrait').setAttribute('aria-label',name);
+      $('damageJob').textContent = name;
     }
     selectedSkill = next;
     renderDamage();
   });
 
+  document.addEventListener('starro-config-applied',refreshCollection);
+  window.addEventListener('storage',event => {
+    if(event.key === collectionSimulation.progressKey || event.key === null)refreshCollection();
+  });
   page.addEventListener('input', event => {
     if(event.target.hasAttribute('data-damage-persist')){
       try{
-        localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(savedFields.map(input => [input.id,input.value]))));
+        localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(savedFields.map(input => [
+          input.id,input.type === 'checkbox' ? input.checked : input.value
+        ]))));
       }catch{}
     }
+    if(event.target === applyCollection){
+      refreshCollection();
+      return;
+    }
+    if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist'))renderDamage();
   });
+  refreshCollection();
+  renderRunes();
 })();

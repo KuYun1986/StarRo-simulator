@@ -88,7 +88,10 @@ async function clickIf(p,selector){
 
     }else if(file==='damage.html'){
      await p.getByText('傷害加成',{exact:true}).click();
-     await p.getByText('正面裝加成',{exact:true}).click();
+     await p.getByText('精煉與評級',{exact:true}).click();
+     await p.locator('#damageRuneSummary').click();
+     await p.getByText('樂園寶石',{exact:true}).click();
+     await p.getByRole('checkbox',{name:'樂園套組(物理-攻擊)',exact:true}).check();
      await runAxe(p,report,file,mode,'damage-modifiers');
     }else if(file==='monsters.html'){
      await p.locator('#monsterSearch').fill('波利');

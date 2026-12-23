@@ -36,21 +36,15 @@ const imageHtml=(src,icon='🎁',loading='lazy')=>{
 };
 const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop'};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
-const normalizeSavedKey=k=>typeof k==='string'?k.replace(/^JRO收藏\|/,'特殊收藏|'):'';
-const keyOf=it=>(it.group==='JRO收藏'?'特殊收藏':it.group)+'|'+it.row+'|'+it.name;
-const progressKey='starro_collection_selected';
-function loadSaved(){try{const v=JSON.parse(localStorage.getItem(progressKey)||'[]');return new Set(Array.isArray(v)?v.map(normalizeSavedKey).filter(Boolean):[])}catch(e){return new Set()}}
-let selected=loadSaved();
+const collectionSimulation=window.StarroCollectionSimulation;
+const {normalizeSavedKey,keyOf,progressKey,loadSelection,statBonus}=collectionSimulation;
+let selected=loadSelection();
 let cachedCollections;
 function catalog(){return window.StarroConfig?.get('features.catalog',{})||{}}
 function allCollections(){
-  if(cachedCollections)return cachedCollections;
-  const custom=Array.isArray(catalog().items)?catalog().items:[];
-  const base=typeof ITEMS!=='undefined'?ITEMS:[];
-  const existing=new Set(base.map(keyOf));
-  return cachedCollections=base.concat(custom.filter(x=>x&&typeof x.name==='string'&&!existing.has(keyOf(x))).map((x,i)=>({
-    ...x,group:x.group==='JRO收藏'?'特殊收藏':(x.group||'自訂收藏'),row:x.row||900000+i,slot:Number(x.slot)||0,required:Array.isArray(x.required)?x.required:[]
-  })));
+  return cachedCollections ??= collectionSimulation.collectionItems(
+    typeof ITEMS!=='undefined'?ITEMS:[],catalog().items
+  );
 }
 function configuredPools(){
   return (Array.isArray(catalog().gachaPools)?catalog().gachaPools:[]).filter(p=>p&&p.name&&Array.isArray(p.items));
@@ -427,25 +421,7 @@ function saveCharCalc(){
   try{localStorage.setItem(CHAR_CALC_KEY,JSON.stringify(charCalcInput));}catch(e){}
 }
 
-function collectionStats(){return window.StarroCollectionSimulation.calculate(allCollections(),selected);}
-
-function collectionStatBonus(key,map){
-  let v=Number(map.get(key)||0);
-
-  // All / AllState 套用至六大基本素質
-  if(CHAR_BASIC.includes(key)){
-    v+=Number(map.get("ALL")||0);
-    v+=Number(map.get("All")||0);
-    v+=Number(map.get("全能力")||0);
-  }
-
-  // 全特殊屬性、四轉特殊屬性套用至 POW~CRT
-  if(CHAR_TRAIT.includes(key)){
-    v+=Number(map.get("全特殊屬性")||0);
-    v+=Number(map.get("四轉特殊屬性")||0);
-  }
-  return v;
-}
+function collectionStats(){return collectionSimulation.calculate(allCollections(),selected);}
 
 function charNumber(key){
   const n=Number(charCalcInput[key]);
@@ -453,7 +429,7 @@ function charNumber(key){
 }
 
 function charRow(key,label,map,isPct=false){
-  const add=collectionStatBonus(key,map);
+  const add=statBonus(key,map);
   let base=charNumber(key);
   let inputValue=charCalcInput[key];
 
@@ -495,7 +471,7 @@ function renderCharacterCalculator(sim=collectionStats()){
       saveCharCalc();
       const base=CHAR_BASIC.includes(key)?basicStatInputValue(key):
         CHAR_TRAIT.includes(key)?traitStatInputValue(key):charNumber(key);
-      inp.parentElement.querySelector('.cc-total').textContent=fmt(base+collectionStatBonus(key,map))+(key.endsWith('%')?'%':'');
+      inp.parentElement.querySelector('.cc-total').textContent=fmt(base+statBonus(key,map))+(key.endsWith('%')?'%':'');
       renderStatPointSummary();
     });
   });
@@ -1167,7 +1143,7 @@ function init(){
     collectionCovers=null;
     render();
   });
-  window.addEventListener('storage',e=>{if(e.key===progressKey){selected=loadSaved();render()}});
+  window.addEventListener('storage',e=>{if(e.key===progressKey){selected=loadSelection();render()}});
   const params=new URLSearchParams(location.search);
   if(params.get('tab')==='all')state.tab='all';
   if(params.get('tab')==='collection')state.tab='collection';

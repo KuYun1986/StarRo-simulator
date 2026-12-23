@@ -67,6 +67,32 @@ function slotItemKey(name){
     .toLowerCase();
 }
 const keyOf=it=>(it.group==='JRO收藏'?'特殊收藏':it.group)+'|'+it.row+'|'+it.name;
+const progressKey='starro_collection_selected';
+const normalizeSavedKey=k=>typeof k==='string'?k.replace(/^JRO收藏\|/,'特殊收藏|'):'';
+function loadSelection(){
+  try{
+    const keys=JSON.parse(root.localStorage.getItem(progressKey)||'[]');
+    return new Set(Array.isArray(keys)?keys.map(normalizeSavedKey).filter(Boolean):[]);
+  }catch{return new Set();}
+}
+function collectionItems(base,custom){
+  if(!Array.isArray(custom))return base;
+  const existing=new Set(base.map(keyOf));
+  return base.concat(custom.filter(x=>x&&typeof x.name==='string'&&!existing.has(keyOf(x))).map((x,i)=>({
+    ...x,group:x.group==='JRO收藏'?'特殊收藏':(x.group||'自訂收藏'),row:x.row||900000+i,
+    slot:Number(x.slot)||0,required:Array.isArray(x.required)?x.required:[]
+  })));
+}
+function statBonus(key,map){
+  let total=map.get(key)||0;
+  if(['STR','AGI','VIT','INT','DEX','LUK'].includes(key)){
+    total+=(map.get('ALL')||0)+(map.get('All')||0)+(map.get('全能力')||0);
+  }
+  if(['POW','STA','WIS','SPL','CON','CRT'].includes(key)){
+    total+=(map.get('全特殊屬性')||0)+(map.get('四轉特殊屬性')||0);
+  }
+  return total;
+}
 function calculate(items,selected){
  const picked=(items||[]).filter(it=>selected.has(keyOf(it)));
  const totals=new Map(),conditions=[];
@@ -91,6 +117,8 @@ function calculate(items,selected){
  });
  return {count:picked.length,total:items.length,normal,special,saved,entries,conditions};
 }
-root.StarroCollectionSimulation=Object.freeze({calculate,parseDirect,slotItemKey});
+root.StarroCollectionSimulation=Object.freeze({
+  calculate,parseDirect,slotItemKey,keyOf,progressKey,normalizeSavedKey,loadSelection,collectionItems,statBonus
+});
 if(typeof module!=='undefined'&&module.exports)module.exports=root.StarroCollectionSimulation;
 })(typeof window==='undefined'?globalThis:window);
