@@ -18,8 +18,7 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-character h2 { margin: 4px 0 10px; color: #224951; }
 .damage-character p { margin: 4px 0 12px; overflow-wrap: anywhere; }
 .damage-character .damage-fields { margin-bottom: 10px; text-align: left; }
-.damage-equipment-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
-.damage-equipment-head a { color: #235a78; font-weight: 700; font-size: .9rem; }
+.damage-equipment a { color: #235a78; font-weight: 700; }
 .damage-portrait {
   width: min(100%, 156px);
   aspect-ratio: 1;
@@ -57,7 +56,7 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-fields, .damage-slots { display: grid; gap: 7px; }
 .damage-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px),1fr)); }
 .damage-fields label, .damage-character label { display: grid; gap: 4px; }
-.damage-slots label { display: grid; grid-template-columns: minmax(65px,max-content) minmax(0,1fr); align-items: center; gap: 8px; font-size: .9rem; }
+.damage-slots > label { display: grid; grid-template-columns: minmax(65px,max-content) minmax(0,1fr); align-items: center; gap: 8px; font-size: .9rem; }
 .damage-page :is(input, select):not([type=checkbox]) {
   width: 100%;
   min-width: 0;
@@ -69,10 +68,20 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
   font: inherit;
   background: #fff;
 }
-.damage-page :is(input, select,summary):focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
+.damage-page :is(input, select, summary):focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
 .damage-page [hidden] { display: none; }
 .damage-page summary { min-height: 44px; padding-block: 9px; cursor: pointer; font-weight: 700; color: #36566a; }
-.damage-front-specs, .damage-runes, .damage-modifiers { margin-top: 12px; border-top: 1px solid #c6d8df; }
+.damage-front-specs, .damage-pet-equipment, .damage-runes, .damage-modifiers { margin-top: 12px; border-top: 1px solid #c6d8df; }
+.damage-pet-equipment p { margin: 2px 0 5px; }
+#damagePetEquipmentFields { display: grid; gap: 5px; margin-bottom: 9px; }
+.damage-costume details > label { display: block; margin: 5px 0 8px; font-size: .9rem; }
+.damage-costume, .damage-affix { min-width: 0; }
+.damage-costume details { border-bottom: 1px solid #c6d8df; }
+.damage-costume summary { font-size: .9rem; }
+.damage-affix { display: grid; gap: 5px; padding: 8px 0; border-top: 1px solid #c6d8df; }
+.damage-affix label { display: grid; gap: 3px; font-size: .9rem; }
+.damage-affix p { margin: 0; overflow-wrap: anywhere; }
+.damage-affix [aria-invalid=true] { outline: 2px solid #9b3428; outline-offset: -2px; }
 .damage-front-spec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .damage-front-spec label, .damage-rune label { font-size: .9rem; }
 .damage-rune { padding: 7px 0; border-top: 1px solid #d5e1e6; }

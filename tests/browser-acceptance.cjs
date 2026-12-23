@@ -510,6 +510,27 @@ const server=http.createServer((req,res)=>{
         await p.evaluate(()=>{Math.random=()=>0;});
         await p.locator('button[onclick="auctionNeedleBatch(1)"]').click();
         assert.match(await p.locator('#auctionNeedleNow').textContent(),/3\. 無視魔法效果解除/);
+        await p.evaluate(()=>{
+          const config=window.StarroConfig.all();
+          config.features.auctionNeedle.pool1=[['競標針隔離詞條',3,5,'%']];
+          window.StarroConfig.replace(config);
+        });
+        await p.locator('button[onclick="auctionNeedleBatch(1)"]').click();
+        assert.match(await p.locator('#auctionNeedleNow').textContent(),/競標針隔離詞條 \+3%/);
+        const petWash=p.locator('#petEquipmentIdentifyCard');
+        await petWash.locator('details').nth(2).locator('summary').click();
+        assert.deepEqual(await petWash.locator('details').evaluateAll(details=>
+          details.map(detail=>detail.querySelectorAll('input[type="checkbox"]').length)
+        ),[23,30,23]);
+        assert.match(await petWash.locator('details').nth(2).locator('summary').textContent(),/第 2 詞出現後 11% 出現/);
+        await p.evaluate(()=>{Math.random=()=>0.9;});
+        await petWash.getByRole('button',{name:'洗 1 次',exact:true}).click();
+        assert.match(await p.locator('#petAffixLines li').nth(2).textContent(),/未出現/);
+        await p.evaluate(()=>{Math.random=()=>0;});
+        await petWash.locator('details').nth(2).getByRole('checkbox',{name:/對首領類魔物的物理攻擊增加/}).check();
+        await petWash.getByRole('button',{name:'洗到勾選詞',exact:true}).click();
+        assert.match(await p.locator('#petAffixResult').textContent(),/洗了 1 次，消耗 1 個寵物裝備激發器。已出現勾選/);
+        assert.match(await p.locator('#petAffixLines li').nth(2).textContent(),/對首領類魔物的物理攻擊增加 1%/);
         for(const [feature,button,stats] of [
           ['huajinArmor','runHuajinOnce','#huajinStats'],['huajinAccessory','runAccessoryOnce','#accessoryStats']
         ]){
@@ -905,7 +926,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageJob').textContent(),'禁咒魔導士');
         assert.match(await portrait.evaluate(node=>getComputedStyle(node).backgroundImage),/damage-fourth-classes/);
         assert.equal((await p.request.get(base+'/assets/damage-fourth-classes.webp')).status(),200);
-        assert.equal(await p.locator('a[href*="ROItemSearchApp"]').count(),0);
+        assert.equal(await p.getByRole('link',{name:'收藏專區・裝備百科',exact:true}).count(),0);
         assert.equal(await p.getByText('正面裝加成',{exact:true}).count(),0);
         assert.equal(await p.getByText('反面裝加成',{exact:true}).count(),0);
         const front=p.getByLabel('正面裝 武器',{exact:true});
@@ -914,6 +935,81 @@ const server=http.createServer((req,res)=>{
         await front.fill('測試法杖');
         await back.fill('測試影子武器');
         await talisman.fill('測試護身符');
+        assert.deepEqual(await p.locator('.damage-costume summary').allTextContents(),['競標頭上','競標頭中','競標頭下','競標披肩']);
+        assert.deepEqual(await p.locator('.damage-costume').evaluateAll(
+          costumes=>costumes.map(costume=>costume.querySelectorAll('.damage-affix select').length)
+        ),[5,5,5,5]);
+        assert.deepEqual(await p.locator('select[id$="UrStone"]').evaluateAll(
+          stones=>stones.map(stone=>stone.options.length)
+        ),[17,17,17,17,17]);
+        await p.locator('.damage-costume').getByText('競標頭上',{exact:true}).click();
+        await p.locator('.damage-costume').getByText('競標披肩',{exact:true}).click();
+        const affix=p.locator('#damageCostume0Affix4');
+        const affixValue=p.locator('#damageCostume0Affix4Value');
+        const book=p.locator('#damageCostume0Affix5');
+        const bookValue=p.locator('#damageCostume0Affix5Value');
+        await p.locator('#damageCostume0Affix1').selectOption('ATK');
+        await p.locator('#damageCostume0Affix2').selectOption('SPL');
+        await p.locator('#damageCostume0Affix3').selectOption('技能冷卻時間減少');
+        assert.equal(await p.locator('#damageCostume0Affix3Value').getAttribute('max'),'0.3');
+        await p.locator('#damageCostume3Affix3').selectOption('死亡時身上的技能BUFF效果不會被清除');
+        assert.ok(await p.locator('#damageCostume3Affix3Value').isHidden());
+        assert.equal(await affix.locator('option').count(),5);
+        await affix.selectOption('對全體型魔物最終傷害');
+        assert.equal(await affixValue.getAttribute('min'),'5');
+        assert.equal(await affixValue.getAttribute('max'),'25');
+        await affixValue.fill('26');
+        assert.equal(await affixValue.getAttribute('aria-invalid'),'true');
+        assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_damage_loadout')))).damageCostume0Affix4Value,undefined);
+        await affixValue.fill('25');
+        assert.equal(await affixValue.getAttribute('aria-invalid'),'false');
+        assert.equal(await book.locator('option').count(),13);
+        await book.selectOption('UR服飾魔法書(冷卻)');
+        assert.equal(await bookValue.getAttribute('min'),'0.3');
+        assert.equal(await bookValue.getAttribute('max'),'0.6');
+        await bookValue.fill('0.6');
+        await book.selectOption('UR服飾魔法書(背刺)');
+        assert.equal(await bookValue.inputValue(),'50');
+        assert.equal(await bookValue.getAttribute('max'),'150');
+        await book.selectOption('UR服飾魔法書(冷卻)');
+        await bookValue.fill('0.6');
+        const capeBook=p.locator('#damageCostume3Affix5');
+        await capeBook.selectOption('UR服飾魔法書(爆擊傷害)');
+        assert.equal(await p.locator('#damageCostume3Affix5Effect').textContent(),'所有技能套用爆擊。');
+        await capeBook.selectOption('UR服飾魔法書(技能爆擊)');
+        assert.equal(await p.locator('#damageCostume3Affix5Effect').textContent(),'技能爆擊時的額外傷害不會被減半。');
+        assert.ok(await p.locator('#damageCostume3Affix5Value').isHidden());
+        const topStone=p.getByLabel('競標頭上 UR 石頭',{exact:true});
+        const capeStone=p.getByLabel('競標披肩 UR 石頭',{exact:true});
+        await topStone.selectOption('近距離物理終傷石');
+        await capeStone.selectOption('無敵石');
+        await p.evaluate(()=>window.StarroConfig.replace({features:{auctionNeedle:{pool2:[['隔離測試詞',2,4,'%']]}}}));
+        assert.equal(await p.locator('#damageCostume0Affix2 option[value="隔離測試詞"]').count(),1);
+        assert.match(await p.locator('#damageCostume0Affix2Effect').textContent(),/核對/);
+        await p.evaluate(()=>window.StarroConfig.replace({}));
+        assert.equal(await p.locator('#damageCostume0Affix2').inputValue(),'SPL');
+        assert.equal(await p.locator('#damageCostume0Affix2Value').getAttribute('max'),'10');
+        await p.locator('.damage-pet-equipment summary').click();
+        const petEquipment=p.getByLabel('寵物裝備',{exact:true});
+        assert.equal(await petEquipment.locator('option').count(),17);
+        await petEquipment.selectOption('進階寵物夢境耳環');
+        const petFirst=p.getByLabel('寵物裝備第 1 詞',{exact:true});
+        const petSecond=p.getByLabel('寵物裝備第 2 詞',{exact:true});
+        const petThird=p.getByLabel('寵物裝備第 3 詞',{exact:true});
+        const petThirdAmount=p.getByLabel('寵物裝備第 3 詞數值',{exact:true});
+        assert.deepEqual(await p.locator('#damagePetAffixes select').evaluateAll(selects=>
+          selects.map(select=>select.options.length)
+        ),[24,31,24]);
+        await petFirst.selectOption('MATK');
+        assert.equal(await p.getByLabel('寵物裝備第 1 詞數值',{exact:true}).getAttribute('max'),'30');
+        await petSecond.selectOption('SPL');
+        assert.equal(await p.getByLabel('寵物裝備第 2 詞數值',{exact:true}).getAttribute('max'),'15');
+        await petThird.selectOption('技能冷卻時間減少');
+        assert.equal(await petThirdAmount.getAttribute('min'),'100');
+        assert.equal(await petThirdAmount.getAttribute('max'),'300');
+        await petThirdAmount.fill('300');
+        const petStone=p.getByLabel('寵物裝備 UR 石頭',{exact:true});
+        await petStone.selectOption('全屬性魔法終傷石');
         await p.getByText('精煉與評級',{exact:true}).click();
         const refine=p.getByLabel('武器精煉',{exact:true});
         const grade=p.getByLabel('武器評級',{exact:true});
@@ -954,10 +1050,9 @@ const server=http.createServer((req,res)=>{
           group:'普通收藏',row:902001,name:'傷害試算測試收藏',
           effect:'MATK+100、MATK+10%、SPL+20、技能終傷+10%，當基礎VIT達到100時MATK+20%'
         }]}}}));
-        const [catalog]=await Promise.all([
-          p.waitForEvent('popup'),p.getByRole('link',{name:'收藏專區・裝備百科',exact:true}).click()
-        ]);
-        await catalog.locator('#catalogTabEquipment[aria-selected="true"]').waitFor();
+        const catalog=await ctx.newPage();
+        const collectionHref=await p.locator('.starro-global-nav a[href="collection.html"]').getAttribute('href');
+        await catalog.goto(base+'/'+collectionHref,{waitUntil:'domcontentloaded'});
         await catalog.locator('#catalogTabCollection').click();
         await catalog.locator('#catalogSearch').fill('傷害試算測試收藏');
         const collectionChoice=catalog.locator('#catalogResults input[data-pick-key]');
@@ -989,6 +1084,19 @@ const server=http.createServer((req,res)=>{
         assert.equal(await front.inputValue(),'測試法杖');
         assert.equal(await back.inputValue(),'測試影子武器');
         assert.equal(await talisman.inputValue(),'測試護身符');
+        assert.equal(await affix.inputValue(),'對全體型魔物最終傷害');
+        assert.equal(await affixValue.inputValue(),'25');
+        assert.equal(await book.inputValue(),'UR服飾魔法書(冷卻)');
+        assert.equal(await bookValue.inputValue(),'0.6');
+        assert.equal(await capeBook.inputValue(),'UR服飾魔法書(技能爆擊)');
+        assert.equal(await petEquipment.inputValue(),'進階寵物夢境耳環');
+        assert.equal(await petFirst.inputValue(),'MATK');
+        assert.equal(await petSecond.inputValue(),'SPL');
+        assert.equal(await petThird.inputValue(),'技能冷卻時間減少');
+        assert.equal(await petThirdAmount.inputValue(),'300');
+        assert.equal(await topStone.inputValue(),'近距離物理終傷石');
+        assert.equal(await capeStone.inputValue(),'無敵石');
+        assert.equal(await petStone.inputValue(),'全屬性魔法終傷石');
         assert.equal(await refine.inputValue(),'30');
         assert.equal(await grade.inputValue(),'SSS');
         assert.equal(await p.locator('#damageRune0-0').isChecked(),true);
@@ -1078,6 +1186,11 @@ const server=http.createServer((req,res)=>{
     assert.ok(await admin.locator('#serviceRulesAdminPanel').count());
     assert.ok(await admin.locator('#airPricesAdminPanel').count());
     assert.ok(await admin.locator('#catManage').count(), 'catalog admin missing');
+    await admin.locator('#sideNav [data-open="auctionNeedle"]').click();
+    await admin.locator('#loadAuctionDefaults').click();
+    assert.ok(await admin.evaluate(()=>STARRO_AUCTION_NEEDLE.defaults.every((pool,index)=>
+      JSON.stringify(pool)===JSON.stringify(JSON.parse(document.getElementById('auctionPool'+(index+1)).value))
+    )));
     await admin.locator('#sideNav [data-open="cash"]').click();
     const adminPrices=admin.locator('#cashPriceRows > [data-cash-price-row]');
     const reorderedName=await adminPrices.nth(1).locator('[id^="cashPriceName"]').inputValue();

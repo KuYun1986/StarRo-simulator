@@ -89,10 +89,16 @@ async function clickIf(p,selector){
     }else if(file==='damage.html'){
      await p.getByText('傷害加成',{exact:true}).click();
      await p.getByText('精煉與評級',{exact:true}).click();
+     await p.locator('.damage-costume').getByText('競標頭上',{exact:true}).click();
+     await p.locator('#damageCostume0Affix5').selectOption('UR服飾魔法書(冷卻)');
+     await p.locator('.damage-pet-equipment summary').click();
      await p.locator('#damageRuneSummary').click();
      await p.getByText('樂園寶石',{exact:true}).click();
      await p.getByRole('checkbox',{name:'樂園套組(物理-攻擊)',exact:true}).check();
      await runAxe(p,report,file,mode,'damage-modifiers');
+    }else if(file==='identify.html'){
+     await p.locator('#petAffixPools details').first().locator('summary').click();
+     await runAxe(p,report,file,mode,'pet-affix-pool');
     }else if(file==='monsters.html'){
      await p.locator('#monsterSearch').fill('波利');
      await p.locator('[data-monster-id="1002"]').click();
