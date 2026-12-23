@@ -181,6 +181,16 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-result { margin-top: 10px; padding: 9px; border-radius: 8px; background: #e1efea; color: #194940; }
 .damage-result output { display: block; font-size: clamp(1.45rem,4vw,2rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .damage-result small { display: block; overflow-wrap: anywhere; }
+.damage-final-multipliers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 6px;
+  margin: 9px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #a5c2b9;
+  font-size: .85rem;
+}
+.damage-final-multipliers dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #damageMessage { margin: 8px 0 0; font-size: .9rem; }
 #damageMessage:empty { display: none; }
 @media(max-width: 850px) {
