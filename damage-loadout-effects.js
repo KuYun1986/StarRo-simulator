@@ -113,6 +113,7 @@ const StarroDamageLoadout = (() => {
     register(['對首領類魔物的'+type+'攻擊增加%'],'rank',mode,'首領');
     register(['對種族'+type+'攻擊%'],'race',mode);
     register(['對屬性'+type+'攻擊%'],'element',mode);
+    register(['對人類型、玩家人類型、天使型的'+type+'傷害%'],'race',mode,'人類型／玩家人類型／天使型');
   }
 
   const skillStats = new Map(['POW','STA','WIS','SPL','CON','CRT','STR','AGI','VIT','INT','DEX','LUK','MHP','MSP','MHP%','MSP%'].map(name => [name,name]));
@@ -132,7 +133,8 @@ const StarroDamageLoadout = (() => {
     const conditions = {
       '近距離':attackRange==='近距離','遠距離':attackRange==='遠距離','首領':rank==='boss',
       '背面':position==='back','範圍':area==='area','單體':area==='single',
-      '闇屬性':element==='dark','無形':race==='formless','爆擊':critical
+      '闇屬性':element==='dark','無形':race==='formless','爆擊':critical,
+      '人類型／玩家人類型／天使型':['human','player','angel'].includes(race)
     };
     for(const [key,label] of Object.entries(attackElements))conditions[label+'屬性攻擊'] = key===attackElement;
     const results = effects.map(effect => {

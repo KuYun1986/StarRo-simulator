@@ -2535,6 +2535,30 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await p.locator('#frontCatalogId3').inputValue(),'2301');
         assert.match(await p.locator('#backSlot5').inputValue(),/華麗金屬手套/);
+        await p.locator('#damageHeadgearPresets summary').click();
+        const headgearPreset=p.getByLabel('頭中下套裝',{exact:true});
+        const applyHeadgear=p.getByRole('button',{name:'套用頭中下裝備',exact:true});
+        await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).check();
+        await mode.selectOption('magic');
+        await headgearPreset.selectOption('scarf');
+        await applyHeadgear.click();
+        assert.equal(await p.locator('#frontCatalogId1').inputValue(),'2204');
+        assert.equal(await p.locator('#frontVariant2').inputValue(),'420425');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/全種族魔法傷害 \+15%（已套用）/);
+        await p.locator('#frontEnchant2-4').selectOption('69599');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/頭下專屬附魔 絕望之神的念想Lv\.5/);
+        await headgearPreset.selectOption('magicStar');
+        await applyHeadgear.click();
+        assert.equal(await p.locator('#frontVariant2').inputValue(),'420301');
+        assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'');
+        await mode.selectOption('physical');
+        await headgearPreset.selectOption('morroc');
+        await applyHeadgear.click();
+        assert.deepEqual(await p.locator('#frontCard1,#frontCard7,#frontCard8,#frontCard9').evaluateAll(nodes=>nodes.map(n=>n.value)),
+          ['4148','27321','27323','27322']);
+        await p.locator('#frontEnchant2-4').selectOption('69594');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/頭下專屬附魔 絕望之神的魂火Lv\.5/);
+        assert.equal(await p.locator('#frontCatalogId3').inputValue(),'2301');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

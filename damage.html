@@ -22,16 +22,16 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=life-capes"></script>
-  <script defer src="front-gear-reference.js?v=penitent-sword-mace"></script>
+  <script defer src="damage-loadout-effects.js?v=headgear-sets"></script>
+  <script defer src="front-gear-reference.js?v=headgear-sets"></script>
   <script defer src="damage-weapon-reference.js?v=penitent-sword-mace"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-recommended-loadouts.js?v=shadow-presets"></script>
+  <script defer src="damage-recommended-loadouts.js?v=headgear-sets"></script>
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
-  <script defer src="damage-calculator.js?v=equipment-shadow-presets"></script>
+  <script defer src="damage-calculator.js?v=headgear-sets"></script>
   <script defer src="skill-multipliers.js?v=skill-balance"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -132,6 +132,20 @@
       <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
         <h2 id="damageFrontTitle">正面裝</h2>
         <p class="tiny">選定裝備型號後，可查看裝備圖鑑並選擇已核對的搭配卡。</p>
+        <details class="damage-plan-group" id="damageHeadgearPresets">
+          <summary>頭中下裝備預設</summary>
+          <label>頭中下套裝
+            <select id="damageHeadgearPreset" aria-label="頭中下套裝">
+              <option value="ghost">法系入門・幽魅套</option>
+              <option value="scarf">法系中階・暴徒領巾-LT＋眼鏡</option>
+              <option value="magicStar">法系中階・魔力星陣套</option>
+              <option value="morroc">物理入門・夢羅克套</option>
+            </select>
+          </label>
+          <p class="tiny">夢羅克套也會更換頭中、鞋子和兩個飾品的卡片。鞋子或飾品欄位留空時會帶入有插槽的裝備。</p>
+          <button type="button" id="damageApplyHeadgearPreset">套用頭中下裝備</button>
+          <p class="tiny" role="status" id="damageHeadgearPresetStatus"></p>
+        </details>
         <details id="damageEquipmentSearch" class="damage-plan-group">
           <summary>搜尋圖鑑加入配裝</summary>
           <div class="damage-fields">
@@ -309,6 +323,9 @@
           <select id="damageTargetRace" aria-label="目標種族" data-damage-persist>
             <option value="">請選擇</option>
             <option value="formless">無形</option>
+            <option value="human">人類型</option>
+            <option value="player">玩家人類型</option>
+            <option value="angel">天使型</option>
             <option value="other">其他種族</option>
           </select>
         </label>
