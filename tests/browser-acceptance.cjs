@@ -1089,7 +1089,7 @@ const server=http.createServer((req,res)=>{
         const topStone=p.getByLabel('競標頭上 UR 石頭',{exact:true});
         const capeStone=p.getByLabel('競標披肩 UR 石頭',{exact:true});
         await topStone.selectOption('近距離物理終傷石');
-        await capeStone.selectOption('無敵石');
+        await capeStone.selectOption('冷卻石');
         await p.evaluate(()=>window.StarroConfig.replace({features:{auctionNeedle:{pool2:[['隔離測試詞',2,4,'%']]}}}));
         assert.equal(await p.locator('#damageCostume0Affix2 option[value="隔離測試詞"]').count(),1);
         assert.match(await p.locator('#damageCostume0Affix2Effect').textContent(),/核對/);
@@ -1169,7 +1169,7 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await bounds(petThirdAmount),['100','300']);
         await petThirdAmount.selectOption('300');
         const petStone=p.getByLabel('寵物裝備 UR 石頭',{exact:true});
-        await petStone.selectOption('全屬性魔法終傷石');
+        await petStone.selectOption('再次施放石');
         await p.getByText('精煉與評級',{exact:true}).click();
         const refine=p.getByLabel('武器精煉',{exact:true});
         const grade=p.getByLabel('武器評級',{exact:true});
@@ -1302,8 +1302,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await petThird.inputValue(),'技能冷卻時間減少');
         assert.equal(await petThirdAmount.inputValue(),'300');
         assert.equal(await topStone.inputValue(),'近距離物理終傷石');
-        assert.equal(await capeStone.inputValue(),'無敵石');
-        assert.equal(await petStone.inputValue(),'全屬性魔法終傷石');
+        assert.equal(await capeStone.inputValue(),'冷卻石');
+        assert.equal(await petStone.inputValue(),'再次施放石');
         assert.equal(await refine.inputValue(),'30');
         assert.equal(await grade.inputValue(),'SSS');
         assert.equal(await p.locator('#damageRune0-0').isChecked(),true);
