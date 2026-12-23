@@ -269,7 +269,8 @@
   const weaponReference = STARRO_DAMAGE_WEAPONS;
   const frontReference = {
     ...STARRO_FRONT_REFERENCE,
-    families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'次元':Object.keys(weaponReference.dimensional)},
+    families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'生命':['480349','480350','480351','480352'],
+      '次元':Object.keys(weaponReference.dimensional)},
     gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional}
   };
   const isgardGrace = '68735';
@@ -285,6 +286,11 @@
   const armorLevelFiveEnchants = {
     2:['67455','67457','67458','67459'],
     3:['67443','67444','67445','67446']
+  };
+  const dragonSpecialEnchants = {
+    2:['68545','68547','68548','68549'],
+    3:['68539','68540','68541','68542'],
+    4:['68533','68534','68535','68536','68537']
   };
   const starBlessing = '420569';
   const starBlessingEnchants = ['69594','69599'];
@@ -609,8 +615,10 @@
     const pools = frontReference.gear[itemId]?.[5] || [];
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
     const kaisar = frontReference.families['凱薩'].includes(itemId);
-    const levelFive = (kaisar || frontReference.families['龍甲'].includes(itemId)) ? armorLevelFiveEnchants[hole] || [] : [];
-    if(includeLegacy || !kaisar)return [...ids,...levelFive];
+    const dragon = frontReference.families['龍甲'].includes(itemId);
+    const levelFive = (kaisar || dragon) ? armorLevelFiveEnchants[hole] || [] : [];
+    const special = dragon ? dragonSpecialEnchants[hole] || [] : [];
+    if(includeLegacy || !kaisar)return [...ids,...levelFive,...special];
     const type = hole===4 ? '尼夫' : hole===2 ? '星團' : '';
     const levelThree = type ? ids.filter(id=>frontReference.enchants[id][0].endsWith(type+'Lv.3')) : [];
     return [...levelThree,...levelFive];
@@ -626,15 +634,17 @@
 
   function refreshFrontProfile(row,preserve={}){
     const {name,equipment,variant,enchants,guideEnchants,info,cardPairs} = row;
-    const family = name==='頭下' ? name : equipment.value;
+    const oldLifeCape = name==='披肩' && frontReference.families['生命'].find(id=>
+      frontReference.gear[id][0]===equipment.value || id===equipment.value);
+    const family = oldLifeCape ? '生命' : name==='頭下' ? name : equipment.value;
     if(variant){
       const hasFamily = Object.hasOwn(frontReference.families,family);
       const job = selectedSkill.job || skillCalculator.dataset.defaultJob;
       const ids = name==='武器'
         ? (weaponReference.byJob[job]?.[family] || [])
         : hasFamily ? frontReference.families[family] : [];
-      const typedId = name==='頭下' && equipment.value
-        ? ids.find(id => id===equipment.value.trim() || frontReference.gear[id][0]===equipment.value.trim()) : '';
+      const typedId = oldLifeCape || (name==='頭下' && equipment.value
+        ? ids.find(id => id===equipment.value.trim() || frontReference.gear[id][0]===equipment.value.trim()) : '');
       const previous = preserve[variant.id] || typedId;
       const weapon = name==='武器' && hasFamily;
       const placeholder = weapon ? (ids.length ? '選擇'+job+'的武器' : '目前職業無已核對武器') : '選擇裝備型號';
@@ -753,7 +763,8 @@
         const starBlessingEnchant = starBlessingEnchants.includes(select.value);
         const source = (starBlessingEnchant ? name+'專屬附魔 ' : name+'第 '+hole+' 洞 ')+enchant[0];
         const fromStarRo = starBlessingEnchant || isgardEnchants[hole]?.includes(select.value) ||
-          olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value);
+          olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
+          dragonSpecialEnchants[hole]?.includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
       }

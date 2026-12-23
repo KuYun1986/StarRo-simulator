@@ -2,9 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
-## 2026-12-24｜法系五階龍甲預設附魔
+## 2026-12-24｜五階龍甲預設與特級附魔
 
-- 一鍵套用第 3 洞魔力星雲 Lv.5 及第 2 洞咒術星團 Lv.5。 [桌面與手機驗收](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 法系五階一鍵套用特級魔力尼夫、魔力星雲 Lv.5 與咒術星團 Lv.5。 [桌面與手機驗收](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 龍甲增加十三款特級附魔。物理五階近距套用力量尼夫、鬥志星雲、威力星團，遠距套用靈巧尼夫、名弓星雲、專注星團。
+- 生命循環披肩分列春、夏、秋、冬，依繁星道具說明套用本體、精煉及評級效果。 [道具編號](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua#L352853-L352981)
 
 ## 2026-12-24｜凱薩甲與龍甲附魔選單
 
