@@ -1745,6 +1745,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon);
         assert.equal(await p.locator('#backSlot5Enchant3').inputValue(),'312189');
 
+        const finalMultipliers=()=>p.locator('.damage-final-multipliers dd').allTextContents();
         for(const type of ['physical','magic']){
           await presetType.selectOption(type);
           for(const stage of ['1','2','3','4','5']){
@@ -1781,17 +1782,33 @@ const server=http.createServer((req,res)=>{
               await targetDefense.fill('129');
               assert.equal(await damageBonus('penetrationFinal'),57.6);
               assert.equal(await damageBonus('comboDamage'),175);
+              const previousFormula=await formulaMode.inputValue();
+              for(const formula of ['panel','detailed']){
+                await formulaMode.selectOption(formula);
+                assert.deepEqual(await finalMultipliers(),['×1.576','×2.75','×4.334']);
+              }
+              await p.locator('#damageDetailedFields').evaluate(details=>details.open=true);
+              const manualPenetration=p.locator('#detail-penetrationFinal');
+              await manualPenetration.fill('10');
+              assert.deepEqual(await finalMultipliers(),['×1.676','×2.75','×4.609']);
+              await formulaMode.selectOption('panel');
+              assert.deepEqual(await finalMultipliers(),['×1.576','×2.75','×4.334']);
+              await formulaMode.selectOption('detailed');
+              await manualPenetration.fill('0');
+              await formulaMode.selectOption(previousFormula);
               for(const slot of ['頭上','頭中']){
                 const effect=p.locator('#damageLoadoutEffects li').filter({hasText:'競標'+slot+'・'+penetrationStone});
                 assert.match(await effect.textContent(),/已套用 \+28\.8%/);
               }
               await targetDefense.fill('130');
               assert.equal(await damageBonus('penetrationFinal'),62.4);
+              assert.deepEqual(await finalMultipliers(),['×1.624','×2.75','×4.466']);
               await targetDefense.clear();
               for(const stacks of [criticalStacks,skillStacks])await stacks.evaluate(input=>input.closest('details').open=true);
               await criticalStacks.fill('60');
               await skillStacks.fill('80');
               assert.equal(await damageBonus('comboDamage'),140);
+              assert.deepEqual(await finalMultipliers(),['×1.00','×2.40','×2.40']);
             }
             assert.equal(await p.locator('#damageRefine0').inputValue(),stage==='1'?'14':stage==='5'?'30':'20');
             assert.equal(await p.locator('#damageRefine0 option[value="15"]').count(),0);

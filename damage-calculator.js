@@ -1664,10 +1664,13 @@
       effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack)
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
     }
-    const extraMultiplier = [...finalGroups,...gearFinalGroups].map(([key])=>gearValue(key))
+    const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
+    const finalBonus = key => detailed && magic && !critical && key==='critFinal'
+      ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
+    const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
+    const extraMultiplier = finalGroupValues
       .concat(gearValue('areaDamage'),gearValue('allSkill')+gearValue('specificSkill'))
       .reduce((multiplier,bonus)=>multiplier*factor(bonus),1);
-    const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const detailInputs = {
       ...advanced, BLV:allocated?.BLV ?? advanced.BLV,
       STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
@@ -1704,8 +1707,7 @@
         : applies ? '請核對爆傷與 C.RATE。' : '本次以未爆擊試算。';
     }else criticalStatus.textContent = '';
     const detailArgs = {
-      inputs:detailInputs,groups:[...finalGroups,...gearFinalGroups].map(([key]) =>
-        magic && !critical && key==='critFinal' ? 0 : (advanced[key]??0)+gearValue(key)),
+      inputs:detailInputs,groups:finalGroupValues,
       values,skill:selectedSkill,reduction,critical,ranged:range!=='近距離'
     };
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
@@ -1737,7 +1739,7 @@
         appendTotal(totals,key,activeLabel,values[key],points?'':'%');
       }
       for(const [key,label] of [...finalGroups,...gearFinalGroups,['areaDamage','範圍增傷']]){
-        const bonus = detailed && magic && !critical && key==='critFinal' ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
+        const bonus = finalBonus(key);
         if(bonus)appendTotal(totals,key,label,bonus,'%');
       }
       for(const [name,unit] of supportBonuses){
@@ -1773,6 +1775,11 @@
     const formatDamage = amount => amount > 0 && amount < 0.01 ? amount.toExponential(4) : displayNumber.format(amount);
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
     $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
+    const penetration = factor(finalBonus('penetrationFinal'));
+    const combo = factor(finalBonus('comboDamage'));
+    for(const [id,multiplier] of [
+      ['damagePenetrationMultiplier',penetration],['damageComboMultiplier',combo],['damageCombinedMultiplier',penetration*combo]
+    ])$(id).textContent = mode && Number.isFinite(multiplier) ? '×'+displayCoefficient.format(multiplier) : '—';
     const recastChance = gearValue('recastChance');
     $('damageRecast').hidden = !result || !recastChance;
     $('damageRecastExpected').textContent = result && recastChance ? formatDamage(result.after*factor(recastChance)) : '';

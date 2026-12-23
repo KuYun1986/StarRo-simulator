@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=slot-colors">
+  <link rel="stylesheet" href="damage.css?v=final-multipliers">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -29,7 +29,7 @@
   <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
   <script defer src="damage-recommended-loadouts.js?v=physical-five-penetration"></script>
-  <script defer src="damage-calculator.js?v=tier-five-combo-stacks"></script>
+  <script defer src="damage-calculator.js?v=final-multipliers"></script>
   <script defer src="skill-multipliers.js?v=damage-cloud"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -169,6 +169,11 @@
           <span>減傷後估計傷害</span>
           <output id="damageAfter">—</output>
           <small>減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
+          <dl class="damage-final-multipliers" aria-label="滲透與連擊倍率">
+            <div><dt>滲透倍率</dt><dd id="damagePenetrationMultiplier">—</dd></div>
+            <div><dt>連擊倍率</dt><dd id="damageComboMultiplier">—</dd></div>
+            <div><dt>滲透 × 連擊</dt><dd id="damageCombinedMultiplier">—</dd></div>
+          </dl>
         </div>
         <p class="tiny" id="damageRecast" hidden>含再次施放的平均傷害 <strong id="damageRecastExpected"></strong><br>以追加一次相同傷害估算。</p>
         <p id="damageMessage">填入面板數值以計算傷害。</p>
