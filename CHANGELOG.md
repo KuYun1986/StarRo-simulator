@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜正面精煉評級、搭配卡與伊斯頭冠
+
+- 正面精煉選單提供 +20～+30，評級提供 A／S／SS／SSS。A 起累計 D、C、B、A 各級能力。保留玩家原有低階設定至改選。凱薩各鎧甲 LT 的評級技能增傷依目前技能套用。 [台版凱薩 LT 裝備公告](https://ro.gnjoy.com.tw/notice/notice_view.aspx?id=216107)
+- 裝備詳情列出已核對的搭配卡、搭配效果及選用卡片本身的能力。伊斯頭依戰士、遊俠、魔法師頭冠顯示公版能力，附魔待補。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-23｜正面裝備、卡片與配點 MATK
 
 - 頭上、頭下、鎧甲及武器支援型號與附魔洞位選擇。所有正面部位新增卡片欄，已核對的直接數值、精煉或評級門檻計入總加成。採用公開客戶端的凱薩 LT 資料，繁星自訂和條件效果待確認。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)

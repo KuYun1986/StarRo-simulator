@@ -1019,7 +1019,7 @@ const server=http.createServer((req,res)=>{
         ),[5,5,5,5]);
         assert.deepEqual(await p.locator('select[id$="UrStone"]').evaluateAll(
           stones=>stones.map(stone=>stone.options.length)
-        ),[17,17,17,17,17]);
+        ),[30,30,30,30,30]);
         await p.locator('.damage-costume').getByText('競標頭上',{exact:true}).click();
         await p.locator('.damage-costume').getByText('競標披肩',{exact:true}).click();
         const affix=p.locator('#damageCostume0Affix4');
@@ -1139,6 +1139,14 @@ const server=http.createServer((req,res)=>{
         await p.getByText('精煉與評級',{exact:true}).click();
         const refine=p.getByLabel('武器精煉',{exact:true});
         const grade=p.getByLabel('武器評級',{exact:true});
+        const frontSpecOptions=await p.locator('#damageFrontSpecs select').evaluateAll(
+          selects=>selects.map(select=>[...select.options].map(option=>option.textContent))
+        );
+        assert.equal(frontSpecOptions.length,20);
+        for(let i=0;i<frontSpecOptions.length;i+=2){
+          assert.deepEqual(frontSpecOptions[i],['未設定',...Array.from({length:11},(_,offset)=>'+'+(20+offset))]);
+          assert.deepEqual(frontSpecOptions[i+1],['未設定','A','S','SS','SSS']);
+        }
         await refine.selectOption('30');
         await grade.selectOption('SSS');
         assert.equal(await refine.locator('option').last().textContent(),'+30');
@@ -1271,6 +1279,8 @@ const server=http.createServer((req,res)=>{
           const saved=JSON.parse(localStorage.getItem(key));
           saved.damagePetEquipment='寵物神聖裝甲';
           saved.frontSlot4='測試法杖';
+          saved.damageRefine1='17';
+          saved.damageGrade1='C';
           saved.damagePetLevel='0';
           saved.damagePetIntimacy='normal';
           saved.damageUseGear=true;
@@ -1280,6 +1290,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await petEquipment.inputValue(),'');
         assert.equal(await front.inputValue(),'測試法杖');
         assert.equal(await front.locator('option:checked').textContent(),'測試法杖（原有設定）');
+        assert.equal(await p.locator('#damageRefine1 option:checked:disabled').textContent(),'+17（舊設定）');
+        assert.equal(await p.locator('#damageGrade1 option:checked:disabled').textContent(),'C（舊設定）');
         assert.equal(await petLevel.inputValue(),'0');
         assert.equal(await petIntimacy.inputValue(),'normal');
         assert.equal(await petFirst.inputValue(),'MATK');
@@ -1333,6 +1345,11 @@ const server=http.createServer((req,res)=>{
         const armor=p.getByLabel('正面裝 鎧甲',{exact:true});
         await armor.selectOption('凱薩');
         const armorVariant=p.getByLabel('鎧甲裝備型號',{exact:true});
+        await armorVariant.selectOption('450294');
+        const kaisar=p.locator('.damage-front-profile').filter({has:armorVariant});
+        assert.match(await kaisar.getByRole('link',{name:'台版官方裝備公告'}).getAttribute('href'),/216107$/);
+        const pairings=kaisar.locator('.damage-card-pairs');
+        assert.match(await pairings.textContent(),/滅絕木乃伊犬卡片.*搭配效果 MATK\+100.*MATK \+5%/);
         await armorVariant.selectOption('450386');
         const armorEnchant=p.getByLabel('鎧甲第 4 洞附魔',{exact:true});
         await armorEnchant.selectOption('4714');
@@ -1350,13 +1367,33 @@ const server=http.createServer((req,res)=>{
         await top.selectOption('信仰頭');
         assert.equal(await p.getByLabel('頭上裝備型號',{exact:true}).inputValue(),'400401');
         assert.ok(await p.getByLabel('頭上第 4 洞附魔',{exact:true}).isVisible());
+        const topCard=p.getByLabel('頭上卡片',{exact:true});
+        await topCard.selectOption('4556');
+        const topProfile=p.locator('.damage-front-profile').filter({has:topCard});
+        assert.match(await topProfile.locator('.damage-card-info').textContent(),/潘利爾卡片.*MATK \+50/);
+        await topCard.selectOption('');
         await top.selectOption('伊斯頭');
-        await p.getByLabel('頭上裝備型號',{exact:true}).selectOption('400106');
+        const isgard=p.getByLabel('頭上裝備型號',{exact:true});
+        assert.deepEqual(await isgard.locator('option').allTextContents(),[
+          '選擇裝備型號','伊斯加爾特戰士頭冠[1]（400105）',
+          '伊斯加爾特遊俠頭冠[1]（400107）','伊斯加爾特魔法師頭冠[1]（400106）'
+        ]);
+        await isgard.selectOption('400106');
+        assert.ok(await p.getByLabel('頭上第 4 洞附魔',{exact:true}).isHidden());
         await p.locator('.damage-front-specs summary').click();
         const topRefine=p.getByLabel('頭上精煉',{exact:true});
+        const topGrade=p.getByLabel('頭上評級',{exact:true});
         const baseMatkPercent=Number((await total.locator('[data-bonus-key="matkPercent"]').textContent()).slice(0,-1));
-        await topRefine.selectOption('4');
-        assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),(baseMatkPercent+6)+'%');
+        await topRefine.selectOption('20');
+        assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),(baseMatkPercent+30)+'%');
+        for(const selectedGrade of ['A','S','SS','SSS']){
+          await topGrade.selectOption(selectedGrade);
+          const abilities=await p.locator('#damageLoadoutEffects li').filter({hasText:'伊斯加爾特魔法師頭冠[1]'}).allTextContents();
+          for(const [tier,effect] of [['D','S.MATK +5'],['C','DEF +150'],['B','SPL +5'],['A','RES +50']]){
+            assert.ok(abilities.some(entry=>entry.includes(tier+' 級・'+effect)));
+          }
+        }
+        await topGrade.selectOption('');
         await topRefine.selectOption('');
         await p.locator('.damage-front-specs summary').click();
         await top.selectOption('');
@@ -1484,6 +1521,21 @@ const server=http.createServer((req,res)=>{
         assert.equal(await planLevel.inputValue(),'280');
         assert.ok(await p.locator('#damageUseStatPlan').isChecked());
         assert.equal(await stages.locator('[data-bonus-key="stage1"]').textContent(),'1,330.67');
+
+        await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).check();
+        await mode.selectOption('magic');
+        await job.selectOption('元素支配者');
+        await skill.selectOption('鑽石風暴');
+        await armor.selectOption('凱薩');
+        await armorVariant.selectOption('450294');
+        await p.locator('.damage-front-specs summary').click();
+        await p.getByLabel('鎧甲精煉',{exact:true}).selectOption('20');
+        await p.getByLabel('鎧甲評級',{exact:true}).selectOption('A');
+        assert.equal(await total.locator('[data-bonus-key="specificSkill"]').textContent(),'42%');
+        await formulaMode.selectOption('panel');
+        assert.equal(await total.locator('[data-bonus-key="specificSkill"]').textContent(),'42%');
+        await skill.selectOption('雷霆陣地');
+        assert.equal(await total.locator('[data-bonus-key="specificSkill"]').count(),0);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
