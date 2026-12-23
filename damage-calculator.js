@@ -227,6 +227,8 @@
   const skillCalculator = $('skillMultiplierCalculator');
   const collectionSimulation = window.StarroCollectionSimulation;
   const charPoints = window.StarroCharacterStats;
+  const characterStatKeys = [...charPoints.basic,...charPoints.traits];
+  const resourceStatKeys = ['MHP','MSP','MHP%','MSP%'];
   const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
   const displayCoefficient = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:12});
   const displayEffect = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:4,signDisplay:'exceptZero'});
@@ -368,8 +370,10 @@
     }
   }
 
-  function frontEffectText([name,value,unit,{step,min,grade}={}],refine){
-    const prefix = [grade && grade+' 級',step && '每 +'+step,min && '+'+min+' 起'].filter(Boolean).join(' ');
+  function frontEffectText([name,value,unit,{step,min,baseMin,statStep,statMin,grade}={}],refine){
+    const prefix = [grade && grade+' 級',step && '每 +'+step,min && '+'+min+' 起',
+      baseMin && 'Base Lv. '+baseMin+' 起',statStep && '純粹 '+statStep[0]+' 每 '+statStep[1],
+      statMin && '純粹 '+statMin[0]+' '+statMin[1]+' 起'].filter(Boolean).join(' ');
     const applied = step && refine && Number.isFinite(value) ? Math.floor(Number(refine)/step)*value : null;
     const amount = Number.isFinite(value) ? ' '+displayEffect.format(value)+unit : '';
     return [prefix,name+amount,applied===null ? '' : '（依目前精煉 '+displayEffect.format(applied)+unit+'）']
@@ -549,7 +553,7 @@
     }
   }
 
-  function selectedFrontEffects(records,effects){
+  function selectedFrontEffects(records,effects,{baseLevel,allocated}){
     const weapon = {};
     for(const row of frontProfiles){
       const {index,name,equipment,enchants,cards,guideEnchants} = row;
@@ -558,17 +562,26 @@
       const gradeRank = frontGrades.indexOf(grade);
       const item = frontItem(row);
       const label = item?.[0] || equipment.value.trim();
+      const job = item?.[2]?.job;
+      const wrongJob = Boolean(job && selectedSkill.job!==job);
       if(label || refine!=='' || grade){
         records.push(name+'・'+[label,refine===''?'':'+'+refine,grade].filter(Boolean).join(' ')+
-          (item ? '（公開裝備資料）' : '（裝備能力待確認）'));
+          (wrongJob ? '（適用職業 '+job+'）' : item ? '（公開裝備資料）' : '（裝備能力待確認）'));
       }
+      if(wrongJob)continue;
       const add = (source,rows,notes) => {
-        for(const [name,value,unit,{step,min,grade:requiredGrade,skills}={}] of rows){
+        for(const [name,value,unit,{step,min,baseMin,statStep,statMin,grade:requiredGrade,skills}={}] of rows){
           if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
           if(min && Number(refine)<min)continue;
-          const times = step ? Math.floor(Number(refine)/step) : 1;
+          if(baseMin && baseLevel<baseMin)continue;
+          if(statMin && allocated && allocated[statMin[0]]<statMin[1])continue;
+          const times = statStep && allocated ? Math.floor(allocated[statStep[0]]/statStep[1])
+            : step ? Math.floor(Number(refine)/step) : 1;
           if(!times)continue;
-          const blocked = skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
+          const pure = statStep || statMin;
+          const blocked = pure && !allocated ? '需套用角色配點以確認純粹 '+pure[0]
+            : baseMin && !Number.isFinite(baseLevel) ? '需有效的 Base Lv.'
+            : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
           effects.push({
             source:requiredGrade ? source+' '+requiredGrade+' 級' : source,
             name,value:Number.isFinite(value) ? value*times : null,unit,blocked,
@@ -837,7 +850,15 @@
       input.step = 1;
       input.required = key==='level';
       input.setAttribute('aria-label','配點 '+label);
-      labeledControl($('damagePlan'+group),label,input);
+      const field = labeledControl($('damagePlan'+group),label,input);
+      if(key!=='level'){
+        const effective = document.createElement('small');
+        effective.id = 'damagePlanEffective-'+key;
+        effective.className = 'tiny damage-effective-stat';
+        effective.hidden = true;
+        input.setAttribute('aria-describedby',effective.id);
+        field.append(effective);
+      }
       statPlanInputs.set(key,input);
       input.addEventListener('input',()=>{
         charPoints.save({[key]:input.value});
@@ -1178,12 +1199,12 @@
     renderDamage();
   }
 
-  function appendTotal(list,key,label,amount,unit = ''){
+  function appendTotal(list,key,label,amount,unit = '',formatter=displayNumber){
     const name = document.createElement('dt');
     name.textContent = label;
     const value = document.createElement('dd');
     value.dataset.bonusKey = key;
-    value.textContent = Number.isFinite(amount) ? displayNumber.format(amount)+unit : '—';
+    value.textContent = Number.isFinite(amount) ? formatter.format(amount)+unit : '—';
     list.append(name,value);
   }
 
@@ -1194,6 +1215,14 @@
     const list = $('damageTraitValues');
     list.replaceChildren();
     for(const [key,bonus] of Object.entries(preview ?? {}))appendTotal(list,key,key,bonus);
+    for(const key of characterStatKeys){
+      const effective = $('damagePlanEffective-'+key);
+      effective.hidden = !preview || !stats[key];
+      if(!effective.hidden){
+        effective.textContent = (applyStatPlan.checked?'含加成 ':'預覽含加成 ')+displayNumber.format(characterPlan.stats[key]+stats[key])+
+          '（'+displayEffect.format(stats[key])+'）';
+      }
+    }
     return preview;
   }
 
@@ -1208,8 +1237,9 @@
     const petRefine = value($('damagePetRefine'),NaN);
     const intimacy = $('damagePetIntimacy');
     const baseLevelField = detailed && mode==='physical' ? $('detail-BLV') : skillCalculator.querySelector('input[name="BLV"]');
+    const baseLevel = allocated?.BLV ?? (baseLevelField ? value(baseLevelField,NaN) : charPoints.maxLevel);
     const petData = StarroDamageLoadout.petEffects(petId,{
-      baseLevel:allocated?.BLV ?? (baseLevelField ? value(baseLevelField,NaN) : charPoints.maxLevel),
+      baseLevel,
       baseVit:allocated?.VIT ?? value($('damagePetVit'))
     });
     const equipmentInfo = StarroDamageLoadout.petGearInfo(petEquipment);
@@ -1301,7 +1331,7 @@
       if(rune.pending.length)records.push(name+'・'+rune.pending.join('；')+'（條件效果）');
       if(!rune.effects.length&&!rune.pending.length)records.push(name);
     }
-    const weapon = selectedFrontEffects(records,effects);
+    const weapon = selectedFrontEffects(records,effects,{baseLevel,allocated});
     let gradeTotal = 0;
     const crystalPoints = {};
     const pointKeys = {PATK:'patk',SMATK:'smatk',CRATE:'crate'};
@@ -1365,7 +1395,7 @@
   function updateSkillBonuses(gearStats,allocated){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
-    const bonuses = Object.fromEntries(['POW','STA','WIS','SPL','CON','CRT','STR','AGI','VIT','INT','DEX','LUK','MHP','MSP','MHP%','MSP%','技能終傷%']
+    const bonuses = Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
     if(allocated!==skillCalculator.allocatedStats ||
       Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
@@ -1415,7 +1445,7 @@
     const gearValue = key => gear.panel.get(key)||0;
     const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
     const attackInput = $(magic ? 'damageMatk' : 'damageAtk');
-    const baseAttack = value(attackInput,magic ? matkBase : NaN);
+    const baseAttack = value(attackInput,magic ? matkBase+(gear.weapon.MATK||0) : NaN);
     $('damageMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     const collection = collectionDamageValues(collectionTotals,mode,range);
@@ -1432,6 +1462,13 @@
     values.criticalMode = gear.halfCrit ? 'skill' : requestedCritMode;
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
     const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
+    const effectiveAttack = $('damageEffectiveAttack');
+    const attackName = magic ? 'MATK' : 'ATK';
+    effectiveAttack.hidden = detailed || !mode || (!Number.isFinite(attack) && !attackBonus);
+    if(!effectiveAttack.hidden){
+      effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack)
+        : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
+    }
     const extraMultiplier = [...finalGroups,...gearFinalGroups].map(([key])=>gearValue(key))
       .concat(gearValue('areaDamage'),gearValue('allSkill')+gearValue('specificSkill'))
       .reduce((multiplier,bonus)=>multiplier*factor(bonus),1);
@@ -1460,6 +1497,7 @@
         values[key] += scaledCrystals[key]-raw;
       }
     }
+    renderEquipmentStats(mode,gear,scaledCrystals);
     const detailArgs = {
       inputs:detailInputs,groups:[...finalGroups,...gearFinalGroups].map(([key]) =>
         magic && !critical && key==='critFinal' ? 0 : (advanced[key]??0)+gearValue(key)),
@@ -1508,7 +1546,7 @@
       if(specificSkill)appendTotal(totals,'specificSkill','特定技能增傷',specificSkill,'%');
       if(stats['技能終傷%'])appendTotal(totals,'skillFinal','全技能終傷（配裝與收藏）',stats['技能終傷%'],'%');
       if(allocated)appendTotal(totals,'BLV','Base Lv.',allocated.BLV);
-      for(const key of ['STR','AGI','VIT','INT','DEX','LUK','POW','STA','WIS','SPL','CON','CRT','MHP','MSP','MHP%','MSP%']){
+      for(const key of [...characterStatKeys,...resourceStatKeys]){
         if(stats[key] || allocated?.[key])appendTotal(totals,key,key,(allocated?.[key]||0)+stats[key],key.endsWith('%')?'%':'');
       }
     }
@@ -1530,6 +1568,26 @@
       : !Number.isFinite(detailed ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
       : !detailed && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
       : '請核對傷害面板數值。';
+  }
+
+  function renderEquipmentStats(mode,{skill,panel,crystalPoints,weapon},scaledCrystals){
+    const list = $('damageAppliedGearStats');
+    list.replaceChildren();
+    for(const key of [...characterStatKeys,...resourceStatKeys]){
+      const amount = collectionSimulation.statBonus(key,skill);
+      if(amount)appendTotal(list,key,key.replace('%','（%）'),amount,key.endsWith('%') ? '%' : '',displayEffect);
+    }
+    for(const [key,label,unit] of [
+      ['atk','ATK',''],['matk','MATK',''],['atkPercent','ATK','%'],['matkPercent','MATK','%'],
+      ...pointIncreaseTerms.map(([key,label])=>[key,label,'']),['crit','爆傷','%']
+    ]){
+      const scaled = key in scaledCrystals ? scaledCrystals[key]-(crystalPoints[key]||0) : 0;
+      const amount = (panel.get(key)||0)+scaled;
+      if(amount)appendTotal(list,key,unit ? label+'（%）' : label,amount,unit,displayEffect);
+    }
+    const attackName = mode==='magic' ? 'MATK' : 'ATK';
+    if(mode && weapon[attackName])appendTotal(list,'weapon'+attackName,'武器基礎 '+attackName,weapon[attackName]);
+    $('damageAppliedGearSection').hidden = !list.childElementCount;
   }
 
   skillCalculator.addEventListener('starro-skill-change', event => {

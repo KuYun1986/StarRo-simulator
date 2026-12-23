@@ -246,6 +246,7 @@
   const defaults = {BLV:285, POW:1000, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false, ABYSS_LV:5, MAGIC_SWORD_MASTERY:5};
   const ninjaDefaults = {...defaults, SPL:100, CON:100, SLV:5, PRE:5, variant:'normal'};
   const characterStats = ['BLV','POW','SPL','CON','STR','INT'];
+  const bonusStats = ['POW','SPL','CON','STR','INT','MHP','MSP'];
   const numericFields = {
     BLV:{label:'Base Lv.', min:1},
     SLV:{label:'技能等級', min:1, max:10},
@@ -330,6 +331,8 @@
   const percent = field('skillMultiplierPercent');
   const times = field('skillMultiplierTimes');
   const format = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const statFormat = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
+  const effectiveNotes = new WeakMap();
   const parameterValues = {general:{...defaults}, ninja:{...ninjaDefaults}};
   let activeFormula = null;
   let values = parameterValues.general;
@@ -347,15 +350,28 @@
     }}));
   }
 
+  function statWithBonuses(key,base){
+    const add = root.additionalBonuses?.[key] || 0;
+    const rate = root.additionalBonuses?.[key+'%'] || 0;
+    return (base+add)*(1+rate/100);
+  }
+
+  function renderEffectiveStat(input){
+    const note = effectiveNotes.get(input);
+    if(!note)return;
+    const base = input.valueAsNumber;
+    const effective = statWithBonuses(input.name,base);
+    note.hidden = !Number.isFinite(effective) || effective===base;
+    if(!note.hidden)note.textContent = '含加成 '+statFormat.format(effective);
+  }
+
   function updateOriginal(preserveOriginal = false){
     const inputs = [...stats.elements, ...params.querySelectorAll('input[type="number"]')];
     const valid = inputs.every(input=>!activeFormula.fields.includes(input.name) || (input.value!=='' && input.validity.valid));
     const effectiveValues = {...values,...root.allocatedStats};
-    for(const key of ['POW','SPL','CON','STR','INT','MHP','MSP']){
+    for(const key of bonusStats){
       if(activeFormula.fields.includes(key)){
-        const add = root.additionalBonuses?.[key] || 0;
-        const rate = root.additionalBonuses?.[key+'%'] || 0;
-        effectiveValues[key] = (effectiveValues[key]+add)*(1+rate/100);
+        effectiveValues[key] = statWithBonuses(key,effectiveValues[key]);
       }
     }
     const base = valid ? activeFormula.evaluate(effectiveValues) : null;
@@ -409,11 +425,22 @@
       }
     }
     input.name = key;
+    label.append(input);
+    if(bonusStats.includes(key)){
+      const note = document.createElement('small');
+      note.id = 'skillMultiplierEffective-'+key;
+      note.className = 'tiny damage-effective-stat';
+      input.setAttribute('aria-label',numericFields[key].label);
+      input.setAttribute('aria-describedby',note.id);
+      effectiveNotes.set(input,note);
+      label.append(note);
+      renderEffectiveStat(input);
+    }
     input.addEventListener('input',()=>{
       values[key] = input.type==='checkbox' ? input.checked : key==='variant' ? input.value : input.valueAsNumber;
+      renderEffectiveStat(input);
       if(activeFormula?.fields.includes(key)) updateOriginal();
     });
-    label.append(input);
     return label;
   }
 
@@ -458,7 +485,9 @@
       input.readOnly = allocated!==undefined;
       const shown = allocated ?? values[input.name];
       input.value = Number.isFinite(shown) ? shown : '';
+      renderEffectiveStat(input);
     }
+    for(const input of params.querySelectorAll('input'))renderEffectiveStat(input);
     field('skillMultiplierStatsHint').textContent = root.allocatedStats
       ? '目前採用角色素質模擬的配點。'
       : '可填入角色面板數值，試算會依下方技能公式取用。';
