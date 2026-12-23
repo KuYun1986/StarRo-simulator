@@ -30,7 +30,7 @@
     ['rangedFinal','遠距終傷'],['critFinal','爆擊終傷'],['elementFinal','屬性終傷'],
     ['raceFinal','種族終傷'],['rankFinal','階級終傷'],['sizeFinal','體型終傷']
   ];
-  const gearFinalGroups = [['weaponFinal4','武器第 4 詞全技能最終傷害'],['weaponFinal5','武器第 5 詞全技能最終傷害']];
+  const gearFinalGroups = [['stoneFinal','單體／範圍石終傷'],['weaponFinal4','武器第 4 詞全技能最終傷害'],['weaponFinal5','武器第 5 詞全技能最終傷害']];
   const detailedFields = [
     ['BLV','Base Lv.',285,'physical'],['STR','STR',0,'physical'],['DEX','DEX',0,'physical'],
     ['LUK','LUK',0,'physical'],['POW','POW',1000,'physical'],
@@ -55,7 +55,7 @@
       factor(values.size)*factor(values.elementAttack)*factor(poison)+values.atkPercent/100);
     const totalAtk = (front+back)*factor(values.patk*factor(patkIncrease))*factor(ranged ? values.range : 0)*factor(values.crit);
     const skillDamage = totalAtk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
-      factor(areaDamage)*(1.4+values.crate*factor(crateIncrease)/100);
+      factor(areaDamage)*((values.halfCrit?1.2:1.4)+values.crate*factor(crateIncrease)/100);
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
       groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1);
     return Number.isFinite(before) && before >= 0 ? {
@@ -142,9 +142,34 @@
     ['影子耳環','huajinAccessory'],['影子墜子','huajinAccessory']
   ].map(([name,source],index) => ({name,source,id:'backSlot'+(index+costumeSlots.length)}));
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
+  const commonStones = new Map([
+    ['魔法範圍石',[64553,'範圍魔法攻擊時，最終傷害 +90%。','magic','area']],
+    ['魔法單體石',[64550,'單體魔法攻擊時，最終傷害 +90%。','magic','single']],
+    ['爆擊傷害石',[64547,'技能爆擊時的額外傷害不減半，C.Rate +30。無法與技能爆擊石或 UR 服飾魔法書（技能爆擊）共存。']],
+    ['屬性詛咒石',[64546,'全屬性物理傷害 +90%，技能後延遲 +20%。','physical']],
+    ['物理範圍石',[64545,'物理範圍技能最終傷害 +90%。','physical','area']],
+    ['物理單體石',[64536,'單體物理攻擊時，最終傷害 +90%。','physical','single']],
+    ['背刺石',[64535,'在魔物背後扇形範圍物理／魔法攻擊時，最終傷害 +150%。']],
+    ['冷卻石',[64534,'技能冷卻時間 -0.6 秒。']],
+    ['魔法詛咒石',[64527,'全屬性魔法傷害 +45%，對全種族魔法傷害 +30%，對全屬性抗性 -15%。','magic']],
+    ['抗魔反石',[64524,'魔鏡及極限痛苦反射傷害減少 100%。魔法攻擊時有 20% 機率恢復攻擊傷害的 HP/SP 5%。']],
+    ['抗物反石',[64523,'反射盾及極限痛苦反射傷害減少 100%。物理攻擊時有 20% 機率恢復攻擊傷害的 HP/SP 5%。']],
+    ['魔法爆發石',[64519,'魔法攻擊時有 25% 機率觸發全屬性魔法傷害 +150%，持續 10 秒。','magic']],
+    ['技能爆擊石',[64518,'所有技能攻擊套用爆擊，C.Rate +30。爆擊時造成一半的額外傷害。無法與爆擊傷害石共存。']]
+  ]);
   const urStoneOptions = [
-    ['未鑲嵌',''],...window.StarroConfig.defaults.features.cash.urBox2.map(({name}) => [name,name])
+    ['未鑲嵌',''],...[...commonStones.keys()].map(name=>[name+'（通用）Lv.3',name]),
+    ...window.StarroConfig.defaults.features.cash.urBox2.filter(({name})=>!commonStones.has(name)).map(({name})=>[name,name])
   ];
+  function addStoneInfo(select){
+    const info = document.createElement('small');
+    info.className='tiny';
+    select.after(info);
+    const proc=selectField(select.parentElement.parentElement,select.id+'Proc','魔法爆發狀態',[['未觸發',''],['已觸發（10 秒）','on']]);
+    select.parentElement.after(proc.parentElement);
+    select.stoneInfo=info;
+    select.proc=proc;
+  }
   const fourthAffixes = ['種族','體型','階級','屬性']
     .map(kind => ['對全'+kind+'魔物最終傷害',5,25,'%']);
   const urBooks = [
@@ -378,6 +403,7 @@
       addAffixField(details,'damageCostume'+slotIndex+'Affix'+number,slotName,number,'costume');
     }
     const stone = selectField(details,'damageCostume'+slotIndex+'UrStone','UR 石頭',urStoneOptions);
+    addStoneInfo(stone);
     stone.setAttribute('aria-label',slotName+' UR 石頭');
     parent.append(details);
   }
@@ -548,6 +574,7 @@
     ['未裝備',''],...StarroDamageLoadout.petGearOptions
   ]);
   const petStone = selectField($('damagePetEquipmentFields'),'damagePetUrStone','UR 石頭',urStoneOptions);
+  addStoneInfo(petStone);
   petStone.setAttribute('aria-label','寵物裝備 UR 石頭');
   STARRO_PET_AFFIXES.pools.forEach((_,index) => {
     const number = index+1;
@@ -771,9 +798,46 @@
       if(petEffects && !wrongPet)effects.push(...petEffects.map(effect => ({...effect,source:petEquipment})));
     }
     const stoneSlots = [...costumeSlots.map((name,index) => [name,'damageCostume'+index+'UrStone']),['寵物裝備','damagePetUrStone']];
+    const bonuses = new Map();
+    const addStone=(key,n)=>bonuses.set(key,(bonuses.get(key)||0)+n);
+    const seen=new Set();
+    let stoneCrit='';
+    const book=affixFields.some(f=>f.select.value==='UR服飾魔法書(技能爆擊)');
     for(const [name,id] of stoneSlots){
-      const stone = $(id).value;
-      if(stone)records.push(name+'・'+stone+'（數值與觸發效果待確認）');
+      const el=$(id), stone=el.value, data=commonStones.get(stone);
+      el.proc.parentElement.hidden=stone!=='魔法爆發石';
+      el.stoneInfo.textContent='';
+      if(!data){
+        if(stone)records.push(name+'・'+stone+'（數值與觸發效果待確認）');
+        continue;
+      }
+      const [code,desc,kind,area]=data;
+      let note='已套用';
+      if(!applyGear.checked)note='暫停套用';
+      else if(id==='damagePetUrStone' && (!petEquipment || wrongPet))note=wrongPet?'寵物與裝備不符':'請先選擇寵物裝備';
+      else if(kind && mode!==kind)note=kind==='magic'?'限魔法':'限物理';
+      else if(area && area!==$('damageAttackArea').value)note=area==='area'?'限範圍':'限單體';
+      else if(seen.has(stone))note='同名效果暫不重複計算';
+      else if(area)addStone('stoneFinal',90);
+      else if(code===64535){
+        if($('damageAttackPosition').value==='back')addStone('backFinal',150);
+        else note='限背面';
+      }else if(code===64546)addStone('element',90);
+      else if(code===64527){addStone('elementMagic',45);addStone('race',30);}
+      else if(code===64519){
+        if(el.proc.value==='on')addStone('elementMagic',150);
+        else note='未觸發';
+      }else if(code===64547 || code===64518){
+        if(stoneCrit || (book && code===64547))note='效果互斥，未套用';
+        else {
+          stoneCrit=stone;
+          addStone('crate',30);
+          note=code===64518?'試算爆擊命中，額外傷害減半':'爆擊時採完整加成，魔法需勾選爆擊';
+        }
+      }else note='不影響單次傷害';
+      if(note==='已套用' || stoneCrit===stone)seen.add(stone);
+      el.stoneInfo.textContent='#'+code+' '+desc+'（'+note+'）';
+      records.push(name+'・'+stone+' Lv.3（'+note+'）');
     }
     for(const field of affixFields){
       const name = field.select.value;
@@ -817,6 +881,7 @@
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
       area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value
     });
+    for(const [key,n] of bonuses)result.panel.set(key,(result.panel.get(key)||0)+n);
     const entries = result.results.map(({source,name,value,unit='',description,note}) =>
       source+'・'+name+(Number.isFinite(value)?' '+displayEffect.format(value)+unit:'')+
       (note==='效果記錄' && description && description!==name ? '・'+description : '')+'（'+note+'）'
@@ -827,7 +892,7 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,weapon:applyGear.checked ? weapon : {}};
+    return {...result,halfCrit:stoneCrit==='技能爆擊石',weapon:applyGear.checked ? weapon : {}};
   }
 
   function updateSkillBonuses(gearStats,allocated){
@@ -856,7 +921,7 @@
     type.options[0].textContent = '依職業預設'+(damageModes[selectedSkill.job] ? '（'+(damageModes[selectedSkill.job]==='magic'?'魔法':'物理')+'）' : '');
     const detailed = Boolean(mode && formulaMode.value==='detailed');
     const magic = mode==='magic';
-    const critical = $('damageMagicCritical').checked;
+    let critical = $('damageMagicCritical').checked;
     const allocated = allocatedCharacterStats();
     for(const field of page.querySelectorAll('[data-damage-mode]')){
       field.hidden = field.dataset.damageMode!==mode || Boolean(allocated && field.hasAttribute('data-stat-plan-field'));
@@ -895,6 +960,7 @@
       else if(mode==='physical')values.patk += derived['P.ATK'];
       values.crate += derived['C.RATE'];
     }
+    if(gear.halfCrit){critical=true; values.crit/=2; values.crate/=2; values.halfCrit=true;}
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
     const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const extraMultiplier = [...finalGroups,...gearFinalGroups].map(([key])=>gearValue(key))
