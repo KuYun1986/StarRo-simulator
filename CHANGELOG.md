@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-24｜輔助道具、技能與 ASPD
+
+- 五階推薦可一併食用推薦道具，加入輔助技能的技能等級及主教 Job 設定。素質加成計入五階門檻，已知的攻速、詠唱和共同延遲效果計入傷害區試算。
+- 顯示加輔助後 ASPD 與 193 的差距。可用實測面板取代試算，出手上限與 DPS 隨 ASPD、冷卻和已輸入的時間更新。 [台版道具資料](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
+
 ## 2026-12-24｜技能冷卻與五階門檻推薦
 
 - 選技能自動帶入已核對的基礎冷卻，依技能等級切換，保留繁星手填覆寫。 [Renewal 技能庫](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/skill_db.yml)

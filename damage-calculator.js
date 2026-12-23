@@ -24,11 +24,11 @@
       remaining:cooldownMargin===null ? null : Math.max(0,-cooldownMargin)
     };
   }
-  function instantCastDamage(dex,int,damage,cooldown=null){
+  function instantCastDamage(dex,int,damage,cooldown=null,aspd=null,{fixed=0,after=0}={}){
     const score = 2*dex+int;
     if(!Number.isFinite(score))return {score:null,rate:null,dps:null};
-    const rate = score>=castStatThreshold && (cooldown===null || Number.isFinite(cooldown))
-      ? Math.min(7,cooldown>0 ? 1/cooldown : 7) : null;
+    const interval = fixed+Math.max(1/7,cooldown ?? 0,after,Number.isFinite(aspd) ? (200-Math.floor(aspd))/50 : 0);
+    const rate = score>=castStatThreshold && Number.isFinite(interval) ? 1/interval : null;
     const dps = rate && Number.isFinite(damage) ? rate*damage : null;
     return {score,rate,dps:Number.isFinite(dps) ? dps : null};
   }
@@ -1347,6 +1347,24 @@
       elementBonusInputs[mode][element] = input;
     }
   }
+  const supportControls = [
+    ['clementia','慈悲術',70],['canto','純白百合花',70],['blessing','天使之賜福',10],['increaseAgi','加速術',10],
+    ['sacrament','聖典',5],['suffragium','犧牲祈福',3],['focus','心神凝聚',10],
+    ['bragi','布萊奇之詩',10],['sunset','刺客的黃昏',10],['swing','搖擺舞',5]
+  ].map(([key,name,max])=>{
+    const row = document.createElement('div');
+    const toggle = persistable(document.createElement('input'),'damageSupport-'+key);
+    toggle.type = 'checkbox';
+    const level = persistable(document.createElement('input'),toggle.id+'Level');
+    Object.assign(level,{type:'number',min:1,max,step:1,value:max,inputMode:'numeric'});
+    const label = document.createElement('label');
+    label.append(toggle,document.createTextNode(name));
+    row.append(label);
+    labeledControl(row,max===70 ? '主教 Job' : '技能 Lv.',level);
+    level.setAttribute('aria-label',name+(max===70 ? ' 主教 Job' : ' 等級'));
+    $('damageSupportOptions').append(row);
+    return {key,toggle,level};
+  });
   const savedFields = [...page.querySelectorAll('[data-damage-persist]')];
   const petRefineMenu = $('damagePetRefine');
   const petVitMenu = $('damagePetVit');
@@ -1606,6 +1624,11 @@
       damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:'',damageGeffenArmor:'',
       damageShoeAwakeningActive:false,damageShoeGearActive:false
     };
+    if($('damageRecommendConsumables').checked){
+      for(const id of Object.values(consumables))values[id] = true;
+      values.damageSpeedPotion = 'auto';
+    }
+    values.damageMeasuredAspd = '';
     if(presetType.value==='physical' && stage===5 && !$('damageAttackRange').value){
       values.damageAttackRange = '近距離';
     }
@@ -1702,6 +1725,32 @@
   const cooldownStone = '冷卻石';
   const cooldownStoneAdjustment = -0.6;
   const costumeStoneIds = costumeSlots.map((_,index)=>'damageCostume'+index+'UrStone');
+  const consumables = {potion:'damageUseLimitPotion',feast:'damageUseImperialFeast',rice:'damageUseAlmightyRice',
+    juice:'damageUseSpeedJuice',candy:'damageUseGuarana'};
+  const berserkJobs = new Set(['盧恩龍爵','帝國聖衛軍','禁咒魔導士','機甲神匠','生命締造者','深淵追跡者','夜行使','天帝','契靈士']);
+  const noAwakening = new Set(['樞機主教','天籟頌者','樂之舞靈']);
+  const potionNames = {concentration:'集中藥水',awakening:'覺醒藥水',berserk:'菠色克藥水'};
+
+  function readBattleBuffs(gear,context,{proposed,plan,baseLevel,dex,agi}){
+    const desired = proposed?.damageSpeedPotion ?? $('damageSpeedPotion').value;
+    const mayAwaken = baseLevel>=40 && !noAwakening.has(selectedSkill.job);
+    const mayBerserk = baseLevel>=85 && berserkJobs.has(selectedSkill.job);
+    const speedPotion = desired==='auto' ? (mayBerserk ? 'berserk' : mayAwaken ? 'awakening' : 'concentration')
+      : (desired==='berserk' && !mayBerserk) || (desired==='awakening' && !mayAwaken) ? '' : desired;
+    const skills = Object.fromEntries(supportControls.map(({key,toggle,level})=>[key,toggle.checked ? value(level)||0 : 0]));
+    const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
+    const stats = {DEX:(plan?.DEX ?? dex)+getStat('DEX'),AGI:agi ?? (plan ? plan.AGI+getStat('AGI') : null)};
+    const buffs = StarroDamageLoadout.battleBuffs({
+      ...Object.fromEntries(Object.entries(consumables).map(([name,id])=>[name,proposed?.[id] ?? $(id).checked])),
+      feastStats:value($('damageFeastStats'),6),speedPotion,skills,stats
+    });
+    const evaluated = StarroDamageLoadout.evaluateEffects(buffs.effects,context);
+    for(const key of ['skill','panel']){
+      for(const [name,amount] of evaluated[key])gear[key].set(name,(gear[key].get(name)||0)+amount);
+    }
+    gear.results.push(...evaluated.results);
+    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel};
+  }
 
   function readBaseCooldown(){
     if(!baseCooldown.validity.valid)return NaN;
@@ -1743,7 +1792,9 @@
         if(!requirements)effects.push({name,value,unit});
       }
     }
-    const gear = StarroDamageLoadout.evaluateEffects(effects,{mode,attackRange:values.damageAttackRange ?? $('damageAttackRange').value});
+    const context = {mode,attackRange:values.damageAttackRange ?? $('damageAttackRange').value};
+    const gear = StarroDamageLoadout.evaluateEffects(effects,context);
+    readBattleBuffs(gear,context,{proposed:values,plan,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX')))});
     const bonuses = new Map(collectionTotals);
     for(const [key,value] of gear.skill)bonuses.set(key,(bonuses.get(key)||0)+value);
     const manualInt = skillCalculator.querySelector('#skillMultiplierStats input[name="INT"]');
@@ -1798,11 +1849,18 @@
     if(stats && after.castMargin>0){
       const {basic} = recommendedStatTargets(stage);
       const keep = values.damageType==='magic' ? 'INT' : 'DEX';
-      const candidate = charPoints.reallocateCastStats(stats,basic,after.castMargin,keep);
-      const check = forecastStage(values,preset,candidate,front);
-      if(check.castMargin>=0 && (after.remaining===null || check.remaining<=after.remaining)){
-        stats = candidate;
-        after = check;
+      const remaining = after.remaining;
+      let spare = after.castMargin;
+      while(spare>0){
+        const candidate = charPoints.reallocateCastStats(profile,basic,spare,keep);
+        const check = forecastStage(values,preset,candidate,front);
+        if(check.castMargin>=0 && (remaining===null || check.remaining<=remaining)){
+          stats = candidate;
+          after = check;
+          break;
+        }
+        if(remaining!==null && check.remaining>remaining)break;
+        spare -= Math.max(1,-check.castMargin);
       }
     }
     const changes = [];
@@ -2269,10 +2327,14 @@
       else records.push(source+'（請先勾選並套用該收藏）');
     }
     const gearEffects = applyGear.checked ? effects : effects.map(effect => ({...effect,blocked:'暫停套用'}));
-    const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],{
+    const context = {
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
       area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value,
       attackElement,critical:critical.active
+    };
+    const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],context);
+    const buffs = readBattleBuffs(result,context,{
+      plan:allocated,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'))),agi:value($('damageBaseAgi'),null)
     });
     for(const {slot,value,note} of result.results){
       if(!slot)continue;
@@ -2293,7 +2355,7 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),cooldownStoneActive:seen.has('冷卻石'),
+    return {...result,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),cooldownStoneActive:seen.has('冷卻石'),
       weapon:applyGear.checked ? weapon : {}};
   }
 
@@ -2317,6 +2379,36 @@
   function value(input, empty = 0){
     if(input.value==='')return empty;
     return input.validity.valid ? Number(input.value) : NaN;
+  }
+
+  function renderBattleBuffs(buffs){
+    const {stats,desired,speedPotion,panel} = buffs;
+    $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
+      : desired ? '目前職業或等級無法使用這瓶攻速藥水。' : '';
+    $('damageSupportStatus').textContent = [['固定詠唱%','固定詠唱'],['變動詠唱%','變動詠唱'],['技能後延遲%','共同延遲']]
+      .filter(([key])=>panel.get(key)).map(([key,label])=>label+' '+displayEffect.format(panel.get(key))+'%').join(' · ');
+    const measured = value($('damageMeasuredAspd'),null);
+    const base = value($('damageBaseAspd'),null);
+    const weapon = frontProfiles.find(row=>row.name==='武器');
+    const ranged = /弓|鞭|樂器|手槍|步槍|機槍|霰彈|榴彈/.test(weapon.variant?.selectedOptions[0]?.textContent || weapon.equipment.value);
+    const aspd = StarroDamageLoadout.buffedAspd({base,measured,agi:stats.AGI,dex:stats.DEX,ranged,
+      agiGain:buffs.agi,dexGain:buffs.dex,potion:buffs.potion,delay:buffs.delay});
+    const source = Number.isFinite(measured) ? '實測' : '估算';
+    const difference = aspd===null ? null : 193-(source==='估算' ? Math.floor(aspd) : aspd);
+    $('damageAspdStatus').textContent = aspd===null ? '填入面板 ASPD 以檢查 193 門檻。'
+      : source+' ASPD '+displayNumber.format(source==='估算'?Math.floor(aspd):aspd)+
+        (difference<=0 ? ' · 已達 193' : ' · 距 193 還差 '+displayNumber.format(difference))+
+        (source==='估算' && !Number.isFinite(stats.AGI) ? ' · 可補填 AGI 以納入素質效果' : '');
+    return aspd;
+  }
+
+  function castTiming(panel){
+    const fixedBase = value($('damageBaseFixedCast'),0);
+    const afterBase = value($('damageBaseAfterCast'),0);
+    const fixed = Math.max(0,fixedBase+(panel.get('固定詠唱秒')||0))*
+      remainingFactor(Math.min(100,-(panel.get('固定詠唱%')||0)));
+    const after = afterBase*remainingFactor(Math.min(100,-(panel.get('技能後延遲%')||0)));
+    return {fixed,after};
   }
 
   function renderDamage(){
@@ -2523,7 +2615,9 @@
     const originalCooldown = readBaseCooldown();
     const {remaining} = castRequirements(dex,int,originalCooldown,reductionSeconds);
     currentCooldown = {remaining,stoneActive:gear.cooldownStoneActive};
-    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining);
+    const aspd = renderBattleBuffs(gear.buffs);
+    const timing = castTiming(gear.panel);
+    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
     $('damageCastInputs').hidden = Boolean(allocated);
     $('damageDps').textContent = dps===null ? '—' : formatDamage(dps);
     $('damageCastStatus').textContent = score===null ? '請確認 DEX 與 INT。'
@@ -2534,6 +2628,9 @@
       : remaining===null ? '基礎冷卻待確認，顯示理論上限'+cooldownBonus
       : (remaining===0 ? '技能無冷卻' : '剩餘冷卻 '+remaining+' 秒')+cooldownBonus;
     $('damageCastAssumption').hidden = !rate;
+    $('damageCastAssumption').textContent = $('damageBaseFixedCast').value || $('damageBaseAfterCast').value
+      ? '剩餘固定詠唱 '+displayNumber.format(timing.fixed)+' 秒 · 剩餘共同延遲 '+displayNumber.format(timing.after)+' 秒'
+      : '固定詠唱及共同延遲以 0 秒估算。';
     const penetration = factor(finalBonus('penetrationFinal'));
     const combo = factor(finalBonus('comboDamage'));
     for(const [id,multiplier] of [
@@ -2576,7 +2673,11 @@
     const changedJob = next.job !== selectedSkill.job;
     const changedSkill = next.skill !== selectedSkill.skill || next.level !== selectedSkill.level;
     selectedSkill = next;
-    if(changedJob || changedSkill)syncSkillCooldown();
+    if(changedJob || changedSkill){
+      syncSkillCooldown();
+      $('damageBaseFixedCast').value = '';
+      $('damageBaseAfterCast').value = '';
+    }
     if(changedJob){
       const name = next.job || '自訂角色';
       $('damagePortrait').dataset.portrait = portraits[next.job] || 'novice';
@@ -2659,6 +2760,8 @@
       if(event.target.options.length===1)event.target.parentElement.hidden = true;
     }
     if(event.target.stacks)event.target.stacks.value='0';
+    if(event.target.checked && event.target.id==='damageSupport-bragi')$('damageSupport-sunset').checked = false;
+    if(event.target.checked && event.target.id==='damageSupport-sunset')$('damageSupport-bragi').checked = false;
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
     if(event.target === applyCollection){
       refreshCollection();
@@ -2667,7 +2770,8 @@
     if(event.target.id==='damageAttackRange')previewRecommendation();
     if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
-    if(event.target === type || event.target.hasAttribute('data-damage-persist'))renderDamage();
+    if(event.target === type || event.target.hasAttribute('data-damage-persist') ||
+      ['damageBaseFixedCast','damageBaseAfterCast'].includes(event.target.id))renderDamage();
   });
 
   function initEquipmentSearch(){

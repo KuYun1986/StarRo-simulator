@@ -6,7 +6,7 @@ const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor
 const characterStats = require('../character-stat-points.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
 const collectionSimulation = require('../collection-simulation-core.js');
-const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
+const {evaluateEffects,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
   advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
 
 const base = {
@@ -26,6 +26,32 @@ test('stat-based instant cast applies seven uses per second and respects cooldow
   assert.deepEqual(instantCastDamage(211,110,0,0),{score:532,rate:7,dps:0});
   assert.equal(instantCastDamage(211,110,1000,NaN).dps,null);
   assert.equal(instantCastDamage(NaN,110,1000).score,null);
+  assert.equal(instantCastDamage(210,110,1000,0,190).dps,5000);
+  assert.equal(instantCastDamage(210,110,1000,0,193).dps,7000);
+});
+
+test('battle buffs provide stats, keep the stronger shared statuses and estimate or use measured ASPD',()=>{
+  const buffs = battleBuffs({
+    potion:true,feast:true,rice:true,juice:true,candy:true,speedPotion:'awakening',
+    skills:{clementia:70,canto:70,blessing:10,increaseAgi:10,focus:10,sacrament:5,suffragium:3,bragi:10,sunset:10,swing:5},
+    stats:{DEX:200,AGI:100}
+  });
+  const {panel,skill} = evaluateEffects(buffs.effects,{mode:'magic'});
+  assert.equal(collectionSimulation.statBonus('DEX',skill),57);
+  assert.equal(collectionSimulation.statBonus('INT',skill),33);
+  assert.equal(collectionSimulation.statBonus('AGI',skill),47);
+  assert.equal(panel.get('matk'),30);
+  assert.equal(panel.get('elementMagic'),5);
+  assert.equal(panel.get('固定詠唱%'),-50);
+  assert.equal(panel.get('變動詠唱%'),-40);
+  assert.equal(panel.get('技能後延遲%'),-30);
+  assert.equal(buffs.delay,52);
+  assert.equal(buffs.potion,6);
+  const modifiers = {agi:100,dex:200,agiGain:buffs.agi,dexGain:buffs.dex,potion:buffs.potion,delay:buffs.delay};
+  assert.equal(buffedAspd({base:185,...modifiers}),193);
+  assert.equal(buffedAspd({base:185,measured:190,...modifiers}),190);
+  assert.equal(buffedAspd({...modifiers}),null);
+  assert.equal(battleBuffs({candy:true}).agi,7);
 });
 
 test('Renewal cooldown distinguishes zero, unknown and rank-dependent values',()=>{

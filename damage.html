@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=skill-cooldown-presets">
+  <link rel="stylesheet" href="damage.css?v=battle-buffs">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -22,7 +22,7 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=skill-cooldown"></script>
+  <script defer src="damage-loadout-effects.js?v=battle-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
   <script defer src="front-gear-reference.js?v=headgear-sets"></script>
@@ -34,7 +34,7 @@
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=skill-cooldown-presets"></script>
+  <script defer src="damage-calculator.js?v=battle-buffs"></script>
   <script defer src="skill-multipliers.js?v=skill-cooldown-presets"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -120,7 +120,8 @@
         <button id="damageUndoPreset" type="button" hidden>復原套用</button>
       </div>
       <label><input id="damageApplyPresetStats" type="checkbox" checked data-damage-persist> 同時套用推薦配點</label>
-      <p class="tiny">五階以目前技能、等級、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
+      <label><input id="damageRecommendConsumables" type="checkbox" checked data-damage-persist> 同時食用推薦輔助道具</label>
+      <p class="tiny">五階以目前技能、等級、輔助效果、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
       <table class="damage-cast-comparison">
         <caption>五階配裝門檻</caption>
         <thead><tr><th scope="col">階段</th><th scope="col">素質無變動詠唱</th><th scope="col">零冷卻</th><th scope="col">門檻推薦</th></tr></thead>
@@ -220,7 +221,42 @@
           <p class="tiny"><a id="damageCooldownReference" target="_blank" rel="noopener" hidden>Renewal 技能冷卻</a>
             <span id="damageCooldownSource"></span></p>
           <button id="damageResetSkillCooldown" type="button" hidden>還原基礎冷卻</button>
+          <div class="damage-fields">
+            <label>本次試算的基礎固定詠唱（秒）<input id="damageBaseFixedCast" type="number" min="0" step="0.001" inputmode="decimal"></label>
+            <label>本次試算的基礎共同延遲（秒）<input id="damageBaseAfterCast" type="number" min="0" step="0.001" inputmode="decimal"></label>
+          </div>
+          <p class="tiny">可填固定詠唱及共同延遲試算輔助效果。切換技能時清空，留空以 0 秒估算。</p>
           <p class="tiny">以 2 × DEX ＋ INT ≥ 530 判定素質無變動詠唱。套用角色配點時會自動帶入。 <a href="https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54" target="_blank" rel="noopener">Renewal 門檻</a></p>
+        </details>
+        <details class="damage-plan-group" id="damageConsumables">
+          <summary>輔助道具與 ASPD</summary>
+          <div class="damage-fields damage-buff-options">
+            <label><input id="damageUseLimitPotion" type="checkbox" data-damage-persist> 極限藥水</label>
+            <label><input id="damageUseImperialFeast" type="checkbox" data-damage-persist> 頂級滿漢全席</label>
+            <label><input id="damageUseAlmightyRice" type="checkbox" data-damage-persist> 真萬能年糕</label>
+            <label><input id="damageUseSpeedJuice" type="checkbox" data-damage-persist> 攻速增加濃縮汁</label>
+            <label><input id="damageUseGuarana" type="checkbox" data-damage-persist> 爪哇糖（瓜拿那糖果）</label>
+          </div>
+          <div class="damage-fields">
+            <label>滿漢全席全素質加成<input id="damageFeastStats" type="number" min="0" step="1" value="6" inputmode="numeric" data-damage-persist></label>
+            <label>攻速藥水
+              <select id="damageSpeedPotion" data-damage-persist>
+                <option value="">未食用</option><option value="auto">依職業選擇</option><option value="concentration">集中藥水</option>
+                <option value="awakening">覺醒藥水</option><option value="berserk">菠色克藥水</option>
+              </select>
+            </label>
+            <label>加輔助前面板 ASPD<input id="damageBaseAspd" type="number" min="1" max="199" step="any" inputmode="decimal" data-damage-persist></label>
+            <label>加輔助前面板 AGI<input id="damageBaseAgi" type="number" min="0" step="1" inputmode="numeric" data-damage-persist></label>
+            <label>加輔助後實測 ASPD<input id="damageMeasuredAspd" type="number" min="1" max="199" step="any" inputmode="decimal" data-damage-persist></label>
+          </div>
+          <p class="tiny">換裝後請更新面板值。可套用角色配點補 AGI，或直接填最終 ASPD。滿漢全席暫依台版 +6。<a href="https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua" target="_blank" rel="noopener">台版道具資料</a></p>
+          <p class="tiny" id="damageSpeedPotionStatus"></p>
+        </details>
+        <details class="damage-plan-group" id="damageSupportSkills">
+          <summary>輔助技能</summary>
+          <div class="damage-support-grid" id="damageSupportOptions"></div>
+          <p class="tiny">慈悲術、純白百合花按基礎技能 Lv.10 和施術者 Job 試算。布萊奇之詩與刺客的黃昏擇一，搖擺舞先採技能等級的攻速效果。<a href="https://github.com/rathena/rathena/tree/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills" target="_blank" rel="noopener">Renewal 技能資料</a></p>
+          <p class="tiny" id="damageSupportStatus" role="status"></p>
         </details>
         <div class="damage-result" role="status">
           <span>減傷後單下傷害</span>
@@ -231,7 +267,8 @@
             <output id="damageDps" aria-labelledby="damageDpsLabel">—</output>
             <small id="damageCastStatus"></small>
             <small id="damageCooldownStatus"></small>
-            <small id="damageCastAssumption" hidden>理論值以固定詠唱和施放延遲已排除為前提。</small>
+            <small id="damageAspdStatus"></small>
+            <small id="damageCastAssumption" hidden></small>
           </div>
           <dl class="damage-final-multipliers" aria-label="滲透與連擊倍率">
             <div><dt>滲透倍率</dt><dd id="damagePenetrationMultiplier">—</dd></div>
