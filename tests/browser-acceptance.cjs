@@ -284,6 +284,7 @@ const server=http.createServer((req,res)=>{
         const skill=panel.getByLabel('技能',{exact:true});
         const basePct=panel.locator('#skillMultiplierOriginal');
         const bonusPct=panel.locator('#skillMultiplierBonus');
+        const energy=p.getByLabel('武器第 4 洞能量',{exact:true});
         const finalPct=panel.locator('#skillMultiplierPercent');
         const times=panel.locator('#skillMultiplierTimes');
         const method=panel.locator('#skillMultiplierMethod');
@@ -302,11 +303,14 @@ const server=http.createServer((req,res)=>{
           'MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類',
         ]);
         assert.equal(await panel.getByRole('link',{name:'查看舊版試算來源'}).count(),0);
-        assert.equal(await job.locator('option').count(),20);
+        assert.equal(await job.locator('option').count(),21);
+        assert.equal(await job.locator('option[value="阿莉緹亞"]').count(),1);
         assert.equal(await skill.inputValue(),'天龍氣息');
         assert.equal(await level.inputValue(),'285');
         assert.equal(await pow.inputValue(),'1000');
         assert.equal(await basePct.inputValue(),'2644087.5');
+        assert.equal(await finalPct.textContent(),'2,644,087.50%');
+        await energy.selectOption('善惡能量(天龍氣息)');
         assert.equal(await finalPct.textContent(),'4,759,357.50%');
         assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 80%。');
         assert.match(await breathEffect.textContent(),/2,603,475\.00 個百分點/);
@@ -326,6 +330,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await pow.inputValue(),'1000');
         assert.ok(await breathEffect.isHidden());
         await skill.selectOption('冷焰砲');
+        await energy.selectOption('生體能量(忍法砲)');
         assert.equal(await basePct.inputValue(),'17385');
         assert.equal(await bonusPct.inputValue(),'414');
         assert.equal(await finalPct.textContent(),'89,358.90%');
@@ -344,6 +349,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await basePct.isDisabled());
 
         await job.selectOption('禁咒魔導士');
+        await energy.selectOption('善惡能量(冰刃斬)');
         assert.equal(await basePct.inputValue(),'14560');
         assert.equal(await bonusPct.inputValue(),'1488');
         await panel.getByLabel('魔力巔峰',{exact:true}).check();
@@ -358,6 +364,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await basePct.inputValue(),'20249');
         await level.fill('280');
         await skill.selectOption('毀滅彗星');
+        await energy.selectOption('善惡能量(毀滅彗星)');
         assert.match(await method.textContent(),/rAthena 參考試算.*Base Lv. ÷ 100.*繁星原始倍率待實測/);
         assert.equal(await basePct.inputValue(),'16800');
         await level.fill('285');
@@ -373,11 +380,13 @@ const server=http.createServer((req,res)=>{
 
         await job.selectOption('天帝');
         await skill.selectOption('天晨一月');
+        await energy.selectOption('善惡能量(天晨一月)');
         assert.equal(await bonusPct.inputValue(),'376');
         assert.equal(await times.textContent(),'×4.76');
         assert.equal(await balanceEvidence.textContent(),'繁星技能平衡記載 376%。');
         await job.selectOption('深淵追跡者');
         await skill.selectOption('深淵墜落');
+        await energy.selectOption('善惡能量(深淵墳場)');
         const basis=panel.locator('#skillMultiplierBasis');
         const mastery=panel.getByLabel('魔劍精熟等級',{exact:true});
         assert.equal(await skill.locator('option:checked').textContent(),'深淵墜落（深淵墳場）');
@@ -540,9 +549,22 @@ const server=http.createServer((req,res)=>{
         await p.locator('button[onclick="auctionNeedleBatch(10)"]').click();
         assert.match(await p.locator('#auctionNeedleNow').textContent(),/190 紅利/);
         assert.doesNotMatch(await p.locator('#auctionNeedleNow').textContent(),/第?2\./);
-        await p.evaluate(()=>{Math.random=()=>0;});
+        await p.evaluate(()=>{let index=0;Math.random=()=>index++===6 ? 502.5/504 : 0;});
         await p.locator('button[onclick="auctionNeedleBatch(1)"]').click();
-        assert.match(await p.locator('#auctionNeedleNow').textContent(),/3\. 無視魔法效果解除/);
+        assert.match(await p.locator('#auctionNeedleNow').textContent(),/3\. 免疫魔法效果解除/);
+        const auction=p.locator('#auctionNeedleCard');
+        assert.match(await auction.locator('#auctionNeedleSummary').textContent(),/0\.01984%/);
+        await auction.getByText('查看目前詞池',{exact:true}).click();
+        const auctionPools=auction.locator('#auctionNeedlePools > section');
+        assert.deepEqual(await auctionPools.evaluateAll(rows=>rows.map(row=>row.querySelectorAll('li').length)),[23,30,24]);
+        assert.match(await auctionPools.nth(0).getByText('STR +1～10',{exact:true}).locator('..').textContent(),/4\.35%/);
+        assert.match(await auctionPools.nth(1).getByText('POW +1～10',{exact:true}).locator('..').textContent(),/4\.44%/);
+        assert.match(await auctionPools.nth(2).getByText('免疫魔法效果解除',{exact:true}).locator('..').textContent(),/0\.20%/);
+        assert.match(await auctionPools.nth(2).getByText('移動速度 +25～65%',{exact:true}).locator('..').textContent(),/5\.95%/);
+        await p.evaluate(()=>{let index=0;Math.random=()=>index++===6 ? 502.5/504 : 0;});
+        await auction.getByRole('button',{name:'洗到特殊詞',exact:true}).click();
+        assert.match(await p.locator('#auctionNeedleNow').textContent(),/5,040\.00 抽，95,760\.00 紅利/);
+        await p.evaluate(()=>{Math.random=()=>0;});
         await p.evaluate(()=>{
           const config=window.StarroConfig.all();
           config.features.auctionNeedle.pool1=[['競標針隔離詞條',3,5,'%']];
@@ -746,7 +768,22 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖光劍-LT/);
         assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
         await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('');
+        const weaponSeries=p.getByRole('group',{name:'武器系列',exact:true});
+        for(const [series,count] of [['懺悔武器',38],['神話武器',37],['善惡武器',46]]){
+          const filter=weaponSeries.getByRole('button',{name:series,exact:true});
+          await filter.click();
+          assert.equal(await filter.getAttribute('aria-pressed'),'true');
+          assert.match(await p.locator('#catalogStatus').textContent(),new RegExp('符合條件 '+count+' 筆'));
+        }
+        await weaponSeries.getByRole('button',{name:'懺悔武器',exact:true}).click();
+        await p.locator('#catalogSearch').fill('500019');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.match(await p.locator('#catalogDialogTitle').textContent(),/懺悔覺醒羅馬短劍/);
+        assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
+        await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogReset').click();
+        assert.equal(await weaponSeries.getByRole('button',{name:'全部系列',exact:true}).getAttribute('aria-pressed'),'true');
         await p.locator('#catalogTabAll').click();
         await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
         assert.ok(await p.locator('#catalogResults button[data-action="equipment"]').count()>=1,'unified search did not include equipment');
@@ -1259,7 +1296,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'2');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/進階寵物夢境耳環/);
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/寵物・隔離測試寵物（等級 \+10、能力待確認）/);
-        assert.equal(await after.textContent(),'1,176,586.88');
+        assert.equal(await after.textContent(),'215,887.5');
         await mode.selectOption('physical');
         await p.getByLabel('面板 ATK',{exact:true}).fill('1000');
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,215');
@@ -1281,21 +1318,21 @@ const server=http.createServer((req,res)=>{
         await p.getByLabel('卡裝 MATK',{exact:true}).fill('50');
         assert.equal(await p.locator('#damageDetailedResults [data-bonus-key="stage2"]').textContent(),'650');
         assert.equal(await p.locator('#damageDetailedResults [data-bonus-key="stage4"]').textContent(),'1,010');
-        assert.equal(await after.textContent(),'1,176,586.88');
+        assert.equal(await after.textContent(),'215,887.5');
         await formulaMode.selectOption('panel');
         await mode.selectOption('');
         await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).uncheck();
-        assert.equal(await after.textContent(),'931,950');
+        assert.equal(await after.textContent(),'171,000');
         assert.deepEqual(await reduction.locator('option').allTextContents(),[
           '不減傷','-90%','-99%','-99.9%','-99.99%','-99.93%［地獄副本］',
           '-99.999%','-99.9999%','-99.9999999%','-99.9999999999%'
         ]);
         await reduction.selectOption('99.93');
         assert.equal(await p.locator('#damageCoefficient').textContent(),'×0.0007');
-        assert.equal(await after.textContent(),'652.37');
+        assert.equal(await after.textContent(),'119.7');
         await reduction.selectOption('99.9999999999');
         assert.equal(await p.locator('#damageCoefficient').textContent(),'×0.000000000001');
-        assert.equal(await after.textContent(),'9.3195e-7');
+        assert.equal(await after.textContent(),'1.7100e-7');
         await reduction.selectOption('0');
 
         await p.evaluate(()=>window.StarroConfig.replace({features:{catalog:{items:[{
@@ -1309,12 +1346,12 @@ const server=http.createServer((req,res)=>{
         await catalog.locator('#catalogSearch').fill('傷害試算測試收藏');
         const collectionChoice=catalog.locator('#catalogResults input[data-pick-key]');
         await collectionChoice.check();
-        await p.waitForFunction(()=>document.getElementById('damageAfter').textContent==='1,148,350.5');
+        await p.waitForFunction(()=>document.getElementById('damageAfter').textContent==='227,601');
         const applyCollection=p.getByRole('checkbox',{name:'套用已勾選收藏',exact:true});
         await applyCollection.uncheck();
-        assert.equal(await after.textContent(),'931,950');
+        assert.equal(await after.textContent(),'171,000');
         await applyCollection.check();
-        assert.equal(await after.textContent(),'1,148,350.5');
+        assert.equal(await after.textContent(),'227,601');
 
         await skill.selectOption('冰刃斬');
         await p.getByText('技能倍率與角色素質',{exact:true}).click();
@@ -1886,7 +1923,7 @@ const server=http.createServer((req,res)=>{
         assert.match(weaponEffects,/惡意之石 Lv\.5 SS 級・魔法終傷 \+5%（已套用）/);
         assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),81);
         await fourthWeaponEnchant.selectOption('server:善惡能量(冰刃斬)');
-        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/善惡能量\(冰刃斬\)（繁星效果待確認）/);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/善惡能量\(冰刃斬\)（已啟用對應技能平衡|目前技能不符）/);
         await job.selectOption('風鷹狩獵者');
         assert.deepEqual(await weaponIds(),['700065','510091']);
         assert.equal(await weaponModels.inputValue(),'');
@@ -2414,7 +2451,49 @@ const server=http.createServer((req,res)=>{
         assert.match(mythicEffects,/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
         assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),45);
         await fourthWeaponEnchant.selectOption('server:生體能量(神秘幻滅)');
-        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/生體能量\(神秘幻滅\)（繁星效果待確認）/);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/生體能量\(神秘幻滅\)（目前技能不符）/);
+        await p.locator('#frontSlot4').selectOption('懺悔');
+        await weaponModels.selectOption('640014');
+        assert.ok(await thirdWeaponEnchant.locator('option[value="66593"]').count());
+        await thirdWeaponEnchant.selectOption('66598');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
+        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),46);
+        await fourthWeaponEnchant.selectOption('server:悔恨能量(冰刃斬)');
+        await skill.selectOption('冰刃斬');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/悔恨能量\(冰刃斬\)（已啟用對應技能平衡）/);
+        await job.selectOption('阿莉緹亞');
+        assert.equal(await weaponModels.inputValue(),'590103');
+        await skill.selectOption('大地尖刺');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/懺悔覺醒鐵錘 B 級・雷霆召喚、大地尖刺 \+12%（已套用）/);
+        await job.selectOption('深淵追跡者');
+        await weaponModels.selectOption('510028');
+        await mode.selectOption('physical');
+        await skill.selectOption('靈巧刺擊');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/懺悔覺醒靈劍 B 級・靈巧刺擊 \+10%（已套用）/);
+        await job.selectOption('樞機主教');
+        await skill.selectOption('聖光打擊(書)');
+        await mode.selectOption('magic');
+        await formulaMode.selectOption('detailed');
+        const energyStatus=p.locator('#skillMultiplierEnergyStatus');
+        for(const [family,id,label] of [
+          ['懺悔','540015','悔恨能量'],['神話','540011','生體能量'],['善惡','550088','善惡能量']
+        ]){
+          await p.locator('#frontSlot4').selectOption(family);
+          await weaponModels.selectOption(id);
+          assert.match(await energyStatus.textContent(),/目前 \+0%/);
+          const before=await amount('#damageAfter');
+          assert.ok(before>0);
+          await fourthWeaponEnchant.selectOption('server:'+label+'(聖光打擊)');
+          assert.match(await energyStatus.textContent(),/已啟用繁星技能平衡 484%/);
+          assert.ok(Math.abs(await amount('#damageAfter')-before*5.84)<0.05);
+        }
+        await skill.selectOption('制裁謳歌');
+        assert.match(await energyStatus.textContent(),/適用其他技能。繁星技能平衡 \+0%/);
+        await skill.selectOption('聖光打擊(書)');
+        await gearToggle.uncheck();
+        assert.match(await energyStatus.textContent(),/目前 \+0%/);
+        await gearToggle.check();
+        assert.match(await energyStatus.textContent(),/已啟用繁星技能平衡 484%/);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

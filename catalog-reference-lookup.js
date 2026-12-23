@@ -98,7 +98,9 @@
    return [...result,...other];
  }
  function details(name){
-   const data=find(name);
+   const key=canonical(name);
+   const pending=global.StarroReferenceIndex?.pendingEquipment||[];
+   const data=find(name)||pending.find(row=>[row.name,row.alias].some(label=>key&&canonical(label)===key));
    const jroCard=/^\(jro\).*卡片(?:\[\d+\])?$/.test(canonical(name));
    const cardSources=jroCard?['(JRO)黃金卡冊｜編號 60763','(JRO)王卡自選冊｜編號 60800']:[];
    if(!data){

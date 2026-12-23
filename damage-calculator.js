@@ -304,22 +304,7 @@
     4:['68533','68534','68535','68536','68537']
   };
   const moralWeaponStones = {'68102':'物理','68107':'法系'};
-  const mythicWeaponEnchants = ['66593','66598'];
-  const moralWeaponEnergy = [
-    '四方神符','死靈淨化','忍法砲','詭影閃光','飛刀-旋轉','風魔-構築','風暴衝擊','風暴斬擊','天龍氣息','狂暴粉碎','戰斧熔滅','強力粉碎',
-    '三連雷射','閃光衝擊波','聖光打擊-自詠','制裁謳歌','聖光打擊','玄鹿砲','玄鹿葉風','鐵虎咆哮','鐵虎空心爪','金屬狂怒','節奏射擊','大暴雨',
-    '虎砲','爆破衝擊','第三擊：懲治','冰刃斬','豔紅魔矢','毀滅彗星','神秘幻滅','地面重力','地獄毀滅','新霜凍術','巨型音速投擲','連續盾擊衝撞',
-    '深淵墳場','靈巧刺擊','狂暴射擊','連鎖射擊','漸進狙擊','高階陷阱','毀滅風暴','聖十字雨','瞬間斬擊','盾牌投擲','夜裡的警惕','獨一槍彈',
-    '螺旋射擊','洞中急火','落空手榴彈','爆炸炸藥','混亂的荊棘','強酸禁地','手推車加農砲','天晨一陽','天晨一月','超自然波','雷霆陣地','灼熱岩漿',
-    '鑽石風暴','大地驅動','野蠻衝擊','心靈震波','光輝刺擊','帝國十字斬','爆發橫掃','能量轟炸','星塵炸裂','十字斬擊','追擊突斷','追襲射擊',
-    '節奏戰波','狂野射擊','午夜殞落','神龍貫刺','烈焰爆彈','鐵虎亂舞','深淵之塔','心靈波流','神聖花雨'
-  ].map(skill=>'善惡能量('+skill+')');
-  const mythicWeaponEnergy = [
-    '三連雷射','天龍氣息','天晨一陽','心靈震波','閃光衝擊波','四方神符','巨型音速投擲','忍法砲','洞中急火','爆炸炸藥','盾牌投擲','風魔飛鏢 - 構築',
-    '飛刀 - 旋轉','神秘幻滅','深淵墳場','混亂的荊棘','連鎖射擊','地面重力','毀滅彗星','節奏射擊','聖光打擊','落空手榴彈','漸進狙擊','詭影閃光',
-    '瞬間斬擊','鐵虎咆哮','鐵虎空心爪','致命弱點','ABR','治癒','解除','狼鳥','手推車加農砲','野蠻衝擊','天晨一月','高階陷阱',
-    '第三擊：懲治','帝國十字斬','能量轟炸','十字斬擊','追襲射擊','午夜殞落','深淵之塔','心靈波流','神聖花雨'
-  ].map(skill=>'生體能量('+skill+')');
+  const weaponEnergyEnchants = ['66593','66598'];
   const starBlessing = '420569';
   const starBlessingEnchants = ['69594','69599'];
   const graceEffects = frontReference.enchants[isgardGrace][1];
@@ -343,8 +328,9 @@
   const serverEnchantLevels = {
     '龍甲':{4:['Lv.2','Lv.3','特級'],3:['Lv.3','Lv.4','Lv.5','特級']},
     '吉芬':{4:['黑夜吉芬的詠頌 Lv.3']},
-    '善惡':{4:moralWeaponEnergy},
-    '神話':{4:mythicWeaponEnergy}
+    '善惡':{4:STARRO_WEAPON_ENERGIES.labels['善惡']},
+    '神話':{4:STARRO_WEAPON_ENERGIES.labels['神話']},
+    '懺悔':{4:STARRO_WEAPON_ENERGIES.labels['懺悔']}
   };
   function persistable(element,id){
     element.id = id;
@@ -660,7 +646,7 @@
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
     if(hole===3){
       if(frontReference.families['善惡'].includes(itemId))return [...Object.keys(moralWeaponStones),...ids];
-      if(frontReference.families['神話'].includes(itemId))return mythicWeaponEnchants;
+      if(frontReference.families['神話'].includes(itemId)||frontReference.families['懺悔'].includes(itemId))return [...weaponEnergyEnchants,...ids];
     }
     const kaisar = frontReference.families['凱薩'].includes(itemId);
     const dragon = frontReference.families['龍甲'].includes(itemId);
@@ -719,7 +705,10 @@
             if(Object.hasOwn(moralWeaponStones,option.value))option.textContent += '（'+moralWeaponStones[option.value]+'）';
           }
         }
-        for(const level of levels)select.add(new Option(level+'（繁星效果待確認）','server:'+level));
+        for(const level of levels){
+          const energy = name==='武器' && hole===4 && STARRO_WEAPON_ENERGIES.labels[family]?.includes(level);
+          select.add(new Option(level+(energy?'':'（繁星效果待確認）'),'server:'+level));
+        }
         const previous = preserve[select.id] || (pending ? takeRecommendedEnchant(itemId,hole,pending) : '');
         const hasLegacy = previous && !options.includes(previous) &&
           (faithOptions ? sourceOptions : frontEnchantOptions(itemId,hole,true)).includes(previous);
@@ -779,10 +768,11 @@
       const item = frontItem(row);
       const label = item?.[0] || equipment.value.trim();
       const job = item?.[2]?.job;
+      const referenceSource = item?.[2]?.source || '公開裝備資料';
       const wrongJob = Boolean(job && selectedSkill.job!==job);
       if(label || refine!=='' || grade){
         records.push(name+'・'+[label,refine===''?'':'+'+refine,grade].filter(Boolean).join(' ')+
-          (wrongJob ? '（適用職業 '+job+'）' : item ? '（公開裝備資料）' : '（裝備能力待確認）'));
+          (wrongJob ? '（適用職業 '+job+'）' : item ? '（'+referenceSource+'）' : '（裝備能力待確認）'));
       }
       if(wrongJob)continue;
       const add = (source,rows,notes) => {
@@ -818,7 +808,12 @@
       for(const {hole,select} of enchants){
         if(select.disabled)continue;
         if(select.value.startsWith('server:')){
-          records.push(name+'第 '+hole+' 洞 '+select.value.slice(7)+'（繁星效果待確認）');
+          const label = select.value.slice(7);
+          const energy = name==='武器' && hole===4 && item && STARRO_WEAPON_ENERGIES.labels[equipment.value]?.includes(label);
+          if(energy)weapon.skillEnergy = label;
+          const status = !energy ? '繁星效果待確認' : !applyGear.checked ? '暫停套用'
+            : STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill) ? '已啟用對應技能平衡' : '目前技能不符';
+          records.push(name+'第 '+hole+' 洞 '+label+'（'+status+'）');
           continue;
         }
         const enchant = frontReference.enchants[select.value];
@@ -826,7 +821,7 @@
         const starBlessingEnchant = starBlessingEnchants.includes(select.value);
         const source = (starBlessingEnchant ? name+'專屬附魔 ' : name+'第 '+hole+' 洞 ')+enchant[0];
         const fromStarRo = starBlessingEnchant || Object.hasOwn(moralWeaponStones,select.value) || isgardEnchants[hole]?.includes(select.value) ||
-          mythicWeaponEnchants.includes(select.value) || olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
+          weaponEnergyEnchants.includes(select.value) || olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
           dragonSpecialEnchants[hole]?.includes(select.value) || lifeCapeEnchants[hole]?.includes(select.value) ||
           geffenCapeEnchants[hole]?.includes(select.value) ||
           Object.values(lifeCapeSeasonEnchants).includes(select.value);
@@ -946,7 +941,8 @@
         : STARRO_HUAJIN_AFFIXES[source]?.rows[number-1] ??
           STARRO_EQUIPMENT_AFFIXES[source]?.[number-1] ??
           (number === 4 ? fourthAffixes : number === 5 ? urBooks : STARRO_AUCTION_NEEDLE.pool(number,config));
-      const selected = fixed ? rows[0][0] : saved?.[select.id] ?? select.value;
+      const previousName = fixed ? rows[0][0] : saved?.[select.id] ?? select.value;
+      const selected = source==='costume' && number===3 ? STARRO_AUCTION_NEEDLE.normalizeName(previousName) : previousName;
       const options = new Map();
       for(const row of rows){
         if(!Array.isArray(row) || typeof row[0] !== 'string' || !row[0] || options.has(row[0]))continue;
@@ -959,11 +955,6 @@
           unit:inTenths ? '秒' : unit,step:inTenths || unit==='秒' ? 0.1 : 1,
           effect:effect || (min === null ? name : '')
         });
-      }
-      if(source === 'costume' && number === 3){
-        for(const name of [STARRO_AUCTION_NEEDLE.specialMagic,STARRO_AUCTION_NEEDLE.specialBuff]){
-          options.set(name,{effect:name});
-        }
       }
       field.options = options;
       select.replaceChildren(new Option('未選擇',''),...[...options.keys()].map(name => new Option(name,name)));
@@ -1789,15 +1780,16 @@
     return {...result,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),weapon:applyGear.checked ? weapon : {}};
   }
 
-  function updateSkillBonuses(gearStats,allocated){
+  function updateSkillBonuses(gearStats,allocated,skillEnergy=''){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
     const bonuses = Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
-    if(allocated!==skillCalculator.allocatedStats ||
+    if(allocated!==skillCalculator.allocatedStats || skillEnergy!==skillCalculator.weaponSkillEnergy ||
       Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
       skillCalculator.allocatedStats = allocated;
       skillCalculator.additionalBonuses = bonuses;
+      skillCalculator.weaponSkillEnergy = skillEnergy;
       updatingSkillBonuses = true;
       try{skillCalculator.dispatchEvent(new Event('starro-skill-bonuses-change'));}
       finally{updatingSkillBonuses = false;}
@@ -1828,7 +1820,7 @@
     $('panel-range').parentElement.firstChild.textContent = detailed && !magic ? '遠傷（%）' : '近／遠距傷害（%）';
     $('damageModifierHint').textContent = detailed
       ? '六段模式採用技能原始倍率，技能平衡和全技能終傷會在各自的階段套用。'
-      : '選用的技能倍率已包含繁星平衡和「全技能最終傷害」。下方「其他終傷」可填其餘加成。';
+      : '技能倍率會帶入已生效的繁星技能平衡與全技能最終傷害。其餘加成可填「其他終傷」。';
     const reduction = Number(reductionSelect.value);
     $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
@@ -1856,7 +1848,7 @@
     }
     $('damageElementStatus').textContent = elementStatus.join('。')+'。';
     const {active:critical,formula:criticalMode} = gear.critical;
-    const stats = updateSkillBonuses(gear.skill,allocated);
+    const stats = updateSkillBonuses(gear.skill,allocated,gear.weapon.skillEnergy);
     const traitPanel = renderTraitPanel(stats);
     const derived = allocated ? traitPanel : null;
     const gearValue = key => gear.panel.get(key)||0;
