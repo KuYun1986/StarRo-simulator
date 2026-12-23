@@ -1043,6 +1043,8 @@ const server=http.createServer((req,res)=>{
         await p.evaluate(()=>window.StarroConfig.replace({}));
         assert.equal(await p.locator('#damageCostume0Affix2').inputValue(),'SPL');
         assert.equal(await p.locator('#damageCostume0Affix2Value').getAttribute('max'),'10');
+        const petName=p.getByLabel('寵物',{exact:true});
+        await petName.fill('隔離測試寵物');
         await p.locator('.damage-pet-equipment summary').click();
         const petEquipment=p.getByLabel('寵物裝備',{exact:true});
         assert.equal(await petEquipment.locator('option').count(),17);
@@ -1093,6 +1095,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="sizeFinal"]').textContent(),'25%');
         assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'2');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/進階寵物夢境耳環/);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/寵物・隔離測試寵物（能力待補）/);
         assert.equal(await after.textContent(),'1,176,586.88');
         const mode=p.getByLabel('傷害類型',{exact:true});
         await mode.selectOption('physical');
@@ -1177,6 +1180,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await book.inputValue(),'UR服飾魔法書(冷卻)');
         assert.equal(await bookValue.inputValue(),'0.6');
         assert.equal(await capeBook.inputValue(),'UR服飾魔法書(技能爆擊)');
+        assert.equal(await petName.inputValue(),'隔離測試寵物');
         assert.equal(await petEquipment.inputValue(),'進階寵物夢境耳環');
         assert.equal(await petFirst.inputValue(),'MATK');
         assert.equal(await petSecond.inputValue(),'SPL');

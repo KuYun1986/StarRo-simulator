@@ -445,7 +445,9 @@
   function loadoutEffects(mode,range){
     const effects = [];
     const records = [];
+    const petName = $('damagePetName').value.trim();
     const pet = $('damagePetEquipment').value;
+    if(petName)records.push('寵物・'+petName+'（能力待補）');
     if(pet)records.push(pet+'・已選裝備，基礎能力待確認');
     const stoneSlots = [...costumeSlots.map((name,index) => [name,'damageCostume'+index+'UrStone']),['寵物裝備','damagePetUrStone']];
     for(const [name,id] of stoneSlots){
