@@ -20,6 +20,7 @@ const StarroDamageLoadout = (() => {
   register(['物理終傷%'],'final','physical');
   register(['魔法終傷%'],'final','magic');
   register(['全技能傷害%'],'allSkill');
+  register(['特定技能增傷%'],'specificSkill');
   register(['武器第 4 詞最終傷害%'],'weaponFinal4');
   register(['武器第 5 詞最終傷害%'],'weaponFinal5');
   register(['全屬性魔法終傷%'],'elementFinal','magic');
