@@ -185,6 +185,46 @@ const StarroDamageLoadout = (() => {
     return item && {id:item.id,owner:pets.find(pet => pet.id===item.petId)};
   }
 
+  // 繁星遊戲道具說明，UR2 通用 Lv.3。
+  const ur2Stones = new Map([
+    ['屬性克制石',{id:68591,key:'element',amount:50,
+      description:'物理／魔法攻擊自動轉為克制目標的屬性，對全屬性魔物的物理／魔法傷害 +50%。'}],
+    ['物理滲透石',{id:69945,key:'penetrationFinal',mode:'physical',defense:'DEF',
+      description:'目標每 10 點 DEF，物理傷害 +2.4%。浸透勁效果失效。'}],
+    ['魔法滲透石',{id:68597,key:'penetrationFinal',mode:'magic',defense:'MDEF',
+      description:'目標每 10 點 MDEF，魔法傷害 +2.4%。'}],
+    ['遠距離物理終傷石',{id:68590,key:'rangedFinal',mode:'physical',range:'遠距離',amount:90,
+      description:'遠距離物理終傷 +90%。'}],
+    ['近距離物理終傷石',{id:68589,key:'shadowMeleeFinal',mode:'physical',range:'近距離',amount:90,
+      description:'近距離物理終傷 +90%。'}],
+    ['再次施放石',{id:68587,key:'recastChance',amount:60,
+      description:'技能攻擊時有 60% 機率再次施放一次技能。'}],
+    ['爆擊連擊石',{id:68586,key:'comboDamage',maxStacks:75,critical:true,
+      description:'每次爆擊疊加 1% 傷害，持續 1 秒，最多 75%。'}],
+    ['魔法連擊石',{id:68585,key:'comboDamage',mode:'magic',maxStacks:100,
+      description:'以相同魔法技能攻擊時疊加 1% 傷害，持續 1 秒，最多 100%。'}],
+    ['物理連擊石',{id:68584,key:'comboDamage',mode:'physical',maxStacks:100,
+      description:'以相同物理技能攻擊時疊加 1% 傷害，持續 1 秒，最多 100%。'}]
+  ]);
+
+  function ur2StoneEffect(stone,{mode,range,critical,defense,stacks}){
+    if(!mode)return {note:'請選擇傷害類型'};
+    if(stone.mode && stone.mode!==mode)return {note:stone.mode==='magic'?'限魔法':'限物理'};
+    if(stone.range && stone.range!==range)return {note:'限'+stone.range};
+    if(stone.critical && !critical)return {note:'本次未設定爆擊'};
+    if(stone.defense){
+      if(!Number.isSafeInteger(defense) || defense<0)return {note:'請填入目標 '+stone.defense};
+      return {amount:Math.floor(defense/10)*24/10};
+    }
+    if(stone.maxStacks){
+      if(!Number.isInteger(stacks) || stacks<0 || stacks>stone.maxStacks){
+        return {note:'連擊層數需為 0～'+stone.maxStacks+' 的整數'};
+      }
+      return stacks ? {amount:stacks} : {note:'連擊 0 層'};
+    }
+    return {amount:stone.amount};
+  }
+
   const shadowGrades = new Map([['S',5],['A',4],['B',3],['C',2],['D',1],['',0]]);
   // 繁星遊戲道具說明，數值依 D、C、B、A、S 排列。
   const categoryFinal = [2,3,4,5,6];
@@ -243,7 +283,8 @@ const StarroDamageLoadout = (() => {
   const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
 
   return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
-    shadowGrades,shadowCollectionEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects};
+    shadowGrades,shadowCollectionEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
+    ur2Stones,ur2StoneEffect};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = StarroDamageLoadout;

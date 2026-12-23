@@ -1050,7 +1050,10 @@ const server=http.createServer((req,res)=>{
         ),[5,5,5,5]);
         assert.deepEqual(await p.locator('select[id$="UrStone"]').evaluateAll(
           stones=>stones.map(stone=>stone.options.length)
-        ),[30,30,30,30,30]);
+        ),[23,23,23,23,23]);
+        assert.deepEqual(await p.locator('#damageCostume0UrStone option').evaluateAll(options=>
+          options.slice(-9).map(option=>option.value)
+        ),['屬性克制石','物理滲透石','魔法滲透石','遠距離物理終傷石','近距離物理終傷石','再次施放石','爆擊連擊石','魔法連擊石','物理連擊石']);
         await p.locator('.damage-costume').getByText('競標頭上',{exact:true}).click();
         await p.locator('.damage-costume').getByText('競標披肩',{exact:true}).click();
         const affix=p.locator('#damageCostume0Affix4');
@@ -1657,7 +1660,11 @@ const server=http.createServer((req,res)=>{
             assert.equal(await mode.inputValue(),type);
             assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
             assert.match(await p.locator('#damageCriticalStatus').textContent(),/^技爆版・爆傷 ×/);
-            for(const slot of [0,1,2,3])assert.notEqual(await p.locator('#damageCostume'+slot+'UrStone').inputValue(),'');
+            const emptySlots = type==='magic' && stage==='5' ? [0,1]
+              : stage==='5' || type==='magic' && stage==='4' ? [0] : [];
+            for(const slot of [0,1,2,3])assert.equal(
+              await p.locator('#damageCostume'+slot+'UrStone').inputValue()==='',emptySlots.includes(slot)
+            );
             assert.equal(Boolean(await p.locator('#damagePetUrStone').inputValue()),Number(stage)>=3);
             if(stage==='3'){
               const stone=type==='magic'?'魔法範圍石':'物理範圍石';
@@ -1785,6 +1792,54 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69700');
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
+
+        await p.evaluate(()=>localStorage.setItem('starro_damage_loadout',JSON.stringify({
+          damageCostume0UrStone:'解除石',damageCostume1UrStone:'全屬性魔法終傷石',damageUseCollection:false
+        })));
+        await p.reload({waitUntil:'domcontentloaded'});
+        const stone=slot=>p.locator('#damageCostume'+slot+'UrStone');
+        assert.equal(await stone(0).inputValue(),'');
+        assert.equal(await stone(1).locator('option[value="全屬性魔法終傷石"]').count(),0);
+        for(const slot of [0,1,2,3])await stone(slot).evaluate(select=>select.closest('details').open=true);
+        await mode.selectOption('physical');
+        await p.locator('#damageAttackRange').selectOption('近距離');
+        await stone(0).selectOption('近距離物理終傷石');
+        assert.equal(await bonusValue('shadowMeleeFinal').textContent(),'90%');
+        await p.locator('#damageAttackRange').selectOption('遠距離');
+        assert.equal(await bonusValue('shadowMeleeFinal').count(),0);
+        await stone(0).selectOption('遠距離物理終傷石');
+        assert.equal(await bonusValue('rangedFinal').textContent(),'90%');
+        await stone(1).selectOption('物理滲透石');
+        await p.locator('#damageTargetDEF').fill('109');
+        assert.equal(await bonusValue('penetrationFinal').textContent(),'24%');
+        await stone(2).selectOption('爆擊連擊石');
+        const stacks=p.locator('#damageCostume2UrStoneStacks');
+        await stacks.fill('75');
+        assert.equal(await bonusValue('comboDamage').count(),0);
+        await p.locator('#damageCriticalFormula').selectOption('skill');
+        assert.equal(await bonusValue('comboDamage').textContent(),'75%');
+        await stacks.fill('76');
+        assert.equal(await bonusValue('comboDamage').count(),0);
+        await stacks.fill('75');
+        await mode.selectOption('magic');
+        assert.ok(await p.locator('#damageTargetDEF').isHidden());
+        await stone(1).selectOption('魔法滲透石');
+        await p.locator('#damageTargetMDEF').fill('129');
+        assert.equal(await bonusValue('penetrationFinal').textContent(),'28.8%');
+        await stone(0).selectOption('屬性克制石');
+        assert.equal(await bonusValue('element').textContent(),'50%');
+        await job.selectOption('禁咒魔導士');
+        await skill.selectOption('冰刃斬');
+        await p.locator('#damageMatk').fill('1000');
+        await stone(3).selectOption('再次施放石');
+        assert.equal(await bonusValue('recastChance').textContent(),'60%');
+        const amount=async id=>Number((await p.locator(id).textContent()).replaceAll(',',''));
+        assert.ok(Math.abs(await amount('#damageRecastExpected')-1.6*await amount('#damageAfter'))<0.03);
+        await formulaMode.selectOption('detailed');
+        assert.equal(await bonusValue('penetrationFinal').textContent(),'28.8%');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await stacks.inputValue(),'75');
+        assert.equal(await p.locator('#damageTargetMDEF').inputValue(),'129');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
