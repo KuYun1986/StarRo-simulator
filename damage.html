@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=20261223-level-285">
+  <link rel="stylesheet" href="damage.css?v=20261223-front-detail">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -22,9 +22,10 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=20261223-equipment-affixes"></script>
-  <script defer src="character-stat-points.js?v=20261223"></script>
-  <script defer src="damage-calculator.js?v=20261223-equipment-menus"></script>
+  <script defer src="damage-loadout-effects.js?v=20261223-front-detail"></script>
+  <script defer src="front-gear-reference.js?v=20261223-refine"></script>
+  <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
+  <script defer src="damage-calculator.js?v=20261223-front-matk"></script>
   <script defer src="skill-multipliers.js?v=20261223-level-285"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
@@ -73,7 +74,7 @@
           <details id="damageTraitPanel" hidden>
             <summary>四轉衍生面板</summary>
             <dl id="damageTraitValues"></dl>
-            <p class="tiny"><a href="https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/src/map/status.cpp#L2637" target="_blank" rel="noopener">公開 Renewal 公式</a></p>
+            <p class="tiny"><a href="https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/src/map/status.cpp#L2571" target="_blank" rel="noopener">公開 Renewal 素質 MATK 公式</a></p>
           </details>
         </div>
     </section>
@@ -81,11 +82,13 @@
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
         <h2 id="damageFrontTitle">正面裝</h2>
+        <p class="tiny">展開各部位可選卡片。頭上、頭下、鎧甲與武器的附魔依型號顯示。既有面板已包含的能力請避免重複填入。</p>
         <div class="damage-slots" id="damageFrontSlots"></div>
         <details class="damage-front-specs">
           <summary>精煉與評級</summary>
           <div id="damageFrontSpecs"></div>
         </details>
+        <p class="tiny"><a href="https://github.com/z2911902/ROItemSearchApp/tree/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data" target="_blank" rel="noopener">公版裝備及附魔資料</a> ／ <a href="https://ro-collectitem-yuno.netlify.app/" target="_blank" rel="noopener">繁星裝備與卡片資料</a></p>
       </section>
 
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
@@ -99,6 +102,7 @@
             <input id="damageMatk" type="number" min="0" step="any" inputmode="decimal" data-damage-persist>
           </label>
         </div>
+        <p class="tiny" id="damageMatkEstimate" hidden></p>
         <label><span id="damageReductionLabel">目標減傷係數</span>
           <select id="damageReduction" aria-labelledby="damageReductionLabel" data-damage-persist>
             <option value="0">不減傷</option>

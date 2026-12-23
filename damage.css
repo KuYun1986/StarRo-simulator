@@ -86,6 +86,10 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-affix [aria-invalid=true] { outline: 2px solid #9b3428; outline-offset: -2px; }
 .damage-front-spec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .damage-front-spec label, .damage-rune label { font-size: .9rem; }
+.damage-front-profile { min-width: 0; border-bottom: 1px solid #c6d8df; }
+.damage-front-profile > summary, .damage-front-profile > label { font-size: .9rem; }
+.damage-front-profile > label:not([hidden]) { display: grid; gap: 3px; margin-bottom: 7px; }
+.damage-front-profile > p { margin: 2px 0 7px; overflow-wrap: anywhere; }
 .damage-rune { padding: 7px 0; border-top: 1px solid #d5e1e6; }
 .damage-rune label { display: block; }
 .damage-rune p { white-space: pre-line; margin: 6px 0 0; }

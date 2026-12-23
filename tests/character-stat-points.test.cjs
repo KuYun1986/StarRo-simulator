@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {summarize,traitPanel} = require('../character-stat-points.js');
+const {summarize,traitPanel,baseMatk} = require('../character-stat-points.js');
 
 test('Lv.285 retains the original basic budget and increases the fourth-job trait budget',()=>{
   for(const [level,basic,trait] of [[1,100,0],[199,4116,0],[200,4151,7],[205,4151,26],[275,4151,292],[285,4151,330]]){
@@ -27,4 +27,8 @@ test('derived traits apply floors after adding equipment or collection stats',()
   assert.deepEqual(traitPanel({POW:10,STA:7,WIS:8,SPL:11,CON:9,CRT:8},{POW:2,STA:2,CON:1}),{
     ATK:60,MATK:55,'P.ATK':6,'S.MATK':5,'C.RATE':2,RES:24,MRES:18,'H.PLUS':8,HIT:20,FLEE:20
   });
+});
+
+test('base MATK uses INT, DEX, LUK and Base Lv. before adding SPL',()=>{
+  assert.equal(baseMatk({BLV:285,INT:124,DEX:120,LUK:120},{INT:3,DEX:4}),325);
 });

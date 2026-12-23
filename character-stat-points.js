@@ -83,6 +83,13 @@
     };
   }
 
+  function baseMatk(stats,bonuses={}){
+    const int = Math.max(0,(stats.INT||0)+(bonuses.INT||0));
+    const dex = Math.max(0,(stats.DEX||0)+(bonuses.DEX||0));
+    const luk = Math.max(0,(stats.LUK||0)+(bonuses.LUK||0));
+    return int+Math.floor(int/2)+Math.floor(dex/5)+Math.floor(luk/3)+Math.floor(stats.BLV/4);
+  }
+
   function load(){
     try{
       const saved = JSON.parse(root.localStorage.getItem(storageKey)||'{}');
@@ -97,7 +104,7 @@
     }catch{}
   }
 
-  const api = {maxLevel,basic,traits,storageKey,bounds,fieldValue,summarize,traitPanel,load,save};
+  const api = {maxLevel,basic,traits,storageKey,bounds,fieldValue,summarize,traitPanel,baseMatk,load,save};
   root.StarroCharacterStats = api;
   if(typeof module!=='undefined' && module.exports)module.exports = api;
 })(typeof window==='undefined' ? globalThis : window);
