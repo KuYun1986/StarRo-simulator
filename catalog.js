@@ -107,7 +107,7 @@ function equipmentFilters(item){
   if(!q&&!state.slots.length)return true;
   const meta=equipDetail(item.name);
   if(!inSlot(item.name+' '+(meta.type||'')))return false;
-  return !q||normalize([item.name,meta.type,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
+  return !q||normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
 }
 function relatedCollectionHtml(items){
   return items.length?'<div class="catalog-related">'+items.slice(0,80).map(x=>
@@ -143,8 +143,12 @@ function twroItemDescription(info){
 }
 function equipmentDetailHtml(item){
   const info=equipDetail(item.name),src=imageFor(item.name,info.image||item.sources[0]?.image);
-  const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供'],['裝備描述',info.description||'尚未登錄裝備描述'],
-    ['能力／效果',window.StarroReferenceLookup.ability(info)],['基本資料',info.stats||'尚未提供']];
+  const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供']];
+  if(info.series)rows.push(['裝備系列',info.series]);
+  if(!info.twroOnly || info.description || info.effect || info.stats){
+    rows.push(['裝備描述',info.description||'尚未登錄裝備描述'],
+      ['能力／效果',window.StarroReferenceLookup.ability(info)],['基本資料',info.stats||'尚未提供']);
+  }
   if(info.socketNote)rows.push(['打洞說明',info.socketNote]);
   const ref=typeof info.referenceUrl==='string'&&/^https:\/\//i.test(info.referenceUrl)?info.referenceUrl:'';
   const sourceSite=typeof info.referenceSite==='string'&&/^https:\/\//i.test(info.referenceSite)?info.referenceSite:'';

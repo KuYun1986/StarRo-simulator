@@ -115,6 +115,7 @@
    const gacha=Array.isArray(data.gacha)?data.gacha:[];
    const sources=dedupeSources([...cardSources,...gacha.filter(x=>x&&x.name).map(x=>x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:'')),...(/^6574[2-7]$/.test(String(data.itemId))?['(JRO)星座之印自選箱｜編號 65741',...(global.StarroReferenceIndex.items['65741']?.gacha||[]).filter(x=>x.name).map(x=>'自選箱（來源）：'+x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:''))]:[])]);
    return {itemId:data.itemId||'',type:data.type||'',alias:data.alias||'',image:data.image||'',
+     series:data.series||'',twroOnly:Boolean(data.twroOnly),
      stats:multiline(data.stats),description:multiline(data.description),effect:multiline(data.effect),socketNote:socketNote(name),
      twroDescription:global.StarroCatalogTwroDescriptions?.[data.itemId]||'',
      sourceLabel:data.sourceLabel||'',sourceUrl:data.sourceUrl||'',referenceSite:global.StarroReferenceIndex.site||site,sources,gacha};

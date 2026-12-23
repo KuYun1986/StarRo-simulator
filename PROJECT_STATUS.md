@@ -6,7 +6,7 @@
 - 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、monsters、admin 共用十二個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
-- 裝備與道具明細的描述、能力及基本資料共用換行處理。現有 1,461 筆中，1,455 筆以繁星圖鑑核對，六筆星座之印子品項保有原始效果。台灣版道具說明補入 688 筆，其中 125 筆有階級追加能力段落。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
+- 裝備與道具明細的描述、能力及基本資料共用換行處理。1,455 筆以繁星圖鑑核對，六筆星座之印子品項保有原始效果，六把善惡及 37 把神話武器由台灣版補入。共附 731 筆台灣版道具說明，其中 131 筆有階級追加能力段落。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
 - 收藏專區轉蛋道具的紅利 1～63 號與 XR 1～36 號分系列按期數升序，合併清單先列紅利。5 換 1 的相關獎池沿用系列及期數順序。
 - JRO 收藏依效果分為物理 30、法系 23、通用 139 項，另有 7 項效果待補。治癒、減傷、冷卻、攻速及功能性技能等輔助效果，連同含獨立輔助能力的混合收藏，都歸通用。按類別可篩選或一鍵勾選全部分頁，物理、法系可選擇包含通用。
 - 收藏專區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
@@ -19,6 +19,8 @@
 - 凱薩甲 LT 第 4 洞提供六種 Lv.3 尼夫，第 2 洞提供六種 Lv.3 星團。凱薩甲 LT 與龍甲 LT 另可於第 3 洞選四種已核對的 Lv.5 星雲，第 2 洞選四種已核對的 Lv.5 星團。舊附魔可沿用至改選。古雲二階先選鎧甲型號，再帶入攻略的雙 Lv.3 附魔。
 - 龍甲 LT 可選已核對的特級尼夫、星雲與星團。古雲法系五階帶入特級魔力尼夫、魔力星雲 Lv.5 與咒術星團 Lv.5。物理五階近距套用特級力量／鬥志／威力，遠距套用特級靈巧／名弓／專注。
 - 善惡武器第 3 洞加入善意之石 Lv.5 與惡意之石 Lv.5。古雲三至五階按傷害類型帶入，恩典搭配取武器當前附魔。第 4 洞收錄 81 款善惡能量，待效果證據補齊後再納入傷害。
+- 傷害區職業對照包含 46 把善惡和 37 把神話。後者依繁星截圖顯示 LT 名稱，裝備圖鑑兩系列均可按系列名稱查詢。
+- 神話武器第 3 洞可選物理能量 5Lv（66593）或魔法能量 5Lv（66598），依武器精煉及評級試算。第 4 洞已列 45 款生體能量名稱。
 - 古雲配裝的四件競標及三至五階寵物石會帶入對應欄位。爆擊模式依既有選擇，尚未選擇時採技爆版。影子第四洞使用結晶石，第三洞顯示本件評級及繁星追加值的確認狀態。
 - 影子第 3 洞收錄玩家截圖的九顆高級結晶。以各件裝備的評級套用，依物理／魔法、近／遠距及單體／範圍判斷。重複結晶以效果最高的一顆試算。古雲五階與已儲存的對應附魔可套用已核對的結晶。
 - 古雲法系五階的影子鎧甲預帶魔法範圍終傷 +15%，影子耳環預帶技能傷害 +8%。兩件皆為 S 級，且第 4 洞都是暴傷 Lv.10。

@@ -27,6 +27,32 @@ test('catalog equipment restores imported line breaks and retains TWRO supplemen
  assert.equal(spear.effect,'基礎效果\n精煉效果');
  assert.match(spear.twroDescription,/\[A階級\] 對全屬性對象的物理傷害\+10%。/);
  assert.equal(lookup.merge('不存在的裝備').twroDescription,undefined);
+ const front=vm.runInNewContext(fs.readFileSync(require.resolve('../front-gear-reference.js'),'utf8')+'\nSTARRO_FRONT_REFERENCE');
+ const damage=vm.runInNewContext(fs.readFileSync(require.resolve('../damage-weapon-reference.js'),'utf8')+'\nSTARRO_DAMAGE_WEAPONS');
+ const moralWeapons=front.families['善惡'];
+ assert.equal(moralWeapons.length,46);
+ assert.deepEqual(new Set(Object.values(damage.byJob).flatMap(job=>job['善惡'])),new Set(moralWeapons));
+ assert.equal(moralWeapons.filter(id=>index[id]?.twroOnly).length,6);
+ for(const id of moralWeapons){
+  const weapon=lookup.details(index[id].name);
+  assert.equal(weapon.itemId,id);
+  assert.equal(weapon.series,'善惡武器');
+  assert.match(weapon.twroDescription,/\[A階級\].+\+10%/);
+  assert.match(weapon.twroDescription,/插槽 : 2/);
+ }
+ const mythicWeapons=front.families['神話'];
+ assert.equal(mythicWeapons.length,37);
+ assert.deepEqual(new Set(Object.values(damage.byJob).flatMap(job=>job['神話'])),new Set(mythicWeapons));
+ for(const id of mythicWeapons){
+  const [name]=front.gear[id];
+  const weapon=lookup.details(index[id].name);
+  assert.ok(name.endsWith('-LT'),name);
+  assert.equal(weapon.itemId,id);
+  assert.equal(lookup.details(index[id].alias).itemId,id);
+  assert.equal(weapon.series,'神話武器');
+  assert.equal(weapon.twroOnly,true);
+  assert.match(weapon.twroDescription,/插槽 : 2/);
+ }
 });
 test('LT suffix is removed only in the correct slot position, not loosely',()=>{
  assert.equal(helper.isLT('翡翠戒指-LT[1]'),true);

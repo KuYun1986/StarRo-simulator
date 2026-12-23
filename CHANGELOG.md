@@ -4,8 +4,10 @@
 
 ## 2026-12-24｜裝備圖鑑換行與善惡武器
 
-- 裝備及道具明細顯示來源的段落與換行。從繁星圖鑑更新 1,455 筆，另附 688 筆台灣版道具說明。魔鬼展翅雙手杖及眾神之王長矛顯示本體、精煉、階級追加及基本資料。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
+- 裝備及道具明細顯示來源的段落與換行。從繁星圖鑑更新 1,455 筆，另附 731 筆台灣版道具說明。魔鬼展翅雙手杖及眾神之王長矛顯示本體、精煉、階級追加及基本資料。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
 - 善惡武器第 3 洞提供善意之石 Lv.5（物理）與惡意之石 Lv.5（法系），依評級套用，並與伊斯加爾特的恩典連動。古雲三至五階依配裝類型帶入。第 4 洞列出 81 款善惡能量，數值待核對。 [驗收流程](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 裝備圖鑑可按系列搜尋 46 把善惡及 37 把神話武器，補入原圖鑑缺少的 43 把。神話武器按繁星截圖顯示 LT 名稱。
+- 神話武器第 3 洞加入物理能量 5Lv 與魔法能量 5Lv，按精煉與評級套用。第 4 洞加入 45 款生體能量選項，效果待核對。
 
 ## 2026-12-24｜五階龍甲預設與特級附魔
 
