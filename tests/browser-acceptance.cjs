@@ -1693,15 +1693,15 @@ const server=http.createServer((req,res)=>{
         const applied=key=>appliedStats.locator('[data-bonus-key="'+key+'"]');
         assert.equal(await applied('SPL').textContent(),'+29');
         assert.equal(await applied('CON').textContent(),'+9');
-        assert.equal(await applied('matk').textContent(),'+200');
+        assert.equal(await applied('matk').textContent(),'+240');
         assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'29');
         assert.equal(await p.locator('#skillMultiplierEffective-SPL').textContent(),'含加成 29');
         assert.equal(await p.locator('#skillMultiplierStats [name="SPL"]').inputValue(),'0');
         const matk=p.getByLabel('面板 MATK',{exact:true});
         await matk.fill('1000');
-        assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'實際 MATK 1,200');
+        assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'實際 MATK 1,240');
         await matk.clear();
-        assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 MATK +200');
+        assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 MATK +240');
         const gearToggle=p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true});
         await gearToggle.uncheck();
         assert.ok(await p.locator('#damageAppliedGearSection').isHidden());
