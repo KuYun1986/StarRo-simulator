@@ -34,10 +34,10 @@
   const detailedFields = [
     ['BLV','Base Lv.',285,'physical'],['STR','STR',0,'physical'],['DEX','DEX',0,'physical'],
     ['LUK','LUK',0,'physical'],['POW','POW',1000,'physical'],
-    ['weaponAtk','武器基礎 ATK',0,'physical'],['refineAtk','精煉 ATK',0,'physical'],
+    ['weaponAtk','武器基礎 ATK','','physical'],['refineAtk','精煉 ATK',0,'physical'],
     ['cardAtk','卡裝 ATK',0,'physical'],['poison','致命塗毒（%）',0,'physical'],
     ['patkIncrease','P.ATK 增加（%）',0,'physical'],
-    ['traitMatk','素質 MATK',0,'magic'],['weaponMatk','武器基礎 MATK',0,'magic'],
+    ['traitMatk','素質 MATK','','magic'],['weaponMatk','武器基礎 MATK','','magic'],
     ['refineMatk','精煉 MATK',0,'magic'],['equipmentMatk','卡裝 MATK',0,'magic'],
     ['smatkIncrease','S.MATK 增加（%）',0,'magic'],['crateIncrease','C.RATE 增加（%）',0],
     ['specificSkill','特定技能增傷（%）',0],['allSkill','全技能增傷（%）',0],['areaDamage','範圍增傷（%）',0],
@@ -194,6 +194,15 @@
   const affixFields = [];
   const statPlanInputs = new Map();
   const numberMenus = new WeakMap();
+  const frontReference = STARRO_FRONT_REFERENCE;
+  const frontProfiles = [];
+  const frontGrades = ['D','C','B','A','S','SS','SSS'];
+  const serverEnchantLevels = {
+    '伊斯頭':{4:['恩典','幻象 Lv.1','幻象 Lv.2','幻象 Lv.3'],3:['心印',...Array.from({length:5},(_,i) => '幻象 Lv.'+(i+1))]},
+    '龍甲':{4:['Lv.2','Lv.3','特級'],3:['Lv.3','Lv.4','Lv.5','特級']}
+  };
+  const cardList = Object.entries(frontReference.cards)
+    .sort(([,a],[,b]) => a[0].localeCompare(b[0],'zh-TW'));
 
   function persistable(element,id){
     element.id = id;
@@ -220,6 +229,122 @@
     for(const [text,value] of options)select.add(new Option(text,value));
     labeledControl(parent,label,select);
     return select;
+  }
+
+  function frontOptions(select,placeholder,ids,reference,selected=''){
+    select.replaceChildren(new Option(placeholder,''),...ids.map(id => new Option(reference[id][0]+'（'+id+'）',id)));
+    select.value = ids.includes(selected) ? selected : '';
+  }
+
+  function addFrontProfile(parent,index,name,equipment){
+    const group = document.createElement('details');
+    group.className = 'damage-front-profile';
+    const summary = document.createElement('summary');
+    summary.textContent = name+'裝備能力、附魔與卡片';
+    group.append(summary);
+    const supportsVariants = ['頭上','頭下','鎧甲','武器'].includes(name);
+    const variant = supportsVariants ? selectField(group,'frontVariant'+index,name+'裝備型號',[]) : null;
+    const info = document.createElement('p');
+    info.className = 'tiny';
+    info.hidden = true;
+    group.append(info);
+    const enchants = variant ? [4,3,2].map(hole => ({
+      hole,select:selectField(group,'frontEnchant'+index+'-'+hole,name+'第 '+hole+' 洞附魔',[])
+    })) : [];
+    const position = name.startsWith('頭') ? '頭飾' : name.startsWith('飾品') ? '飾品' : name;
+    const cards = cardList.filter(([,item]) => [name,position,'全部'].includes(item[1]));
+    let card;
+    if(cards.length){
+      card = selectField(group,'frontCard'+index,name+'卡片',[
+        ['未插卡',''],...cards.map(([id,[label]]) => [label+'（'+id+'）',id])
+      ]);
+    }else{
+      card = persistable(document.createElement('input'),'frontCard'+index);
+      card.maxLength = 100;
+      card.placeholder = '道具名稱或編號';
+      labeledControl(group,name+'卡片',card);
+    }
+    parent.append(group);
+    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,card,info});
+  }
+
+  function refreshFrontProfile(row,preserve={}){
+    const {name,equipment,summary,variant,enchants,card,info} = row;
+    if(variant){
+      const family = name==='頭下' ? name : equipment.value;
+      const ids = frontReference.families[family] || [];
+      const typedId = name==='頭下' && equipment.value
+        ? ids.find(id => id===equipment.value.trim() || frontReference.gear[id][0]===equipment.value.trim()) : '';
+      frontOptions(variant,'選擇裝備型號',ids,frontReference.gear,preserve[variant.id] || typedId || (ids.length===1 ? ids[0] : ''));
+      variant.parentElement.hidden = !ids.length;
+      const item = frontReference.gear[variant.value];
+      for(const {hole,select} of enchants){
+        const options = [...new Set(item?.[5].flatMap(id => frontReference.pools[id][hole-1] || []))];
+        const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
+        frontOptions(select,'未附魔',options,frontReference.enchants);
+        for(const level of levels)select.add(new Option(level+'（繁星效果待確認）','server:'+level));
+        select.value = [...select.options].some(option => option.value===preserve[select.id]) ? preserve[select.id] : '';
+        select.parentElement.hidden = !options.length && !levels.length;
+      }
+      const base = item ? Object.entries(item[2]).map(([label,value]) => label+' '+value) : [];
+      const passive = item ? item[3].map(([name,value,unit,{step,min,grade}={}]) => [
+        grade && grade+' 級',step && '每 +' + step,min && '+'+min+' 起',name+' '+displayEffect.format(value)+unit
+      ].filter(Boolean).join(' ')) : [];
+      info.hidden = false;
+      info.textContent = item ? [
+        '公開裝備資料',...base,item[1]===null ? '插卡數待確認' : '卡槽 '+item[1],
+        ...passive,item[5].length ? '附魔依公開客戶端，繁星差異待確認' : '專屬附魔待確認'
+      ].join(' ・ ') : ids.length ? '選擇實際型號後可查看能力與附魔。' : '專屬能力與附魔待確認。';
+      card.disabled = item?.[1]===0;
+    }
+    summary.textContent = name+'裝備能力、附魔與卡片'+(card.value && !card.disabled ? '・已插卡' : '');
+  }
+
+  function selectedFrontEffects(records,effects){
+    const weapon = {};
+    for(const row of frontProfiles){
+      const {index,name,equipment,variant,enchants,card} = row;
+      const refine = $('damageRefine'+index)?.value ?? '';
+      const grade = $('damageGrade'+index)?.value || '';
+      const item = frontReference.gear[variant?.value];
+      const label = item?.[0] || equipment.value.trim();
+      if(label || refine!=='' || grade){
+        records.push(name+'・'+[label,refine===''?'':'+'+refine,grade].filter(Boolean).join(' ')+
+          (item ? '（公開裝備資料）' : '（裝備能力待確認）'));
+      }
+      const add = (source,rows,notes) => {
+        for(const [name,value,unit,{step,min,grade:requiredGrade}={}] of rows){
+          if(requiredGrade && frontGrades.indexOf(grade)<frontGrades.indexOf(requiredGrade))continue;
+          if(min && Number(refine)<min)continue;
+          const times = step ? Math.floor(Number(refine)/step) : 1;
+          if(times)effects.push({source,name,value:value*times,unit});
+        }
+        if(notes.length)records.push(source+'・'+notes.join('；')+'（條件／效果待核對）');
+      };
+      if(item){
+        const source = name+' '+label;
+        add(source,item[3],item[4]);
+        if(name==='武器')Object.assign(weapon,item[2]);
+      }
+      for(const {hole,select} of enchants){
+        if(select.value.startsWith('server:')){
+          records.push(name+'第 '+hole+' 洞 '+select.value.slice(7)+'（繁星效果待確認）');
+          continue;
+        }
+        const enchant = frontReference.enchants[select.value];
+        if(!enchant)continue;
+        const source = name+'第 '+hole+' 洞 '+enchant[0];
+        records.push(source+'（公開附魔資料）');
+        add(source,enchant[1],enchant[2]);
+      }
+      const chosenCard = frontReference.cards[card.value];
+      if(chosenCard){
+        const source = name+'卡片 '+chosenCard[0];
+        records.push(source+(card.disabled ? '（此裝備無卡槽）' : ''));
+        if(!card.disabled)add(source,chosenCard[2],chosenCard[3]);
+      }else if(card.tagName==='INPUT' && card.value.trim())records.push(name+'卡片 '+card.value.trim()+'（效果待確認）');
+    }
+    return weapon;
   }
 
   function renderNumberMenu(select,config,previous='',pageIndex){
@@ -358,6 +483,7 @@
       select.setAttribute('aria-label','正面裝 '+text);
       select.dataset.frontEquipment = '';
     }else slot(parent,id,text,'正面裝');
+    addFrontProfile(parent,index,text,$(id));
     const affixes = frontAffixes[text];
     if(affixes){
       const details = document.createElement('details');
@@ -386,11 +512,12 @@
       ['未設定',''], ...Array.from({length:31},(_,level) => ['+'+level,String(level)])
     ]);
     selectField(fields,'damageGrade'+index,text+'評級',[
-      ['未設定',''], ...['D','C','B','A','S','SS','SSS'].map(grade => [grade,grade])
+      ['未設定',''], ...frontGrades.map(grade => [grade,grade])
     ]);
     $('damageFrontSpecs').append(fields);
   });
   slot($('damageFrontSlots'),'frontTalisman','護身符','正面裝');
+  addFrontProfile($('damageFrontSlots'),frontSlots.length,'護身符',$('frontTalisman'));
   costumeSlots.forEach((text,index) => {
     const costume = document.createElement('div');
     costume.className = 'damage-costume';
@@ -519,6 +646,10 @@
       }
     }
   }catch{}
+  for(const profile of frontProfiles){
+    refreshFrontProfile(profile,saved);
+    profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.card.value);
+  }
   if(typeof saved?.damagePetSelection !== 'string' && $('damagePetName').value.trim())$('damagePetSelection').value = 'custom';
   refreshAffixOptions(saved);
   const legacyCostumeNames = Object.fromEntries(Object.entries(saved ?? {}).filter(
@@ -670,14 +801,7 @@
       if(rune.pending.length)records.push(name+'・'+rune.pending.join('；')+'（條件效果）');
       if(!rune.effects.length&&!rune.pending.length)records.push(name);
     }
-    for(const [index,slot] of frontSlots.entries()){
-      const name = $('frontSlot'+index).value.trim();
-      const refine = $('damageRefine'+index).value;
-      const grade = $('damageGrade'+index).value;
-      if(name || refine!=='' || grade)records.push(slot+'・'+[name,refine===''?'':'+'+refine,grade].filter(Boolean).join(' ')+'（裝備能力由面板輸入）');
-    }
-    const talisman = $('frontTalisman').value.trim();
-    if(talisman)records.push('護身符・'+talisman+'（裝備能力由面板輸入）');
+    const weapon = selectedFrontEffects(records,effects);
     let gradeTotal = 0;
     for(const {name,id} of backSlots){
       const item = $(id).value.trim();
@@ -703,7 +827,7 @@
       item.textContent = text;
       return item;
     }));
-    return result;
+    return {...result,weapon:applyGear.checked ? weapon : {}};
   }
 
   function updateSkillBonuses(gearStats,allocated){
@@ -756,7 +880,11 @@
     const traitPanel = renderTraitPanel(stats);
     const derived = allocated ? traitPanel : null;
     const gearValue = key => gear.panel.get(key)||0;
-    const baseAttack = value($(mode === 'magic' ? 'damageMatk' : 'damageAtk'),NaN);
+    const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
+    const attackInput = $(magic ? 'damageMatk' : 'damageAtk');
+    const baseAttack = value(attackInput,magic ? matkBase : NaN);
+    $('damageMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
+    $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     const collection = collectionDamageValues(collectionTotals,mode,range);
     const fields = panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode);
     const values = Object.fromEntries(fields.map(([key]) => [
@@ -777,10 +905,14 @@
       ...advanced, BLV:allocated?.BLV ?? advanced.BLV,
       STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
       LUK:(allocated?.LUK ?? advanced.LUK)+stats.LUK, POW:(allocated?.POW ?? advanced.POW)+stats.POW,
-      traitMatk:advanced.traitMatk+(derived?.MATK||0),
+      traitMatk:value($('detail-traitMatk'),allocated ? matkBase : 0)+(derived?.MATK||0),
+      weaponAtk:value($('detail-weaponAtk'),gear.weapon.ATK||0),
+      weaponMatk:value($('detail-weaponMatk'),gear.weapon.MATK||0),
       cardAtk:advanced.cardAtk+attackBonus,equipmentMatk:advanced.equipmentMatk+attackBonus,
       areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill')
     };
+    $('detail-weaponAtk').placeholder = gear.weapon.ATK ?? '';
+    $('detail-weaponMatk').placeholder = gear.weapon.MATK ?? '';
     const pointIncreaseTerms = [['patk','P.ATK'],['smatk','S.MATK'],['crate','C.RATE']];
     for(const [key] of pointIncreaseTerms){
       const increase = key+'Increase';
@@ -794,6 +926,9 @@
     };
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
       : damageEstimate({mode,skillPercent:selectedSkill.percent,reduction,attack,values,extraMultiplier});
+    const matkOutput = $('damageMatkEstimate');
+    matkOutput.hidden = !magic || !allocated || Boolean((detailed ? $('detail-traitMatk') : attackInput).value);
+    if(!matkOutput.hidden)matkOutput.textContent = '配點素質 MATK '+displayNumber.format(matkBase+(derived?.MATK||0));
 
     $('damageActiveFormula').textContent = detailed
       ? magic ? '魔法六段公式是面板魔法式的拆段試算，各類終傷分別乘算。'
@@ -806,8 +941,11 @@
     const totals = $('damageTotalValues');
     totals.replaceChildren();
     if(mode){
-      if(detailed)appendTotal(totals,'attack',magic?'卡裝 MATK（含加成）':'卡裝 ATK（含加成）',
-        magic?detailInputs.equipmentMatk:detailInputs.cardAtk);
+      if(detailed){
+        appendTotal(totals,'attack',magic?'卡裝 MATK（含加成）':'卡裝 ATK（含加成）',
+          magic?detailInputs.equipmentMatk:detailInputs.cardAtk);
+        if(magic)appendTotal(totals,'traitMatk','素質 MATK（含配點）',detailInputs.traitMatk);
+      }
       else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack);
       for(const [key,label] of fields){
         const points = ['patk','smatk','crate'].includes(key);
@@ -887,6 +1025,15 @@
     const affix = affixFields.find(field => field.select === event.target || field.amount === event.target);
     if(affix?.select === event.target)updateAffixAmount(affix);
     if(affix?.amount === event.target)validateAffixAmount(affix);
+    const profile = frontProfiles.find(row => [row.equipment,row.variant,row.card,...row.enchants.map(item => item.select)].includes(event.target));
+    if(profile && event.target===profile.equipment){
+      refreshFrontProfile(profile);
+      if(profile.variant && profile.equipment.value)profile.group.open = true;
+    }else if(profile && event.target===profile.variant){
+      refreshFrontProfile(profile,{[profile.variant.id]:profile.variant.value});
+    }else if(profile && event.target===profile.card){
+      profile.summary.textContent = profile.name+'裝備能力、附魔與卡片'+(profile.card.value ? '・已插卡' : '');
+    }
     if(event.target.hasAttribute('data-damage-persist')){
       try{
         const validFields = savedFields.filter(input => !input.required || input.validity.valid);

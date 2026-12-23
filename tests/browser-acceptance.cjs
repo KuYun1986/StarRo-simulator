@@ -1329,6 +1329,39 @@ const server=http.createServer((req,res)=>{
         assert.equal(await shadowArmorGrade.inputValue(),'A');
         assert.equal(await p.getByLabel('影子耳環第 3 詞數值',{exact:true}).inputValue(),'20');
 
+        assert.equal(await p.locator('details.damage-front-profile').count(),11);
+        const armor=p.getByLabel('正面裝 鎧甲',{exact:true});
+        await armor.selectOption('凱薩');
+        const armorVariant=p.getByLabel('鎧甲裝備型號',{exact:true});
+        await armorVariant.selectOption('450386');
+        const armorEnchant=p.getByLabel('鎧甲第 4 洞附魔',{exact:true});
+        await armorEnchant.selectOption('4714');
+        assert.equal(await total.locator('[data-bonus-key="INT"]').textContent(),'5');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/巴克斯裝甲-LT/);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await armorVariant.inputValue(),'450386');
+        assert.equal(await armorEnchant.inputValue(),'4714');
+        await armor.selectOption('龍甲');
+        assert.equal(await armorEnchant.inputValue(),'');
+        assert.equal(await total.locator('[data-bonus-key="INT"]').count(),0);
+        await armor.selectOption('');
+
+        const top=p.getByLabel('正面裝 頭上',{exact:true});
+        await top.selectOption('信仰頭');
+        assert.equal(await p.getByLabel('頭上裝備型號',{exact:true}).inputValue(),'400401');
+        assert.ok(await p.getByLabel('頭上第 4 洞附魔',{exact:true}).isVisible());
+        await top.selectOption('');
+
+        await p.evaluate(()=>document.querySelector('#frontCard4').closest('details').open=true);
+        const weaponCard=p.getByLabel('武器卡片',{exact:true});
+        assert.equal(await weaponCard.locator('option[value="4043"]').count(),1);
+        assert.equal(await p.locator('#frontCard3 option[value="4043"]').count(),0);
+        const beforeCard=await readStage('stage3');
+        await weaponCard.selectOption('27293');
+        assert.ok(await readStage('stage3')>beforeCard);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/古代邪惡摩艾卡片.*MATK.*已套用/);
+        await weaponCard.selectOption('');
+
         for(const [slot,source,term,max] of [
           ['頭中','midIdentifyCard','對首領類魔物的魔法攻擊增加','35'],
           ['頭下','lowIdentifyCard','對全體型魔物的魔法攻擊增加','35'],
@@ -1392,6 +1425,11 @@ const server=http.createServer((req,res)=>{
         assert.equal(await manualSpl.getAttribute('readonly'),'');
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'16102');
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,450');
+        await p.getByLabel('面板 MATK',{exact:true}).clear();
+        assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'526');
+        assert.equal(await p.locator('#damageMatkEstimate').textContent(),'配點素質 MATK 526');
+        assert.notEqual(await after.textContent(),'—');
+        await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
         assert.equal(await total.locator('[data-bonus-key="smatk"]').textContent(),'34');
         assert.equal(await total.locator('[data-bonus-key="crate"]').textContent(),'2');
         assert.equal(await p.locator('#damageTraitValues [data-bonus-key="RES"]').textContent(),'8');

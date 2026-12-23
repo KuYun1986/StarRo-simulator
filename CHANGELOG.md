@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜正面裝備、卡片與配點 MATK
+
+- 頭上、頭下、鎧甲及武器支援型號與附魔洞位選擇。所有正面部位新增卡片欄，已核對的直接數值、精煉或評級門檻計入總加成。採用公開客戶端的凱薩 LT 資料，繁星自訂和條件效果待確認。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 修正法系套用角色配點後，空白 MATK 無法試算的情況。面板式及六段式可讀取配點衍生的素質 MATK，手填值仍可覆寫基礎值。 [Renewal 素質 MATK 公式](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/src/map/status.cpp#L2571)
+
 ## 2026-12-23｜正反面裝備選單
 
 - 正面依使用者清單提供頭上、衣服、武器、盾牌、披肩和鞋子選單，舊配裝名稱照原值讀回。背面影子武器改稱影子手套。詞條數值、寵物精煉及純粹 VIT 改用下拉選擇，精煉可切換到下一段數值。
