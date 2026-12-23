@@ -25,8 +25,9 @@ test('Huajin pieces accumulate their verified refinement bonuses', () => {
   assert.deepEqual(values('1270018',9),[['ATK',190],['MATK',190]]);
   assert.deepEqual(values('1270018',10),[['ATK',300],['MATK',300]]);
   assert.deepEqual(values('1270019',10),[['RES',50],['MRES',50]]);
-  assert.deepEqual(values('1270020',10),[['被治癒量%',13],['部分恢復道具的 HP 恢復效果%',13]]);
-  assert.match(huajinEquipmentEffects('1270020',10).note,/\+8 前.*待確認/);
+  assert.deepEqual(values('1270020',6),[['被治癒量%',6],['部分恢復道具的 HP 恢復效果%',6]]);
+  assert.deepEqual(values('1270020',7),[['被治癒量%',9],['部分恢復道具的 HP 恢復效果%',9]]);
+  assert.deepEqual(values('1270020',10),[['被治癒量%',25],['部分恢復道具的 HP 恢復效果%',25]]);
   assert.deepEqual(values('1270021',10),[['MATK%',25]]);
   assert.deepEqual(values('1270022',10),[['ATK%',25]]);
   assert.deepEqual(values('1270018',null),[]);
