@@ -276,8 +276,10 @@
     Object.values(front).map(item => [item.name,item])));
   const guideCards = new Map(Object.values(recommendations).flat().flatMap(({front}) =>
     Object.values(front).flatMap(({cards=[]}) => cards.map(card => ['guide:'+card.id,card]))));
-  const guideStoneNames = new Set(Object.values(recommendations).flat().flatMap(({stones=[],petStone}) =>
-    [...stones,petStone].filter(Boolean)));
+  const guideStoneNames = new Set([
+    '距離石', // 舊版物理五階配裝可繼續讀回。
+    ...Object.values(recommendations).flat().flatMap(({stones=[],petStone}) => [...stones,petStone].filter(Boolean))
+  ]);
   const frontProfiles = [];
   const frontGrades = ['D','C','B','A','S','SS','SSS'];
   const frontRefineMinimum = 20;
@@ -1128,6 +1130,10 @@
     return name==='近距離物理終傷石' && $('damageAttackRange').value==='遠距離' ? '遠距離物理終傷石' : name;
   }
 
+  function recommendedStoneStacks(preset,stone){
+    return preset.maxComboStacks ? ur2Stones.get(stone)?.maxStacks ?? 0 : 0;
+  }
+
   function previewRecommendation(){
     const preset = currentPreset();
     const lines = Object.entries(preset.front).map(([slot,{name,id,refine,grade,enchants=[],cards=[],alternatives}]) => [
@@ -1149,9 +1155,11 @@
     if(preset.stones?.length || preset.petStone){
       const slots = [...costumeSlots,'寵物裝備'];
       const stones = [...costumeSlots.map((_,index) => preset.stones?.[index]),preset.petStone];
-      lines.push('UR 石頭｜'+slots.map((slot,index) =>
-        slot+'・'+(stones[index] ? recommendedStone(stones[index])+' Lv.3' : '未配置')
-      ).join('、'));
+      lines.push('UR 石頭｜'+slots.map((slot,index) => {
+        const stone = recommendedStone(stones[index]);
+        const stacks = recommendedStoneStacks(preset,stone);
+        return slot+'・'+(stone ? stone+' Lv.3'+(stacks ? '（'+stacks+' 層）' : '') : '未配置');
+      }).join('、'));
     }
     $('damagePresetContents').replaceChildren(...lines.map(text => {
       const li = document.createElement('li');
@@ -1224,17 +1232,19 @@
       if(item.affix)applyAffix(id+'Affix3',...item.affix);
     }
     const pet = preset.pet;
+    const petStone = recommendedStone(preset.petStone) || '';
     Object.assign(values,{
       damagePetSelection:pet?.id || (pet?.name ? 'custom' : ''),
       damagePetName:pet?.name || '',damagePetLevel:String(pet?.level ?? 10),
       damagePetEquipment:pet?.gear || '',damagePetRefine:'0',damagePetIntimacy:'close',
-      damagePetUrStone:recommendedStone(preset.petStone) || '',damagePetUrStoneProc:'',damagePetUrStoneStacks:'0',
+      damagePetUrStone:petStone,damagePetUrStoneProc:'',damagePetUrStoneStacks:String(recommendedStoneStacks(preset,petStone)),
       damageCrystalIsgardBonus:'',damageCrystalOlympusBonus:preset.front['披肩']?.crystalScaling || ''
     });
     for(const [index] of costumeSlots.entries()){
-      values['damageCostume'+index+'UrStone'] = recommendedStone(preset.stones?.[index]) || '';
+      const stone = recommendedStone(preset.stones?.[index]) || '';
+      values['damageCostume'+index+'UrStone'] = stone;
       values['damageCostume'+index+'UrStoneProc'] = '';
-      values['damageCostume'+index+'UrStoneStacks'] = '0';
+      values['damageCostume'+index+'UrStoneStacks'] = String(recommendedStoneStacks(preset,stone));
     }
     return values;
   }
