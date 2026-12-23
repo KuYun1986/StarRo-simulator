@@ -2,6 +2,7 @@
 (function(global){
  'use strict';
  const site='https://ro-collectitem-yuno.netlify.app/';
+ const multiline=value=>String(value??'').replace(/\\r\\n|\\[rn]|\r\n?/g,'\n');
  const aliases={'機械鋁合金改造戰靴[1]':'470120'};
  const fallback={'470120':{type:'鞋子',stats:'防禦力：50；重量：150；裝備等級：100；防具等級：1；洞數：1；全職業',description:'機械鋁合金系列鞋子，具精煉加成及指定裝備、卡片套裝效果。',effect:'MDEF +10；每精煉 +2：STR +2；每 +3：MHP +2%；+7：ATK +7%；+9：固定詠唱 -0.5 秒；+11：全屬性對象物理傷害 +7%。\n加農改造器套裝：後延遲 -8%，兩種加農砲傷害 +20%，使用時有 3% 機率獲得 10 秒遠距物傷 +30%。\n艾昆妮華麗項鍊套裝：ATK +8%、後延遲 -8%；戰斧颶風或手推車龍捲風有 3% 機率觸發 10 秒近距物傷 +30%。\n廢鐵暖爐卡片套裝：ATK +50、中大型物傷減免 8%、鎧甲每 +3 近遠距物傷 +4%；商人系再加 ATK 80。\nRSX-0806 卡片套裝：ATK +100、中大型物傷減免 10%、鎧甲每 +2 近遠距物傷 +4%；商人系再加 ATK 120。',url:'https://ragnaplace.com/zh-t/ro/tw/item/470120/1'}};
  function canonical(name){
@@ -113,7 +114,9 @@
    }
    const gacha=Array.isArray(data.gacha)?data.gacha:[];
    const sources=dedupeSources([...cardSources,...gacha.filter(x=>x&&x.name).map(x=>x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:'')),...(/^6574[2-7]$/.test(String(data.itemId))?['(JRO)星座之印自選箱｜編號 65741',...(global.StarroReferenceIndex.items['65741']?.gacha||[]).filter(x=>x.name).map(x=>'自選箱（來源）：'+x.name+(x.tier?'｜'+x.tier+'獎':'')+(x.boxId?'｜編號 '+x.boxId:''))]:[])]);
-   return {itemId:data.itemId||'',type:data.type||'',alias:data.alias||'',image:data.image||'',stats:data.stats||'',description:data.description||'',effect:data.effect||'',socketNote:socketNote(name),
+   return {itemId:data.itemId||'',type:data.type||'',alias:data.alias||'',image:data.image||'',
+     stats:multiline(data.stats),description:multiline(data.description),effect:multiline(data.effect),socketNote:socketNote(name),
+     twroDescription:global.StarroCatalogTwroDescriptions?.[data.itemId]||'',
      sourceLabel:data.sourceLabel||'',sourceUrl:data.sourceUrl||'',referenceSite:global.StarroReferenceIndex.site||site,sources,gacha};
  }
  const nonempty=v=>v!=null&&(typeof v!=='string'||v.trim()!=='');
@@ -128,6 +131,7 @@
    else if(ext){out.effect=ext.effect;out.effectRecord={url:ext.url,publisher:'RagnaPlace 台灣版道具資料',partial:true};}
    else {const record=global.StarroEquipmentEnrichment?.officialEffect(name);out.effect=record?.text||'';out.effectRecord=record||null;}
    if(ext){if(!out.stats)out.stats=ext.stats;if(!out.description)out.description=ext.description;if(!out.type)out.type=ext.type;out.externalReference=ext.url;}
+   for(const field of ['description','stats','effect','socketNote'])if(out[field])out[field]=multiline(out[field]);
    return out;
  }
  function ability(info){return info.effect?(info.effect+(info.effectRecord?'（外部版本參考，繁星尚未核對）':'')):'尚無可核對的裝備能力資料';}

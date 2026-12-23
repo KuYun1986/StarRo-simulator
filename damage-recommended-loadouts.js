@@ -40,8 +40,10 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     family:'懺悔', ...s20, enchants:['繁星自創附魔（依技能）'], alternatives:'也可選同職業的神話武器。'
   });
   const moralWeapon = gear('善惡武器（依職業）', '', {
-    family:'善惡', ...ss20, enchants:['繁星自創附魔 Lv.5（依技能）']
+    family:'善惡', ...ss20
   });
+  const moralMagicWeapon = {...moralWeapon,enchants:['68107']};
+  const moralPhysicalWeapon = {...moralWeapon,enchants:['68102']};
   const capeMagic = gear('奧林帕斯之翼-LT', '480471', {
     family:'奧林', enchants:['68992','69001'],
     alternatives:'披肩卡選升級職業卡。'
@@ -163,7 +165,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭下':gear('暴徒領巾-LT','420425'),
     '鎧甲':{...dragonMagic,...s20,enchants:['29002','310735','310688'],
       alternatives:'可再升宇宙咒術星團或繁星特級。'},
-    '武器':{...moralWeapon,cards:magic1['武器'].cards,alternatives:magic1['武器'].alternatives},
+    '武器':{...moralMagicWeapon,cards:magic1['武器'].cards,alternatives:magic1['武器'].alternatives},
     '披肩':{...lifeMagic,enchants:['67995','68000','312618']},
     '飾品左':gear('(JRO)真理解放附魔飾品（依職業）','',{enchants:['真理解放','無視 MDEF 50%'],cards:[beelzebub]})
   };
@@ -171,7 +173,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     ...physical2,
     '頭中':gear('古代夢羅克貴族首飾-LT','',{cards:physical1['頭中'].cards}),
     '鎧甲':{...dragonPhysical,...ss20,enchants:['4996','310735','310685'],alternatives:'可按攻擊距離選名弓星雲。'},
-    '武器':{...moralWeapon,cards:physical1['武器'].cards,alternatives:physical1['武器'].alternatives},
+    '武器':{...moralPhysicalWeapon,cards:physical1['武器'].cards,alternatives:physical1['武器'].alternatives},
     '披肩':{...lifePhysical,enchants:['67997','67999','312638']},
     '鞋子':gear('時光超越靴-LT','',{...graded(20,'A'),family:'超越',enchants:['闇答以上','幸運日'],cards:[morroc],alternatives:'可選餓熊。'}),
     '飾品右':physical2['飾品左'],
@@ -182,7 +184,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭中':{...dimension,cards:[whiteLady],alternatives:'可選肩上小黑貓＋災厄的魔將或迷你深淵龍＋深淵之王。'},
     '頭下':lowerJro,
     '鎧甲':{...dragonMagicTop,...ss20},
-    '武器':{...moralWeapon,cards:[timeLord,timeLord],weaponFinal:[10,15]},
+    '武器':{...moralMagicWeapon,cards:[timeLord,timeLord],weaponFinal:[10,15]},
     '盾牌':gear('(IRO)普隆德拉古書','',{...ss20,family:'普盾',cards:[whiteLady]}),
     '披肩':{...capeMagic,...ss20},
     '鞋子':{...fallenBoots,...ss20},
@@ -195,7 +197,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
       alternatives:'也可選迷你深淵龍＋深淵之王。'},
     '頭下':lowerJro,
     '鎧甲':{...dragonPhysicalTop,...ss20},
-    '武器':{...moralWeapon,cards:[deadTime,deadTime],weaponFinal:[10,15]},
+    '武器':{...moralPhysicalWeapon,cards:[deadTime,deadTime],weaponFinal:[10,15]},
     '盾牌':gear('(IRO)傳奇石盾','460130',{...ss20,family:'石盾',cards:[card('65685','黃金蟲卡片')]}),
     '披肩':{...capePhysical,...ss20},
     '鞋子':{...dragonBoots,...ss20},

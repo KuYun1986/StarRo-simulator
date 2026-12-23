@@ -303,6 +303,16 @@
     3:['68539','68540','68541','68542'],
     4:['68533','68534','68535','68536','68537']
   };
+  const moralWeaponStones = {'68102':'物理','68107':'法系'};
+  const moralWeaponEnergy = [
+    '四方神符','死靈淨化','忍法砲','詭影閃光','飛刀-旋轉','風魔-構築','風暴衝擊','風暴斬擊','天龍氣息','狂暴粉碎','戰斧熔滅','強力粉碎',
+    '三連雷射','閃光衝擊波','聖光打擊-自詠','制裁謳歌','聖光打擊','玄鹿砲','玄鹿葉風','鐵虎咆哮','鐵虎空心爪','金屬狂怒','節奏射擊','大暴雨',
+    '虎砲','爆破衝擊','第三擊：懲治','冰刃斬','豔紅魔矢','毀滅彗星','神秘幻滅','地面重力','地獄毀滅','新霜凍術','巨型音速投擲','連續盾擊衝撞',
+    '深淵墳場','靈巧刺擊','狂暴射擊','連鎖射擊','漸進狙擊','高階陷阱','毀滅風暴','聖十字雨','瞬間斬擊','盾牌投擲','夜裡的警惕','獨一槍彈',
+    '螺旋射擊','洞中急火','落空手榴彈','爆炸炸藥','混亂的荊棘','強酸禁地','手推車加農砲','天晨一陽','天晨一月','超自然波','雷霆陣地','灼熱岩漿',
+    '鑽石風暴','大地驅動','野蠻衝擊','心靈震波','光輝刺擊','帝國十字斬','爆發橫掃','能量轟炸','星塵炸裂','十字斬擊','追擊突斷','追襲射擊',
+    '節奏戰波','狂野射擊','午夜殞落','神龍貫刺','烈焰爆彈','鐵虎亂舞','深淵之塔','心靈波流','神聖花雨'
+  ].map(skill=>'善惡能量('+skill+')');
   const starBlessing = '420569';
   const starBlessingEnchants = ['69594','69599'];
   const graceEffects = frontReference.enchants[isgardGrace][1];
@@ -325,7 +335,8 @@
   const closedFrontSpecs = new Set(['頭中','頭下']);
   const serverEnchantLevels = {
     '龍甲':{4:['Lv.2','Lv.3','特級'],3:['Lv.3','Lv.4','Lv.5','特級']},
-    '吉芬':{4:['黑夜吉芬的詠頌 Lv.3']}
+    '吉芬':{4:['黑夜吉芬的詠頌 Lv.3']},
+    '善惡':{4:moralWeaponEnergy}
   };
   function persistable(element,id){
     element.id = id;
@@ -598,6 +609,11 @@
         checkbox.type = 'checkbox';
         labeledControl(pairFields,pair+(index===0?'（物理）':'（魔法）'),checkbox).prepend(checkbox);
       }
+      const weaponPair = document.createElement('p');
+      weaponPair.id = 'damageGraceWeaponPair';
+      weaponPair.className = 'tiny';
+      weaponPair.hidden = true;
+      pairFields.append(weaponPair);
       selectField(pairFields,'damageGraceNebula','搭配的特級星雲',[
         ['未搭配',''],...graceNebulaPairs.map(pair=>[pair,pair])
       ]);
@@ -634,6 +650,7 @@
     if(itemId===starBlessing)return hole===4 ? starBlessingEnchants : [];
     const pools = frontReference.gear[itemId]?.[5] || [];
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
+    if(hole===3 && frontReference.families['善惡'].includes(itemId))return [...Object.keys(moralWeaponStones),...ids];
     const kaisar = frontReference.families['凱薩'].includes(itemId);
     const dragon = frontReference.families['龍甲'].includes(itemId);
     const levelFive = (kaisar || dragon) ? armorLevelFiveEnchants[hole] || [] : [];
@@ -673,7 +690,8 @@
       variant.disabled = weapon && !ids.length;
       const item = frontItem(row);
       const itemId = variant.value || guideItems.get(equipment.value)?.id;
-      const pending = family==='凱薩' && guideEnchants.value ? new Set(guideEnchants.value.split('、')) : null;
+      const pending = (family==='凱薩' || family==='善惡') && guideEnchants.value
+        ? new Set(guideEnchants.value.split('、')) : null;
       for(const {hole,select} of enchants){
         if(name==='頭下' && hole===4){
           const label = itemId===starBlessing ? '頭下專屬附魔' : '頭下第 4 洞附魔';
@@ -685,8 +703,13 @@
         const options = faithOptions ?? sourceOptions;
         const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
         frontOptions(select,'未附魔',options,frontReference.enchants);
+        if(family==='善惡' && hole===3){
+          for(const option of select.options){
+            if(Object.hasOwn(moralWeaponStones,option.value))option.textContent += '（'+moralWeaponStones[option.value]+'）';
+          }
+        }
         for(const level of levels)select.add(new Option(level+'（繁星效果待確認）','server:'+level));
-        const previous = preserve[select.id] ?? (pending ? takeRecommendedEnchant(itemId,hole,pending) : '');
+        const previous = preserve[select.id] || (pending ? takeRecommendedEnchant(itemId,hole,pending) : '');
         const hasLegacy = previous && !options.includes(previous) &&
           (faithOptions ? sourceOptions : frontEnchantOptions(itemId,hole,true)).includes(previous);
         if(hasLegacy){
@@ -723,7 +746,13 @@
 
   function selectedFrontEffects(records,effects,{baseLevel,allocated}){
     const weapon = {};
-    const pairs = new Set(graceStonePairs.filter((_,index)=>$('damageGraceStone'+index).checked));
+    const weaponStone = $('frontEnchant4-3').value;
+    const pairedStone = Object.hasOwn(moralWeaponStones,weaponStone) ? frontReference.enchants[weaponStone][0] : '';
+    const pairs = new Set(pairedStone ? [pairedStone] : graceStonePairs.filter((_,index)=>$('damageGraceStone'+index).checked));
+    for(const index of graceStonePairs.keys())$('damageGraceStone'+index).disabled = Boolean(pairedStone);
+    const graceWeaponPair = $('damageGraceWeaponPair');
+    graceWeaponPair.textContent = pairedStone ? '已搭配武器附魔 '+pairedStone : '';
+    graceWeaponPair.hidden = !pairedStone;
     pairs.add($('damageGraceNebula').value);
     const armor = frontProfiles.find(row=>row.name==='鎧甲');
     for(const {select} of armor.enchants)pairs.add(select.value);
@@ -785,7 +814,7 @@
         if(!enchant)continue;
         const starBlessingEnchant = starBlessingEnchants.includes(select.value);
         const source = (starBlessingEnchant ? name+'專屬附魔 ' : name+'第 '+hole+' 洞 ')+enchant[0];
-        const fromStarRo = starBlessingEnchant || isgardEnchants[hole]?.includes(select.value) ||
+        const fromStarRo = starBlessingEnchant || Object.hasOwn(moralWeaponStones,select.value) || isgardEnchants[hole]?.includes(select.value) ||
           olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
           dragonSpecialEnchants[hole]?.includes(select.value) || lifeCapeEnchants[hole]?.includes(select.value) ||
           geffenCapeEnchants[hole]?.includes(select.value) ||

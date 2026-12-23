@@ -1,8 +1,33 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const test=require('node:test');
+const vm=require('node:vm');
 const official=require('../starro-official-equipment.js');
 const helper=require('../starro-equipment-enrichment.js');
+test('catalog equipment restores imported line breaks and retains TWRO supplemental details',()=>{
+ const browser={window:{}};
+ for(const file of ['catalog-reference-data.js','catalog-twro-item-descriptions.js','catalog-reference-lookup.js']){
+  vm.runInNewContext(fs.readFileSync(require.resolve('../'+file),'utf8'),browser);
+ }
+ const lookup=browser.window.StarroReferenceLookup;
+ const index=browser.window.StarroReferenceIndex.items;
+ const multilineItems=Object.values(index).filter(item=>item.effect?.includes('\n'));
+ assert.ok(multilineItems.length>600);
+ for(const item of multilineItems){
+  assert.doesNotMatch(item.effect,/\\n/,item.name);
+ }
+ const staff=lookup.merge('魔鬼展翅雙手杖 [2]');
+ assert.match(staff.effect,/MATK\+290。\n/);
+ assert.match(staff.effect,/\[B\] 對全種族怪物的魔法攻擊\+10%。/);
+ assert.match(staff.twroDescription,/MATK\+290。\n/);
+ assert.match(staff.twroDescription,/\[B階級\] 對全種族對象/);
+ const spear=lookup.merge('眾神之王長矛 [2]',{},{description:'第一行\r\n第二行\\r\\n第三行',effect:'基礎效果\\n精煉效果'});
+ assert.equal(spear.description,'第一行\n第二行\n第三行');
+ assert.equal(spear.effect,'基礎效果\n精煉效果');
+ assert.match(spear.twroDescription,/\[A階級\] 對全屬性對象的物理傷害\+10%。/);
+ assert.equal(lookup.merge('不存在的裝備').twroDescription,undefined);
+});
 test('LT suffix is removed only in the correct slot position, not loosely',()=>{
  assert.equal(helper.isLT('翡翠戒指-LT[1]'),true);
  assert.equal(helper.isLT('A階 阿斯特莉亞鎧甲-LT[1]'),true);
