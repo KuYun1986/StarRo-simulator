@@ -1549,7 +1549,8 @@ const server=http.createServer((req,res)=>{
         await isgardSecond.selectOption('68752');
         await isgardThird.selectOption('68739');
         await isgardFourth.selectOption('68735');
-        const magicDefense=p.locator('#damageGraceStone1');
+        assert.equal(await p.getByLabel('善意之石 Lv.5（物理）',{exact:true}).getAttribute('id'),'damageGraceStone0');
+        const magicDefense=p.getByLabel('惡意之石 Lv.5（魔法）',{exact:true});
         await magicDefense.check();
         await p.locator('#damageGraceNebula').selectOption('特級魔力星雲');
         assert.equal(await damageBonus('elementMagic'),magicElementBefore+200);

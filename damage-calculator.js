@@ -558,7 +558,7 @@
       for(const [index,pair] of graceStonePairs.entries()){
         const checkbox = persistable(document.createElement('input'),'damageGraceStone'+index);
         checkbox.type = 'checkbox';
-        labeledControl(pairFields,pair,checkbox).prepend(checkbox);
+        labeledControl(pairFields,pair+(index===0?'（物理）':'（魔法）'),checkbox).prepend(checkbox);
       }
       selectField(pairFields,'damageGraceNebula','搭配的特級星雲',[
         ['未搭配',''],...graceNebulaPairs.map(pair=>[pair,pair])
