@@ -1768,32 +1768,30 @@ const server=http.createServer((req,res)=>{
               assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),'custom');
               assert.equal(await p.locator('#backSlot4Crystal').inputValue(),'暴傷');
               const stones=await p.locator('.damage-costume select[id$="UrStone"]').evaluateAll(selects=>selects.map(select=>select.value));
-              assert.deepEqual(stones,type==='magic'
-                ? ['魔法滲透石','魔法滲透石','爆擊連擊石','魔法連擊石']
-                : ['背刺石','屬性克制石','爆擊連擊石','物理連擊石']);
+              const damageType=type==='magic'?'魔法':'物理';
+              const penetrationStone=damageType+'滲透石';
+              assert.deepEqual(stones,[penetrationStone,penetrationStone,'爆擊連擊石',damageType+'連擊石']);
               assert.match(await p.locator('#damagePresetContents').textContent(),/爆擊連擊石 Lv\.3（75 層）/);
               assert.match(await p.locator('#damagePresetContents').textContent(),/(?:物理|魔法)連擊石 Lv\.3（100 層）/);
               const criticalStacks=p.locator('#damageCostume2UrStoneStacks');
               const skillStacks=p.locator('#damageCostume3UrStoneStacks');
               assert.equal(await criticalStacks.inputValue(),'75');
               assert.equal(await skillStacks.inputValue(),'100');
+              const targetDefense=p.locator(type==='magic'?'#damageTargetMDEF':'#damageTargetDEF');
+              await targetDefense.fill('129');
+              assert.equal(await damageBonus('penetrationFinal'),57.6);
               assert.equal(await damageBonus('comboDamage'),175);
+              for(const slot of ['頭上','頭中']){
+                const effect=p.locator('#damageLoadoutEffects li').filter({hasText:'競標'+slot+'・'+penetrationStone});
+                assert.match(await effect.textContent(),/已套用 \+28\.8%/);
+              }
+              await targetDefense.fill('130');
+              assert.equal(await damageBonus('penetrationFinal'),62.4);
+              await targetDefense.clear();
               for(const stacks of [criticalStacks,skillStacks])await stacks.evaluate(input=>input.closest('details').open=true);
               await criticalStacks.fill('60');
               await skillStacks.fill('80');
               assert.equal(await damageBonus('comboDamage'),140);
-              if(type==='magic'){
-                const targetMDEF=p.locator('#damageTargetMDEF');
-                await targetMDEF.fill('129');
-                assert.equal(await damageBonus('penetrationFinal'),57.6);
-                for(const slot of ['頭上','頭中']){
-                  const effect=p.locator('#damageLoadoutEffects li').filter({hasText:'競標'+slot+'・魔法滲透石'});
-                  assert.match(await effect.textContent(),/已套用 \+28\.8%/);
-                }
-                await targetMDEF.fill('130');
-                assert.equal(await damageBonus('penetrationFinal'),62.4);
-                await targetMDEF.clear();
-              }
             }
             assert.equal(await p.locator('#damageRefine0').inputValue(),stage==='1'?'14':stage==='5'?'30':'20');
             assert.equal(await p.locator('#damageRefine0 option[value="15"]').count(),0);

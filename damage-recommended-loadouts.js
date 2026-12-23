@@ -240,8 +240,8 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
         stones:['近距離物理終傷石','物理連擊石','爆擊連擊石','背刺石'],
         notes:'遠距職業改遠距離物理終傷石。競標優先補物理抗性穿透、反射減傷、死亡不掉 BUFF 與背刺／物範。'},
       {front:physical5, shadow:huajin('physical'), pet:{id:'9165',level:10,gear:'進階寵物夢境耳環'},
-        stones:['背刺石','屬性克制石','爆擊連擊石','物理連擊石'], petStone:'近距離物理終傷石', maxComboStacks:true,
-        notes:'競標四件目標含背刺 280%、物範 160%。華金技終乘區與手盾自詠詞待確認。寵裝終傷石依近／遠距選。'}
+        stones:['物理滲透石','物理滲透石','爆擊連擊石','物理連擊石'], petStone:'近距離物理終傷石', maxComboStacks:true,
+        notes:'競標四件目標含背刺 280%、物範 160%。兩顆物理滲透石依目標 DEF 加總，每滿 10 點合計 +4.8%。華金技終乘區與手盾自詠詞待確認。寵裝終傷石依近／遠距選。'}
     ],
     magic:[
       {front:magic1, shadow:master, stones:earlyMagicStones,
