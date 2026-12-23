@@ -898,35 +898,104 @@ const server=http.createServer((req,res)=>{
       if(url==='damage.html'){
         const skill=p.getByLabel('技能',{exact:true});
         const job=p.getByLabel('職業',{exact:true});
-        const portrait=p.getByRole('img',{name:'法師',exact:true});
+        const portrait=p.getByRole('img',{name:'禁咒魔導士',exact:true});
         assert.equal(await skill.inputValue(),'毀滅彗星');
         assert.ok(await portrait.isVisible());
-        assert.equal(await portrait.getAttribute('data-portrait'),'mage');
+        assert.equal(await portrait.getAttribute('data-portrait'),'arch-mage');
         assert.equal(await p.locator('#damageJob').textContent(),'禁咒魔導士');
-        assert.equal((await p.request.get(base+'/assets/damage-classes.webp')).status(),200);
+        assert.match(await portrait.evaluate(node=>getComputedStyle(node).backgroundImage),/damage-fourth-classes/);
+        assert.equal((await p.request.get(base+'/assets/damage-fourth-classes.webp')).status(),200);
+        assert.equal(await p.locator('a[href*="ROItemSearchApp"]').count(),0);
+        assert.equal(await p.getByText('正面裝加成',{exact:true}).count(),0);
+        assert.equal(await p.getByText('反面裝加成',{exact:true}).count(),0);
         const front=p.getByLabel('正面裝 武器',{exact:true});
         const back=p.getByLabel('反面裝 影子武器',{exact:true});
+        const talisman=p.getByLabel('正面裝 護身符',{exact:true});
         await front.fill('測試法杖');
         await back.fill('測試影子武器');
+        await talisman.fill('測試護身符');
+        await p.getByText('精煉與評級',{exact:true}).click();
+        const refine=p.getByLabel('武器精煉',{exact:true});
+        const grade=p.getByLabel('武器評級',{exact:true});
+        await refine.selectOption('30');
+        await grade.selectOption('SSS');
+        assert.equal(await refine.locator('option').last().textContent(),'+30');
+        assert.equal(await grade.locator('option').last().textContent(),'SSS');
+        await p.getByText('符文',{exact:true}).click();
+        await p.getByText('樂園寶石',{exact:true}).click();
+        await p.getByText('UR寶石',{exact:true}).click();
+        const garden=p.getByRole('checkbox',{name:'樂園套組(物理-攻擊)',exact:true});
+        const ur=p.getByRole('checkbox',{name:'UR套組(魔法爆發)',exact:true});
+        await garden.check();
+        await ur.check();
+        const gardenLevel=p.getByLabel('樂園套組(物理-攻擊)強化',{exact:true});
+        const urLevel=p.getByLabel('UR套組(魔法爆發)強化',{exact:true});
+        await gardenLevel.selectOption('15');
+        await urLevel.selectOption('1');
+        assert.equal(await p.locator('#damageRuneSummary').textContent(),'符文（已選 2 套）');
+
         await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
-        assert.equal(await p.locator('#damageAfter').textContent(),'931,950');
-        await p.getByText('正面裝加成',{exact:true}).click();
-        await p.getByText('反面裝加成',{exact:true}).click();
-        await p.getByLabel('正面裝加成 MATK',{exact:true}).fill('100');
-        await p.getByLabel('反面裝加成 MATK',{exact:true}).fill('50');
-        await p.getByLabel('目標減傷係數',{exact:true}).selectOption('50');
-        assert.equal(await p.locator('#damageBefore').textContent(),'1,071,742.5');
-        assert.equal(await p.locator('#damageAfter').textContent(),'535,871.25');
-        await p.getByLabel('目標減傷係數',{exact:true}).selectOption('custom');
-        await p.getByLabel('自訂減傷（%）',{exact:true}).fill('100');
-        assert.equal(await p.locator('#damageAfter').textContent(),'0');
+        const after=p.locator('#damageAfter');
+        const reduction=p.getByLabel('目標減傷係數',{exact:true});
+        assert.equal(await after.textContent(),'931,950');
+        assert.deepEqual(await reduction.locator('option').allTextContents(),[
+          '不減傷','-90%','-99%','-99.9%','-99.99%','-99.93%［地獄副本］',
+          '-99.999%','-99.9999%','-99.9999999%','-99.9999999999%'
+        ]);
+        await reduction.selectOption('99.93');
+        assert.equal(await p.locator('#damageCoefficient').textContent(),'×0.0007');
+        assert.equal(await after.textContent(),'652.37');
+        await reduction.selectOption('99.9999999999');
+        assert.equal(await p.locator('#damageCoefficient').textContent(),'×0.000000000001');
+        assert.equal(await after.textContent(),'9.3195e-7');
+        await reduction.selectOption('0');
+
+        await p.evaluate(()=>window.StarroConfig.replace({features:{catalog:{items:[{
+          group:'普通收藏',row:902001,name:'傷害試算測試收藏',
+          effect:'MATK+100、MATK+10%、SPL+20、技能終傷+10%，當基礎VIT達到100時MATK+20%'
+        }]}}}));
+        const [catalog]=await Promise.all([
+          p.waitForEvent('popup'),p.getByRole('link',{name:'收藏專區・裝備百科',exact:true}).click()
+        ]);
+        await catalog.locator('#catalogTabEquipment[aria-selected="true"]').waitFor();
+        await catalog.locator('#catalogTabCollection').click();
+        await catalog.locator('#catalogSearch').fill('傷害試算測試收藏');
+        const collectionChoice=catalog.locator('#catalogResults input[data-pick-key]');
+        await collectionChoice.check();
+        await p.waitForFunction(()=>document.getElementById('damageAfter').textContent==='1,148,350.5');
+        const applyCollection=p.getByRole('checkbox',{name:'套用已勾選收藏',exact:true});
+        await applyCollection.uncheck();
+        assert.equal(await after.textContent(),'931,950');
+        await applyCollection.check();
+        assert.equal(await after.textContent(),'1,148,350.5');
+
+        await skill.selectOption('冰刃斬');
+        await p.getByText('技能倍率與角色素質',{exact:true}).click();
+        assert.equal(await p.getByLabel('SPL',{exact:true}).inputValue(),'0');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'15105');
+        await p.locator('#skillMultiplierOriginal').fill('15000');
+        await collectionChoice.uncheck();
+        await p.getByText('收藏能力（已勾選 0 項）',{exact:true}).waitFor();
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'15000');
+        await catalog.close();
         await job.selectOption('盧恩龍爵');
-        assert.ok(await p.getByRole('img',{name:'騎士',exact:true}).isVisible());
+        assert.ok(await p.getByRole('img',{name:'盧恩龍爵',exact:true}).isVisible());
         assert.equal(await p.getByLabel('傷害類型',{exact:true}).inputValue(),'physical');
+        await job.selectOption('帝國聖衛軍');
+        assert.equal(await p.getByRole('img',{name:'帝國聖衛軍'}).getAttribute('data-portrait'),'imperial-guard');
+
+        await reduction.selectOption('99.93');
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await front.inputValue(),'測試法杖');
         assert.equal(await back.inputValue(),'測試影子武器');
-        assert.equal(await p.getByLabel('自訂減傷（%）',{exact:true}).inputValue(),'100');
+        assert.equal(await talisman.inputValue(),'測試護身符');
+        assert.equal(await refine.inputValue(),'30');
+        assert.equal(await grade.inputValue(),'SSS');
+        assert.equal(await p.locator('#damageRune0-0').isChecked(),true);
+        assert.equal(await p.locator('#damageRuneSummary').textContent(),'符文（已選 2 套）');
+        assert.equal(await gardenLevel.inputValue(),'15');
+        assert.equal(await urLevel.inputValue(),'1');
+        assert.equal(await reduction.inputValue(),'99.93');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

@@ -321,27 +321,39 @@
   const parameterValues = {general:{...defaults}, ninja:{...ninjaDefaults}};
   let activeFormula = null;
   let values = parameterValues.general;
+  let calculatedOriginal = '';
 
   function renderResult(){
-    const totalBonus = bonus.valueAsNumber + extra.valueAsNumber;
+    const totalBonus = bonus.valueAsNumber + extra.valueAsNumber + (root.collectionBonuses?.['技能終傷%'] || 0);
     const adjusted = original.disabled ? null : finalMultiplier(original.valueAsNumber, totalBonus);
     percent.textContent = adjusted===null ? '—' : format.format(adjusted)+'%';
     times.textContent = adjusted===null ? '—' : '×'+format.format(1+totalBonus/100);
     root.dispatchEvent(new CustomEvent('starro-skill-change', {detail:{job:job.value, skill:skill.value, percent:adjusted}}));
   }
 
-  function updateOriginal(){
+  function updateOriginal(preserveOriginal = false){
     const inputs = [...stats.elements, ...params.querySelectorAll('input[type="number"]')];
     const valid = inputs.every(input=>!activeFormula.fields.includes(input.name) || (input.value!=='' && input.validity.valid));
-    const base = valid ? activeFormula.evaluate(values) : null;
-    original.value = !activeFormula.baseOnly && Number.isFinite(base) ? Number(base.toFixed(8)) : '';
+    const effectiveValues = {...values};
+    for(const key of ['POW','SPL','CON','STR','INT','MHP','MSP']){
+      if(activeFormula.fields.includes(key)){
+        const add = root.collectionBonuses?.[key] || 0;
+        const rate = root.collectionBonuses?.[key+'%'] || 0;
+        effectiveValues[key] = (values[key]+add)*(1+rate/100);
+      }
+    }
+    const base = valid ? activeFormula.evaluate(effectiveValues) : null;
+    if(!preserveOriginal){
+      original.value = !activeFormula.baseOnly && Number.isFinite(base) ? Number(base.toFixed(8)) : '';
+      calculatedOriginal = original.value;
+    }
     if(activeFormula.baseOnly){
       basis.textContent = Number.isFinite(base) ? `技能說明的基礎項 ${format.format(base)}%` : '技能說明的基礎項 —';
     }
     if(!breathEffect.hidden){
       breathEffect.textContent = '';
       if(Number.isFinite(base)){
-        const withoutHpSp = activeFormula.evaluate({...values, MHP:0, MSP:0});
+        const withoutHpSp = activeFormula.evaluate({...effectiveValues, MHP:0, MSP:0});
         breathEffect.textContent = `目前的最大 HP 和 SP 合計讓原始倍率增加 ${format.format(base - withoutHpSp)} 個百分點。可依角色面板調整。`;
       }
     }
@@ -431,6 +443,10 @@
   original.addEventListener('input',renderResult);
   bonus.addEventListener('input',renderResult);
   extra.addEventListener('input',renderResult);
+  root.addEventListener('starro-collection-change',()=>{
+    if(activeFormula)updateOriginal(original.value !== calculatedOriginal);
+    else renderResult();
+  });
   setJob(root.dataset.defaultSkill || '天龍氣息');
   root.dataset.ready = 'true';
 })();

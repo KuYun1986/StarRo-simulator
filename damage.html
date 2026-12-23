@@ -11,10 +11,15 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=20261223">
+  <link rel="stylesheet" href="damage.css?v=20261223-collection">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
-  <script defer src="damage-calculator.js?v=20261223"></script>
-  <script defer src="skill-multipliers.js?v=20261223-damage"></script>
+  <script defer src="supabase-config.js"></script>
+  <script defer src="starro-config.js"></script>
+  <script defer src="collection-data.js?v=20261205-source18"></script>
+  <script defer src="collection-simulation-core.js?v=20261223-damage"></script>
+  <script defer src="rune-monument-data.js?v=20261223"></script>
+  <script defer src="damage-calculator.js?v=20261223-collection"></script>
+  <script defer src="skill-multipliers.js?v=20261223-collection"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -45,18 +50,18 @@
       <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
         <div class="damage-equipment-head">
           <h2 id="damageFrontTitle">正面裝</h2>
-          <a href="https://z2911902.github.io/ROItemSearchApp/web/" target="_blank" rel="noopener">查裝備資料</a>
+          <a href="collection.html?tab=equipment#catalogSearch" target="_blank" rel="noopener">收藏專區・裝備百科</a>
         </div>
         <div class="damage-slots" id="damageFrontSlots"></div>
-        <details class="damage-equipment-bonuses"><summary>正面裝加成</summary>
-          <div class="damage-fields" id="damageFrontValues"></div>
+        <details class="damage-front-specs">
+          <summary>精煉與評級</summary>
+          <div id="damageFrontSpecs"></div>
         </details>
       </section>
 
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
-        <div id="damagePortrait" class="damage-portrait" role="img" aria-label="法師" data-portrait="mage"></div>
-        <h2 id="damageClass">法師</h2>
-        <p id="damageJob">禁咒魔導士</p>
+        <div id="damagePortrait" class="damage-portrait" role="img" aria-label="禁咒魔導士" data-portrait="arch-mage"></div>
+        <h2 id="damageJob">禁咒魔導士</h2>
         <div class="damage-fields">
           <label><span id="damageTypeLabel">傷害類型</span>
             <select id="damageType" aria-labelledby="damageTypeLabel">
@@ -74,17 +79,17 @@
         </div>
         <label><span id="damageReductionLabel">目標減傷係數</span>
           <select id="damageReduction" aria-labelledby="damageReductionLabel" data-damage-persist>
-            <option value="0">×1.00（減傷 0%）</option>
-            <option value="10">×0.90（減傷 10%）</option>
-            <option value="25">×0.75（減傷 25%）</option>
-            <option value="50">×0.50（減傷 50%）</option>
-            <option value="75">×0.25（減傷 75%）</option>
-            <option value="90">×0.10（減傷 90%）</option>
-            <option value="custom">自訂減傷</option>
+            <option value="0">不減傷</option>
+            <option value="90">-90%</option>
+            <option value="99">-99%</option>
+            <option value="99.9">-99.9%</option>
+            <option value="99.99">-99.99%</option>
+            <option value="99.93">-99.93%［地獄副本］</option>
+            <option value="99.999">-99.999%</option>
+            <option value="99.9999">-99.9999%</option>
+            <option value="99.9999999">-99.9999999%</option>
+            <option value="99.9999999999">-99.9999999999%</option>
           </select>
-        </label>
-        <label id="damageCustomReductionLabel" hidden>自訂減傷（%）
-          <input id="damageCustomReduction" type="number" min="0" max="100" step="any" value="0" data-damage-persist>
         </label>
         <div class="damage-result" role="status">
           <span>減傷後估計傷害</span>
@@ -97,18 +102,34 @@
       <section class="card damage-section damage-equipment" aria-labelledby="damageBackTitle">
         <h2 id="damageBackTitle">反面裝</h2>
         <div class="damage-slots" id="damageBackSlots"></div>
-        <details class="damage-equipment-bonuses"><summary>反面裝加成</summary>
-          <div class="damage-fields" id="damageBackValues"></div>
+        <details class="damage-runes">
+          <summary id="damageRuneSummary">符文</summary>
+          <p class="tiny">可複選套組，各自設定強化等級。加成可依下方套組效果填入傷害面板。</p>
+          <div id="damageRuneOptions"></div>
         </details>
       </section>
     </div>
 
     <section class="card damage-section" aria-labelledby="damageStatsTitle">
       <h2 id="damageStatsTitle">傷害面板</h2>
-      <p class="tiny">裝備名稱用來記錄配置。已計入面板的數值可直接填在這裡，其餘裝備加成填在正面裝或反面裝。</p>
+      <section class="damage-collections" aria-label="收藏套用">
+        <label><input id="damageUseCollection" type="checkbox" checked data-damage-persist> 套用已勾選收藏</label>
+        <p class="tiny">開啟時，請填寫尚未計入收藏的面板與素質。若填的是遊戲內已含收藏的總值，請取消勾選。</p>
+        <details>
+          <summary id="damageCollectionSummary">收藏能力</summary>
+          <dl id="damageCollectionEffects"></dl>
+          <p id="damageCollectionNotes" class="tiny"></p>
+        </details>
+      </section>
       <details class="damage-modifiers">
         <summary>傷害加成</summary>
         <p class="tiny">選用的技能倍率已包含繁星平衡和「全技能最終傷害」。下方「其他終傷」可填其餘加成。</p>
+        <label data-damage-mode="physical" for="damageAttackRange">近／遠距類型</label>
+        <select id="damageAttackRange" data-damage-mode="physical" data-damage-persist>
+          <option value="">請選擇近距離或遠距離</option>
+          <option value="近距離">近距離</option>
+          <option value="遠距離">遠距離</option>
+        </select>
         <div class="damage-fields" id="damagePanelValues"></div>
       </details>
     </section>

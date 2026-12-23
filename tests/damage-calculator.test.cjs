@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {damageEstimate} = require('../damage-calculator.js');
+const {damageEstimate,remainingFactor,collectionDamageValues} = require('../damage-calculator.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -29,4 +29,33 @@ test('invalid skill or reduction stays unresolved and full reduction produces ze
   assert.equal(damageEstimate({...base,mode:'magic',skillPercent:null}),null);
   assert.equal(damageEstimate({...base,mode:'magic',reduction:101}),null);
   assert.equal(damageEstimate({...base,mode:'magic',reduction:100}).after,0);
+});
+
+test('hell instance and extreme mitigation preserve small remaining damage', () => {
+  assert.equal(remainingFactor(99.93),0.0007);
+  assert.equal(remainingFactor(99.9999999),1e-9);
+  assert.equal(remainingFactor(99.9999999999),1e-12);
+  const result = damageEstimate({...base,mode:'magic',reduction:99.9999999999});
+  assert.equal(result.after,result.before*1e-12);
+  assert.ok(result.after > 0);
+});
+
+test('collection bonuses match the attack mode and selected range', () => {
+  const totals = new Map([
+    ['MATK',100], ['MATK%',10], ['P.ATK',4], ['全階級物理/魔法傷害%',2],
+    ['全階級魔法傷害%',5], ['近距離傷害%',3], ['遠距離傷害%',7],
+    ['全屬性魔法傷害%',8], ['水屬性魔法傷害%',20], ['技能終傷%',100]
+  ]);
+  const magic = collectionDamageValues(totals,'magic','');
+  assert.equal(magic.attack,100);
+  assert.equal(magic.values.matkPercent,10);
+  assert.equal(magic.values.patk,0);
+  assert.equal(magic.values.rank,7);
+  assert.equal(magic.values.elementMagic,8);
+  assert.equal(magic.values.final,0);
+  const physical = collectionDamageValues(totals,'physical','遠距離');
+  assert.equal(physical.values.rank,2);
+  assert.equal(physical.values.range,7);
+  assert.equal(physical.values.patk,4);
+  assert.equal(collectionDamageValues(totals,'physical','').needsRange,true);
 });

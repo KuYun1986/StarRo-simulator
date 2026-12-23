@@ -15,7 +15,7 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(220px,.85fr) minmax(0,1fr); gap: 12px; align-items: start; }
 .damage-layout .damage-section { margin: 0; }
 .damage-character { text-align: center; }
-.damage-character h2 { margin: 4px 0 0; color: #224951; }
+.damage-character h2 { margin: 4px 0 10px; color: #224951; }
 .damage-character p { margin: 4px 0 12px; overflow-wrap: anywhere; }
 .damage-character .damage-fields { margin-bottom: 10px; text-align: left; }
 .damage-equipment-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
@@ -30,18 +30,29 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
   background-size: 400% 300%;
   background-repeat: no-repeat;
 }
-.damage-portrait[data-portrait=knight] { background-position: 0 0; }
-.damage-portrait[data-portrait=mage] { background-position: 33.333% 0; }
 .damage-portrait[data-portrait=archer] { background-position: 66.667% 0; }
-.damage-portrait[data-portrait=smith] { background-position: 100% 0; }
-.damage-portrait[data-portrait=priest] { background-position: 0 50%; }
-.damage-portrait[data-portrait=rogue] { background-position: 33.333% 50%; }
 .damage-portrait[data-portrait=ninja] { background-position: 66.667% 50%; }
 .damage-portrait[data-portrait=novice] { background-position: 100% 50%; }
-.damage-portrait[data-portrait=martial] { background-position: 0 100%; }
-.damage-portrait[data-portrait=bard] { background-position: 33.333% 100%; }
 .damage-portrait[data-portrait=summoner] { background-position: 66.667% 100%; }
 .damage-portrait[data-portrait=sage] { background-position: 100% 100%; }
+.damage-portrait:is([data-portrait=dragon-knight],[data-portrait=cardinal],[data-portrait=arch-mage],
+  [data-portrait=wind-hawk],[data-portrait=shadow-cross],[data-portrait=meister],[data-portrait=imperial-guard],
+  [data-portrait=inquisitor],[data-portrait=elemental-master],[data-portrait=troubadour],
+  [data-portrait=trouvere],[data-portrait=abyss-chaser],[data-portrait=biolo]) {
+  background-image: url("assets/damage-fourth-classes.webp");
+}
+.damage-portrait[data-portrait=dragon-knight] { background-position: 0 0; }
+.damage-portrait[data-portrait=cardinal] { background-position: 33.333% 0; }
+.damage-portrait[data-portrait=arch-mage] { background-position: 66.667% 0; }
+.damage-portrait[data-portrait=wind-hawk] { background-position: 100% 0; }
+.damage-portrait[data-portrait=shadow-cross] { background-position: 0 50%; }
+.damage-portrait[data-portrait=meister] { background-position: 33.333% 50%; }
+.damage-portrait[data-portrait=imperial-guard] { background-position: 66.667% 50%; }
+.damage-portrait[data-portrait=inquisitor] { background-position: 100% 50%; }
+.damage-portrait[data-portrait=elemental-master] { background-position: 0 100%; }
+.damage-portrait:is([data-portrait=troubadour],[data-portrait=trouvere]) { background-position: 33.333% 100%; }
+.damage-portrait[data-portrait=abyss-chaser] { background-position: 66.667% 100%; }
+.damage-portrait[data-portrait=biolo] { background-position: 100% 100%; }
 .damage-page label { color: #254252; font-weight: 700; }
 .damage-fields, .damage-slots { display: grid; gap: 7px; }
 .damage-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px),1fr)); }
@@ -61,7 +72,17 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-page :is(input, select,summary):focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
 .damage-page [hidden] { display: none; }
 .damage-page summary { min-height: 44px; padding-block: 9px; cursor: pointer; font-weight: 700; color: #36566a; }
-.damage-equipment-bonuses, .damage-modifiers { margin-top: 12px; border-top: 1px solid #c6d8df; }
+.damage-front-specs, .damage-runes, .damage-modifiers { margin-top: 12px; border-top: 1px solid #c6d8df; }
+.damage-front-spec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.damage-front-spec label, .damage-rune label { font-size: .9rem; }
+.damage-rune { padding: 7px 0; border-top: 1px solid #d5e1e6; }
+.damage-rune label { display: block; }
+.damage-rune p { white-space: pre-line; margin: 6px 0 0; }
+.damage-collections label, .damage-rune label:has(input) { display: flex; gap: 7px; align-items: center; min-height: 40px; }
+.damage-page input[type=checkbox] { min-width: 18px; height: 18px; accent-color: #27655e; }
+.damage-collections dl { display: grid; grid-template-columns: minmax(0,1fr) max-content; gap: 3px 12px; max-width: 540px; }
+.damage-collections dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+#damageAttackRange { max-width: 310px; margin-bottom: 10px; }
 .damage-page .note { padding: 10px; border: 1px solid #c6d8df; border-radius: 8px; }
 .damage-page .summary { display: grid; gap: 7px; }
 .damage-page .stat { padding: 8px; border-radius: 8px; background: #e4eef1; }
