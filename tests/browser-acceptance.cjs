@@ -1409,7 +1409,46 @@ const server=http.createServer((req,res)=>{
         const top=p.getByLabel('正面裝 頭上',{exact:true});
         await top.selectOption('信仰頭');
         assert.equal(await p.getByLabel('頭上裝備型號',{exact:true}).inputValue(),'400401');
-        assert.ok(await p.getByLabel('頭上第 4 洞附魔',{exact:true}).isVisible());
+        const faithEnchant4=p.getByLabel('頭上第 4 洞附魔',{exact:true});
+        const faithEnchant3=p.getByLabel('頭上第 3 洞附魔',{exact:true});
+        assert.ok(await faithEnchant4.isVisible());
+        assert.deepEqual(await faithEnchant3.locator('option').allTextContents(),[
+          '未附魔','不屈Lv.10（29715）','精弓Lv.10（29100）','金剛Lv.10（29110）',
+          '魔精Lv.10（29080）','博愛Lv.10（29120）','霸氣Lv.10（29070）','銳氣Lv.10（29090）'
+        ]);
+        const faithEffects=p.locator('#damageLoadoutEffects li').filter({hasText:'頭上第 3 洞'});
+        const damageBonus=async key=>Number.parseFloat(await total.locator('[data-bonus-key="'+key+'"]').textContent());
+        const baseFaithMatk=await damageBonus('matkPercent');
+        const baseFaithCrit=await damageBonus('crit');
+        for(const [id,bonuses] of [
+          ['29715',['近距離物理傷害 +44%','誘導攻擊機率 +10%']],
+          ['29100',['遠距離物理傷害 +44%','攻擊後延遲 -10%']],
+          ['29110',['MHP +55%','DEF +500','MDEF +200']],
+          ['29080',['MATK +44%','固定詠唱 -1秒']],
+          ['29120',['治癒量 +55%','MSP +30%']],
+          ['29070',['ATK +44%','HIT +100']],
+          ['29090',['爆擊傷害 +170%','CRI +30']]
+        ]){
+          await faithEnchant3.selectOption(id);
+          const effects=(await faithEffects.allTextContents()).join(' ');
+          for(const bonus of bonuses)assert.ok(effects.includes(bonus),effects);
+          if(id==='29080')assert.equal(await damageBonus('matkPercent'),baseFaithMatk+44);
+          if(id==='29090')assert.equal(await damageBonus('crit'),baseFaithCrit+170);
+        }
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await faithEnchant3.inputValue(),'29090');
+        await p.evaluate(()=>{
+          const key='starro_damage_loadout';
+          const equipped=JSON.parse(localStorage.getItem(key));
+          equipped['frontEnchant0-3']='29072';
+          localStorage.setItem(key,JSON.stringify(equipped));
+        });
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await faithEnchant3.locator('option:checked:disabled').textContent(),'魔精Lv.2（原有設定）');
+        assert.equal(await damageBonus('matkPercent'),baseFaithMatk+8);
+        await faithEnchant3.selectOption('');
+        assert.equal(await faithEnchant3.locator('option[value="29072"]').count(),0);
+        assert.equal(await damageBonus('matkPercent'),baseFaithMatk);
         const topCard=p.getByLabel('頭上卡片',{exact:true});
         await topCard.selectOption('4556');
         const topProfile=p.locator('.damage-front-profile').filter({has:topCard});
