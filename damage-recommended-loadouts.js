@@ -208,7 +208,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭上':{...casterHead,...sss30,enchants:['68752','69823','69803'],cards:[coelacanth]},
     '頭中':{...dimension,enchants:['時間注視者','無視 MDEF 50%',hero],cards:[card('300731','超越的塔奧群卡片')]},
     '頭下':{...lowerIro,enchants:['69599']},
-    '鎧甲':{...dragonMagicTop,...sss30},
+    '鎧甲':{...dragonMagicTop,...sss30,enchants:['特魔尼夫','67446','67459']},
     '武器':{...magic4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':gear('(IRO)毒液盾牌','460185',{...sss30,family:'毒盾'}),
     '披肩':{...capeMagic,...sss30},

@@ -1826,11 +1826,15 @@ const server=http.createServer((req,res)=>{
         await presetType.selectOption('magic');
         await presetStage.selectOption('5');
         assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon,'preview must leave equipped gear alone');
+        const armorPreview=p.locator('#damagePresetContents li').filter({hasText:'鎧甲｜'});
+        assert.match(await armorPreview.textContent(),/魔力星雲Lv\.5.*咒術星團Lv\.5/);
         await applyPreset.click();
         assert.equal(await p.locator('#frontVariant0').inputValue(),'400106');
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69823');
         assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'69803');
         assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'69599');
+        assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'67446');
+        assert.equal(await p.locator('#frontEnchant3-2').inputValue(),'67459');
         assert.equal(await p.locator('#frontCard0').inputValue(),'300680');
         assert.equal(await p.locator('#damageRefine0').inputValue(),'30');
         assert.equal(await p.locator('#damageGrade0').inputValue(),'SSS');
@@ -1964,6 +1968,8 @@ const server=http.createServer((req,res)=>{
           }
         }
         await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'67446');
+        assert.equal(await p.locator('#frontEnchant3-2').inputValue(),'67459');
         assert.equal(await p.locator('#damageCostume2UrStoneStacks').inputValue(),'60');
         assert.equal(await p.locator('#damageCostume3UrStoneStacks').inputValue(),'80');
         assert.equal(await damageBonus('comboDamage'),140);
