@@ -1453,7 +1453,7 @@
     });
     const requiredDefenses = new Set();
     for(const {el,name,stone,ur2,petIssue} of ur2Selections){
-      const {defense,key} = ur2;
+      const {defense,key,stackable} = ur2;
       let note = !applyGear.checked ? '暫停套用' : petIssue;
       if(!note){
         if(defense && ur2.mode===mode)requiredDefenses.add(defense);
@@ -1462,9 +1462,9 @@
           defense:defense ? value($('damageTarget'+defense),NaN) : undefined,
           stacks:value(el.stacks,NaN)
         });
-        note = result.note || (seen.has(stone) ? '同名疊加待確認，試算先計一顆' : '');
+        note = result.note || (!stackable && seen.has(stone) ? '同名疊加待確認，試算先計一顆' : '');
         if(!note){
-          seen.add(stone);
+          if(!stackable)seen.add(stone);
           addStone(key,result.amount);
           note = key==='recastChance' ? '再施放機率 60%，另計期望傷害'
             : key==='element' ? '已套用 +50%，屬性相剋倍率待確認'
