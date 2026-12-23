@@ -245,12 +245,10 @@
   const frontRefineMinimum = 20;
   const frontRefineMaximum = 30;
   const frontGradeOptions = frontGrades.slice(frontGrades.indexOf('A'));
+  const closedFrontSpecs = new Set(['頭中','頭下']);
   const serverEnchantLevels = {
     '龍甲':{4:['Lv.2','Lv.3','特級'],3:['Lv.3','Lv.4','Lv.5','特級']}
   };
-  const cardList = Object.entries(frontReference.cards)
-    .sort(([,a],[,b]) => a[0].localeCompare(b[0],'zh-TW'));
-
   function persistable(element,id){
     element.id = id;
     element.dataset.damagePersist = '';
@@ -297,6 +295,10 @@
     const summary = document.createElement('summary');
     summary.textContent = name+'附魔與結晶';
     details.append(summary);
+    row.gearLink = document.createElement('p');
+    row.gearLink.className = 'tiny';
+    row.gearLink.hidden = true;
+    details.append(row.gearLink);
     row.enchants = [4,3].map(hole => {
       const select = selectField(details,id+'Enchant'+hole,name+'第 '+hole+' 洞附魔',[['未附魔',''],['自訂附魔','custom']]);
       const custom = persistable(document.createElement('input'),id+'EnchantCustom'+hole);
@@ -315,7 +317,11 @@
 
   function refreshShadowEnchant(row,saved){
     const selected = row.equipment.value.normalize('NFKC').trim();
-    const item = row.equipmentOptions.find(([id,[name]]) => id===selected || name.normalize('NFKC')===selected)?.[1];
+    const choice = row.equipmentOptions.find(([id,[name]]) => id===selected || name.normalize('NFKC')===selected);
+    const item = choice?.[1];
+    row.gearLink.hidden = !selected;
+    row.gearLink.replaceChildren();
+    if(selected)row.gearLink.append(equipmentCatalogLink(item?.[0] || selected));
     for(const {hole,select} of row.enchants){
       const previous = saved ? saved[select.id] : select.value;
       frontOptions(select,'未附魔',item ? shadowEnchantReference.pools[item[2]][hole-1] || [] : [],
@@ -361,44 +367,56 @@
       ...card[3].map(text => text+'（條件／效果待核對）')].join(' ・ ') || '卡片效果待確認';
   }
 
+  function equipmentCatalogLink(query,label='查看裝備圖鑑'){
+    const link = document.createElement('a');
+    const params = new URLSearchParams({tab:'equipment',q:query.replace(/\s*\[\d+\]\s*$/,'')});
+    link.href = 'collection.html?'+params+'#catalogSearch';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = label;
+    return link;
+  }
+
+  function frontSpec(index,key){
+    if(closedFrontSpecs.has(frontSlots[index]))return '';
+    return $('damage'+key+index)?.value || '';
+  }
+
   function showFrontCard(row){
     const {index,name,card,cardInfo,summary} = row;
     const selected = card.tagName==='SELECT' ? frontReference.cards[card.value] : null;
     const suffix = card.disabled ? ' ・ 此裝備無卡槽' : '';
     cardInfo.hidden = !card.value.trim();
     cardInfo.textContent = selected
-      ? [selected[0]+'（'+card.value+'）',frontCardText(selected,$('damageRefine'+index)?.value)].join(' ・ ')+suffix
+      ? [selected[0]+'（'+card.value+'）',frontCardText(selected,frontSpec(index,'Refine'))].join(' ・ ')+suffix
       : '自訂卡片效果待確認';
-    summary.textContent = name+'裝備能力、附魔與卡片'+(card.value && !card.disabled ? '・已插卡' : '');
+    if(selected)cardInfo.append(' ・ ',equipmentCatalogLink(selected[0],'查看卡片圖鑑'));
+    summary.textContent = name+'附魔與卡片'+(card.value && !card.disabled ? '・已插卡' : '');
   }
 
-  function showFrontCardPairs(container,pairs=[]){
-    container.hidden = !pairs.length;
-    container.replaceChildren(...pairs.map(([condition,ids,extra]) => {
-      const row = document.createElement('div');
-      const title = document.createElement('strong');
-      title.textContent = condition;
-      const cards = document.createElement('ul');
-      for(const id of ids){
-        const card = frontReference.cards[id];
-        const entry = document.createElement('li');
-        entry.textContent = card[0]+'（'+id+'・'+card[1]+'） ・ '+frontCardText(card);
-        cards.append(entry);
+  function refreshFrontCards(saved){
+    const related = [...new Set(frontProfiles.flatMap(({variant}) =>
+      frontReference.gear[variant?.value]?.[6]?.flatMap(([,cards]) => cards) || []
+    ))];
+    for(const row of frontProfiles){
+      const {name,card,position} = row;
+      const previous = saved?.[card.id] ?? card.value;
+      const allowed = id => [name,position,'全部'].includes(frontReference.cards[id]?.[1]);
+      const ids = related.filter(allowed);
+      frontOptions(card,ids.length ? '未插卡' : '未插卡・無已確認搭配',ids,frontReference.cards,previous);
+      if(previous && !ids.includes(previous) && allowed(previous)){
+        card.add(new Option(frontReference.cards[previous][0]+'（原有卡片）',previous));
+        card.value = previous;
       }
-      const effect = document.createElement('p');
-      effect.textContent = extra.length ? '搭配效果 '+extra.join(' ').replace(/[,，]\s*$/,'') : '搭配效果待確認';
-      row.append(title,effect);
-      if(ids.length)row.append(cards);
-      else row.append('卡片本身效果待確認');
-      return row;
-    }));
+      showFrontCard(row);
+    }
   }
 
   function addFrontProfile(parent,index,name,equipment){
     const group = document.createElement('details');
     group.className = 'damage-front-profile';
     const summary = document.createElement('summary');
-    summary.textContent = name+'裝備能力、附魔與卡片';
+    summary.textContent = name+'附魔與卡片';
     group.append(summary);
     const supportsVariants = ['頭上','頭下','鎧甲','武器'].includes(name);
     const variant = supportsVariants ? selectField(group,'frontVariant'+index,name+'裝備型號',[]) : null;
@@ -406,7 +424,7 @@
     info.className = 'tiny';
     info.hidden = true;
     group.append(info);
-    const cardPairs = document.createElement('div');
+    const cardPairs = document.createElement('p');
     cardPairs.className = 'damage-card-pairs tiny';
     cardPairs.hidden = true;
     group.append(cardPairs);
@@ -414,30 +432,19 @@
       hole,select:selectField(group,'frontEnchant'+index+'-'+hole,name+'第 '+hole+' 洞附魔',[])
     })) : [];
     const position = name.startsWith('頭') ? '頭飾' : name.startsWith('飾品') ? '飾品' : name;
-    const cards = cardList.filter(([,item]) => [name,position,'全部'].includes(item[1]));
-    let card;
-    if(cards.length){
-      card = selectField(group,'frontCard'+index,name+'卡片',[
-        ['未插卡',''],...cards.map(([id,[label]]) => [label+'（'+id+'）',id])
-      ]);
-    }else{
-      card = persistable(document.createElement('input'),'frontCard'+index);
-      card.maxLength = 100;
-      card.placeholder = '道具名稱或編號';
-      labeledControl(group,name+'卡片',card);
-    }
+    const card = selectField(group,'frontCard'+index,name+'卡片',[['未插卡','']]);
     const cardInfo = document.createElement('p');
     cardInfo.className = 'tiny damage-card-info';
     cardInfo.hidden = true;
     group.append(cardInfo);
     parent.append(group);
-    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,card,info,cardInfo,cardPairs});
+    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,card,info,cardInfo,cardPairs,position});
   }
 
   function refreshFrontProfile(row,preserve={}){
     const {name,equipment,variant,enchants,card,info,cardPairs} = row;
+    const family = name==='頭下' ? name : equipment.value;
     if(variant){
-      const family = name==='頭下' ? name : equipment.value;
       const ids = Object.hasOwn(frontReference.families,family) ? frontReference.families[family] : [];
       const typedId = name==='頭下' && equipment.value
         ? ids.find(id => id===equipment.value.trim() || frontReference.gear[id][0]===equipment.value.trim()) : '';
@@ -458,34 +465,32 @@
         select.disabled = enhanceLater;
         select.parentElement.hidden = enhanceLater || !options.length && !levels.length;
       }
-      const base = item ? Object.entries(item[2]).map(([label,value]) => label+' '+value) : [];
-      const passive = item ? item[3].map(effect => frontEffectText(effect)) : [];
-      info.hidden = false;
-      info.textContent = item ? [
-        '公開裝備資料',...base,item[1]===null ? '插卡數待確認' : '卡槽 '+item[1],
-        ...passive,enhanceLater ? '專屬附魔待補' : item[5].length ? '附魔依公開客戶端，繁星差異待確認' : '專屬附魔待確認'
-      ].join(' ・ ') : ids.length ? '選擇實際型號後可查看能力與附魔。' : '專屬能力與附魔待確認。';
-      const official = item && window.StarroOfficialEquipment?.lookup(item[0]+(item[1] ? '['+item[1]+']' : ''));
-      if(official){
-        const link = document.createElement('a');
-        link.href = official.source;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = '台版官方裝備公告';
-        info.append(' ・ ',link);
-      }
       card.disabled = item?.[1]===0;
-      showFrontCardPairs(cardPairs,item?.[6]);
     }
-    showFrontCard(row);
+    const item = frontReference.gear[variant?.value];
+    const familyHasVariants = variant && name!=='頭下' && Object.hasOwn(frontReference.families,family);
+    const lookup = item?.[0] || (familyHasVariants ? '' : equipment.value.trim());
+    info.hidden = !lookup;
+    info.replaceChildren();
+    if(lookup)info.append(equipmentCatalogLink(lookup));
+    if(lookup && (item && !item[5].length || family==='伊斯頭'))info.append(' ・ 專屬附魔待補');
+    const pairedCards = [...new Set(item?.[6]?.flatMap(([,ids])=>ids) || [])];
+    cardPairs.hidden = !pairedCards.length;
+    cardPairs.replaceChildren();
+    if(pairedCards.length)cardPairs.append('搭配卡片 ');
+    for(const [index,id] of pairedCards.entries()){
+      const [label,slot] = frontReference.cards[id];
+      if(index)cardPairs.append(' ／ ');
+      cardPairs.append(equipmentCatalogLink(label,label+'（'+slot+'）'));
+    }
   }
 
   function selectedFrontEffects(records,effects){
     const weapon = {};
     for(const row of frontProfiles){
       const {index,name,equipment,variant,enchants,card} = row;
-      const refine = $('damageRefine'+index)?.value ?? '';
-      const grade = $('damageGrade'+index)?.value || '';
+      const refine = frontSpec(index,'Refine');
+      const grade = frontSpec(index,'Grade');
       const gradeRank = frontGrades.indexOf(grade);
       const item = frontReference.gear[variant?.value];
       const label = item?.[0] || equipment.value.trim();
@@ -533,7 +538,7 @@
           add(source,chosenCard[2],chosenCard[3]);
           if(chosenCard[4]?.length)records.push(source+'・'+chosenCard[4].join('；'));
         }
-      }else if(card.tagName==='INPUT' && card.value.trim())records.push(name+'卡片 '+card.value.trim()+'（效果待確認）');
+      }
     }
     return weapon;
   }
@@ -700,6 +705,7 @@
     }
     const fields = document.createElement('div');
     fields.className = 'damage-front-spec';
+    fields.hidden = closedFrontSpecs.has(text);
     selectField(fields,'damageRefine'+index,text+'精煉',[
       ['未設定',''],...Array.from({length:frontRefineMaximum-frontRefineMinimum+1},(_,offset) => {
         const level = frontRefineMinimum+offset;
@@ -872,8 +878,9 @@
   }catch{}
   for(const profile of frontProfiles){
     refreshFrontProfile(profile,saved);
-    profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.card.value);
   }
+  refreshFrontCards(saved);
+  for(const profile of frontProfiles)profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.card.value);
   for(const row of backSlots){
     refreshShadowEnchant(row,saved);
     refreshShadowDetails(row);
@@ -1337,16 +1344,25 @@
     if(event.target.dataset.frontSpec){
       event.target.querySelector('option:disabled:not(:checked)')?.remove();
       const row = frontProfiles.find(item => 'damageRefine'+item.index===event.target.id);
-      if(row)showFrontCard(row);
+      if(row){
+        if(Number(frontSpec(row.index,'Refine'))>=frontRefineMinimum){
+          const grade = $('damageGrade'+row.index);
+          grade.value = 'SSS';
+          grade.querySelector('option:disabled:not(:checked)')?.remove();
+        }
+        showFrontCard(row);
+      }
     }
     const profile = frontProfiles.find(row => [row.equipment,row.variant,row.card,...row.enchants.map(item => item.select)].includes(event.target));
     if(profile && event.target===profile.equipment){
       refreshFrontProfile(profile);
+      refreshFrontCards();
       if(profile.variant && profile.equipment.value)profile.group.open = true;
     }else if(profile && event.target===profile.variant){
       refreshFrontProfile(profile,{[profile.variant.id]:profile.variant.value});
+      refreshFrontCards();
     }else if(profile && event.target===profile.card){
-      showFrontCard(profile);
+      refreshFrontCards();
     }
     if(event.target.hasAttribute('data-damage-persist')){
       try{

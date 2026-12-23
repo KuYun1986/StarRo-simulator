@@ -980,6 +980,32 @@ const server=http.createServer((req,res)=>{
         });
         await p.getByText('有 1 項收藏未對應', {exact:false}).waitFor();
         assert.equal(await p.locator('#simSelected').textContent(),'1');
+
+        await p.locator('#catalogTabSpecial').click();
+        const usage=p.getByLabel('JRO 收藏用途',{exact:true});
+        assert.deepEqual(await usage.locator('option').allTextContents(),[
+          '全部','物理（34）','法系（25）','通用（133）'
+        ]);
+        await usage.selectOption('physical');
+        await p.locator('#catalogSearch').fill('萬神陣列');
+        assert.equal(await p.locator('#catalogResults input[data-pick-key]').count(),1);
+        await p.getByRole('button',{name:'勾選全部物理（34）',exact:true}).click();
+        const readSelection=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected')));
+        const physics=await readSelection();
+        assert.equal(physics.length,35);
+        assert.ok(physics.includes(ordinary));
+        assert.ok(physics.includes('特殊收藏|197|暴雪天使組合'));
+        assert.ok(!physics.includes('特殊收藏|72|吸血鬼的火花'));
+        await p.getByLabel('物理、法系同時勾選通用',{exact:true}).check();
+        await p.getByRole('button',{name:'勾選全部法系（158）',exact:true}).click();
+        const picked=await readSelection();
+        assert.equal(picked.length,193);
+        assert.ok(picked.includes('特殊收藏|72|吸血鬼的火花'));
+        assert.ok(picked.includes('特殊收藏|196|墮落天使冰蝸牛組合'));
+        assert.ok(!picked.some(key=>key.startsWith('特殊收藏|1001|')));
+        assert.match(await p.locator('#simBulkStatus').textContent(),/已勾選 158 項法系與通用收藏/);
+        await p.locator('#catalogTabCollection').click();
+        assert.ok(await p.locator('#catalogJroUsage').isHidden());
       }
       if(url==='damage.html'){
         const skill=p.getByLabel('技能',{exact:true});
@@ -1147,7 +1173,10 @@ const server=http.createServer((req,res)=>{
           assert.deepEqual(frontSpecOptions[i],['未設定',...Array.from({length:11},(_,offset)=>'+'+(20+offset))]);
           assert.deepEqual(frontSpecOptions[i+1],['未設定','A','S','SS','SSS']);
         }
+        assert.ok(await p.getByLabel('頭中精煉',{exact:true}).isHidden());
+        assert.ok(await p.getByLabel('頭下評級',{exact:true}).isHidden());
         await refine.selectOption('30');
+        assert.equal(await grade.inputValue(),'SSS');
         await grade.selectOption('SSS');
         assert.equal(await refine.locator('option').last().textContent(),'+30');
         assert.equal(await grade.locator('option').last().textContent(),'SSS');
@@ -1279,6 +1308,7 @@ const server=http.createServer((req,res)=>{
           const saved=JSON.parse(localStorage.getItem(key));
           saved.damagePetEquipment='寵物神聖裝甲';
           saved.frontSlot4='測試法杖';
+          saved.frontCard4='27293';
           saved.damageRefine1='17';
           saved.damageGrade1='C';
           saved.damagePetLevel='0';
@@ -1292,6 +1322,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await front.locator('option:checked').textContent(),'測試法杖（原有設定）');
         assert.equal(await p.locator('#damageRefine1 option:checked:disabled').textContent(),'+17（舊設定）');
         assert.equal(await p.locator('#damageGrade1 option:checked:disabled').textContent(),'C（舊設定）');
+        assert.equal(await p.locator('#damageLoadoutEffects li').filter({hasText:'頭中・+17 C'}).count(),0);
         assert.equal(await petLevel.inputValue(),'0');
         assert.equal(await petIntimacy.inputValue(),'normal');
         assert.equal(await petFirst.inputValue(),'MATK');
@@ -1347,9 +1378,13 @@ const server=http.createServer((req,res)=>{
         const armorVariant=p.getByLabel('鎧甲裝備型號',{exact:true});
         await armorVariant.selectOption('450294');
         const kaisar=p.locator('.damage-front-profile').filter({has:armorVariant});
-        assert.match(await kaisar.getByRole('link',{name:'台版官方裝備公告'}).getAttribute('href'),/216107$/);
+        const gearLink=await kaisar.getByRole('link',{name:'查看裝備圖鑑'}).getAttribute('href');
+        assert.equal(new URL(gearLink,base+'/').searchParams.get('q'),'朱比特輕甲-LT');
         const pairings=kaisar.locator('.damage-card-pairs');
-        assert.match(await pairings.textContent(),/滅絕木乃伊犬卡片.*搭配效果 MATK\+100.*MATK \+5%/);
+        assert.match(await pairings.textContent(),/滅絕木乃伊犬卡片（鞋子）/);
+        assert.equal(await p.locator('#frontCard7 option[value="4658"]').count(),1);
+        assert.equal(await p.locator('#frontCard3 option[value="4658"]').count(),0);
+        assert.doesNotMatch(await kaisar.textContent(),/MATK \+150|搭配效果/);
         await armorVariant.selectOption('450386');
         const armorEnchant=p.getByLabel('鎧甲第 4 洞附魔',{exact:true});
         await armorEnchant.selectOption('4714');
@@ -1385,6 +1420,7 @@ const server=http.createServer((req,res)=>{
         const topGrade=p.getByLabel('頭上評級',{exact:true});
         const baseMatkPercent=Number((await total.locator('[data-bonus-key="matkPercent"]').textContent()).slice(0,-1));
         await topRefine.selectOption('20');
+        assert.equal(await topGrade.inputValue(),'SSS');
         assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),(baseMatkPercent+30)+'%');
         for(const selectedGrade of ['A','S','SS','SSS']){
           await topGrade.selectOption(selectedGrade);
@@ -1400,13 +1436,14 @@ const server=http.createServer((req,res)=>{
 
         await p.evaluate(()=>document.querySelector('#frontCard4').closest('details').open=true);
         const weaponCard=p.getByLabel('武器卡片',{exact:true});
-        assert.equal(await weaponCard.locator('option[value="4043"]').count(),1);
-        assert.equal(await p.locator('#frontCard3 option[value="4043"]').count(),0);
-        const beforeCard=await readStage('stage3');
-        await weaponCard.selectOption('27293');
-        assert.ok(await readStage('stage3')>beforeCard);
+        assert.equal(await weaponCard.locator('option[value="4043"]').count(),0);
+        assert.equal(await weaponCard.inputValue(),'27293');
+        assert.match(await weaponCard.locator('option:checked').textContent(),/原有卡片/);
+        const withCard=await readStage('stage3');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/古代邪惡摩艾卡片.*MATK.*已套用/);
         await weaponCard.selectOption('');
+        assert.ok(await readStage('stage3')<withCard);
+        assert.equal(await weaponCard.locator('option[value="27293"]').count(),0);
 
         for(const [slot,source,term,max] of [
           ['頭中','midIdentifyCard','對首領類魔物的魔法攻擊增加','35'],

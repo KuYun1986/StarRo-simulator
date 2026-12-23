@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=20261223-shadow-crystals">
+  <link rel="stylesheet" href="damage.css?v=20261223-equipment-links">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -23,12 +23,11 @@
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
   <script defer src="damage-loadout-effects.js?v=20261223-shadow-crystals"></script>
-  <script defer src="starro-official-equipment.js?v=20261125-verified3"></script>
   <script defer src="front-gear-reference.js?v=20261223-front-grade"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-calculator.js?v=20261223-shadow-crystals"></script>
+  <script defer src="damage-calculator.js?v=20261223-equipment-links"></script>
   <script defer src="skill-multipliers.js?v=20261223-level-285"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
@@ -85,14 +84,13 @@
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
         <h2 id="damageFrontTitle">正面裝</h2>
-        <p class="tiny">展開各部位可選卡片。頭上、頭下、鎧甲與武器的附魔依型號顯示。既有面板已包含的能力請避免重複填入。</p>
+        <p class="tiny">選定裝備型號後，可查看裝備圖鑑並選擇已核對的搭配卡。</p>
         <div class="damage-slots" id="damageFrontSlots"></div>
         <details class="damage-front-specs">
           <summary>精煉與評級</summary>
-          <p class="tiny">A 級累計 D、C、B、A 的道具效果，S、SS、SSS 也會承接。</p>
+          <p class="tiny">精煉選 +20～+30 時自動帶入 SSS，可再調整評級。A 級以上累計 D、C、B、A 的道具效果。</p>
           <div id="damageFrontSpecs"></div>
         </details>
-        <p class="tiny"><a href="https://github.com/z2911902/ROItemSearchApp/tree/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data" target="_blank" rel="noopener">公版裝備及附魔資料</a> ／ <a href="https://ro-collectitem-yuno.netlify.app/" target="_blank" rel="noopener">繁星裝備與卡片資料</a></p>
       </section>
 
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">

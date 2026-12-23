@@ -90,10 +90,6 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-front-profile > summary, .damage-front-profile > label { font-size: .9rem; }
 .damage-front-profile > label:not([hidden]) { display: grid; gap: 3px; margin-bottom: 7px; }
 .damage-front-profile > p { margin: 2px 0 7px; overflow-wrap: anywhere; }
-.damage-card-pairs { display: grid; gap: 7px; margin-bottom: 8px; overflow-wrap: anywhere; }
-.damage-card-pairs > div { padding: 7px; border: 1px solid #c6d8df; border-radius: 7px; }
-.damage-card-pairs :is(p, ul) { margin-block: 3px; }
-.damage-card-pairs ul { padding-inline-start: 18px; }
 .damage-shadow-extra { border-bottom: 1px solid #c6d8df; }
 .damage-shadow-extra > label:not([hidden]) { display: grid; gap: 3px; margin-bottom: 7px; }
 .damage-shadow-extra > p { margin-block: 5px; overflow-wrap: anywhere; }
