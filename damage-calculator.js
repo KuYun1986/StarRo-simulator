@@ -124,6 +124,10 @@
   if(!page)return;
   const $ = id => document.getElementById(id);
   const frontSlots = ['頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品左','飾品右'];
+  const frontEquipmentChoices = {
+    '頭上':['信仰頭','伊斯頭'],'鎧甲':['龍甲','凱薩'],'武器':['懺悔','神話','善惡','黯淡'],
+    '盾牌':['龜盾','石盾','普盾','毒盾'],'披肩':['吉芬','生命','奧林'],'鞋子':['超越','龍靴','萬神','墮落']
+  };
   const frontAffixes = {
     '頭中':{source:'frontMid',links:[['midIdentifyCard','頭中鑑定棒'],['midBookCard','頭中指定書']]},
     '頭下':{source:'frontLow',links:[['lowIdentifyCard','頭下鑑定棒'],['lowBookCard','頭下指定書']]},
@@ -134,7 +138,7 @@
   };
   const costumeSlots = ['競標頭上','競標頭中','競標頭下','競標披肩'];
   const backSlots = [
-    ['影子鎧甲','huajinArmor'],['影子武器'],['影子盾牌'],['影子鞋子','huajinArmor'],
+    ['影子鎧甲','huajinArmor'],['影子手套'],['影子盾牌'],['影子鞋子','huajinArmor'],
     ['影子耳環','huajinAccessory'],['影子墜子','huajinAccessory']
   ].map(([name,source],index) => ({name,source,id:'backSlot'+(index+costumeSlots.length)}));
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
@@ -189,6 +193,7 @@
   let characterPlan;
   const affixFields = [];
   const statPlanInputs = new Map();
+  const numberMenus = new WeakMap();
 
   function persistable(element,id){
     element.id = id;
@@ -217,6 +222,28 @@
     return select;
   }
 
+  function renderNumberMenu(select,config,previous='',pageIndex){
+    const {min,max,step=1,label=String,pageSize=250,includeEmpty=false} = config;
+    const precision = Math.max(...[min,max,step].map(n => String(n).split('.')[1]?.length || 0));
+    const at = index => String(Number((min+index*step).toFixed(precision)));
+    const last = Math.floor((max-min)/step+1e-9);
+    const saved = previous!=='' && Number.isFinite(Number(previous)) && Number(previous)>=min && Number(previous)<=max
+      ? String(Number(previous)) : '';
+    const currentPage = pageIndex ?? (saved===''?0:Math.floor((Number(saved)-min)/step/pageSize));
+    const start = currentPage*pageSize;
+    const end = Math.min(last,start+pageSize-1);
+    const options = includeEmpty || saved==='' ? [new Option('未選擇','')] : [];
+    const amount = index => label(at(index));
+    if(start>0)options.push(new Option('上一段 '+amount(start-pageSize)+'～'+amount(start-1),'@previous'));
+    for(let index=start;index<=end;index++)options.push(new Option(amount(index),at(index)));
+    if(at(last)!==String(max) && end===last)options.push(new Option(label(String(max)),String(max)));
+    if(end<last)options.push(new Option('下一段 '+amount(end+1)+'～'+amount(Math.min(last,end+pageSize)),'@next'));
+    if(saved!=='' && !options.some(option=>option.value===saved))options.unshift(new Option(label(saved),saved));
+    select.replaceChildren(...options);
+    select.value = saved;
+    numberMenus.set(select,{config,pageIndex:currentPage,value:saved});
+  }
+
   function addCostumeFields(parent,slotName,slotIndex){
     const details = document.createElement('details');
     const summary = document.createElement('summary');
@@ -234,12 +261,10 @@
     const row = document.createElement('div');
     row.className = 'damage-affix';
     const select = selectField(row,id,'第 '+number+' 詞',[['未選擇','']]);
+    select.dataset.affixChoice = '';
     select.setAttribute('aria-label',slotName+'第 '+number+' 詞');
     select.parentElement.hidden = fixed;
-    const amount = persistable(document.createElement('input'),id+'Value');
-    amount.type = 'number';
-    amount.inputMode = 'decimal';
-    if(fixed)amount.dataset.damageOptionalAffix = '';
+    const amount = persistable(document.createElement('select'),id+'Value');
     amount.setAttribute('aria-label',slotName+'第 '+number+' 詞數值');
     const description = document.createElement('p');
     description.id = id+'Effect';
@@ -262,15 +287,14 @@
     amount.parentElement.hidden = !hasValue;
     amount.required = hasValue && !field.fixed;
     if(hasValue){
-      amount.min = item.min;
-      amount.max = item.max;
-      amount.step = item.step;
-      amount.value = previous || (field.fixed ? '' : String(item.min));
       const unit = item.unit.startsWith('%') ? '%' : item.unit;
       const suffix = item.unit.startsWith('%') ? item.unit.slice(1) : '';
+      renderNumberMenu(amount,{min:item.min,max:item.max,step:item.step,includeEmpty:field.fixed,label:n=>n+unit},
+        previous || (field.fixed ? '' : String(item.min)));
       description.textContent = (item.effect ? item.effect+' ' : '')+item.min+'～'+item.max+unit+suffix;
     }else{
-      amount.value = select.value && !item ? previous : '';
+      numberMenus.delete(amount);
+      amount.replaceChildren(new Option('',select.value && !item ? previous : ''));
       description.textContent = item?.effect || (select.value && !item ? '此詞條未列於目前詞池，請核對後重新選擇。' : '');
     }
     description.hidden = !description.textContent;
@@ -280,7 +304,7 @@
   function validateAffixAmount({amount,status,fixed}){
     const invalid = (amount.required || fixed) && !amount.validity.valid;
     amount.setAttribute('aria-invalid',String(invalid));
-    status.textContent = invalid ? '請輸入範圍內的有效數值。' : '';
+    status.textContent = invalid ? '請選擇範圍內的有效數值。' : '';
     status.hidden = !invalid;
   }
 
@@ -304,7 +328,7 @@
         const inTenths = unit === '0.1秒';
         options.set(name,{
           min:inTenths ? min/10 : min,max:inTenths ? max/10 : max,
-          unit:inTenths ? '秒' : unit,step:inTenths ? '0.1' : number <= 3 || STARRO_EQUIPMENT_AFFIXES[source] ? '1' : 'any',
+          unit:inTenths ? '秒' : unit,step:inTenths || unit==='秒' ? 0.1 : 1,
           effect:effect || (min === null ? name : '')
         });
       }
@@ -328,7 +352,12 @@
   frontSlots.forEach((text,index) => {
     const parent = $('damageFrontSlots');
     const id = 'frontSlot'+index;
-    slot(parent,id,text,'正面裝');
+    const equipment = frontEquipmentChoices[text];
+    if(equipment){
+      const select = selectField(parent,id,text==='鎧甲'?'衣服（鎧甲）':text,[['未選擇',''],...equipment.map(name=>[name,name])]);
+      select.setAttribute('aria-label','正面裝 '+text);
+      select.dataset.frontEquipment = '';
+    }else slot(parent,id,text,'正面裝');
     const affixes = frontAffixes[text];
     if(affixes){
       const details = document.createElement('details');
@@ -466,6 +495,10 @@
   });
 
   const savedFields = [...page.querySelectorAll('[data-damage-persist]')];
+  const petRefineMenu = $('damagePetRefine');
+  const petVitMenu = $('damagePetVit');
+  renderNumberMenu(petRefineMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:31,label:n=>'+'+n},'0');
+  renderNumberMenu(petVitMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:131},'0');
   let saved;
   try{
     saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
@@ -473,8 +506,15 @@
       const savedValue = saved?.[input.id];
       if(input.type === 'checkbox'){
         if(typeof savedValue === 'boolean')input.checked = savedValue;
-      }else if(typeof savedValue === 'string' && (input.tagName !== 'SELECT' ||
-        [...input.options].some(option => option.value === savedValue))){
+      }else if(typeof savedValue === 'string'){
+        if(numberMenus.has(input)){
+          renderNumberMenu(input,numberMenus.get(input).config,savedValue || '0');
+          continue;
+        }
+        if(input.tagName==='SELECT' && ![...input.options].some(option=>option.value===savedValue)){
+          if(!input.hasAttribute('data-front-equipment'))continue;
+          input.add(new Option(savedValue+'（原有設定）',savedValue));
+        }
         input.value = savedValue;
       }
     }
@@ -683,7 +723,8 @@
   }
 
   function value(input, empty = 0){
-    return input.value === '' ? empty : input.validity.valid ? input.valueAsNumber : NaN;
+    if(input.value==='')return empty;
+    return input.validity.valid ? Number(input.value) : NaN;
   }
 
   function renderDamage(){
@@ -834,13 +875,21 @@
     if(event.key === collectionSimulation.progressKey || event.key === null)refreshCollection();
   });
   page.addEventListener('input', event => {
+    const numberMenu = numberMenus.get(event.target);
+    if(numberMenu){
+      const selected = event.target.value;
+      if(selected==='@previous' || selected==='@next'){
+        renderNumberMenu(event.target,numberMenu.config,numberMenu.value,numberMenu.pageIndex+(selected==='@next'?1:-1));
+        return;
+      }
+      numberMenu.value = selected;
+    }
     const affix = affixFields.find(field => field.select === event.target || field.amount === event.target);
     if(affix?.select === event.target)updateAffixAmount(affix);
     if(affix?.amount === event.target)validateAffixAmount(affix);
     if(event.target.hasAttribute('data-damage-persist')){
       try{
-        const validFields = savedFields.filter(input =>
-          (!input.required && !input.hasAttribute('data-damage-optional-affix')) || input.validity.valid);
+        const validFields = savedFields.filter(input => !input.required || input.validity.valid);
         const loadout = Object.fromEntries(validFields.map(input => [
           input.id,input.type === 'checkbox' ? input.checked : input.value
         ]));

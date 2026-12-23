@@ -24,7 +24,7 @@
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
   <script defer src="damage-loadout-effects.js?v=20261223-equipment-affixes"></script>
   <script defer src="character-stat-points.js?v=20261223"></script>
-  <script defer src="damage-calculator.js?v=20261223-level-285"></script>
+  <script defer src="damage-calculator.js?v=20261223-equipment-menus"></script>
   <script defer src="skill-multipliers.js?v=20261223-level-285"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
@@ -138,7 +138,7 @@
             </select>
           </label>
           <label id="damagePetVitField" hidden>純粹 VIT
-            <input id="damagePetVit" type="number" value="0" min="0" step="1" inputmode="numeric" data-damage-persist>
+            <select id="damagePetVit" data-damage-persist></select>
           </label>
           <p id="damagePetInfo" class="tiny" hidden></p>
         </div>
@@ -146,7 +146,7 @@
           <summary>寵物裝備</summary>
           <div id="damagePetEquipmentFields"></div>
           <label>寵物裝備精煉
-            <input id="damagePetRefine" type="number" value="0" min="0" step="1" inputmode="numeric" data-damage-persist>
+            <select id="damagePetRefine" data-damage-persist></select>
           </label>
           <div id="damagePetAffixes"></div>
           <p class="tiny"><a href="identify.html#petEquipmentIdentifyCard" target="_blank" rel="noopener">寵物裝備詞池與洗詞試算</a></p>
