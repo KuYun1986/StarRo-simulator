@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues} = require('../damage-calculator.js');
-const {evaluateEffects,runeEffects} = require('../damage-loadout-effects.js');
+const {evaluateEffects,runeEffects,petGearEffects,petEffects} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -110,4 +110,31 @@ test('selected affixes and leveled runes use the active mode and combat conditio
     base:'魔法攻擊時,5%機率觸發全屬性魔法傷害+100%,持續5秒',
     refine:'強化每+5,觸發機率+3%',permanent:'強化每+3,全屬性魔法傷害+2%'
   },6).effects,[{name:'全屬性魔法傷害',value:4,unit:'%'}]);
+});
+
+test('verified pet gear applies the correct intimacy tier, level intervals and refinements', () => {
+  const armor='進階寵物神聖裝甲';
+  const gear=(name,intimacy,level,refine)=>petGearEffects(name,{intimacy,level,refine});
+  assert.deepEqual(gear(armor,'normal',10,2).map(effect=>effect.value),[20,20,20]);
+  assert.deepEqual(gear(armor,'friendly',10,2).map(effect=>effect.value),[30,30,30,7,7]);
+  assert.deepEqual(gear(armor,'close',10,2).map(effect=>effect.value),[50,50,50,20,20]);
+  const necklace=gear('進階寵物銀月項鍊','close',9,4);
+  assert.deepEqual(necklace.map(({name,value})=>[name,value]),[
+    ['SPL',70],['CON',70],['CRT',70],['魔法終傷',27],['無視魔法特殊抗性',20]
+  ]);
+  const earrings=gear('進階寵物夢境耳環','close',10,4);
+  assert.equal(evaluateEffects(earrings,{mode:'physical'}).panel.get('final'),30);
+  assert.equal(evaluateEffects(earrings,{mode:'magic'}).panel.has('final'),false);
+  assert.equal(gear('寵物銀月項鍊','close',10,4),null);
+});
+
+test('pet eggs expose skills and apply verified target and defense conditions', () => {
+  const condition={mode:'magic',element:'dark',race:'formless'};
+  const low=petEffects('9185',{baseLevel:99,baseVit:0});
+  assert.equal(evaluateEffects(low.effects,condition).panel.size,0);
+  const eligible=petEffects('9185',{baseLevel:100,baseVit:0});
+  assert.deepEqual([...evaluateEffects(eligible.effects,condition).panel],[['element',10],['race',10]]);
+  assert.deepEqual([...evaluateEffects(eligible.effects,{...condition,race:'other'}).panel],[['element',10]]);
+  assert.deepEqual(petEffects('9163',{baseLevel:100,baseVit:29}).effects,[{name:'DEF',value:60},{name:'MDEF',value:6}]);
+  assert.deepEqual(petEffects('9165',{baseLevel:1,baseVit:0}).description,['可使用 化學鎧甲保護 Lv.5']);
 });

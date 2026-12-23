@@ -323,6 +323,11 @@
     $('damageBackSlots').append(costume);
   });
   backSlots.forEach((text,index) => slot($('damageBackSlots'),'backSlot'+(index+costumeSlots.length),text,'反面裝'));
+  selectField($('damagePetSelectField'),'damagePetSelection','寵物',[
+    ['未選擇',''],...StarroDamageLoadout.pets.map(({id,name}) => [name,id]),['自訂寵物','custom']
+  ]);
+  selectField($('damagePetLevelField'),'damagePetLevel','寵物等級',
+    Array.from({length:11},(_,level) => ['+'+level,String(level)]));
   const petCollections = new Set([
     '異常乖巧的女武神','異常乖巧的魔劍士','異常乖巧的魔王','異常乖巧的絕望之神'
   ]);
@@ -398,6 +403,7 @@
       }
     }
   }catch{}
+  if(typeof saved?.damagePetSelection !== 'string' && $('damagePetName').value.trim())$('damagePetSelection').value = 'custom';
   refreshAffixOptions(saved);
   const legacyCostumeNames = Object.fromEntries(Object.entries(saved ?? {}).filter(
     ([key,value]) => /^backSlot[0-3]$/.test(key) && typeof value === 'string' && value
@@ -442,13 +448,40 @@
     list.append(name,value);
   }
 
-  function loadoutEffects(mode,range){
+  function loadoutEffects(mode,range,detailed){
     const effects = [];
     const records = [];
-    const petName = $('damagePetName').value.trim();
-    const pet = $('damagePetEquipment').value;
-    if(petName)records.push('寵物・'+petName+'（能力待補）');
-    if(pet)records.push(pet+'・已選裝備，基礎能力待確認');
+    const petId = $('damagePetSelection').value;
+    const petName = petId==='custom' ? $('damagePetName').value.trim() : '';
+    const petEquipment = $('damagePetEquipment').value;
+    const petLevel = Number($('damagePetLevel').value);
+    const petRefine = value($('damagePetRefine'),NaN);
+    const intimacy = $('damagePetIntimacy');
+    const baseLevelField = detailed && mode==='physical' ? $('detail-BLV') : skillCalculator.querySelector('input[name="BLV"]');
+    const petData = StarroDamageLoadout.petEffects(petId,{
+      baseLevel:baseLevelField ? value(baseLevelField,NaN) : 285,baseVit:value($('damagePetVit'))
+    });
+    const equipmentInfo = StarroDamageLoadout.petGearInfo(petEquipment);
+    const wrongPet = Boolean(equipmentInfo && petData && equipmentInfo.owner.id!==petId);
+    $('damagePetNameField').hidden = petId!=='custom';
+    $('damagePetVitField').hidden = petId!=='9163';
+    $('damageTargetElementField').hidden = $('damageTargetRaceField').hidden = petId!=='9185';
+    $('damagePetInfo').hidden = !petData;
+    $('damagePetInfo').textContent = petData ? '編號 '+petId+'・'+petData.description.join('。')+'。' : '';
+    if(petData){
+      records.push(petData.pet.name+'・寵物等級 +'+petLevel+'・'+petData.description[0]);
+      effects.push(...petData.effects.map(effect => ({...effect,source:petData.pet.name})));
+    }else if(petName || petLevel){
+      records.push('寵物・'+(petName || '未選擇')+'（等級 +'+petLevel+'、能力待補）');
+    }
+    if(petEquipment){
+      const name = petEquipment+(equipmentInfo?'（編號 '+equipmentInfo.id+'）':'')+'・'+
+        intimacy.selectedOptions[0].textContent+'・寵物等級 +'+petLevel+
+        (Number.isFinite(petRefine) ? '・精煉 +'+petRefine : '・精煉待修正');
+      const petEffects = StarroDamageLoadout.petGearEffects(petEquipment,{intimacy:intimacy.value,level:petLevel,refine:petRefine});
+      records.push(name+(wrongPet ? '（適用 '+equipmentInfo.owner.name+'）' : petEffects ? '' : '（基礎能力待確認）'));
+      if(petEffects && !wrongPet)effects.push(...petEffects.map(effect => ({...effect,source:petEquipment})));
+    }
     const stoneSlots = [...costumeSlots.map((name,index) => [name,'damageCostume'+index+'UrStone']),['寵物裝備','damagePetUrStone']];
     for(const [name,id] of stoneSlots){
       const stone = $(id).value;
@@ -461,7 +494,8 @@
       const amount = field.amount.required ? value(field.amount,NaN) : null;
       const blocked = !item ? '詞池待核對'
         : field.amount.required && !Number.isFinite(amount) ? '數值待修正'
-        : field.source==='pet' && !pet ? '先選擇寵物裝備' : '';
+        : field.source==='pet' && !petEquipment ? '先選擇寵物裝備'
+        : field.source==='pet' && wrongPet ? '所選寵物與裝備不相符' : '';
       effects.push({source:field.slotName+' 第 '+field.number+' 詞',name,value:amount,unit:item?.unit,description:item?.effect,blocked});
     }
     for(const {selected,levelSelect,set,series} of runeRows){
@@ -488,7 +522,8 @@
     }
     const result = StarroDamageLoadout.evaluateEffects(applyGear.checked ? effects
       : effects.map(effect => ({...effect,blocked:'暫停套用'})),{
-      mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,area:$('damageAttackArea').value
+      mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
+      area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value
     });
     const entries = result.results.map(({source,name,value,unit='',description,note}) =>
       source+'・'+name+(Number.isFinite(value)?' '+displayEffect.format(value)+unit:'')+
@@ -506,7 +541,7 @@
   function updateSkillBonuses(gearStats){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
-    const bonuses = Object.fromEntries(['POW','SPL','CON','STR','INT','DEX','LUK','MHP','MSP','MHP%','MSP%','技能終傷%']
+    const bonuses = Object.fromEntries(['POW','SPL','CON','CRT','STR','INT','DEX','LUK','MHP','MSP','MHP%','MSP%','技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
     if(Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
       skillCalculator.additionalBonuses = bonuses;
@@ -542,7 +577,7 @@
     $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
     const range = $('damageAttackRange').value;
-    const gear = loadoutEffects(mode,range);
+    const gear = loadoutEffects(mode,range,detailed);
     const stats = updateSkillBonuses(gear.skill);
     const gearValue = key => gear.panel.get(key)||0;
     const baseAttack = value($(mode === 'magic' ? 'damageMatk' : 'damageAtk'),NaN);
@@ -592,7 +627,7 @@
         const bonus = detailed && magic && !critical && key==='critFinal' ? 0 : (detailed ? advanced[key] : 0)+gearValue(key);
         if(bonus)appendTotal(totals,key,label,bonus,'%');
       }
-      for(const key of ['STR','INT','DEX','LUK','POW','SPL','CON','MHP','MSP','MHP%','MSP%']){
+      for(const key of ['STR','INT','DEX','LUK','POW','SPL','CON','CRT','MHP','MSP','MHP%','MSP%']){
         if(stats[key])appendTotal(totals,key,key,stats[key],key.endsWith('%')?'%':'');
       }
     }
@@ -652,6 +687,7 @@
       refreshCollection();
       return;
     }
+    if(event.target.name==='BLV' && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist'))renderDamage();
   });

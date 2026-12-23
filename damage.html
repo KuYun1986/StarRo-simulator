@@ -97,11 +97,27 @@
         <p class="tiny">展開四件競標服飾，各可設定五個詞條。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
         <div class="damage-slots" id="damageBackSlots"></div>
         <div class="damage-slots damage-pet-slot">
-          <label>寵物<input id="damagePetName" type="text" placeholder="輸入寵物名稱" maxlength="100" data-damage-persist></label>
+          <div id="damagePetSelectField"></div>
+          <label id="damagePetNameField" hidden>自訂寵物名稱<input id="damagePetName" type="text" maxlength="100" data-damage-persist></label>
+          <div id="damagePetLevelField"></div>
+          <label>親密度
+            <select id="damagePetIntimacy" aria-label="寵物親密度" data-damage-persist>
+              <option value="normal">普通</option>
+              <option value="friendly">有點親密</option>
+              <option value="close">非常親密</option>
+            </select>
+          </label>
+          <label id="damagePetVitField" hidden>純粹 VIT
+            <input id="damagePetVit" type="number" value="0" min="0" step="1" inputmode="numeric" data-damage-persist>
+          </label>
+          <p id="damagePetInfo" class="tiny" hidden></p>
         </div>
         <details class="damage-pet-equipment">
           <summary>寵物裝備</summary>
           <div id="damagePetEquipmentFields"></div>
+          <label>寵物裝備精煉
+            <input id="damagePetRefine" type="number" value="0" min="0" step="1" inputmode="numeric" data-damage-persist>
+          </label>
           <div id="damagePetAffixes"></div>
           <p class="tiny"><a href="identify.html#petEquipmentIdentifyCard" target="_blank" rel="noopener">寵物裝備詞池與洗詞試算</a></p>
         </details>
@@ -153,6 +169,20 @@
             <option value="">請選擇</option>
             <option value="normal">一般魔物</option>
             <option value="boss">首領類魔物</option>
+          </select>
+        </label>
+        <label id="damageTargetElementField" hidden>目標屬性
+          <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="dark">闇屬性</option>
+            <option value="other">其他屬性</option>
+          </select>
+        </label>
+        <label id="damageTargetRaceField" hidden>目標種族
+          <select id="damageTargetRace" aria-label="目標種族" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="formless">無形</option>
+            <option value="other">其他種族</option>
           </select>
         </label>
         <label>攻擊位置
@@ -211,7 +241,7 @@
         </details>
       </details>
       <div class="damage-collections">
-        <label><input type="checkbox" id="damageUseGear" checked data-damage-persist> 套用裝備詞條與符文</label>
+        <label><input type="checkbox" id="damageUseGear" checked data-damage-persist> 套用裝備、寵物與符文加成</label>
         <p class="tiny">若面板已包含這些加成，可取消套用以免重複計算。</p>
         <p class="tiny" id="damageActiveFormula"></p>
         <dl id="damageTotalValues" aria-label="公式使用的面板與加成"></dl>

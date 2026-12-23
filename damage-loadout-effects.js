@@ -14,6 +14,10 @@ const StarroDamageLoadout = (() => {
   register(['S.MATK','SMATK'],'smatk','magic');
   register(['C.RATE','CRATE'],'crate');
   register(['暴擊傷害%','爆擊傷害%'],'crit');
+  register(['物理終傷%'],'final','physical');
+  register(['魔法終傷%'],'final','magic');
+  register(['對闇屬性敵人傷害%'],'element',null,'闇屬性');
+  register(['對無形敵人傷害%'],'race',null,'無形');
   register(['遠距離攻擊增加%','遠距離物理傷害%','遠距離物理攻擊%','UR服飾魔法書(遠攻)%'],'range','physical','遠距離');
   register(['近距離物理傷害增加%','近距離物理傷害%','近距離物理攻擊%','UR服飾魔法書(近攻)%'],'range','physical','近距離');
   register(['全屬性魔法傷害增加%','全屬性魔法攻擊力%','全屬性魔法傷害%','全屬性魔法攻擊%','UR服飾魔法書(元素魔法)%'],'elementMagic','magic');
@@ -40,7 +44,7 @@ const StarroDamageLoadout = (() => {
     register(['對首領類魔物的'+type+'攻擊增加%'],'rank',mode,'首領');
   }
 
-  const skillStats = new Map(['POW','SPL','CON','STR','INT','DEX','LUK','MHP','MSP','MHP%','MSP%'].map(name => [name,name]));
+  const skillStats = new Map(['POW','SPL','CON','CRT','STR','INT','DEX','LUK','MHP','MSP','MHP%','MSP%'].map(name => [name,name]));
   for(const [name,key] of [
     ['MAXHP','MHP'],['MAXSP','MSP'],['MAXHP%','MHP%'],['MAXSP%','MSP%'],
     ['全屬性','ALL'],['全屬性增加','ALL'],['全特殊屬性','全特殊屬性'],['全特殊屬性增加','全特殊屬性']
@@ -50,12 +54,13 @@ const StarroDamageLoadout = (() => {
     return name.normalize('NFKC').trim().toUpperCase()+(unit.startsWith('%') ? '%' : '');
   }
 
-  function evaluateEffects(effects,{mode,attackRange,rank,position,area}){
+  function evaluateEffects(effects,{mode,attackRange,rank,position,area,element,race}){
     const panel = new Map();
     const skill = new Map();
     const conditions = {
       '近距離':attackRange==='近距離','遠距離':attackRange==='遠距離','首領':rank==='boss',
-      '背面':position==='back','範圍':area==='area','單體':area==='single'
+      '背面':position==='back','範圍':area==='area','單體':area==='single',
+      '闇屬性':element==='dark','無形':race==='formless'
     };
     const results = effects.map(effect => {
       const {name,value,unit='',blocked} = effect;
@@ -111,7 +116,61 @@ const StarroDamageLoadout = (() => {
     return {effects,pending};
   }
 
-  return {evaluateEffects,runeEffects};
+  // In-game tooltips supplied for item IDs 68763, 69476 and 69475.
+  const petGear = new Map([
+    ['進階寵物神聖裝甲',{id:'68763',petId:'9185',stats:['POW','SPL','CRT'],base:20,final:[7,10],types:['物理','魔法'],interval:1,perInterval:1}],
+    ['進階寵物銀月項鍊',{id:'69476',petId:'9163',stats:['SPL','CON','CRT'],base:30,final:[12,15],types:['魔法'],interval:2,perInterval:3}],
+    ['進階寵物夢境耳環',{id:'69475',petId:'9165',stats:['POW','CON','CRT'],base:30,final:[12,15],types:['物理'],interval:2,perInterval:3}]
+  ]);
+
+  const pets = [
+    {id:'9185',name:'(JRO) 蘭特克力斯寵物蛋',skill:'聖母之祈福 Lv.5',minBase:100},
+    {id:'9163',name:'(JRO) 魔王夢羅克寵物蛋',skill:'光之障壁 Lv.1',minBase:100},
+    {id:'9165',name:'(JRO) 絕望之神夢羅克寵物蛋',skill:'化學鎧甲保護 Lv.5'}
+  ];
+
+  function petEffects(id,{baseLevel,baseVit}){
+    const pet = pets.find(pet => pet.id===id);
+    if(!pet)return null;
+    const skill = '可使用 '+pet.skill;
+    const active = !pet.minBase || baseLevel >= pet.minBase;
+    const description = [active ? skill : 'Base Lv. '+pet.minBase+' 起'+skill];
+    const effects = [];
+    if(id==='9185'){
+      const blocked = active ? '' : 'Base Lv. 100 起套用';
+      effects.push({name:'對闇屬性敵人傷害',value:10,unit:'%',blocked},{name:'對無形敵人傷害',value:10,unit:'%',blocked});
+      description.push('Base Lv. 100 起，對闇屬性、無形敵人的物理／魔法傷害各 +10%');
+    }
+    if(id==='9163'){
+      const steps = Math.floor(Math.max(0,baseVit||0)/10);
+      effects.push({name:'DEF',value:steps*30},{name:'MDEF',value:steps*3});
+      description.push('純粹 VIT 每 10 點給予 DEF +30、MDEF +3');
+    }
+    return {pet,effects,description};
+  }
+
+  function petGearEffects(name,{intimacy,level,refine}){
+    const item = petGear.get(name);
+    if(!item)return null;
+    const tier = intimacy==='close' ? 2 : intimacy==='friendly' ? 1 : 0;
+    const extraRefine = tier===2 && Number.isInteger(refine) && refine >= 0 ? refine*5 : 0;
+    const extraLevel = tier===2 ? Math.floor(level/item.interval)*item.perInterval : 0;
+    const effects = item.stats.map(name => ({name,value:item.base+tier*10+extraRefine}));
+    if(tier){
+      for(const type of item.types)effects.push({name:type+'終傷',value:item.final[tier-1]+extraLevel,unit:'%'});
+    }
+    if(extraRefine && item.types.length===1){
+      effects.push({name:'無視'+item.types[0]+'特殊抗性',value:extraRefine,unit:'%'});
+    }
+    return effects;
+  }
+
+  function petGearInfo(name){
+    const item = petGear.get(name);
+    return item && {id:item.id,owner:pets.find(pet => pet.id===item.petId)};
+  }
+
+  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,pets,petEffects};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = StarroDamageLoadout;
