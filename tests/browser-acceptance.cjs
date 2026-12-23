@@ -1441,7 +1441,7 @@ const server=http.createServer((req,res)=>{
         await formulaMode.selectOption('detailed');
         assert.equal(await total.locator('[data-bonus-key="traitMatk"]').textContent(),'750');
         const detailedSection=p.locator('#damageDetailedFields');
-        if(!await detailedSection.evaluate(element=>element.open))await detailedSection.locator('summary').click();
+        if(!await detailedSection.evaluate(element=>element.open))await detailedSection.locator(':scope > summary').click();
         const traitMatk=p.getByLabel('素質 MATK',{exact:true});
         const manualTraitMatk=await traitMatk.inputValue();
         await traitMatk.clear();
