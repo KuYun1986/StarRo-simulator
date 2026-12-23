@@ -144,7 +144,7 @@ function equipmentFilters(item){
 function equipmentInfo(item){
   const info=equipDetail(item.name);
   if(!item.twro)return info;
-  const sameItem=info.itemId===item.twro.id ? info : {};
+  const sameItem=!info.itemId || info.itemId===item.twro.id ? info : {};
   return {...sameItem,itemId:item.twro.id,type:sameItem.type||STARRO_EQUIPMENT_SEARCH.displayType(item.twro.slots),
     twroOnly:true,twroId:item.twro.id};
 }
