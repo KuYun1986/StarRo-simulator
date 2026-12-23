@@ -1,0 +1,124 @@
+/* Public Renewal reference. Each skill stores its ID, max level and cooldown in milliseconds. */
+const STARRO_SKILL_COOLDOWNS = (() => {
+  const source = 'https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/skill_db.yml';
+  const records = {
+    "風暴衝擊":[2017,1,0], // RK_STORMBLAST
+    "風暴斬擊":[5213,5,350], // DK_STORMSLASH
+    "天龍氣息":[6001,10,500], // DK_DRAGONIC_BREATH
+    "狂暴粉碎":[5211,5,350], // DK_MADNESS_CRUSHER
+    "天龍擊刺":[6502,5,500], // DK_DRAGONIC_PIERCE
+    "聖十字雨":[5267,10,2400], // IG_CROSS_RAIN
+    "瞬間斬擊":[5266,10,700], // IG_OVERSLASH
+    "盾牌投擲":[5265,5,700], // IG_SHIELD_SHOOTING
+    "光芒之矛":[6503,10,700], // IG_RADIANT_SPEAR
+    "帝國十字":[6504,5,400], // IG_IMPERIAL_CROSS
+    "冰刃斬":[5237,5,450], // AG_FROZEN_SLASH
+    "豔紅魔矢":[5235,5,300], // AG_CRIMSON_ARROW
+    "毀滅彗星":[2213,5,20000], // WL_COMET
+    "神秘幻滅":[5217,5,4000], // AG_MYSTERY_ILLUSION
+    "超自然波":[2449,5,5000], // SO_PSYCHIC_WAVE
+    "雷霆陣地":[5370,5,2000], // EM_LIGHTNING_LAND
+    "灼熱岩漿":[5372,5,2000], // EM_CONFLAGRATION
+    "鑽石風暴":[5369,5,1000], // EM_DIAMOND_STORM
+    "大地驅動":[5373,5,1000], // EM_TERRA_DRIVE
+    "超自然流動":[6517,5,[10000,8000,6000,4000,2000]], // EM_PSYCHIC_STREAM
+    "戰斧熔滅":[5295,5,700], // MT_AXE_STOMP
+    "強力粉碎":[6004,10,500], // MT_MIGHTY_SMASH
+    "三連雷射":[6003,5,350], // MT_TRIPLE_LASER
+    "閃光衝擊波":[6002,10,500], // MT_SPARK_BLASTER
+    "強力掃擊":[6507,5,500], // MT_POWERFUL_SWING
+    "能量加農砲":[6508,5,1250], // MT_ENERGY_CANNONADE
+    "爆炸炸藥":[6005,5,700], // BO_EXPLOSIVE_POWDER
+    "強酸禁地":[5343,5,500], // BO_ACIDIFIED_ZONE_FIRE, BO_ACIDIFIED_ZONE_GROUND, BO_ACIDIFIED_ZONE_WATER, BO_ACIDIFIED_ZONE_WIND
+    "手推車加農砲":[2477,5,0], // GN_CARTCANNON
+    "粉塵爆炸":[6510,5,500], // BO_DUST_EXPLOSION
+    "混亂的荊棘":[6006,10,700], // BO_MAYHEMIC_THORNS
+    "十字斬":[2022,5,350], // GC_CROSSIMPACT
+    "暗影刺擊":[5291,5,350], // SHC_SHADOW_STAB
+    "野蠻衝擊":[5287,10,700], // SHC_SAVAGE_IMPACT
+    "心靈震波":[379,10,250], // ASC_BREAKER
+    "十字斬擊":[6511,5,1000], // SHC_CROSS_SLASH
+    "深淵墜落":[5317,5,30000], // ABC_FROM_THE_ABYSS
+    "狂暴射擊":[5322,10,350], // ABC_FRENZY_SHOT
+    "連鎖射擊":[5316,5,1000], // ABC_CHAIN_REACTION_SHOT
+    "追跡突擊":[6513,5,700], // ABC_CHASING_BREAK
+    "追跡射擊":[6514,5,750], // ABC_CHASING_SHOT
+    "深淵火焰":[6515,5,700], // ABC_ABYSS_FLAME
+    "靈巧刺擊":[5320,10,700], // ABC_DEFT_STAB
+    "致命威脅":[2284,10,0], // SC_FATALMENACE
+    "聖光打擊(書)":[5283,10,500], // CD_PETITIO
+    "聖光打擊(錘)":[5283,10,500], // CD_PETITIO
+    "制裁謳歌":[5273,10,750], // CD_ARBITRIUM
+    "神聖之花":[6518,5,700], // CD_DIVINUS_FLOS
+    "虎砲":[2330,10,3000], // SR_TIGERCANNON
+    "爆破衝擊":[5244,5,700], // IQ_EXPOSION_BLASTER
+    "第三擊 癒治":[5251,5,700], // IQ_THIRD_PUNISH
+    "烈火氣彈":[5243,10,3500], // IQ_MASSIVE_F_BLASTER
+    "火焰彈":[5252,5,1000], // IQ_THIRD_FLAME_BOMB
+    "漸進狙擊":[5334,10,350], // WH_CRESCIVE_BOLT
+    "毀滅風暴":[5330,10,700], // WH_GALESTORM
+    "磐石陷阱":[5332,5,2500], // WH_SOLIDTRAP
+    "深盲陷阱":[5331,5,2500], // WH_DEEPBLINDTRAP
+    "急速陷阱":[5333,5,2500], // WH_SWIFTTRAP
+    "火焰陷阱":[5335,5,2500], // WH_FLAMETRAP
+    "金屬狂怒":[5356,5,400], // TR_METALIC_FURY
+    "節奏射擊":[5355,5,350], // TR_RHYTHMSHOOTING
+    "大暴雨":[2418,5,[5000,5500,6000,6500,7000]], // WM_SEVERE_RAINSTORM
+    "節奏搖擺":[6521,5,400], // TR_RHYTHMICAL_WAVE
+    "飛刀-扭曲":[5485,10,350], // SS_KUNAIWAIKYOKU
+    "飛刀-旋轉":[5486,5,2000], // SS_KUNAIKAITEN
+    "飛刀-曲折":[5487,10,2000], // SS_KUNAIKUSSETSU
+    "飛刀-噩夢":[5494,1,1000], // SS_HITOUAKUMU
+    "風魔飛鏢-掌握":[5483,10,1000], // SS_FUUMASHOUAKU
+    "風魔飛鏢-構築":[5484,10,700], // SS_FUUMAKOUCHIKU
+    "詭影狩獵":[5480,10,300], // SS_KAGEGARI
+    "詭影舞動":[5481,10,400], // SS_KAGENOMAI
+    "詭影閃光":[5482,10,500], // SS_KAGEGISSEN
+    "詭影-噩夢":[5493,1,1000], // SS_KAGEAKUMU
+    "火焰砲":[5488,10,700], // SS_SEKIENHOU
+    "冷焰砲":[5489,10,500], // SS_REIKETSUHOU
+    "雷電砲":[5490,10,700], // SS_RAIDENPOU
+    "金龍砲":[5491,10,300], // SS_KINRYUUHOU
+    "暗戰砲":[5492,10,500], // SS_ANTENPOU
+    "暗黑龍-噩夢":[5495,1,1000], // SS_ANKOKURYUUAKUMU
+    "海市蜃樓":[5479,1,3000], // SS_SHINKIROU
+    "滲透":[5477,5,[1500,1250,1000,750,500]], // SS_SHIMIRU
+    "致命融化":[5476,5,[6000,5000,4000,3000,2000]], // SS_TOKEDASU
+    "消除噩夢":[5478,1,15000], // SS_AKUMUKESU
+    "夜裡的警惕":[5405,5,500], // NW_THE_VIGILANTE_AT_NIGHT
+    "獨一槍彈":[5406,5,350], // NW_ONLY_ONE_BULLET
+    "螺旋射擊":[5407,5,500], // NW_SPIRAL_SHOOTING
+    "洞中急火":[5411,5,1000], // NW_HASTY_FIRE_IN_THE_HOLE
+    "落空手榴彈":[5412,5,4500], // NW_GRENADES_DROPPING
+    "狂野射擊":[5500,5,750], // NW_WILD_SHOT
+    "午夜墜落":[5501,5,700], // NW_MIDNIGHT_FALLEN
+    "地面重力":[5459,10,5000], // HN_GROUND_GRAVITATION
+    "地獄毀滅":[5458,10,[2500,2300,2100,1900,1700,1500,1300,1100,900,700]], // HN_HELLS_DRIVE
+    "新霜凍術":[5457,10,3000], // HN_JACK_FROST_NOVA
+    "巨型音速投擲":[5452,10,350], // HN_MEGA_SONIC_BLOW
+    "連續盾擊衝撞":[5453,10,350], // HN_SHIELD_CHAIN_RUSH
+    "玄鹿砲":[5446,7,300], // SH_HYUN_ROK_CANNON
+    "玄鹿葉風":[5445,7,4500], // SH_HYUN_ROKS_BREEZE
+    "鐵虎咆哮":[5436,7,1000], // SH_HOWLING_OF_CHUL_HO
+    "鐵虎空心爪":[5435,7,[1150,1000,850,700,550,400,250]], // SH_CHUL_HO_SONIC_CLAW
+    "鐵虎亂舞":[5506,7,700], // SH_CHUL_HO_BATTERING
+    "天晨一陽":[5466,5,700], // SKE_NOON_BLAST
+    "天晨一月":[5469,5,700], // SKE_MIDNIGHT_KICK
+    "四方神符":[5430,5,1000], // SOA_TALISMAN_OF_FOUR_BEARING_GOD
+    "死靈淨化":[5425,5,1000], // SOA_EXORCISM_OF_MALICIOUS_SOUL
+    "雷霆召喚":null,
+    "大地尖刺":null,
+  };
+
+  function lookup(name,skillLevel){
+    if(!Object.hasOwn(records,name) || !records[name])return null;
+    const [id,maxLevel,cooldown] = records[name];
+    const level = Number.isInteger(skillLevel) && skillLevel>0 ? Math.min(skillLevel,maxLevel) : maxLevel;
+    const ms = Array.isArray(cooldown) ? cooldown[level-1] : cooldown;
+    return {seconds:ms/1000,level,source:source+'#:~:text=-%20Id%3A%20'+id};
+  }
+
+  return {lookup};
+})();
+
+if(typeof module!=='undefined' && module.exports)module.exports = STARRO_SKILL_COOLDOWNS;

@@ -2,8 +2,10 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
-const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage} = require('../damage-calculator.js');
+const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
+const skillCooldowns = require('../skill-cooldown-reference.js');
+const collectionSimulation = require('../collection-simulation-core.js');
 const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
   advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
 
@@ -26,6 +28,29 @@ test('stat-based instant cast applies seven uses per second and respects cooldow
   assert.equal(instantCastDamage(NaN,110,1000).score,null);
 });
 
+test('Renewal cooldown distinguishes zero, unknown and rank-dependent values',()=>{
+  assert.equal(skillCooldowns.lookup('冰刃斬').seconds,0.45);
+  assert.equal(skillCooldowns.lookup('毀滅彗星').seconds,20);
+  assert.equal(skillCooldowns.lookup('致命威脅').seconds,0);
+  assert.equal(skillCooldowns.lookup('滲透',2).seconds,1.25);
+  assert.equal(skillCooldowns.lookup('滲透').seconds,0.5);
+  assert.equal(skillCooldowns.lookup('雷霆召喚'),null);
+  assert.equal(skillCooldowns.lookup('__proto__'),null);
+});
+
+test('cast margin and cooldown margin preserve independent thresholds',()=>{
+  assert.deepEqual(castRequirements(210,109,0.45,-0.6),{castMargin:-1,cooldownMargin:0.15,remaining:0});
+  assert.deepEqual(castRequirements(210,110,0.7,-0.6),{castMargin:0,cooldownMargin:-0.1,remaining:0.1});
+  assert.equal(castRequirements(210,110,null,-0.6).cooldownMargin,null);
+});
+
+test('collection cooldown honors the named skill and excludes conditional bonuses',()=>{
+  const {map} = collectionSimulation.parseDirect('DEX+6、技能冷卻時間-0.05秒。技能「冰刃斬」及「豔紅魔矢」的冷卻時間-0.2秒。精煉+10時，技能冷卻-1秒。');
+  assert.equal(collectionCooldown(map,'豔紅魔矢'),-0.25);
+  assert.equal(collectionCooldown(map,'毀滅彗星'),-0.05);
+  assert.equal(map.get('DEX'),6);
+});
+
 test('recommendable stats prioritize DEX and INT within both point budgets',()=>{
   const basic = [['VIT',95],['LUK',75],['AGI',55],['STR',30]];
   const traits = [['SPL',110],['CON',110],['CRT',110]];
@@ -39,6 +64,17 @@ test('recommendable stats prioritize DEX and INT within both point budgets',()=>
     if(level<200)assert.equal(plan.SPL,0);
     if(level===285)assert.deepEqual([plan.DEX,plan.INT,plan.SPL,plan.CON,plan.CRT],[130,130,110,110,110]);
   }
+});
+
+test('redistributing surplus casting stats preserves the threshold and point budget',()=>{
+  const basic = [['VIT',85],['AGI',70],['LUK',65],['STR',25]];
+  const traits = [['SPL',110],['CON',110],['CRT',110]];
+  const original = characterStats.recommendCastStats(285,basic,traits);
+  const plan = characterStats.reallocateCastStats(original,basic,35,'INT');
+  assert.ok(characterStats.summarize(plan).valid);
+  assert.equal(2*plan.DEX+plan.INT,2*original.DEX+original.INT-35);
+  assert.equal(plan.SPL,110);
+  assert.ok(plan.VIT>=original.VIT);
 });
 
 test('cooldown effects combine flat seconds and milliseconds while respecting disabled equipment',()=>{

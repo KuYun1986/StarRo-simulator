@@ -29,6 +29,10 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 }
 .damage-preset-controls #damageUndoPreset { background: #fff; color: #27655e; }
 .damage-preset-controls button:focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
+.damage-cast-comparison { width: 100%; border-collapse: collapse; margin-block: 8px; font-size: .875rem; }
+.damage-cast-comparison caption { font-weight: 700; text-align: start; margin-bottom: 4px; }
+.damage-cast-comparison th, .damage-cast-comparison td { border-bottom: 1px solid #b5ced1; padding: 6px 4px; text-align: start; }
+.damage-cast-comparison [aria-current="true"] { background: #e2eeed; }
 #damagePresetStatus:empty { display: none; }
 .damage-applied-stats {
   margin-block: 10px;

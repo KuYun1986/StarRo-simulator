@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=instant-cast-dps">
+  <link rel="stylesheet" href="damage.css?v=skill-cooldown-presets">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -33,8 +33,9 @@
   <script defer src="damage-recommended-loadouts.js?v=recommended-stats"></script>
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
-  <script defer src="damage-calculator.js?v=instant-cast-dps"></script>
-  <script defer src="skill-multipliers.js?v=skill-balance"></script>
+  <script defer src="skill-cooldown-reference.js?v=1"></script>
+  <script defer src="damage-calculator.js?v=skill-cooldown-presets"></script>
+  <script defer src="skill-multipliers.js?v=skill-cooldown-presets"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -115,10 +116,16 @@
           </select>
         </label>
         <button id="damageApplyPreset" type="button">套用推薦配裝</button>
+        <button id="damageApplyTunedPreset" type="button" disabled>套用門檻推薦</button>
         <button id="damageUndoPreset" type="button" hidden>復原套用</button>
       </div>
       <label><input id="damageApplyPresetStats" type="checkbox" checked data-damage-persist> 同時套用推薦配點</label>
-      <p class="tiny">配點先補 DEX、INT。填入技能基礎冷卻後，若套裝仍有冷卻，優先配置一顆冷卻石。可復原套用。</p>
+      <p class="tiny">五階以目前技能、等級、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
+      <table class="damage-cast-comparison">
+        <caption>五階配裝門檻</caption>
+        <thead><tr><th scope="col">階段</th><th scope="col">素質無變動詠唱</th><th scope="col">零冷卻</th><th scope="col">門檻推薦</th></tr></thead>
+        <tbody id="damagePresetCastComparison"></tbody>
+      </table>
       <p id="damagePresetStatus" role="status" class="tiny"></p>
       <div id="damageAppliedGearSection" class="damage-applied-stats" hidden>
         <h3 id="damageAppliedGearTitle">目前配裝的已知加成</h3>
@@ -210,6 +217,9 @@
             <input id="damageBaseCooldown" type="number" min="0" step="0.001" inputmode="decimal">
           </label>
           <input id="damageSkillCooldowns" type="hidden" data-damage-persist>
+          <p class="tiny"><a id="damageCooldownReference" target="_blank" rel="noopener" hidden>Renewal 技能冷卻</a>
+            <span id="damageCooldownSource"></span></p>
+          <button id="damageResetSkillCooldown" type="button" hidden>還原基礎冷卻</button>
           <p class="tiny">以 2 × DEX ＋ INT ≥ 530 判定素質無變動詠唱。套用角色配點時會自動帶入。 <a href="https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54" target="_blank" rel="noopener">Renewal 門檻</a></p>
         </details>
         <div class="damage-result" role="status">

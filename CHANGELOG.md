@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-24｜技能冷卻與五階門檻推薦
+
+- 選技能自動帶入已核對的基礎冷卻，依技能等級切換，保留繁星手填覆寫。 [Renewal 技能庫](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/skill_db.yml)
+- 五階顯示素質無變動詠唱與零冷卻差額，按已勾選收藏、競標、冷卻石與冷卻書提供可套用的配點和石頭調整。
+
 ## 2026-12-24｜無詠唱 DPS 與古雲配點
 
 - 傷害區按有效 2 × DEX ＋ INT 判定素質無變動詠唱，達標時顯示最高每秒 7 下的減傷後 DPS，並依技能冷卻限制出手。 [Renewal 素質門檻](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54)

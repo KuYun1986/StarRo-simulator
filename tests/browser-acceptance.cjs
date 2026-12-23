@@ -2597,6 +2597,7 @@ const server=http.createServer((req,res)=>{
         await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
         await p.getByText('無詠唱、冷卻與 DPS',{exact:true}).click();
         const cooldown=p.locator('#damageBaseCooldown');
+        await cooldown.fill('0');
         await p.locator('#damageCastDex').fill('210');
         await p.locator('#damageCastInt').fill('109');
         assert.equal(await p.locator('#damageDps').textContent(),'—');
@@ -2621,6 +2622,41 @@ const server=http.createServer((req,res)=>{
         await undoPreset.click();
         assert.equal(await p.locator('#damagePlan-DEX').inputValue(),originalDex);
         assert.equal(await applyPlan.isChecked(),false);
+        const comparison=p.locator('#damagePresetCastComparison');
+        assert.equal(await comparison.locator('tr').count(),5);
+        await job.selectOption('禁咒魔導士');
+        await skill.selectOption('毀滅彗星');
+        assert.equal(await cooldown.inputValue(),'20');
+        await skill.selectOption('冰刃斬');
+        assert.equal(await cooldown.inputValue(),'0.45');
+        await cooldown.fill('0.55');
+        await skill.selectOption('毀滅彗星');
+        assert.equal(await cooldown.inputValue(),'20');
+        await skill.selectOption('冰刃斬');
+        assert.equal(await cooldown.inputValue(),'0.55');
+        await p.locator('#damageResetSkillCooldown').click();
+        assert.equal(await cooldown.inputValue(),'0.45');
+        await p.evaluate(()=>{
+          const item={group:'自訂收藏',row:299999,name:'驗收無詠收藏',effect:'DEX+70、INT+35、技能冷卻時間-0.15秒。'};
+          localStorage.setItem('starro_collection_selected',JSON.stringify(['自訂收藏|299999|驗收無詠收藏']));
+          window.StarroConfig.replace({features:{catalog:{items:[item]}}});
+          const book=document.getElementById('damageCostume0Affix5');
+          book.value='UR服飾魔法書(冷卻)';
+          book.dispatchEvent(new Event('input',{bubbles:true}));
+          const seconds=document.getElementById('damageCostume0Affix5Value');
+          seconds.value='0.6';
+          seconds.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        await applyCollection.check();
+        await presetStage.selectOption('1');
+        const first=comparison.locator('tr[data-stage="1"]');
+        assert.match(await first.textContent(),/餘 .*點/);
+        assert.match(await first.textContent(),/冷卻石換成/);
+        await p.getByRole('button',{name:'套用門檻推薦',exact:true}).click();
+        assert.equal(await p.locator('#damageCostume0Affix5').inputValue(),'UR服飾魔法書(冷卻)');
+        assert.notEqual(await p.locator('#damageCostume3UrStone').inputValue(),'冷卻石');
+        assert.match(await p.locator('#damageCastStatus').textContent(),/素質無變動詠唱 · 53\d／530/);
+        assert.match(await p.locator('#damageCooldownStatus').textContent(),/技能無冷卻/);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
