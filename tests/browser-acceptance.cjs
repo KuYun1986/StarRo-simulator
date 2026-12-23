@@ -984,26 +984,31 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogTabSpecial').click();
         const usage=p.getByLabel('JRO 收藏用途',{exact:true});
         assert.deepEqual(await usage.locator('option').allTextContents(),[
-          '全部','物理（34）','法系（25）','通用（133）'
+          '全部','物理（30）','法系（23）','通用（139）'
         ]);
         await usage.selectOption('physical');
         await p.locator('#catalogSearch').fill('萬神陣列');
         assert.equal(await p.locator('#catalogResults input[data-pick-key]').count(),1);
-        await p.getByRole('button',{name:'勾選全部物理（34）',exact:true}).click();
+        await p.getByRole('button',{name:'勾選全部物理（30）',exact:true}).click();
         const readSelection=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected')));
         const physics=await readSelection();
-        assert.equal(physics.length,35);
+        assert.equal(physics.length,31);
         assert.ok(physics.includes(ordinary));
         assert.ok(physics.includes('特殊收藏|197|暴雪天使組合'));
         assert.ok(!physics.includes('特殊收藏|72|吸血鬼的火花'));
+        assert.ok(!physics.includes('特殊收藏|124|古代塔奧群組合'));
+        assert.ok(!physics.includes('特殊收藏|175|封印MVP組合(2)'));
         await p.getByLabel('物理、法系同時勾選通用',{exact:true}).check();
-        await p.getByRole('button',{name:'勾選全部法系（158）',exact:true}).click();
+        await p.getByRole('button',{name:'勾選全部法系（162）',exact:true}).click();
         const picked=await readSelection();
         assert.equal(picked.length,193);
         assert.ok(picked.includes('特殊收藏|72|吸血鬼的火花'));
+        assert.ok(picked.includes('特殊收藏|124|古代塔奧群組合'));
+        assert.ok(picked.includes('特殊收藏|175|封印MVP組合(2)'));
+        assert.ok(picked.includes('特殊收藏|176|封印MVP組合(3)'));
         assert.ok(picked.includes('特殊收藏|196|墮落天使冰蝸牛組合'));
         assert.ok(!picked.some(key=>key.startsWith('特殊收藏|1001|')));
-        assert.match(await p.locator('#simBulkStatus').textContent(),/已勾選 158 項法系與通用收藏/);
+        assert.match(await p.locator('#simBulkStatus').textContent(),/已勾選 162 項法系與通用收藏/);
         await p.locator('#catalogTabCollection').click();
         assert.ok(await p.locator('#catalogJroUsage').isHidden());
       }
