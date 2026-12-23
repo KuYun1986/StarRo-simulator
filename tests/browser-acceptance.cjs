@@ -2559,6 +2559,31 @@ const server=http.createServer((req,res)=>{
         await p.locator('#frontEnchant2-4').selectOption('69594');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/頭下專屬附魔 絕望之神的魂火Lv\.5/);
         assert.equal(await p.locator('#frontCatalogId3').inputValue(),'2301');
+        await talisman.fill('空中要塞護身符');
+        await p.getByLabel('護身符精煉',{exact:true}).selectOption('20');
+        await p.getByLabel('護身符評級',{exact:true}).selectOption('A');
+        await p.getByLabel('護身符第 3 洞附魔',{exact:true}).selectOption('69954');
+        await p.getByLabel('護身符第 4 洞附魔',{exact:true}).selectOption('69963');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/空中怒焰 Lv\.3 D 級・ATK \+400（已套用）/);
+        await talisman.fill('拜歐斯護身符');
+        assert.equal(await p.locator('#frontEnchant10-4').inputValue(),'');
+        await p.locator('#frontEnchant10-4').selectOption('69902');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/冥夜怒焰 Lv\.5 B 級・P\.ATK \+6（已套用）/);
+        await p.getByLabel('正面裝 鞋子',{exact:true}).selectOption('超越');
+        await p.locator('.damage-front-specs summary').click();
+        await p.getByLabel('鞋子精煉',{exact:true}).selectOption('20');
+        await p.getByLabel('鞋子第 3 洞附魔',{exact:true}).selectOption('69439');
+        await p.getByLabel('鞋子第 4 洞附魔',{exact:true}).selectOption('69435');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/國王施密特的鬥志 Lv\.5 S 級・全階級物理傷害 \+30%（已套用）/);
+        await p.getByLabel('超越鞋 LT 的覺醒效果已觸發',{exact:true}).check();
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/覺醒餓熊威力（已觸發）・POW \+100（角色素質）/);
+        await p.getByLabel('正面裝 鞋子',{exact:true}).selectOption('萬神');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/萬神殿之靴.*?全體型物理傷害 \+60%（已套用）/);
+        assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/國王施密特的鬥志 Lv\.5 S 級|覺醒餓熊威力（已觸發）/);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await talisman.inputValue(),'拜歐斯護身符');
+        assert.equal(await p.locator('#frontEnchant10-4').inputValue(),'69902');
+        assert.equal(await p.locator('#frontEnchant7-4').inputValue(),'69435');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
