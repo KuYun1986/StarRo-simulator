@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=final-multipliers">
+  <link rel="stylesheet" href="damage.css?v=equipment-search">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -26,11 +26,12 @@
   <script defer src="front-gear-reference.js?v=penitent-sword-mace"></script>
   <script defer src="damage-weapon-reference.js?v=penitent-sword-mace"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
-  <script defer src="shadow-enchant-reference.js?v=huajin-equipment"></script>
+  <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-recommended-loadouts.js?v=moral-weapon-enchants"></script>
+  <script defer src="damage-recommended-loadouts.js?v=shadow-presets"></script>
+  <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
-  <script defer src="damage-calculator.js?v=skill-balance"></script>
+  <script defer src="damage-calculator.js?v=equipment-shadow-presets"></script>
   <script defer src="skill-multipliers.js?v=skill-balance"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -131,6 +132,15 @@
       <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
         <h2 id="damageFrontTitle">正面裝</h2>
         <p class="tiny">選定裝備型號後，可查看裝備圖鑑並選擇已核對的搭配卡。</p>
+        <details id="damageEquipmentSearch" class="damage-plan-group">
+          <summary>搜尋圖鑑加入配裝</summary>
+          <div class="damage-fields">
+            <label>加入部位 <select id="damageEquipmentSearchSlot" aria-label="加入部位"></select></label>
+            <label>裝備名稱或編號 <input id="damageEquipmentSearchQuery" type="search" aria-label="裝備名稱或編號" maxlength="120" autocomplete="off"></label>
+          </div>
+          <p id="damageEquipmentSearchStatus" class="tiny" role="status"></p>
+          <ul id="damageEquipmentSearchResults" class="damage-equipment-search-results"></ul>
+        </details>
         <div class="damage-slots" id="damageFrontSlots"></div>
         <details class="damage-front-specs">
           <summary>精煉與評級</summary>
@@ -183,8 +193,23 @@
       <section class="card damage-section damage-equipment" aria-labelledby="damageBackTitle">
         <h2 id="damageBackTitle">反面裝</h2>
         <p class="tiny">展開四件競標服飾，各可設定五個詞條。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
+        <details class="damage-plan-group">
+          <summary>影子裝備預設</summary>
+          <p class="tiny">套用六件 +10 裝備，並清除這六個部位原有的評級、附魔和詞條。</p>
+          <div class="damage-fields">
+            <label>影子階段<select id="damageShadowPreset" aria-label="影子階段">
+              <option value="master">入門・職業大師</option><option value="basic">初階・猛瑪／真魔力</option>
+              <option value="middle">中階・猛瑪／真魔力</option><option value="advanced">高階・華金六件</option>
+            </select></label>
+            <label>影子配裝類型<select id="damageShadowPresetType" aria-label="影子配裝類型">
+              <option value="">依目前傷害類型</option><option value="physical">物理・猛瑪</option><option value="magic">法系・真魔力</option>
+            </select></label>
+          </div>
+          <button id="damageApplyShadowPreset" type="button">套用影子裝備</button>
+          <p id="damageShadowPresetStatus" role="status" class="tiny"></p>
+        </details>
         <div class="damage-slots" id="damageBackSlots"></div>
-        <p class="tiny">影子評級合計 <output id="damageShadowGradeTotal">0</output>。評級會套用到已勾選的對應收藏。</p>
+        <p class="tiny">影子裝備未指定精煉時採 +10。影子評級合計 <output id="damageShadowGradeTotal">0</output>。</p>
         <div class="damage-slots damage-slot-card damage-pet-slot" data-slot="寵物" role="group" aria-label="寵物設定">
           <div id="damagePetSelectField"></div>
           <label id="damagePetNameField" hidden>自訂寵物名稱<input id="damagePetName" type="text" maxlength="100" data-damage-persist></label>

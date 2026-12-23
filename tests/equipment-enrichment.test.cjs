@@ -5,6 +5,16 @@ const test=require('node:test');
 const vm=require('node:vm');
 const official=require('../starro-official-equipment.js');
 const helper=require('../starro-equipment-enrichment.js');
+test('the imported TWRO index records compatible slots and matching detailed descriptions',()=>{
+ const {items}=require('../data/twro-equipment-index.json');
+ const descriptions=require('../data/twro-equipment-descriptions.json');
+ assert.ok(Object.keys(items).length>=10000);
+ assert.equal(Object.keys(items).length,Object.keys(descriptions).length);
+ assert.deepEqual(items['2301'],['棉襯衫',['鎧甲'],0,false]);
+ assert.match(descriptions['2301'],/系列\s*[:：]\s*鎧甲/);
+ assert.deepEqual(items['24681'].slice(0,2),['影子神力猛瑪之力耳環',['影子耳環']]);
+ assert.deepEqual(items['1270047'].slice(0,2),['影子清澈神盾',['影子盾牌']]);
+});
 test('catalog equipment restores imported line breaks and retains TWRO supplemental details',()=>{
  const browser={window:{}};
  for(const file of ['catalog-reference-data.js','catalog-twro-item-descriptions.js','catalog-reference-lookup.js']){

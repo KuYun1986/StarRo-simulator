@@ -1,3 +1,59 @@
+/* Shadow groups share the same slot order in the selector and the 古雲 recommendations. */
+const STARRO_DAMAGE_SHADOW_PRESETS = (() => {
+  const slots = ['影子鎧甲','影子手套','影子盾牌','影子鞋子','影子耳環','影子墜子'];
+  const names = ['鎧甲','手套','盾牌','戰靴','耳環','墜子'];
+  const jobNames = {
+    '天籟頌者':'天籟頌者&樂之舞靈',
+    '樂之舞靈':'天籟頌者&樂之舞靈',
+    '月影忍者/疾風忍者':'疾風忍者&流浪忍者'
+  };
+  const masterHands = [{name:'影子大師手套',id:'24792'},{name:'影子大師神盾',id:'24793'}];
+  const basicHands = [{name:'影子純淨手套',id:'24880'},{name:'影子純淨神盾'}];
+  const middleHands = [{name:'影子純淨聖潔手套',id:'24882'},{name:'影子清澈神盾',id:'1270047'}];
+
+  function master(job=''){
+    const jobName = jobNames[job] || job;
+    return slots.map((slot,index)=>{
+      if(index===1 || index===2)return {...masterHands[index-1],refine:10};
+      const name = '影子'+jobName+names[index];
+      const entry = Object.entries(STARRO_SHADOW_ENCHANTS.gear).find(([,row])=>row[0]===name && row[1]===slot);
+      return {name:entry ? name : '影子大師'+names[index],id:entry?.[0],refine:10};
+    });
+  }
+
+  function mineral(mode,level,middle=false,topCrystal=false){
+    const magic = mode==='magic';
+    const prefix = magic ? '真魔力礦石' : '神力猛瑪之力';
+    const ids = magic ? ['24675','24676','24677','24678'] : ['24679','24680','24681','24682'];
+    const crystal = [magic ? '元素魔法' : '元素物理',level];
+    const set = ids.map((id,index)=>({name:'影子'+prefix+['鎧甲','戰靴','耳環','墜子'][index],id,refine:10,crystal}));
+    const hands = (middle ? middleHands : basicHands).map(item=>({...item,refine:10,crystal:topCrystal ? ['暴傷',10] : crystal}));
+    return [set[0],...hands,...set.slice(1)];
+  }
+
+  function huajin(mode){
+    const ids = ['1270017','1270018','1270019','1270020','1270021','1270022'];
+    const names = ['鎧甲','手套','神盾','戰靴','耳環','墜子'];
+    const magic = mode==='magic';
+    const enchants = [magic ? '魔法範圍終傷' : '對全階級終傷','對全屬性終傷','對全體型終傷','對全種族終傷',
+      magic ? '技能傷害' : '物理範圍終傷','技能終傷（乘算）'];
+    return ids.map((id,index) => ({
+      name:'(JRO)華麗金屬'+names[index], id, refine:10, grade:'S',
+      crystal:[index===5 ? '特殊暴傷' : '暴傷',10],
+      affix:index>=4 ? ['全技能傷害',15] : null,
+      enchants:[enchants[index]]
+    }));
+  }
+
+  function select(tier,mode,job){
+    if(tier==='master')return master(job);
+    if(tier==='advanced')return huajin(mode);
+    return mineral(mode,tier==='middle' ? 6 : 4,tier==='middle');
+  }
+
+  return {master,mineral,huajin,select};
+})();
+
 /* 古雲一至五階，摘自玩家提供的繁星裝備攻略。最低建議值只用於明確的詞綴。 */
 const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const gear = (name, id, options = {}) => ({name, id, ...options});
@@ -75,36 +131,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     alternatives:'地獄後補霸氣、致命或集中，披肩卡選升級職業卡。'
   });
 
-  // The order matches the equipment slots displayed on the damage page.
-  const master = ['鎧甲','手套','盾牌','鞋子','耳環','墜子']
-    .map(name => ({name:'影子大師'+name, refine:9}));
-  const pureGloves = {name:'影子純淨聖潔手套', id:'24882', refine:10};
-  const pureShield = {name:'影子清澈光芒神盾', id:'1270049', refine:10};
-  function mineral(mode, level, final = false){
-    const magic = mode==='magic';
-    const prefix = magic ? '真魔力礦石' : '神力猛瑪';
-    const ids = magic ? ['24675','24676','24677','24678'] : ['24679','24680','24339','24340'];
-    const crystal = [magic ? '元素魔法' : '元素物理',level];
-    const names = ['鎧甲','戰靴','耳環','墜子'];
-    const set = ids.map((id,index) => ({name:'影子'+prefix+names[index], id, refine:10, crystal}));
-    const glove = {name:'影子雜念手套',refine:10};
-    const shield = {name:'影子腐朽神盾',refine:10};
-    return [set[0],{...(final ? pureGloves : glove), crystal:final ? ['暴傷',10] : crystal},
-      {...(final ? pureShield : shield), crystal:final ? ['暴傷',10] : crystal}, ...set.slice(1)];
-  }
-  function huajin(mode){
-    const ids = ['1270017','1270018','1270019','1270020','1270021','1270022'];
-    const names = ['鎧甲','手套','盾牌','戰靴','耳環','墜子'];
-    const magic = mode==='magic';
-    const enchants = [magic ? '魔法範圍終傷' : '對全階級終傷','對全屬性終傷','對全體型終傷','對全種族終傷',
-      magic ? '技能傷害' : '物理範圍終傷','技能終傷（乘算）'];
-    return ids.map((id,index) => ({
-      name:'(JRO)華麗金屬'+names[index], id, refine:10, grade:'S',
-      crystal:[index===5 ? '特殊暴傷' : '暴傷',10],
-      affix:index>=4 ? ['全技能傷害',15] : null,
-      enchants:[enchants[index]]
-    }));
-  }
+  const {master,mineral,huajin} = STARRO_DAMAGE_SHADOW_PRESETS;
 
   const magic1 = {
     '頭上':gear('時間次元符文冠冕（禁咒魔導士範本）','400535',{...a14,cards:[gryphon]}),
@@ -234,14 +261,14 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const earlyMagicStones = ['魔法範圍石','抗魔反石','魔法範圍石','冷卻石'];
   return {
     physical:[
-      {front:physical1, shadow:master, stones:earlyPhysicalStones,
+      {front:physical1, shadow:master(), stones:earlyPhysicalStones,
         notes:'限量四件可補無視物理抗性。此配裝採已具技爆的情境。'},
       {front:physical2, shadow:mineral('physical',4), stones:earlyPhysicalStones,
         notes:'生命披肩、戰靴與徽章配同天氣。背面開始選 S 服飾書。'},
-      {front:physical3, shadow:mineral('physical',6), pet:{name:'深淵騎士',level:10},
+      {front:physical3, shadow:mineral('physical',6,true), pet:{name:'深淵騎士',level:10},
         stones:['物理範圍石','抗物反石','屬性詛咒石','物理範圍石'], petStone:'物理範圍石',
-        notes:'寵物也可按冷卻需求選齊爾。影子手盾可選純淨與清澈，競標建議物範、屬性詛咒及背刺。同名石疊加待確認。'},
-      {front:physical4, shadow:mineral('physical',8,true), pet:{name:'深淵騎士',level:10}, petStone:'再次施放石',
+        notes:'寵物也可按冷卻需求選齊爾。競標建議物範、屬性詛咒及背刺。同名石疊加待確認。'},
+      {front:physical4, shadow:mineral('physical',8,true,true), pet:{name:'深淵騎士',level:10}, petStone:'再次施放石',
         stones:['近距離物理終傷石','物理連擊石','爆擊連擊石','背刺石'],
         notes:'遠距職業改遠距離物理終傷石。競標優先補物理抗性穿透、反射減傷、死亡不掉 BUFF 與背刺／物範。'},
       {front:physical5, shadow:huajin('physical'), pet:{id:'9165',level:10,gear:'進階寵物夢境耳環'},
@@ -249,14 +276,14 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
         notes:'競標四件目標含背刺 280%、物範 160%。兩顆物理滲透石依目標 DEF 加總，每滿 10 點合計 +4.8%。華金技終乘區與手盾自詠詞待確認。寵裝終傷石依近／遠距選。'}
     ],
     magic:[
-      {front:magic1, shadow:master, stones:earlyMagicStones,
+      {front:magic1, shadow:master(), stones:earlyMagicStones,
         notes:'限量四件優先補無視魔法抗性。此配裝採已具技爆的情境，同名石疊加待確認。'},
       {front:magic2, shadow:mineral('magic',4), stones:earlyMagicStones,
         notes:'生命披肩、戰靴與徽章配同天氣。背面開始選 S 服飾書；天使波利是普通收藏。'},
-      {front:magic3, shadow:mineral('magic',6), pet:{name:'白色騎士',level:10},
+      {front:magic3, shadow:mineral('magic',6,true), pet:{name:'白色騎士',level:10},
         stones:earlyMagicStones, petStone:'魔法範圍石',
         notes:'進階寵物星辰手鐲 #67514 與魔法範圍石 Lv.3 為過渡建議，寵裝效果待確認。競標優先魔法範圍書。'},
-      {front:magic4, shadow:mineral('magic',8,true), pet:{name:'白色騎士',level:10}, petStone:'再次施放石',
+      {front:magic4, shadow:mineral('magic',8,true,true), pet:{name:'白色騎士',level:10}, petStone:'再次施放石',
         stones:['全屬性魔法終傷石','魔法連擊石','爆擊連擊石','背刺石'],
         notes:'競標優先補魔法抗性穿透、反射減傷、免疫魔法解除與背刺／魔範。白色騎士四階寵裝效果待確認。'},
       {front:magic5, shadow:huajin('magic'), pet:{id:'9163',level:10,gear:'進階寵物銀月項鍊'},
