@@ -572,17 +572,18 @@ const server=http.createServer((req,res)=>{
           ['免疫地獄之權能效果','0.07317%','1,366.61'],
           ['任一免疫詞','0.21952%','455.54']
         ]);
-        await petWash.getByLabel('連洗次數上限',{exact:true}).fill('2');
+        assert.equal(await petWash.getByLabel('連洗次數上限',{exact:true}).count(),0);
         await p.evaluate(()=>{
-          const rolls=[0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0.999];
-          Math.random=()=>rolls.shift()??0;
+          let draws=0;
+          Math.random=()=>draws++===110*8+6 ? 0.999 : 0;
         });
         await petWash.getByRole('button',{name:'洗到免疫詞',exact:true}).click();
-        assert.match(await p.locator('#petAffixResult').textContent(),/洗了 2 次，消耗 2 個寵物裝備激發器。已出現免疫詞/);
+        assert.match(await p.locator('#petAffixResult').textContent(),/洗了 111 次，消耗 111 個寵物裝備激發器。已出現免疫詞/);
         assert.match(await p.locator('#petAffixLines li').nth(2).textContent(),/免疫地獄之權能效果/);
         await p.evaluate(()=>{Math.random=()=>0;});
         await petWash.getByRole('button',{name:'洗到免疫詞',exact:true}).click();
-        assert.match(await p.locator('#petAffixResult').textContent(),/洗了 2 次，消耗 2 個寵物裝備激發器。已達本次設定的連洗上限/);
+        await petWash.getByRole('button',{name:'停止連洗',exact:true}).click();
+        assert.match(await p.locator('#petAffixResult').textContent(),/已停止連洗/);
         assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/本次花費 49 紅利/);
         for(const [feature,button,stats] of [
           ['huajinArmor','runHuajinOnce','#huajinStats'],['huajinAccessory','runAccessoryOnce','#accessoryStats']
@@ -1100,7 +1101,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'28');
         const formulaMode=p.getByLabel('試算公式',{exact:true});
         await formulaMode.selectOption('detailed');
-        await p.locator('#damageDetailedFields summary').click();
+        await p.locator('#damageDetailedFields > summary').click();
         await p.getByLabel('武器基礎 ATK',{exact:true}).fill('1000');
         await p.getByLabel('精煉 ATK',{exact:true}).fill('80');
         assert.equal(await p.locator('#damageDetailedResults [data-bonus-key="stage2"]').textContent(),'1,080');

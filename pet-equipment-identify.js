@@ -6,9 +6,11 @@
   const {pools,roll,immunityTargets,anyImmunityProbability} = STARRO_PET_AFFIXES;
   const targetFields = [];
   const poolContainer = document.getElementById('petAffixPools');
-  const limit = document.getElementById('petAffixLimit');
+  const once = document.getElementById('petAffixOnce');
   const until = document.getElementById('petAffixUntil');
   const untilImmunity = document.getElementById('petAffixUntilImmunity');
+  const stop = document.getElementById('petAffixStop');
+  let running = null;
   const status = document.getElementById('petAffixResult');
   const lines = document.getElementById('petAffixLines');
   const formatEffect = (name,number,unit) => number === null ? name : name+' '+number+unit;
@@ -54,23 +56,19 @@
   function selectedTargets(){
     return new Set(targetFields.filter(field => field.checked).map(field => field.value));
   }
-  root.addEventListener('input',() => {
-    until.disabled = selectedTargets().size === 0 || !limit.validity.valid;
-    untilImmunity.disabled = !limit.validity.valid;
-  });
+  function updateButtons(){
+    once.disabled = untilImmunity.disabled = Boolean(running);
+    until.disabled = Boolean(running) || selectedTargets().size === 0;
+    stop.hidden = !running;
+  }
 
-  function simulate(max,targets = selectedTargets(),hitMessage = '已出現勾選的詞條。'){
-    let result;
-    let matched;
-    let attempts = 0;
-    do{
-      result = roll();
-      matched = result.some(({index},slot) => targets.has(slot+':'+index));
-      attempts++;
-    }while(!matched && attempts < max);
+  function matches(result,targets){
+    return result.some(({index},slot) => targets.has(slot+':'+index));
+  }
 
-    status.textContent = '本次洗了 '+attempts+' 次，消耗 '+attempts+' 個寵物裝備激發器。'
-      +(matched ? hitMessage : max > 1 ? '已達本次設定的連洗上限。' : '');
+  function renderResult(result,attempts,message){
+    status.textContent = '本次洗了 '+attempts.toLocaleString('zh-TW')+' 次，消耗 '+
+      attempts.toLocaleString('zh-TW')+' 個寵物裝備激發器。'+message;
     lines.replaceChildren(...pools.map((_,slot) => {
       const item = document.createElement('li');
       const effect = result[slot];
@@ -79,11 +77,43 @@
     }));
   }
 
-  document.getElementById('petAffixOnce').addEventListener('click',() => simulate(1));
-  until.addEventListener('click',() => {
-    if(limit.reportValidity() && selectedTargets().size)simulate(limit.valueAsNumber);
+  function finish(run,message){
+    running = null;
+    renderResult(run.result,run.attempts,message);
+    updateButtons();
+  }
+
+  function startRolling(targets,hitMessage){
+    if(running || !targets.size)return;
+    const run = {result:[],attempts:0};
+    running = run;
+    updateButtons();
+
+    function batch(){
+      if(running !== run)return;
+      // Yield to the browser between batches so the player can stop at any time.
+      for(let index=0;index<256;index++){
+        run.result = roll();
+        run.attempts++;
+        if(matches(run.result,targets)){
+          finish(run,hitMessage);
+          return;
+        }
+      }
+      status.textContent = '已連洗 '+run.attempts.toLocaleString('zh-TW')+' 次。';
+      setTimeout(batch,0);
+    }
+    batch();
+  }
+
+  root.addEventListener('input',updateButtons);
+  once.addEventListener('click',() => {
+    const result = roll();
+    renderResult(result,1,matches(result,selectedTargets())?'已出現勾選的詞條。':'');
   });
-  untilImmunity.addEventListener('click',() => {
-    if(limit.reportValidity())simulate(limit.valueAsNumber,immunitySelections,'已出現免疫詞。');
+  until.addEventListener('click',() => startRolling(selectedTargets(),'已出現勾選的詞條。'));
+  untilImmunity.addEventListener('click',() => startRolling(immunitySelections,'已出現免疫詞。'));
+  stop.addEventListener('click',() => {
+    if(running)finish(running,'已停止連洗。');
   });
 })();
