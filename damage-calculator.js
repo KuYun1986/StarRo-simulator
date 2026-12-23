@@ -786,10 +786,11 @@
       const item = frontItem(row);
       const label = item?.[0] || equipment.value.trim();
       const job = item?.[2]?.job;
+      const referenceSource = item?.[2]?.source || '公開裝備資料';
       const wrongJob = Boolean(job && selectedSkill.job!==job);
       if(label || refine!=='' || grade){
         records.push(name+'・'+[label,refine===''?'':'+'+refine,grade].filter(Boolean).join(' ')+
-          (wrongJob ? '（適用職業 '+job+'）' : item ? '（公開裝備資料）' : '（裝備能力待確認）'));
+          (wrongJob ? '（適用職業 '+job+'）' : item ? '（'+referenceSource+'）' : '（裝備能力待確認）'));
       }
       if(wrongJob)continue;
       const add = (source,rows,notes) => {

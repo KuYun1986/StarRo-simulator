@@ -53,6 +53,14 @@ test('catalog equipment restores imported line breaks and retains TWRO supplemen
   assert.equal(weapon.twroOnly,true);
   assert.match(weapon.twroDescription,/插槽 : 2/);
  }
+ const penitentWeapons=front.families['懺悔'];
+ assert.equal(penitentWeapons.length,37);
+ assert.deepEqual(new Set(Object.values(damage.byJob).flatMap(job=>job['懺悔'])),new Set(penitentWeapons));
+ for(const id of penitentWeapons)assert.equal(lookup.details(index[id].name).series,'懺悔武器');
+ assert.equal(lookup.details('懺悔覺醒鐵鎚').itemId,'590103');
+ assert.match(lookup.details('懺悔覺醒鐵錘 [2]').effect,/\[B\].+傷害\s*\+12%/);
+ assert.match(lookup.details('懺悔覺醒靈劍 [2]').effect,/\[B\] 靈巧刺擊傷害\s*\+10%/);
+ assert.equal(lookup.details('懺悔覺醒野獸戰斧').itemId,'');
 });
 test('LT suffix is removed only in the correct slot position, not loosely',()=>{
  assert.equal(helper.isLT('翡翠戒指-LT[1]'),true);

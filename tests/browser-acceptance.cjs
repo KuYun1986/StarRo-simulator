@@ -2451,6 +2451,15 @@ const server=http.createServer((req,res)=>{
         assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),46);
         await fourthWeaponEnchant.selectOption('server:悔恨能量(冰刃斬)');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/悔恨能量\(冰刃斬\)（繁星效果待確認）/);
+        await job.selectOption('阿莉緹亞');
+        assert.equal(await weaponModels.inputValue(),'590103');
+        await skill.selectOption('大地尖刺');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/懺悔覺醒鐵錘 B 級・雷霆召喚、大地尖刺 \+12%（已套用）/);
+        await job.selectOption('深淵追跡者');
+        await weaponModels.selectOption('510028');
+        await mode.selectOption('physical');
+        await skill.selectOption('靈巧刺擊');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/懺悔覺醒靈劍 B 級・靈巧刺擊 \+10%（已套用）/);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
