@@ -115,6 +115,13 @@ a{color:#77a9ff}
 
 
 .topnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}.game-page-link{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:9px;border:1px solid #3a4654;background:linear-gradient(180deg,#1b2430,#141b25);color:#f5f7fb;font-weight:700;min-height:42px}
+#petEquipmentIdentifyCard details{margin-top:8px}
+#petEquipmentIdentifyCard summary{cursor:pointer;font-weight:700;padding:7px 0}
+.pet-affix-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:4px 14px;padding:6px 0}
+.pet-affix-targets label{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:7px;min-height:38px}
+.pet-affix-targets label span{overflow-wrap:anywhere}
+.pet-affix-targets input[type=checkbox]{width:18px;height:18px;accent-color:#27655e}
+#petAffixLimit{max-width:120px}
 </style>
 <meta property="og:title" content="繁星仙境模擬器">
 <meta property="og:description" content="古雲防上頭用V777（機率僅供參考，實際依遊戲為主）">
@@ -171,6 +178,8 @@ a{color:#77a9ff}
 <script src="supabase-config.js"></script>
 <script src="starro-config.js"></script>
 <script src="auction-needle-data.js?v=20261223-costumes"></script>
+<script defer src="pet-equipment-affixes.js?v=20261223"></script>
+<script defer src="pet-equipment-identify.js?v=20261223"></script>
 <script src="cms-definitions.js"></script>
 <link rel="stylesheet" href="ro-front-theme.css">
 <link rel="stylesheet" href="front-cms.css">
@@ -297,6 +306,20 @@ a{color:#77a9ff}
     10～50% 機率反射單體魔法
   </div>
 </details>
+</section>
+<section class="card" id="petEquipmentIdentifyCard" aria-labelledby="petEquipmentIdentifyTitle">
+<h2 id="petEquipmentIdentifyTitle">寵物裝備洗詞</h2>
+<p class="tiny">每次消耗 1 個寵物裝備激發器（鎖定 0 詞）。詞條機率依遊戲畫面，區間內各數值以等機率試算。</p>
+<div id="petAffixPools"></div>
+<label for="petAffixLimit">連洗次數上限</label>
+<input id="petAffixLimit" type="number" min="1" max="10000" step="1" value="100" required>
+<div class="actions">
+  <button type="button" id="petAffixOnce">洗 1 次</button>
+  <button type="button" class="primary" id="petAffixUntil" disabled>洗到勾選詞</button>
+</div>
+<p class="tiny">洗到任一勾選詞條即停止。</p>
+<p id="petAffixResult" role="status">尚未洗詞</p>
+<ol id="petAffixLines"></ol>
 </section>
 <section class="card">
 <h2>🗡️ 進階武器鑑定</h2>

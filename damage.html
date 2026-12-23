@@ -19,6 +19,7 @@
   <script defer src="collection-simulation-core.js?v=20261223-damage"></script>
   <script defer src="rune-monument-data.js?v=20261223"></script>
   <script defer src="auction-needle-data.js?v=20261223-costumes"></script>
+  <script defer src="pet-equipment-affixes.js?v=20261223"></script>
   <script defer src="damage-calculator.js?v=20261223-costumes"></script>
   <script defer src="skill-multipliers.js?v=20261223-collection"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -101,6 +102,12 @@
         <h2 id="damageBackTitle">反面裝</h2>
         <p class="tiny">展開四件競標服飾，各可設定五個詞條。傷害加成請填入傷害面板。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
         <div class="damage-slots" id="damageBackSlots"></div>
+        <details class="damage-pet-equipment">
+          <summary>寵物裝備</summary>
+          <div id="damagePetEquipmentFields"></div>
+          <div id="damagePetAffixes"></div>
+          <p class="tiny"><a href="identify.html#petEquipmentIdentifyCard" target="_blank" rel="noopener">寵物裝備詞池與洗詞試算</a></p>
+        </details>
         <details class="damage-runes">
           <summary id="damageRuneSummary">符文</summary>
           <p class="tiny">可複選套組，各自設定強化等級。加成可依下方套組效果填入傷害面板。</p>
