@@ -64,22 +64,21 @@ test('collection bonuses match the attack mode and selected range', () => {
 test('the six-stage physical formula keeps weapon ATK, skill balance and final categories separate', () => {
   const result = detailedPhysicalDamage({
     inputs:{BLV:120,STR:100,DEX:50,LUK:30,POW:20,weaponAtk:1000,refineAtk:50,cardAtk:100,
-      poison:20,patkIncrease:25,crateIncrease:50,specificSkill:10,allSkill:20,areaDamage:20},
+      poison:20,specificSkill:10,allSkill:20,areaDamage:20},
     values:{element:20,race:30,rank:10,size:40,elementAttack:25,atkPercent:15,
       patk:20,range:20,crit:30,crate:10,final:25},
     skill:{original:200,balance:10,skillFinal:15},
     groups:[50,10],reduction:99.93,ranged:true
   });
-  [502,1175,4785.84,10311.288,54851.9276448,130101.91588251].forEach((expected,index)=>
+  [502,1175,4785.84,9898.83648,50959.21019904,120868.876690848].forEach((expected,index)=>
     check(result.stages[index],expected)
   );
-  check(result.after,91.071341117757);
+  check(result.after,84.6082136835936);
 });
 
 test('magic breakdown uses entered MATK components and optional critical factors', () => {
   const scenario = {
-    inputs:{traitMatk:300,weaponMatk:600,refineMatk:50,equipmentMatk:50,smatkIncrease:0,
-      crateIncrease:50,specificSkill:0,allSkill:0,areaDamage:20},
+    inputs:{traitMatk:300,weaponMatk:600,refineMatk:50,equipmentMatk:50,specificSkill:0,allSkill:0,areaDamage:20},
     values:{matkPercent:10,element:0,race:0,rank:0,size:0,elementMagic:0,smatk:0,crit:20,crate:10,final:5},
     skill:{original:200,balance:10,skillFinal:10},groups:[25],reduction:0
   };
@@ -87,7 +86,20 @@ test('magic breakdown uses entered MATK components and optional critical factors
   assert.deepEqual(normal.stages.slice(0,4),[300,650,700,1100]);
   check(normal.before,4192.65);
   const critical = detailedMagicDamage({...scenario,critical:true});
-  check(critical.before,normal.before*1.2*1.15);
+  check(critical.before,normal.before*1.2*1.1);
+  const fullCritical = detailedMagicDamage({...scenario,values:{...scenario.values,criticalMode:'crit'},critical:true});
+  const skillCritical = detailedMagicDamage({...scenario,values:{...scenario.values,criticalMode:'skill'},critical:true});
+  check(fullCritical.before,normal.before*1.2*1.5);
+  check(skillCritical.before,normal.before*1.1*1.5);
+});
+
+test('crystal points scale the crystal contribution and both critical settings keep the same CRATE multiplier', () => {
+  const {pointTotal,criticalFactors,effect} = require('../shadow-crystal-data.js');
+  assert.equal(pointTotal(300,effect('特殊物理',10).value,50),450);
+  assert.equal(pointTotal(200,effect('特殊暴傷',10).value,24),262);
+  assert.equal(pointTotal(260,0,50),260);
+  assert.deepEqual(criticalFactors(80,50,'crit'),{crit:1.8,crate:1.9});
+  assert.deepEqual(criticalFactors(80,50,'skill'),{crit:1.4,crate:1.9});
 });
 
 test('selected affixes and leveled runes use the active mode and combat conditions', () => {

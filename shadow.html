@@ -239,43 +239,13 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
     </div>
 </div></div></section>
 </div>
+<script src="shadow-crystal-data.js?v=20261223"></script>
 <script id="crystalSimulatorScript">
 (function(){
 
-  const CRYSTAL_VALUES={
-    "無":[0,0,0,0,0,0,0,0,0,0],
-    "元素魔法":[1,2,3,4,5,10,15,25,35,50],
-    "元素物理":[1,2,3,4,5,10,15,25,35,50],
-    "暴傷":[1,2,3,5,10,15,25,50,75,100],
-    "特殊暴傷":[1,2,3,4,5,10,15,25,35,50],
-    "特殊魔法":[1,2,3,5,10,15,25,50,75,100],
-    "特殊物理":[1,2,3,5,10,15,25,50,75,100],
-    "冷卻":[0.01,0.02,0.03,0.04,0.05,0.1,0.15,0.25,0.35,0.5],
-    "種族抵抗":[1,2,3,4,5,7,10,15,20,25],
-    "體型抵抗":[1,2,3,4,5,7,10,15,20,25],
-    "階級抵抗":[1,2,3,4,5,7,10,15,20,25],
-    "屬性抵抗":[1,2,3,4,5,7,10,15,20,25]
-  };
-  const ABILITY={
-    "無":"",
-    "元素物理":"屬性魔物物理",
-    "元素魔法":"屬性魔物魔法",
-    "暴傷":"暴傷",
-    "特殊暴傷":"CRATE",
-    "特殊物理":"PATK",
-    "特殊魔法":"SMATK",
-    "冷卻":"冷卻",
-    "種族抵抗":"種族抵抗",
-    "體型抵抗":"體型抵抗",
-    "階級抵抗":"階級抵抗",
-    "屬性抵抗":"屬性抵抗"
-  };
+  const {names:CRYSTAL_TYPES,values:CRYSTAL_VALUES,abilities:ABILITY,pointTotal,criticalFactors}=STARRO_SHADOW_CRYSTALS;
   const SLOTS=6;
   const fmt=n=>Number(n||0).toLocaleString("zh-TW",{maximumFractionDigits:2});
-
-  function crystalOptions(){
-    return ["無","元素物理","元素魔法","特殊物理","特殊魔法","暴傷","特殊暴傷","冷卻","種族抵抗","體型抵抗","階級抵抗","屬性抵抗"];
-  }
 
   window.applyCrystalPreset=function(preset){
     const elementType=attackType==="magic" ? "元素魔法" : "元素物理";
@@ -304,7 +274,7 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
   };
 
   function renderCrystalRows(){
-    const opts=crystalOptions();
+    const opts=CRYSTAL_TYPES;
     const body=document.getElementById("crystalRows");
     let s="";
     for(let i=0;i<SLOTS;i++){
@@ -493,22 +463,19 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
     // 所以倍率直接吃面板值，不再把面板再次 ×(1+%)。
     // 額外%只用來換算結晶的平面值實際會讓面板增加多少。
     const currentStat=panel;
-    const crystalScale=(kind==="crate" || kind==="patk" || kind==="smatk")
-      ? (1+extraPct/100)
-      : 1;
-    const targetStat=Math.max(0, panel-oldCrystal*crystalScale+targetCrystal*crystalScale);
+    const increase=["crate","patk","smatk"].includes(kind) ? extraPct : 0;
+    const targetStat=Math.max(0,pointTotal(panel,targetCrystal-oldCrystal,increase));
 
     let baseMul=1, finalMul=1;
     if(kind==="attr"){
       baseMul=(100+currentStat)/100;
       finalMul=(100+targetStat)/100;
     }else if(kind==="crit"){
-      const critDivisor=(damageMode==="skill") ? 2 : 1;
-      baseMul=(100+currentStat/critDivisor)/100;
-      finalMul=(100+targetStat/critDivisor)/100;
+      baseMul=criticalFactors(currentStat,0,damageMode).crit;
+      finalMul=criticalFactors(targetStat,0,damageMode).crit;
     }else if(kind==="crate"){
-      baseMul=(140+currentStat)/100;
-      finalMul=(140+targetStat)/100;
+      baseMul=criticalFactors(0,currentStat,damageMode).crate;
+      finalMul=criticalFactors(0,targetStat,damageMode).crate;
     }else if(kind==="patk"){
       baseMul=(100+currentStat)/100;
       finalMul=(100+targetStat)/100;
@@ -620,16 +587,14 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
     return {
       attr:x.attr-(oldS[attrKey]||0)+(candidate[attrKey]||0),
       crit:x.crit-(oldS["暴傷"]||0)+(candidate["暴傷"]||0),
-      crate:x.crate-(oldS["CRATE"]||0)*(1+x.cratePct/100)+(candidate["CRATE"]||0)*(1+x.cratePct/100),
-      attack:attackPanel-(oldS[attackKey]||0)*(1+attackPct/100)+(candidate[attackKey]||0)*(1+attackPct/100)
+      crate:pointTotal(x.crate,(candidate["CRATE"]||0)-(oldS["CRATE"]||0),x.cratePct),
+      attack:pointTotal(attackPanel,(candidate[attackKey]||0)-(oldS[attackKey]||0),attackPct)
     };
   }
 
   function scoreCrystalStats(s){
     const attrMul=(100+s.attr)/100;
-    const critDivisor=(damageMode==="skill") ? 2 : 1;
-    const critMul=(100+s.crit/critDivisor)/100;
-    const crateMul=(140+s.crate)/100;
+    const {crit:critMul,crate:crateMul}=criticalFactors(s.crit,s.crate,damageMode);
     const attackMul=(100+s.attack)/100;
     return attrMul*critMul*crateMul*attackMul;
   }

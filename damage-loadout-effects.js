@@ -31,6 +31,8 @@ const StarroDamageLoadout = (() => {
   register(['近距離物理傷害增加%','近距離物理傷害%','近距離物理攻擊%','UR服飾魔法書(近攻)%'],'range','physical','近距離');
   register(['近/遠距離物理傷害%'],'range','physical');
   register(['全屬性魔法傷害增加%','全屬性魔法攻擊力%','全屬性魔法傷害%','全屬性魔法攻擊%','UR服飾魔法書(元素魔法)%'],'elementMagic','magic');
+  register(['屬性魔物物理%'],'element','physical');
+  register(['屬性魔物魔法%'],'element','magic');
   register(['UR服飾魔法書(屬性詛咒)%','全屬性物理傷害%','全屬性物理攻擊%'],'element','physical');
   register(['UR服飾魔法書(種族物理傷害)%'],'race','physical');
   register(['UR服飾魔法書(種族魔法傷害)%'],'race','magic');

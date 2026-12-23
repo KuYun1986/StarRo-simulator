@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜影子附魔與結晶傷害換算
+
+- 影子六部位加入對應型號的台版附魔、自訂記錄，以及比照影子區的 Lv.1～10 結晶。抵抗結晶留在影子區。 [台版影子附魔資料](https://github.com/z2911902/ROItemSearchApp/tree/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data)
+- 傷害與影子區共用結晶換算及兩種爆擊係數。已含百分比的手填面板值直接使用，加成百分比只換算從結晶新增的 P.ATK、S.MATK、C.RATE 平面值。伊斯及奧林套用已確認的 +20、+30 數值，星座之印依玩家指定觸發。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-23｜正面精煉評級、搭配卡與伊斯頭冠
 
 - 正面精煉選單提供 +20～+30，評級提供 A／S／SS／SSS。A 起累計 D、C、B、A 各級能力。保留玩家原有低階設定至改選。凱薩各鎧甲 LT 的評級技能增傷依目前技能套用。 [台版凱薩 LT 裝備公告](https://ro.gnjoy.com.tw/notice/notice_view.aspx?id=216107)

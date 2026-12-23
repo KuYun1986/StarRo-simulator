@@ -1536,6 +1536,35 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="specificSkill"]').textContent(),'42%');
         await skill.selectOption('雷霆陣地');
         assert.equal(await total.locator('[data-bonus-key="specificSkill"]').count(),0);
+
+        await p.evaluate(()=>{
+          localStorage.removeItem('starro_damage_loadout');
+          localStorage.setItem('starro_collection_selected',JSON.stringify(['特殊收藏|30|星座之印的力量']));
+        });
+        await p.reload({waitUntil:'domcontentloaded'});
+        await mode.selectOption('physical');
+        assert.equal(await p.locator('.damage-shadow-extra').count(),6);
+        assert.equal(await p.locator('.damage-shadow-extra option[value="種族抵抗"]').count(),0);
+        assert.deepEqual(await p.locator('#backSlot5CrystalLevel option').allTextContents(),
+          Array.from({length:10},(_,i)=>'Lv.'+(i+1)));
+        await p.getByLabel('反面裝 影子手套',{exact:true}).fill('影子大師手套');
+        const glove=p.locator('.damage-shadow-extra').filter({has:p.locator('#backSlot5Crystal')});
+        await glove.locator('summary').click();
+        await p.locator('#backSlot5Enchant4').selectOption('4704');
+        assert.match(await p.locator('#damageLoadoutEffects li').filter({hasText:'影子手套第 4 洞'}).allTextContents().then(items=>items.join(' ')),/STR \+5/);
+        await p.locator('#backSlot5Crystal').selectOption('特殊物理');
+        await p.locator('#backSlot5CrystalLevel').selectOption('10');
+        await p.getByText('傷害加成',{exact:true}).click();
+        await p.locator('#panel-patk').fill('300');
+        await p.getByText('結晶換算加成',{exact:true}).click();
+        await p.locator('#damageStarSealProc').selectOption('30');
+        assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'450');
+        assert.equal(await total.locator('[data-bonus-key="patkCrystal"]').textContent(),'150');
+        await p.locator('#backSlot5Crystal').selectOption('無');
+        assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'300');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#backSlot5Enchant4').inputValue(),'4704');
+        assert.equal(await p.locator('#backSlot5CrystalLevel').inputValue(),'10');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

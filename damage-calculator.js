@@ -1,6 +1,8 @@
 (function(){
   'use strict';
 
+  const {pointTotal,criticalFactors} = typeof module!=='undefined' && module.exports
+    ? require('./shadow-crystal-data.js') : STARRO_SHADOW_CRYSTALS;
   const factor = value => 1 + value / 100;
   function remainingFactor(reduction){
     const text = String(reduction);
@@ -16,7 +18,8 @@
       return null;
     }
     const targetFactor = factor(values.element) * factor(values.rank) * factor(values.race) * factor(values.size);
-    const sharedFactor = factor(values.crit) * factor(values.crate) * factor(values.final);
+    const {crit,crate} = criticalFactors(values.crit,values.crate,values.criticalMode,values.criticalMode?140:100);
+    const sharedFactor = crit * crate * factor(values.final);
     const attackFactor = mode === 'magic'
       ? factor(values.matkPercent) * targetFactor * factor(values.elementMagic) * factor(values.smatk)
       : (targetFactor * factor(values.elementAttack) + values.atkPercent / 100) *
@@ -36,26 +39,25 @@
     ['LUK','LUK',0,'physical'],['POW','POW',1000,'physical'],
     ['weaponAtk','武器基礎 ATK','','physical'],['refineAtk','精煉 ATK',0,'physical'],
     ['cardAtk','卡裝 ATK',0,'physical'],['poison','致命塗毒（%）',0,'physical'],
-    ['patkIncrease','P.ATK 增加（%）',0,'physical'],
     ['traitMatk','素質 MATK','','magic'],['weaponMatk','武器基礎 MATK','','magic'],
     ['refineMatk','精煉 MATK',0,'magic'],['equipmentMatk','卡裝 MATK',0,'magic'],
-    ['smatkIncrease','S.MATK 增加（%）',0,'magic'],['crateIncrease','C.RATE 增加（%）',0],
     ['specificSkill','特定技能增傷（%）',0],['allSkill','全技能增傷（%）',0],['areaDamage','範圍增傷（%）',0],
     ...finalGroups.map(([key,label]) => [key,label+'（%）',0])
   ];
 
   function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged}){
-    const {BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,patkIncrease,crateIncrease,specificSkill,allSkill,areaDamage} = inputs;
-    if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,patkIncrease,crateIncrease,specificSkill,
+    const {BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,allSkill,areaDamage} = inputs;
+    if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,
       allSkill,areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
     const front = (1+BLV/4+STR+DEX/5+LUK/3+POW*5)*2;
     const weapon = weaponAtk*(1+STR/200*5*0.05)+refineAtk;
     const back = (weapon+cardAtk)*(factor(values.element)*factor(values.race)*factor(values.rank)*
       factor(values.size)*factor(values.elementAttack)*factor(poison)+values.atkPercent/100);
-    const totalAtk = (front+back)*factor(values.patk*factor(patkIncrease))*factor(ranged ? values.range : 0)*factor(values.crit);
+    const {crit,crate} = criticalFactors(values.crit,values.crate,values.criticalMode);
+    const totalAtk = (front+back)*factor(values.patk)*factor(ranged ? values.range : 0)*crit;
     const skillDamage = totalAtk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
-      factor(areaDamage)*((values.halfCrit?1.2:1.4)+values.crate*factor(crateIncrease)/100);
+      factor(areaDamage)*crate;
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
       groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1);
     return Number.isFinite(before) && before >= 0 ? {
@@ -64,17 +66,17 @@
   }
 
   function detailedMagicDamage({inputs,values,skill,groups,reduction,critical}){
-    const {traitMatk,weaponMatk,refineMatk,equipmentMatk,smatkIncrease,crateIncrease,specificSkill,allSkill,areaDamage} = inputs;
-    if(![traitMatk,weaponMatk,refineMatk,equipmentMatk,smatkIncrease,crateIncrease,specificSkill,allSkill,
+    const {traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,areaDamage} = inputs;
+    if(![traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,
       areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
     const weapon = weaponMatk+refineMatk;
     const back = weapon+equipmentMatk;
+    const {crit,crate} = criticalFactors(values.crit,values.crate,values.criticalMode,values.criticalMode?140:100);
     const totalMatk = (traitMatk+back)*factor(values.matkPercent)*factor(values.element)*factor(values.race)*
-      factor(values.rank)*factor(values.size)*factor(values.elementMagic)*factor(values.smatk*factor(smatkIncrease))*
-      factor(critical ? values.crit : 0);
+      factor(values.rank)*factor(values.size)*factor(values.elementMagic)*factor(values.smatk)*(critical?crit:1);
     const skillDamage = totalMatk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
-      factor(areaDamage)*factor(critical ? values.crate*factor(crateIncrease) : 0);
+      factor(areaDamage)*(critical?crate:1);
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
       groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1);
     return Number.isFinite(before) && before >= 0 ? {
@@ -90,6 +92,7 @@
     ['elementMagic','屬性魔法傷害（%）','magic','全屬性魔法傷害%','所有屬性的魔法傷害%'],
     ['crit','爆傷（%）',null,'爆擊傷害%'], ['crate','C.RATE',null,'C.RATE']
   ];
+  const pointIncreaseTerms = [['patk','P.ATK','physical'],['smatk','S.MATK','magic'],['crate','C.RATE']];
   const targetTerms = {
     element:['全屬性物理/魔法傷害%','對全屬性魔物物理/魔法傷害%',
       '對全屬性敵人的物理傷害%','對全屬性敵人的魔法傷害%'],
@@ -142,6 +145,23 @@
     ['影子耳環','huajinAccessory'],['影子墜子','huajinAccessory']
   ].map(([name,source],index) => ({name,source,id:'backSlot'+(index+costumeSlots.length)}));
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
+  const shadowEnchantReference = STARRO_SHADOW_ENCHANTS;
+  const shadowGear = Object.entries(shadowEnchantReference.gear);
+  const damageCrystals = STARRO_SHADOW_CRYSTALS.names.filter(name => !name.endsWith('抵抗'));
+  const crystalScalingGear = [
+    {id:'damageCrystalIsgardBonus',slotId:'frontSlot0',refineId:'damageRefine0',equipment:'伊斯頭',values:[
+      ['射手','P.ATK',10,15],['盜賊','C.RATE',10,15]
+    ]},
+    {id:'damageCrystalOlympusBonus',slotId:'frontSlot6',refineId:'damageRefine6',equipment:'奧林',values:[
+      ['鬥魂','P.ATK',40,60],['靈能','S.MATK',40,60]
+    ]}
+  ];
+  const starSealBonuses = [
+    ['30','星座之印的力量','惡魔之爪','P.ATK'],
+    ['32','星座之印的集中','蒼蘭王者','P.ATK'],
+    ['33','星座之印的創造','天斥之子','C.RATE'],
+    ['34','星座之印的魔力','世界根源','S.MATK']
+  ];
   const commonStones = new Map([
     ['魔法範圍石',[64553,'範圍魔法攻擊時，最終傷害 +90%。','magic','area']],
     ['魔法單體石',[64550,'單體魔法攻擊時，最終傷害 +90%。','magic','single']],
@@ -261,6 +281,71 @@
   function frontOptions(select,placeholder,ids,reference,selected=''){
     select.replaceChildren(new Option(placeholder,''),...ids.map(id => new Option(reference[id][0]+'（'+id+'）',id)));
     select.value = ids.includes(selected) ? selected : '';
+  }
+
+  function addShadowEquipmentFields(row,parent){
+    const {name,id} = row;
+    row.equipment = $(id);
+    row.equipmentOptions = shadowGear.filter(([,item]) => item[1]===name);
+    const datalist = document.createElement('datalist');
+    datalist.id = id+'Available';
+    datalist.append(...row.equipmentOptions.map(([itemId,[label]]) => new Option(itemId,label)));
+    row.equipment.setAttribute('list',datalist.id);
+    parent.append(datalist);
+    const details = document.createElement('details');
+    details.className = 'damage-shadow-extra';
+    const summary = document.createElement('summary');
+    summary.textContent = name+'附魔與結晶';
+    details.append(summary);
+    row.enchants = [4,3].map(hole => {
+      const select = selectField(details,id+'Enchant'+hole,name+'第 '+hole+' 洞附魔',[['未附魔',''],['自訂附魔','custom']]);
+      const custom = persistable(document.createElement('input'),id+'EnchantCustom'+hole);
+      custom.maxLength = 100;
+      labeledControl(details,name+'第 '+hole+' 洞自訂附魔',custom).hidden = true;
+      return {hole,select,custom};
+    });
+    row.crystalType = selectField(details,id+'Crystal',name+'結晶',damageCrystals.map(type => [type,type]));
+    row.crystalLevel = selectField(details,id+'CrystalLevel',name+'結晶等級',
+      Array.from({length:10},(_,i) => ['Lv.'+(i+1),String(i+1)]));
+    row.crystalInfo = document.createElement('p');
+    row.crystalInfo.className = 'tiny';
+    details.append(row.crystalInfo);
+    parent.append(details);
+  }
+
+  function refreshShadowEnchant(row,saved){
+    const selected = row.equipment.value.normalize('NFKC').trim();
+    const item = row.equipmentOptions.find(([id,[name]]) => id===selected || name.normalize('NFKC')===selected)?.[1];
+    for(const {hole,select} of row.enchants){
+      const previous = saved ? saved[select.id] : select.value;
+      frontOptions(select,'未附魔',item ? shadowEnchantReference.pools[item[2]][hole-1] || [] : [],
+        shadowEnchantReference.enchants,previous);
+      select.add(new Option('自訂附魔','custom'));
+      if(previous==='custom')select.value = 'custom';
+    }
+  }
+
+  function refreshShadowDetails(row){
+    for(const {select,custom} of row.enchants)custom.parentElement.hidden = select.value!=='custom';
+    const crystal = STARRO_SHADOW_CRYSTALS.effect(row.crystalType.value,Number(row.crystalLevel.value));
+    row.crystalLevel.disabled = !crystal;
+    row.crystalInfo.hidden = !crystal;
+    row.crystalInfo.textContent = crystal ? crystal.name+' '+displayEffect.format(crystal.value)+crystal.unit : '';
+    return crystal;
+  }
+
+  function crystalScalingEffects(effects,records){
+    for(const {id,slotId,refineId,equipment,values} of crystalScalingGear){
+      const selected = $(id);
+      const equipped = $(slotId).value===equipment;
+      selected.parentElement.hidden = !equipped;
+      if(!equipped || !selected.value)continue;
+      const [variant,name,at20,at30] = values.find(row => row[0]===selected.value);
+      const refine = $(refineId).value;
+      const source = equipment+'（'+variant+'）';
+      if(refine==='20' || refine==='30')effects.push({source,name,value:refine==='20'?at20:at30,unit:'%'});
+      else records.push(source+'・此精煉等級的結晶換算加成待核對');
+    }
   }
 
   function frontEffectText([name,value,unit,{step,min,grade}={}],refine){
@@ -634,10 +719,12 @@
     addCostumeFields(costume,text,index);
     $('damageBackSlots').append(costume);
   });
-  backSlots.forEach(({name,source,id}) => {
+  backSlots.forEach(row => {
+    const {name,source,id} = row;
     const parent = $('damageBackSlots');
     slot(parent,id,name,'反面裝');
     selectField(parent,id+'Grade',name+'評級',shadowGradeOptions).value = '';
+    addShadowEquipmentFields(row,parent);
     if(!source)return;
     const details = document.createElement('details');
     const summary = document.createElement('summary');
@@ -705,6 +792,23 @@
     if(mode)label.dataset.damageMode = mode;
     if(['BLV','STR','DEX','LUK','POW'].includes(key))label.dataset.statPlanField = '';
   }
+  const crystalSettings = $('damageCrystalSettings');
+  for(const [key,label,mode] of pointIncreaseTerms){
+    const input = persistable(document.createElement('input'),'detail-'+key+'Increase');
+    input.type = 'number';
+    input.step = 'any';
+    input.value = '0';
+    const field = labeledControl(crystalSettings,label+' 結晶換算加成（%）',input);
+    if(mode)field.dataset.damageMode = mode;
+  }
+  for(const {id,equipment,values} of crystalScalingGear){
+    selectField(crystalSettings,id,equipment+'結晶換算來源',[
+      ['未指定',''],...values.map(([variant])=>[variant,variant])
+    ]);
+  }
+  selectField(crystalSettings,'damageStarSealProc','星座之印觸發',[
+    ['未觸發',''],...starSealBonuses.map(([id,source,weapon])=>[source+'（'+weapon+'）',id])
+  ]);
 
   const runeRows = [];
   STARRO_RUNE_MONUMENTS.forEach(({series,sets},seriesIndex) => {
@@ -769,6 +873,10 @@
   for(const profile of frontProfiles){
     refreshFrontProfile(profile,saved);
     profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.card.value);
+  }
+  for(const row of backSlots){
+    refreshShadowEnchant(row,saved);
+    refreshShadowDetails(row);
   }
   if(typeof saved?.damagePetSelection !== 'string' && $('damagePetName').value.trim())$('damagePetSelection').value = 'custom';
   refreshAffixOptions(saved);
@@ -960,15 +1068,45 @@
     }
     const weapon = selectedFrontEffects(records,effects);
     let gradeTotal = 0;
-    for(const {name,id} of backSlots){
+    const crystalPoints = {};
+    const pointKeys = {PATK:'patk',SMATK:'smatk',CRATE:'crate'};
+    for(const row of backSlots){
+      const {name,id,enchants,crystalType,crystalLevel} = row;
       const item = $(id).value.trim();
       const grade = $(id+'Grade').value;
       gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
       if(/華麗金屬|華金/.test(item))huajinSlots.add(name);
       if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' '));
+      const crystal = refreshShadowDetails(row);
+      if(crystal){
+        effects.push({...crystal,source:name+' '+crystalType.value+' Lv.'+crystalLevel.value});
+        const key = pointKeys[crystal.name];
+        if(key && applyGear.checked)crystalPoints[key] = (crystalPoints[key]||0)+crystal.value;
+      }
+      for(const {hole,select,custom} of enchants){
+        const source = name+'第 '+hole+' 洞';
+        if(select.value==='custom' && custom.value.trim()){
+          records.push(source+'・'+custom.value.trim()+'（繁星效果待確認）');
+        }
+        const enchant = shadowEnchantReference.enchants[select.value];
+        if(!enchant)continue;
+        const [label,values,notes] = enchant;
+        records.push(source+'・'+label+'（台版公開資料）');
+        for(const [name,value,unit,requirements] of values){
+          effects.push({source:source+' '+label,name,value,unit,blocked:requirements?'附魔條件待核對':''});
+        }
+        if(notes.length)records.push(source+' '+label+'・'+notes.join(' ・ ')+'（條件待核對）');
+      }
     }
     $('damageShadowGradeTotal').textContent = gradeTotal;
+    crystalScalingEffects(effects,records);
     const linked = StarroDamageLoadout.shadowCollectionEffects(selectedCollections,{gradeTotal,huajinCount:huajinSlots.size});
+    const star = starSealBonuses.find(([id])=>id===$('damageStarSealProc').value);
+    if(star){
+      const [id,source,weapon,name] = star;
+      if(selectedCollections.has('特殊收藏|'+id+'|'+source))linked.push({source:'收藏・'+source+'（'+weapon+'觸發）',name,value:50,unit:'%'});
+      else records.push(source+'（請先勾選並套用該收藏）');
+    }
     const gearEffects = applyGear.checked ? effects : effects.map(effect => ({...effect,blocked:'暫停套用'}));
     const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],{
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
@@ -985,7 +1123,7 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,halfCrit:stoneCrit==='技能爆擊石',weapon:applyGear.checked ? weapon : {}};
+    return {...result,crystalPoints,halfCrit:stoneCrit==='技能爆擊石',weapon:applyGear.checked ? weapon : {}};
   }
 
   function updateSkillBonuses(gearStats,allocated){
@@ -1014,7 +1152,8 @@
     type.options[0].textContent = '依職業預設'+(damageModes[selectedSkill.job] ? '（'+(damageModes[selectedSkill.job]==='magic'?'魔法':'物理')+'）' : '');
     const detailed = Boolean(mode && formulaMode.value==='detailed');
     const magic = mode==='magic';
-    let critical = $('damageMagicCritical').checked;
+    const requestedCritMode = $('damageCriticalFormula').value;
+    let critical = $('damageMagicCritical').checked || Boolean(requestedCritMode);
     const allocated = allocatedCharacterStats();
     for(const field of page.querySelectorAll('[data-damage-mode]')){
       field.hidden = field.dataset.damageMode!==mode || Boolean(allocated && field.hasAttribute('data-stat-plan-field'));
@@ -1053,7 +1192,8 @@
       else if(mode==='physical')values.patk += derived['P.ATK'];
       values.crate += derived['C.RATE'];
     }
-    if(gear.halfCrit){critical=true; values.crit/=2; values.crate/=2; values.halfCrit=true;}
+    if(gear.halfCrit)critical = true;
+    values.criticalMode = gear.halfCrit ? 'skill' : requestedCritMode;
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
     const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const extraMultiplier = [...finalGroups,...gearFinalGroups].map(([key])=>gearValue(key))
@@ -1073,11 +1213,16 @@
     };
     $('detail-weaponAtk').placeholder = gear.weapon.ATK ?? '';
     $('detail-weaponMatk').placeholder = gear.weapon.MATK ?? '';
-    const pointIncreaseTerms = [['patk','P.ATK'],['smatk','S.MATK'],['crate','C.RATE']];
-    for(const [key] of pointIncreaseTerms){
-      const increase = key+'Increase';
-      detailInputs[increase] += gearValue(increase);
-      if(!detailed && key in values)values[key] *= factor(gearValue(increase));
+    const pointIncreases = {};
+    const scaledCrystals = {};
+    for(const [key,label] of pointIncreaseTerms){
+      const raw = gear.crystalPoints[key]||0;
+      const increase = value($('detail-'+key+'Increase'))+gearValue(key+'Increase')+(collectionTotals.get(label+'%')||0);
+      pointIncreases[key] = increase;
+      if(raw && key in values){
+        scaledCrystals[key] = pointTotal(0,raw,increase);
+        values[key] += scaledCrystals[key]-raw;
+      }
     }
     const detailArgs = {
       inputs:detailInputs,groups:[...finalGroups,...gearFinalGroups].map(([key]) =>
@@ -1117,9 +1262,9 @@
         if(bonus)appendTotal(totals,key,label,bonus,'%');
       }
       for(const [key,label] of pointIncreaseTerms){
-        const increase = key+'Increase';
-        const bonus = detailed ? detailInputs[increase] : gearValue(increase);
-        if(bonus && key in values)appendTotal(totals,increase,label+' 增加',bonus,'%');
+        const bonus = pointIncreases[key];
+        if(bonus && key in values)appendTotal(totals,key+'Increase',label+' 結晶換算加成',bonus,'%');
+        if(scaledCrystals[key])appendTotal(totals,key+'Crystal',label+' 結晶折算',scaledCrystals[key]);
       }
       const allSkill = detailed ? detailInputs.allSkill : gearValue('allSkill');
       if(allSkill)appendTotal(totals,'allSkill','全技能傷害',allSkill,'%');
@@ -1175,6 +1320,8 @@
     if(event.key === collectionSimulation.progressKey || event.key === null)refreshCollection();
   });
   page.addEventListener('input', event => {
+    const shadow = backSlots.find(row => row.equipment===event.target);
+    if(shadow)refreshShadowEnchant(shadow);
     const numberMenu = numberMenus.get(event.target);
     if(numberMenu){
       const selected = event.target.value;
