@@ -2529,6 +2529,8 @@ const server=http.createServer((req,res)=>{
         await shadowPreset.selectOption('advanced');
         await applyShadowPreset.click();
         assert.match(await p.locator('#backSlot5').inputValue(),/^\+10 \(JRO\)華麗金屬手套/);
+        assert.equal(await p.locator('#backSlot5Grade').inputValue(),'');
+        assert.equal(await p.locator('#backSlot5Crystal').inputValue(),'無');
         assert.equal(await p.locator('#frontSlot4').inputValue(),previousWeapon);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await p.locator('#frontCatalogId3').inputValue(),'2301');

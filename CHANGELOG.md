@@ -5,7 +5,7 @@
 ## 2026-12-24｜裝備搜尋與影子預設
 
 - 裝備圖鑑提供 10,370 筆可核對的台灣版裝備與卡片索引。可在傷害區按部位搜尋名稱或編號、加入欄位並隨配裝保存。 [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
-- 影子裝備預設 +10。可獨立套用入門職業大師、初階／中階的猛瑪或真魔力四件，以及高階華金六件組。 [驗收流程](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+- 影子裝備預設 +10。可獨立套用入門職業大師、初階／中階的猛瑪或真魔力四件，以及高階華金六件組。套用時清除原影子裝備的評級、附魔與詞條。 [驗收流程](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
 
 ## 2026-12-24｜競標鑑定針權重與武器系列篩選
 

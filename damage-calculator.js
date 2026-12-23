@@ -1458,7 +1458,9 @@
     const preset = $('damageShadowPreset');
     const mode = $('damageShadowPresetType').value || type.value || damageModes[selectedSkill.job] || presetType.value;
     const values = loadoutSnapshot();
-    setShadowPresetValues(values,STARRO_DAMAGE_SHADOW_PRESETS.select(preset.value,mode,selectedSkill.job));
+    const shadow = STARRO_DAMAGE_SHADOW_PRESETS.select(preset.value,mode,selectedSkill.job)
+      .map(({name,id,refine})=>({name,id,refine}));
+    setShadowPresetValues(values,shadow);
     restoreEquipment(values);
     saveLoadout();
     renderDamage();
