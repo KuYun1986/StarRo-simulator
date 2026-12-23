@@ -1752,6 +1752,39 @@ const server=http.createServer((req,res)=>{
         assert.equal(await applied('POW').textContent(),'+12');
         assert.equal(await applied('atk').textContent(),'+150');
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 ATK +150');
+
+        await p.locator('#damageAttackArea').selectOption('area');
+        await presetStage.selectOption('5');
+        await applyPreset.click();
+        const bonusValue=key=>total.locator('[data-bonus-key="'+key+'"]');
+        assert.equal(await p.locator('#backSlot6Enchant3').inputValue(),'69707');
+        assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69698');
+        assert.equal(await p.locator('#backSlot9Enchant3').inputValue(),'69705');
+        assert.equal(await bonusValue('shadowPhysicalAreaFinal').textContent(),'15%');
+        assert.equal(await bonusValue('shadowSkillFinal').textContent(),'6%');
+        assert.equal(await bonusValue('sizeFinal').textContent(),'6%');
+        const armorShadow=p.locator('#backSlot4Enchant3');
+        await armorShadow.evaluate(select=>select.closest('details').open=true);
+        await armorShadow.selectOption('69707');
+        await p.locator('#backSlot4Grade').selectOption('D');
+        assert.equal(await bonusValue('sizeFinal').textContent(),'6%');
+        assert.match(await armorShadow.locator('..').locator('..').textContent(),/同名效果無法疊加/);
+        await p.locator('#backSlot6Grade').selectOption('');
+        assert.equal(await bonusValue('sizeFinal').textContent(),'2%');
+        await p.locator('#damageAttackArea').selectOption('single');
+        assert.equal(await bonusValue('shadowPhysicalAreaFinal').count(),0);
+
+        await presetType.selectOption('magic');
+        await p.locator('#damageAttackArea').selectOption('area');
+        await applyPreset.click();
+        assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69700');
+        assert.equal(await p.locator('#backSlot9Enchant3').inputValue(),'69705');
+        assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
+        assert.equal(await bonusValue('shadowSkillFinal').textContent(),'6%');
+        assert.equal(await bonusValue('shadowPhysicalAreaFinal').count(),0);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69700');
+        assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

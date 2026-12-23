@@ -94,7 +94,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     const ids = ['1270017','1270018','1270019','1270020','1270021','1270022'];
     const names = ['鎧甲','手套','盾牌','戰靴','耳環','墜子'];
     const enchants = ['對全階級終傷','對全屬性終傷','對全體型終傷','對全種族終傷',
-      mode==='magic' ? '魔法範圍終傷' : '物理範圍終傷', mode==='magic' ? '魔法範圍終傷' : '技能終傷（乘算）'];
+      mode==='magic' ? '魔法範圍終傷' : '物理範圍終傷', '技能終傷（乘算）'];
     return ids.map((id,index) => ({
       name:'(JRO)華麗金屬'+names[index], id, refine:10, grade:'S',
       crystal:[index===5 ? '特殊暴傷' : '暴傷',10],

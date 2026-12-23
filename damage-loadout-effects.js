@@ -186,6 +186,47 @@ const StarroDamageLoadout = (() => {
   }
 
   const shadowGrades = new Map([['S',5],['A',4],['B',3],['C',2],['D',1],['',0]]);
+  // 繁星遊戲道具說明，數值依 D、C、B、A、S 排列。
+  const categoryFinal = [2,3,4,5,6];
+  const areaFinal = [15,15,15,15,15];
+  const distanceAndSkill = [3,3,4,7,8];
+  const advancedShadowCrystals = new Map([
+    ['69698',{name:'物理範圍終傷高級結晶',alias:'物理範圍終傷',values:areaFinal,key:'shadowPhysicalAreaFinal',mode:'physical',condition:'範圍'}],
+    ['69700',{name:'魔法範圍終傷高級結晶',alias:'魔法範圍終傷',values:areaFinal,key:'shadowMagicAreaFinal',mode:'magic',condition:'範圍'}],
+    ['69702',{name:'近距終傷高級結晶',alias:'近距終傷',values:distanceAndSkill,key:'shadowMeleeFinal',mode:'physical',condition:'近距離'}],
+    ['69703',{name:'遠距終傷高級結晶',alias:'遠距終傷',values:distanceAndSkill,key:'rangedFinal',mode:'physical',condition:'遠距離'}],
+    ['69704',{name:'技能傷害高級結晶',alias:'技能傷害',values:distanceAndSkill,key:'allSkill'}],
+    ['69705',{name:'技能終傷高級結晶',alias:'技能終傷（乘算）',values:categoryFinal,key:'shadowSkillFinal'}],
+    ['69706',{name:'種族終傷高級結晶',alias:'對全種族終傷',values:categoryFinal,key:'raceFinal'}],
+    ['69707',{name:'體型終傷高級結晶',alias:'對全體型終傷',values:categoryFinal,key:'sizeFinal'}],
+    ['69709',{name:'屬性終傷高級結晶',alias:'對全屬性終傷',values:categoryFinal,key:'elementFinal'}]
+  ]);
+  for(const {name,key,mode,condition} of advancedShadowCrystals.values())register([name+'%'],key,mode,condition);
+
+  function shadowCrystalId(label){
+    const normalized = label?.normalize('NFKC').trim();
+    if(advancedShadowCrystals.has(normalized))return normalized;
+    return [...advancedShadowCrystals].find(([,item]) =>
+      item.name===normalized || item.alias.normalize('NFKC')===normalized)?.[0];
+  }
+
+  function shadowCrystalEffects(selections){
+    const strongest = new Map();
+    const effects = [];
+    for(const {slot,source,id,grade} of selections){
+      const crystal = advancedShadowCrystals.get(id);
+      if(!crystal)continue;
+      const value = crystal.values[shadowGrades.get(grade)-1] ?? null;
+      const effect = {slot,source,name:crystal.name,value,unit:'%'};
+      effects.push({id,effect});
+      if(value!==null && (!strongest.has(id) || value>strongest.get(id).value))strongest.set(id,effect);
+    }
+    return effects.map(({id,effect}) => ({
+      ...effect,blocked:effect.value===null ? '請選這件影子裝備的 D～S 評級'
+        : strongest.get(id)===effect ? '' : '同名效果無法疊加，試算取最高值'
+    }));
+  }
+
   function shadowCollectionEffects(selected,{gradeTotal,huajinCount}){
     const perTwoGrades = Math.floor(gradeTotal/2)*2;
     return [
@@ -201,7 +242,8 @@ const StarroDamageLoadout = (() => {
 
   const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
 
-  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,shadowGrades,shadowCollectionEffects};
+  return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
+    shadowGrades,shadowCollectionEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = StarroDamageLoadout;
