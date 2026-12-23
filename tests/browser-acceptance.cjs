@@ -1884,7 +1884,7 @@ const server=http.createServer((req,res)=>{
               assert.equal(await damageBonus('elementFinal'),90);
             }
             if(stage==='5'){
-              assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),'custom');
+              assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),type==='magic'?'69700':'custom');
               assert.equal(await p.locator('#backSlot4Crystal').inputValue(),'暴傷');
               const stones=await p.locator('.damage-costume select[id$="UrStone"]').evaluateAll(selects=>selects.map(select=>select.value));
               const damageType=type==='magic'?'魔法':'物理';
@@ -2073,14 +2073,32 @@ const server=http.createServer((req,res)=>{
         await presetType.selectOption('magic');
         await p.locator('#damageAttackArea').selectOption('area');
         await applyPreset.click();
-        assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69700');
+        assert.equal(await armorShadow.inputValue(),'69700');
+        const earringShadow=p.locator('#backSlot8Enchant3');
+        assert.equal(await earringShadow.inputValue(),'69704');
+        for(const slot of ['backSlot4','backSlot8']){
+          assert.equal(await p.locator('#'+slot+'Grade').inputValue(),'S');
+          assert.equal(await p.locator('#'+slot+'Crystal').inputValue(),'暴傷');
+          assert.equal(await p.locator('#'+slot+'CrystalLevel').inputValue(),'10');
+        }
         assert.equal(await p.locator('#backSlot9Enchant3').inputValue(),'69705');
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
         assert.equal(await bonusValue('shadowSkillFinal').textContent(),'6%');
         assert.equal(await bonusValue('shadowPhysicalAreaFinal').count(),0);
+        const skillWithEarring=await damageBonus('allSkill');
+        await earringShadow.evaluate(select=>select.closest('details').open=true);
+        await earringShadow.selectOption('');
+        assert.equal(await damageBonus('allSkill'),skillWithEarring-8);
+        await earringShadow.selectOption('69704');
+        await p.locator('#damageAttackArea').selectOption('single');
+        assert.equal(await bonusValue('shadowMagicAreaFinal').count(),0);
+        assert.equal(await damageBonus('allSkill'),skillWithEarring);
+        await p.locator('#damageAttackArea').selectOption('area');
         await p.reload({waitUntil:'domcontentloaded'});
-        assert.equal(await p.locator('#backSlot8Enchant3').inputValue(),'69700');
+        assert.equal(await armorShadow.inputValue(),'69700');
+        assert.equal(await earringShadow.inputValue(),'69704');
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
+        assert.equal(await damageBonus('allSkill'),skillWithEarring);
 
         await p.evaluate(()=>localStorage.setItem('starro_damage_loadout',JSON.stringify({
           damageCostume0UrStone:'解除石',damageCostume1UrStone:'全屬性魔法終傷石',
