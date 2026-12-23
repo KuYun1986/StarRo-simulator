@@ -2071,6 +2071,15 @@ const server=http.createServer((req,res)=>{
         assert.match(await lifeEffects.textContent(),/魔法屏障披肩・變動詠唱 -10%（已套用）/);
         await geffenPair.selectOption('魔法護身長袍');
         assert.match(await lifeEffects.textContent(),/魔法屏障披肩・ASPD \+10%（已套用）/);
+        assert.deepEqual(await options(lifeSecond),['','67124']);
+        assert.deepEqual(await options(lifeThird),['','67112','67115','67100','67103','67109']);
+        assert.deepEqual(await options(lifeFourth),['','67094','67097','67121','server:黑夜吉芬的詠頌 Lv.3']);
+        await lifeSecond.selectOption('67124');
+        await lifeThird.selectOption('67115');
+        await lifeFourth.selectOption('server:黑夜吉芬的詠頌 Lv.3');
+        assert.match(await lifeEffects.textContent(),/黑夜吉芬能量\(解放\) C 級・MATK \+300（已套用）/);
+        assert.match(await lifeEffects.textContent(),/黑夜吉芬能量\(真理\) Lv\.3 S 級・全種族魔法傷害 \+30%（已套用）/);
+        assert.match(await lifeEffects.textContent(),/黑夜吉芬的詠頌 Lv\.3（繁星效果待確認）/);
         await lifeCape.selectOption('480068');
         assert.match(await lifeEffects.textContent(),/暴力魔法披肩・攻擊時有低機率在 10 秒內每秒恢復 350 HP 與 20 SP/);
         await presetType.selectOption('magic');

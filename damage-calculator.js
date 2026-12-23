@@ -289,6 +289,11 @@
     3:['67999','68000','68001'],
     4:['67994','67995','67996','67997','67998']
   };
+  const geffenCapeEnchants = {
+    2:['67124'],
+    3:['67112','67115','67100','67103','67109'],
+    4:['67094','67097','67121']
+  };
   const armorLevelFiveEnchants = {
     2:['67455','67457','67458','67459'],
     3:['67443','67444','67445','67446']
@@ -319,7 +324,8 @@
   const frontGradeOptions = frontGrades.slice(frontGrades.indexOf('A'));
   const closedFrontSpecs = new Set(['頭中','頭下']);
   const serverEnchantLevels = {
-    '龍甲':{4:['Lv.2','Lv.3','特級'],3:['Lv.3','Lv.4','Lv.5','特級']}
+    '龍甲':{4:['Lv.2','Lv.3','特級'],3:['Lv.3','Lv.4','Lv.5','特級']},
+    '吉芬':{4:['黑夜吉芬的詠頌 Lv.3']}
   };
   function persistable(element,id){
     element.id = id;
@@ -624,6 +630,7 @@
     if(itemId==='480471')return olympusEnchants[hole] || [];
     const lifeSeasonEnchant = lifeCapeSeasonEnchants[itemId];
     if(lifeSeasonEnchant)return hole===2 ? [lifeSeasonEnchant] : lifeCapeEnchants[hole] || [];
+    if(frontReference.families['吉芬'].includes(itemId))return geffenCapeEnchants[hole] || [];
     if(itemId===starBlessing)return hole===4 ? starBlessingEnchants : [];
     const pools = frontReference.gear[itemId]?.[5] || [];
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
@@ -781,6 +788,7 @@
         const fromStarRo = starBlessingEnchant || isgardEnchants[hole]?.includes(select.value) ||
           olympusEnchants[hole]?.includes(select.value) || armorLevelFiveEnchants[hole]?.includes(select.value) ||
           dragonSpecialEnchants[hole]?.includes(select.value) || lifeCapeEnchants[hole]?.includes(select.value) ||
+          geffenCapeEnchants[hole]?.includes(select.value) ||
           Object.values(lifeCapeSeasonEnchants).includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
