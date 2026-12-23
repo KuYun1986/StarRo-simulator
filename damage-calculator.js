@@ -12,6 +12,17 @@
     return Math.round((100 - reduction) * scale) / (100 * scale);
   }
 
+  // Renewal vcast_stat_scale and the requested no-cast rate.
+  const castStatThreshold = 530;
+  function instantCastDamage(dex,int,damage,cooldown=null){
+    const score = 2*dex+int;
+    if(!Number.isFinite(score))return {score:null,rate:null,dps:null};
+    const rate = score>=castStatThreshold && (cooldown===null || Number.isFinite(cooldown))
+      ? Math.min(7,cooldown>0 ? 1/cooldown : 7) : null;
+    const dps = rate && Number.isFinite(damage) ? rate*damage : null;
+    return {score,rate,dps:Number.isFinite(dps) ? dps : null};
+  }
+
   function resolveCritical({requested,forced,full,magicEnabled,mode}){
     const active = Boolean(requested || forced || magicEnabled);
     const formula = requested || (forced ? (full ? 'crit' : 'skill')
@@ -130,7 +141,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical};
+    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage};
     return;
   }
 
@@ -263,6 +274,7 @@
   let selectedCollections = new Set();
   let updatingSkillBonuses = false;
   let characterPlan;
+  let currentCooldown;
   const affixFields = [];
   const statPlanInputs = new Map();
   const numberMenus = new WeakMap();
@@ -1221,6 +1233,7 @@
       input.addEventListener('input',()=>{
         charPoints.save({[key]:input.value});
         updateCharacterPlan();
+        if(key==='level')previewRecommendation();
         renderDamage();
       });
     }
@@ -1431,6 +1444,25 @@
   const presetStage = $('damagePresetStage');
   const presetStatus = $('damagePresetStatus');
   const undoPreset = $('damageUndoPreset');
+  const applyPresetStats = $('damageApplyPresetStats');
+  const baseCooldown = $('damageBaseCooldown');
+  const savedCooldowns = $('damageSkillCooldowns');
+  const cooldownKey = ({job,skill})=>JSON.stringify([job||'',skill||'']);
+  const skillCooldowns = ()=>{
+    try{return new Map(JSON.parse(savedCooldowns.value || '[]'));}
+    catch{return new Map();}
+  };
+  baseCooldown.addEventListener('input',()=>{
+    if(baseCooldown.validity.valid){
+      const cooldowns = skillCooldowns();
+      const key = cooldownKey(selectedSkill);
+      if(baseCooldown.value==='')cooldowns.delete(key);
+      else cooldowns.set(key,baseCooldown.value);
+      savedCooldowns.value = JSON.stringify([...cooldowns]);
+      saveLoadout();
+    }
+    renderDamage();
+  });
   const currentPreset = () => {
     const preset = recommendations[presetType.value][Number(presetStage.value)-1];
     return presetStage.value==='1' ? {...preset,shadow:STARRO_DAMAGE_SHADOW_PRESETS.master(selectedSkill.job || skillCalculator.dataset.defaultJob)} : preset;
@@ -1450,6 +1482,12 @@
   function recommendedEnchants({enchants=[]}={}){
     const ranged = $('damageAttackRange').value==='遠距離';
     return enchants.map(enchant => typeof enchant==='string' ? enchant : ranged ? enchant.ranged : enchant.melee);
+  }
+
+  function recommendedStatPlan(){
+    const style = presetType.value==='magic' ? 'magic' : $('damageAttackRange').value==='遠距離' ? 'ranged' : 'melee';
+    const {basic,trait} = STARRO_DAMAGE_STAT_TARGETS[style][Number(presetStage.value)-1];
+    return charPoints.recommendCastStats(statPlanInputs.get('level').value,basic,trait);
   }
 
   function previewRecommendation(){
@@ -1482,6 +1520,9 @@
         return slot+'・'+(stone ? stone+' Lv.3'+(stacks ? '（'+stacks+' 層）' : '') : '未配置');
       }).join('、'));
     }
+    const stats = recommendedStatPlan();
+    const formatStats = keys=>keys.map(key=>key+' '+stats[key]).join('、');
+    lines.unshift('Lv.'+stats.level+' 基本素質｜'+formatStats(charPoints.basic),'四轉特性｜'+formatStats(charPoints.traits));
     $('damagePresetContents').replaceChildren(...lines.map(text => {
       const li = document.createElement('li');
       li.textContent = text;
@@ -1630,12 +1671,24 @@
       (blocked.length ? blocked.join('、')+'需要有卡槽的裝備才能啟用卡片。' : '');
   });
 
-  function finishRecommendation(values,message){
+  function finishRecommendation(values,message,stats,preferCooldown=false){
     restoreEquipment(values);
+    if(stats){
+      charPoints.save(stats,{reset:true});
+      readCharacterPlan();
+    }
     const weapon = frontProfiles.find(profile => profile.name==='武器');
     weapon.group.open = Boolean(weapon.equipment.value);
-    saveLoadout();
     renderDamage();
+    if(preferCooldown && currentCooldown?.remaining>0 && !currentCooldown.stoneActive){
+      const stone = $('damageCostume3UrStone');
+      stone.value = '冷卻石';
+      $(stone.id+'Proc').value = '';
+      $(stone.id+'Stacks').value = '0';
+      renderDamage();
+      message += '競標披肩已優先配置冷卻石。';
+    }
+    saveLoadout();
     presetStatus.textContent = message;
     undoPreset.hidden = !previousEquipment;
   }
@@ -1644,13 +1697,19 @@
   presetStage.addEventListener('change',previewRecommendation);
   $('damageApplyPreset').addEventListener('click',() => {
     const values = recommendationValues(currentPreset());
-    previousEquipment = Object.fromEntries(Object.keys(values).map(id => [id,fieldValue($(id))]));
-    finishRecommendation(values,'已套用'+presetLabel()+'。武器型號依上方所選職業顯示，待確認效果列在各部位。');
+    const stats = applyPresetStats.checked ? recommendedStatPlan() : null;
+    if(stats)values.damageUseStatPlan = true;
+    previousEquipment = {
+      values:Object.fromEntries(Object.keys(values).map(id => [id,fieldValue($(id))])),
+      stats:stats ? charPoints.load() : null
+    };
+    finishRecommendation(values,'已套用'+presetLabel()+(stats?'及 Lv.'+stats.level+' 推薦配點。':'。')+
+      '武器型號依上方所選職業顯示。',stats,true);
   });
   undoPreset.addEventListener('click',() => {
-    const values = previousEquipment;
+    const {values,stats} = previousEquipment;
     previousEquipment = null;
-    finishRecommendation(values,'已復原上一套裝備。');
+    finishRecommendation(values,'已復原套用前的裝備與設定。',stats);
     $('damageApplyPreset').focus();
   });
   previewRecommendation();
@@ -1659,6 +1718,7 @@
     const profile = charPoints.load();
     for(const [key,input] of statPlanInputs)input.value = profile[key] ?? charPoints.bounds(key).initial;
     updateCharacterPlan();
+    previewRecommendation();
   }
 
   function updateCharacterPlan(){
@@ -1822,6 +1882,7 @@
         if($('damageAttackPosition').value==='back')addStone('backFinal',150);
         else note='限背面';
       }else if(code===64546)addStone('element',90);
+      else if(code===64534)addStone('全技能冷卻秒',-0.6);
       else if(code===64527){addStone('elementMagic',45);addStone('race',30);}
       else if(code===64519){
         if(el.proc.value==='on')addStone('elementMagic',150);
@@ -1976,7 +2037,8 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),weapon:applyGear.checked ? weapon : {}};
+    return {...result,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),cooldownStoneActive:seen.has('冷卻石'),
+      weapon:applyGear.checked ? weapon : {}};
   }
 
   function updateSkillBonuses(gearStats,allocated,skillEnergy=''){
@@ -2197,6 +2259,25 @@
     const formatDamage = amount => amount > 0 && amount < 0.01 ? amount.toExponential(4) : displayNumber.format(amount);
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
     $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
+    const skillInt = skillCalculator.querySelector('#skillMultiplierStats input[name="INT"]');
+    const manualInt = skillInt ? value(skillInt) : 0;
+    const dex = (allocated?.DEX ?? value($('damageCastDex'),advanced.DEX))+stats.DEX;
+    const int = (allocated?.INT ?? value($('damageCastInt'),manualInt))+stats.INT;
+    const reductionSeconds = gearValue('全技能冷卻秒');
+    const originalCooldown = baseCooldown.validity.valid ? value(baseCooldown,null) : NaN;
+    const remaining = originalCooldown===null ? null : Math.max(0,Math.round((originalCooldown+reductionSeconds)*1000)/1000);
+    currentCooldown = {remaining,stoneActive:gear.cooldownStoneActive};
+    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,remaining);
+    $('damageCastInputs').hidden = Boolean(allocated);
+    $('damageDps').textContent = dps===null ? '—' : formatDamage(dps);
+    $('damageCastStatus').textContent = score===null ? '請確認 DEX 與 INT。'
+      : (score>=castStatThreshold ? '素質無變動詠唱' : '尚未達到素質無變動詠唱')+
+        ' · '+score+'／'+castStatThreshold+(rate ? ' · '+displayNumber.format(rate)+' 下／秒' : '');
+    const cooldownBonus = reductionSeconds ? ' · 裝備 '+displayEffect.format(reductionSeconds)+' 秒' : '';
+    $('damageCooldownStatus').textContent = remaining===null ? '技能冷卻未填，顯示理論上限'+cooldownBonus
+      : !Number.isFinite(remaining) ? '請確認技能基礎冷卻。'
+      : (remaining===0 ? '技能無冷卻' : '剩餘冷卻 '+remaining+' 秒')+cooldownBonus;
+    $('damageCastAssumption').hidden = !rate;
     const penetration = factor(finalBonus('penetrationFinal'));
     const combo = factor(finalBonus('comboDamage'));
     for(const [id,multiplier] of [
@@ -2236,7 +2317,9 @@
     const next = event.detail;
     const hadJob = Boolean(selectedSkill.job);
     const changedJob = next.job !== selectedSkill.job;
+    const changedSkill = next.skill !== selectedSkill.skill;
     selectedSkill = next;
+    if(changedJob || changedSkill)baseCooldown.value = skillCooldowns().get(cooldownKey(next)) ?? '';
     if(changedJob){
       const name = next.job || '自訂角色';
       $('damagePortrait').dataset.portrait = portraits[next.job] || 'novice';
@@ -2325,7 +2408,7 @@
       return;
     }
     if(event.target.id==='damageAttackRange')previewRecommendation();
-    if(event.target.name==='BLV' && skillCalculator.contains(event.target))renderDamage();
+    if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist'))renderDamage();
   });

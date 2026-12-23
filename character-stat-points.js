@@ -33,10 +33,14 @@
     return points;
   }
 
+  function basicStepCost(previous){
+    return previous<100 ? 2+Math.floor((previous-1)/10) : 16+4*Math.floor((previous-100)/5);
+  }
+
   function basicCost(target){
     let cost = 0;
     for(let previous=1;previous<target;previous++){
-      cost += previous<100 ? 2+Math.floor((previous-1)/10) : 16+4*Math.floor((previous-100)/5);
+      cost += basicStepCost(previous);
     }
     return cost;
   }
@@ -64,6 +68,33 @@
       stats:{BLV:level,...stats},validFields,
       valid:validFields && basicRemain>=0 && traitRemain>=0
     };
+  }
+
+  function recommendCastStats(level,basicTargets,traitTargets){
+    level = fieldValue('level',level);
+    const profile = Object.fromEntries([...basic,...traits].map(key=>[key,bounds(key).initial]));
+    let basicLeft = basicAvailable(level);
+    let traitLeft = traitAvailable(level);
+    const stepCost = key=>profile[key]<bounds(key).max ? basicStepCost(profile[key]) : Infinity;
+    while(Math.min(stepCost('DEX'),stepCost('INT'))<=basicLeft){
+      // Pick the largest gain in (2 × DEX + INT) per point, preferring DEX on a tie.
+      const dex = stepCost('DEX');
+      const int = stepCost('INT');
+      const key = dex<=basicLeft && (int>basicLeft || dex<=2*int) ? 'DEX' : 'INT';
+      basicLeft -= stepCost(key);
+      profile[key]++;
+    }
+    for(const [key,target] of [...basicTargets,...basicTargets.map(([key])=>[key,bounds(key).max])]){
+      while(profile[key]<target && stepCost(key)<=basicLeft){
+        basicLeft -= stepCost(key);
+        profile[key]++;
+      }
+    }
+    for(const [key,target] of traitTargets){
+      profile[key] = Math.min(target,traitLeft);
+      traitLeft -= profile[key];
+    }
+    return {level,...profile};
   }
 
   // Renewal derived battle stats, with integer division for threshold bonuses.
@@ -104,7 +135,7 @@
     }catch{}
   }
 
-  const api = {maxLevel,basic,traits,storageKey,bounds,fieldValue,summarize,traitPanel,baseMatk,load,save};
+  const api = {maxLevel,basic,traits,storageKey,bounds,fieldValue,summarize,recommendCastStats,traitPanel,baseMatk,load,save};
   root.StarroCharacterStats = api;
   if(typeof module!=='undefined' && module.exports)module.exports = api;
 })(typeof window==='undefined' ? globalThis : window);

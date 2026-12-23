@@ -2,7 +2,8 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
-const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical} = require('../damage-calculator.js');
+const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage} = require('../damage-calculator.js');
+const characterStats = require('../character-stat-points.js');
 const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
   advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
 
@@ -15,6 +16,41 @@ const base = {
   }
 };
 const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `${actual} should be ${expected}`);
+
+test('stat-based instant cast applies seven uses per second and respects cooldown',()=>{
+  assert.deepEqual(instantCastDamage(210,109,1000),{score:529,rate:null,dps:null});
+  assert.deepEqual(instantCastDamage(210,110,1000),{score:530,rate:7,dps:7000});
+  assert.deepEqual(instantCastDamage(211,110,1000,0.5),{score:532,rate:2,dps:2000});
+  assert.deepEqual(instantCastDamage(211,110,0,0),{score:532,rate:7,dps:0});
+  assert.equal(instantCastDamage(211,110,1000,NaN).dps,null);
+  assert.equal(instantCastDamage(NaN,110,1000).score,null);
+});
+
+test('recommendable stats prioritize DEX and INT within both point budgets',()=>{
+  const basic = [['VIT',95],['LUK',75],['AGI',55],['STR',30]];
+  const traits = [['SPL',110],['CON',110],['CRT',110]];
+  for(const level of [1,99,199,200,201,250,285]){
+    const plan = characterStats.recommendCastStats(level,basic,traits);
+    const summary = characterStats.summarize(plan);
+    assert.ok(summary.valid);
+    assert.equal(plan.level,level);
+    assert.ok(plan.DEX>=plan.INT);
+    assert.equal(summary.trait.remaining,0);
+    if(level<200)assert.equal(plan.SPL,0);
+    if(level===285)assert.deepEqual([plan.DEX,plan.INT,plan.SPL,plan.CON,plan.CRT],[130,130,110,110,110]);
+  }
+});
+
+test('cooldown effects combine flat seconds and milliseconds while respecting disabled equipment',()=>{
+  const effects = [
+    {name:'全技能冷卻',value:-0.6,unit:'秒'},
+    {name:'UR服飾魔法書(冷卻)',value:0.4,unit:'秒'},
+    {name:'技能冷卻時間減少',value:300,unit:'ms'},
+    {name:'技能冷卻時間減少',value:0.2,unit:'秒'},
+    {name:'技能冷卻時間減少',value:0.3,unit:'秒',blocked:'暫停套用'}
+  ];
+  check(evaluateEffects(effects,{mode:'magic'}).panel.get('全技能冷卻秒'),-1.5);
+});
 
 test('weapon energies are matched by the selected skill across the three weapon families',()=>{
   assert.deepEqual(Object.values(weaponEnergies.labels).map(labels=>labels.length),[81,45,46]);

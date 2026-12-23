@@ -144,6 +144,11 @@ const StarroDamageLoadout = (() => {
       const {name,value,unit='',blocked} = effect;
       if(blocked)return {...effect,note:blocked};
       if(!Number.isFinite(value))return {...effect,note:'效果記錄'};
+      if((name==='技能冷卻時間減少' || name==='UR服飾魔法書(冷卻)') && (unit==='秒' || unit==='ms')){
+        const key = '全技能冷卻秒';
+        panel.set(key,(panel.get(key)||0)-value/(unit==='ms'?1000:1));
+        return {...effect,note:'已套用'};
+      }
       const nameWithUnit = effectKey(effect.ruleName||name,unit);
       const stat = skillStats.get(nameWithUnit);
       if(stat){

@@ -181,6 +181,8 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-result { margin-top: 10px; padding: 9px; border-radius: 8px; background: #e1efea; color: #194940; }
 .damage-result output { display: block; font-size: clamp(1.45rem,4vw,2rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .damage-result small { display: block; overflow-wrap: anywhere; }
+.damage-dps { margin-top: 8px; padding-top: 8px; border-top: 1px solid #a5c2b9; }
+.damage-dps small[hidden] { display: none; }
 .damage-final-multipliers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0,1fr));
