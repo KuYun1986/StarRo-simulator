@@ -54,6 +54,21 @@ const STARRO_DAMAGE_SHADOW_PRESETS = (() => {
   return {master,mineral,huajin,select};
 })();
 
+const STARRO_DAMAGE_HEADGEAR_PRESETS = {
+  ghost:{head:{name:'新浪潮墨鏡 [1]',id:'19181'},lower:{name:'幽魅火球',id:'420199'}},
+  scarf:{head:{name:'眼鏡 [1]',id:'2204',card:'4148'},lower:{name:'暴徒領巾-LT',id:'420425'}},
+  magicStar:{head:{name:'魔力之星-LT [1]',id:'410256'},lower:{name:'魔力星陣-LT',id:'420301'}},
+  morroc:{
+    head:{name:'古代夢羅克貴族首飾 [1]',id:'410254',card:'4148'},
+    lower:{name:'魔王夢羅克的忠誠僕人',id:'420236'},
+    other:{
+      鞋子:{name:'霸肋門德火焰符文戰靴',id:'470109',card:'27321'},
+      飾品左:{name:'六彩寶石戒指 [1]',id:'490719',card:'27323'},
+      飾品右:{name:'21週年回憶錄 [1]',id:'490443',card:'27322'}
+    }
+  }
+};
+
 /* 古雲一至五階，摘自玩家提供的繁星裝備攻略。最低建議值只用於明確的詞綴。 */
 const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const gear = (name, id, options = {}) => ({name, id, ...options});
@@ -188,7 +203,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const magic3 = {
     ...magic2,
     '頭上':{...magic2['頭上'],cards:[mel],alternatives:''},
-    '頭中':gear('眼鏡-LT','',{cards:[kiel],alternatives:'可改太陽眼鏡-LT。'}),
+    '頭中':gear('眼鏡 [1]','2204',{cards:[kiel],alternatives:'可改太陽眼鏡，或選用魔力之星-LT＋魔力星陣-LT。'}),
     '頭下':gear('暴徒領巾-LT','420425'),
     '鎧甲':{...dragonMagic,...s20,enchants:['29002','310735','310688'],
       alternatives:'可再升宇宙咒術星團或繁星特級。'},
