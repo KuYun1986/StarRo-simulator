@@ -1753,10 +1753,7 @@ const server=http.createServer((req,res)=>{
             assert.equal(await mode.inputValue(),type);
             assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
             assert.match(await p.locator('#damageCriticalStatus').textContent(),/^技爆版・爆傷 ×/);
-            const emptySlots = type==='physical' && stage==='5' ? [0] : [];
-            for(const slot of [0,1,2,3])assert.equal(
-              await p.locator('#damageCostume'+slot+'UrStone').inputValue()==='',emptySlots.includes(slot)
-            );
+            for(const slot of [0,1,2,3])assert.notEqual(await p.locator('#damageCostume'+slot+'UrStone').inputValue(),'');
             assert.equal(Boolean(await p.locator('#damagePetUrStone').inputValue()),Number(stage)>=3);
             if(stage==='3'){
               const stone=type==='magic'?'魔法範圍石':'物理範圍石';
@@ -1770,10 +1767,22 @@ const server=http.createServer((req,res)=>{
             if(stage==='5'){
               assert.equal(await p.locator('#backSlot4Enchant3').inputValue(),'custom');
               assert.equal(await p.locator('#backSlot4Crystal').inputValue(),'暴傷');
+              const stones=await p.locator('.damage-costume select[id$="UrStone"]').evaluateAll(selects=>selects.map(select=>select.value));
+              assert.deepEqual(stones,type==='magic'
+                ? ['魔法滲透石','魔法滲透石','爆擊連擊石','魔法連擊石']
+                : ['背刺石','屬性克制石','爆擊連擊石','物理連擊石']);
+              assert.match(await p.locator('#damagePresetContents').textContent(),/爆擊連擊石 Lv\.3（75 層）/);
+              assert.match(await p.locator('#damagePresetContents').textContent(),/(?:物理|魔法)連擊石 Lv\.3（100 層）/);
+              const criticalStacks=p.locator('#damageCostume2UrStoneStacks');
+              const skillStacks=p.locator('#damageCostume3UrStoneStacks');
+              assert.equal(await criticalStacks.inputValue(),'75');
+              assert.equal(await skillStacks.inputValue(),'100');
+              assert.equal(await damageBonus('comboDamage'),175);
+              for(const stacks of [criticalStacks,skillStacks])await stacks.evaluate(input=>input.closest('details').open=true);
+              await criticalStacks.fill('60');
+              await skillStacks.fill('80');
+              assert.equal(await damageBonus('comboDamage'),140);
               if(type==='magic'){
-                const stoneIds=[0,1,2,3].map(index=>'#damageCostume'+index+'UrStone');
-                const stones=await Promise.all(stoneIds.map(id=>p.locator(id).inputValue()));
-                assert.deepEqual(stones,['魔法滲透石','魔法滲透石','爆擊連擊石','魔法連擊石']);
                 const targetMDEF=p.locator('#damageTargetMDEF');
                 await targetMDEF.fill('129');
                 assert.equal(await damageBonus('penetrationFinal'),57.6);
@@ -1800,6 +1809,9 @@ const server=http.createServer((req,res)=>{
           }
         }
         await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#damageCostume2UrStoneStacks').inputValue(),'60');
+        assert.equal(await p.locator('#damageCostume3UrStoneStacks').inputValue(),'80');
+        assert.equal(await damageBonus('comboDamage'),140);
         assert.equal(await p.locator('#frontGuideEnchants2').inputValue(),'絕望之神的念想 Lv.5');
         assert.equal(await p.locator('#frontCard4Second').inputValue(),'guide:300621');
         assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'20%');
@@ -1905,12 +1917,14 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
 
         await p.evaluate(()=>localStorage.setItem('starro_damage_loadout',JSON.stringify({
-          damageCostume0UrStone:'解除石',damageCostume1UrStone:'全屬性魔法終傷石',damageUseCollection:false
+          damageCostume0UrStone:'解除石',damageCostume1UrStone:'全屬性魔法終傷石',
+          damageCostume3UrStone:'距離石',damageUseCollection:false
         })));
         await p.reload({waitUntil:'domcontentloaded'});
         const stone=slot=>p.locator('#damageCostume'+slot+'UrStone');
         assert.equal(await stone(0).inputValue(),'');
         assert.equal(await stone(1).inputValue(),'全屬性魔法終傷石');
+        assert.equal(await stone(3).inputValue(),'距離石');
         assert.equal(await stone(1).locator('option[value="無敵石"]').count(),0);
         for(const slot of [0,1,2,3])await stone(slot).evaluate(select=>select.closest('details').open=true);
         await mode.selectOption('physical');

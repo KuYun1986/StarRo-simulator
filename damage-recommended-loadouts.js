@@ -240,8 +240,8 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
         stones:['近距離物理終傷石','物理連擊石','爆擊連擊石','背刺石'],
         notes:'遠距職業改遠距離物理終傷石。競標優先補物理抗性穿透、反射減傷、死亡不掉 BUFF 與背刺／物範。'},
       {front:physical5, shadow:huajin('physical'), pet:{id:'9165',level:10,gear:'進階寵物夢境耳環'},
-        stones:['','屬性克制石','背刺石','距離石'], petStone:'近距離物理終傷石',
-        notes:'競標四件目標含背刺 280%、物範 160%。原配解除石已移出石頭選單，該格留空。華金技終乘區與手盾自詠詞待確認。寵裝終傷石依近／遠距選。'}
+        stones:['背刺石','屬性克制石','爆擊連擊石','物理連擊石'], petStone:'近距離物理終傷石', maxComboStacks:true,
+        notes:'競標四件目標含背刺 280%、物範 160%。華金技終乘區與手盾自詠詞待確認。寵裝終傷石依近／遠距選。'}
     ],
     magic:[
       {front:magic1, shadow:master, stones:earlyMagicStones,
@@ -255,7 +255,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
         stones:['全屬性魔法終傷石','魔法連擊石','爆擊連擊石','背刺石'],
         notes:'競標優先補魔法抗性穿透、反射減傷、免疫魔法解除與背刺／魔範。白色騎士四階寵裝效果待確認。'},
       {front:magic5, shadow:huajin('magic'), pet:{id:'9163',level:10,gear:'進階寵物銀月項鍊'},
-        stones:['魔法滲透石','魔法滲透石','爆擊連擊石','魔法連擊石'],petStone:'再次施放石',
+        stones:['魔法滲透石','魔法滲透石','爆擊連擊石','魔法連擊石'],petStone:'再次施放石',maxComboStacks:true,
         notes:'競標四件目標含背刺 140%、魔範 250%。兩顆魔法滲透石依目標 MDEF 加總，每滿 10 點合計 +4.8%。華金技終乘區、手盾自詠詞及寵裝 S 評級、星團 Lv.3 待確認。'}
     ]
   };
