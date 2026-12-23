@@ -2,7 +2,8 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical} = require('../damage-calculator.js');
-const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects} = require('../damage-loadout-effects.js');
+const {evaluateEffects,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
+  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -112,6 +113,39 @@ test('an explicit skill critical formula takes precedence and applies each facto
   check(result.before,normal.before*1.4*1.9);
   assert.deepEqual(resolveCritical({forced:true,full:false,mode:'magic'}),{active:true,formula:'skill'});
   assert.deepEqual(resolveCritical({forced:false,full:true,mode:'magic'}),{active:false,formula:''});
+});
+
+test('advanced shadow crystals use their own grades and count the highest copy once', () => {
+  assert.equal(shadowCrystalId('技能終傷（乘算）'),'69705');
+  assert.equal(shadowCrystalId('魔法範圍終傷高級結晶'),'69700');
+  assert.equal(shadowCrystalId('對全階級終傷'),undefined);
+  for(const [id,expected] of [
+    ['69705',[2,3,4,5,6]],['69706',[2,3,4,5,6]],['69707',[2,3,4,5,6]],['69709',[2,3,4,5,6]],
+    ['69698',[15,15,15,15,15]],['69700',[15,15,15,15,15]],
+    ['69702',[3,3,4,7,8]],['69703',[3,3,4,7,8]],['69704',[3,3,4,7,8]]
+  ])assert.deepEqual(shadowCrystalEffects(['D','C','B','A','S'].map(grade=>({id,grade}))).map(row=>row.value),expected);
+  assert.equal(advancedShadowCrystals.size,9);
+
+  const effects = shadowCrystalEffects([
+    {id:'69707',grade:'D'},{id:'69707',grade:'S'},{id:'69707',grade:'S'},
+    {id:'69706',grade:''},{id:'69709',grade:'A'},
+    {id:'69705',grade:'S'},{id:'69704',grade:'B'},
+    {id:'69702',grade:'S'},{id:'69703',grade:'A'},{id:'69698',grade:'D'},{id:'69700',grade:'S'}
+  ]);
+  assert.match(effects[0].blocked,/同名/);
+  assert.match(effects[2].blocked,/同名/);
+  assert.match(effects[3].blocked,/評級/);
+  const melee = evaluateEffects(effects,{mode:'physical',area:'area',attackRange:'近距離'});
+  assert.deepEqual(Object.fromEntries(melee.panel),{
+    sizeFinal:6,elementFinal:5,shadowSkillFinal:6,allSkill:4,shadowMeleeFinal:8,shadowPhysicalAreaFinal:15
+  });
+  const ranged = evaluateEffects(effects,{mode:'physical',area:'single',attackRange:'遠距離'});
+  assert.equal(ranged.panel.get('rangedFinal'),7);
+  assert.equal(ranged.panel.has('shadowPhysicalAreaFinal'),false);
+  const magic = evaluateEffects(effects,{mode:'magic',area:'area'});
+  assert.deepEqual(Object.fromEntries(magic.panel),{
+    sizeFinal:6,elementFinal:5,shadowSkillFinal:6,allSkill:4,shadowMagicAreaFinal:15
+  });
 });
 
 test('selected affixes and leveled runes use the active mode and combat conditions', () => {

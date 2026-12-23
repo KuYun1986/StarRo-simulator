@@ -40,7 +40,11 @@
     ['rangedFinal','遠距終傷'],['critFinal','爆擊終傷'],['elementFinal','屬性終傷'],
     ['raceFinal','種族終傷'],['rankFinal','階級終傷'],['sizeFinal','體型終傷']
   ];
-  const gearFinalGroups = [['stoneFinal','單體／範圍石終傷'],['weaponFinal4','武器第 4 詞全技能最終傷害'],['weaponFinal5','武器第 5 詞全技能最終傷害']];
+  const gearFinalGroups = [
+    ['stoneFinal','單體／範圍石終傷'],['weaponFinal4','武器第 4 詞全技能最終傷害'],['weaponFinal5','武器第 5 詞全技能最終傷害'],
+    ['shadowSkillFinal','高級結晶全技能終傷'],['shadowPhysicalAreaFinal','物理範圍終傷'],
+    ['shadowMagicAreaFinal','魔法範圍終傷'],['shadowMeleeFinal','近距物理終傷']
+  ];
   const detailedFields = [
     ['BLV','Base Lv.',285,'physical'],['STR','STR',0,'physical'],['DEX','DEX',0,'physical'],
     ['LUK','LUK',0,'physical'],['POW','POW',1000,'physical'],
@@ -154,6 +158,7 @@
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
   const shadowEnchantReference = STARRO_SHADOW_ENCHANTS;
   const shadowGear = Object.entries(shadowEnchantReference.gear);
+  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects} = StarroDamageLoadout;
   const damageCrystals = STARRO_SHADOW_CRYSTALS.names.filter(name => !name.endsWith('抵抗'));
   const crystalScalingGear = [
     {id:'damageCrystalIsgardBonus',slotId:'frontSlot0',refineId:'damageRefine0',equipment:'伊斯頭',values:[
@@ -360,12 +365,17 @@
     row.gearLink.hidden = !selected;
     row.gearLink.replaceChildren();
     if(selected)row.gearLink.append(equipmentCatalogLink(item?.[0] || selected));
-    for(const {hole,select} of row.enchants){
+    for(const {hole,select,custom} of row.enchants){
       const previous = saved?.[select.id] ?? select.value;
       frontOptions(select,'未附魔',item ? shadowEnchantReference.pools[item[2]][hole-1] || [] : [],
         shadowEnchantReference.enchants,previous);
+      const group = document.createElement('optgroup');
+      group.label = '高級結晶';
+      for(const [id,{name}] of advancedShadowCrystals)group.append(new Option(name+'（'+id+'）',id));
+      select.append(group);
       select.add(new Option('自訂附魔','custom'));
-      if(previous==='custom')select.value = 'custom';
+      if(previous==='custom')select.value = shadowCrystalId(custom.value) || 'custom';
+      else if(advancedShadowCrystals.has(previous))select.value = previous;
     }
   }
 
@@ -1102,7 +1112,8 @@
     ].filter(Boolean).join(' ・ '));
     lines.push('影子｜'+preset.shadow.map(({name,refine,grade,crystal,enchants,affix}) =>
       ['+'+refine+' '+name+(grade?' ('+grade+')':''),crystal && crystal[0]+' Lv.'+crystal[1],
-        enchants && enchants.join('、')+'（待確認）',affix && affix[0]+' +'+affix[1]+'%'].filter(Boolean).join('・')
+        enchants?.map(label => advancedShadowCrystals.get(shadowCrystalId(label))?.name || label+'（待確認）').join('、'),
+        affix && affix[0]+' +'+affix[1]+'%'].filter(Boolean).join('・')
     ).join('、'));
     if(preset.pet){
       const {id,name,level,gear} = preset.pet;
@@ -1177,8 +1188,10 @@
       values[equipment.id] = '+'+item.refine+' '+item.name+(item.id?' (#'+item.id+')':'');
       values[id+'Grade'] = item.grade || '';
       for(const [index,{select,custom}] of enchants.entries()){
-        values[custom.id] = item.enchants?.[index] || '';
-        values[select.id] = values[custom.id] ? 'custom' : '';
+        const label = item.enchants?.[index] || '';
+        const advancedId = shadowCrystalId(label);
+        values[custom.id] = advancedId ? '' : label;
+        values[select.id] = advancedId || (label ? 'custom' : '');
       }
       values[crystalType.id] = item.crystal?.[0] || '無';
       values[crystalLevel.id] = String(item.crystal?.[1] || 1);
@@ -1425,6 +1438,7 @@
     }
     const weapon = selectedFrontEffects(records,effects,{baseLevel,allocated});
     let gradeTotal = 0;
+    const advancedSelections = [];
     const crystalPoints = {};
     const pointKeys = {PATK:'patk',SMATK:'smatk',CRATE:'crate'};
     for(const row of backSlots){
@@ -1446,6 +1460,10 @@
         : grade ? '目前 '+grade+' 級・繁星階級追加值待確認' : '請選此件影子裝備的評級，以核對階級追加值';
       for(const {hole,select,custom} of enchants){
         const source = name+'第 '+hole+' 洞';
+        if(advancedShadowCrystals.has(select.value)){
+          advancedSelections.push({slot:id,source,id:select.value,grade});
+          continue;
+        }
         if(select.value==='custom' && custom.value.trim()){
           records.push(source+'・'+custom.value.trim()+'（'+(grade ? grade+' 級・' : '')+'繁星效果待確認）');
         }
@@ -1459,6 +1477,7 @@
         if(notes.length)records.push(source+' '+label+'・'+notes.join(' ・ ')+'（條件待核對）');
       }
     }
+    effects.push(...shadowCrystalEffects(advancedSelections));
     $('damageShadowGradeTotal').textContent = gradeTotal;
     crystalScalingEffects(effects,records);
     const linked = StarroDamageLoadout.shadowCollectionEffects(selectedCollections,{gradeTotal,huajinCount:huajinSlots.size});
@@ -1473,6 +1492,14 @@
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
       area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value
     });
+    for(const {slot,value,note} of result.results){
+      if(!slot)continue;
+      const row = backSlots.find(row => row.id===slot);
+      if(!row)continue;
+      const grade = $(slot+'Grade').value;
+      row.enchantGradeInfo.textContent = Number.isFinite(value)
+        ? grade+' 級・'+displayEffect.format(value)+'%・'+note : note;
+    }
     for(const [key,n] of bonuses)result.panel.set(key,(result.panel.get(key)||0)+n);
     const entries = result.results.map(({source,name,value,unit='',description,note}) =>
       source+'・'+name+(Number.isFinite(value)?' '+displayEffect.format(value)+unit:'')+
