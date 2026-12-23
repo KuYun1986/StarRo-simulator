@@ -87,6 +87,10 @@ async function clickIf(p,selector){
      await runAxe(p,report,file,mode,'gacha-exchange');
 
     }else if(file==='damage.html'){
+     for(const slot of ['頭上','頭中','頭下']){
+       await p.getByRole('group',{name:slot+'裝備欄',exact:true}).locator('.damage-front-profile summary').click();
+     }
+     await p.getByRole('group',{name:'影子鎧甲裝備欄',exact:true}).locator('.damage-shadow-extra summary').click();
      await p.locator('.skill-multiplier-advanced > summary').click();
      await p.locator('#damageTraitPanel > summary').click();
      await p.getByText('傷害加成',{exact:true}).click();

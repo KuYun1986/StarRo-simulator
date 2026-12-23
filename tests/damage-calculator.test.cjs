@@ -117,9 +117,11 @@ test('an explicit skill critical formula takes precedence and applies each facto
 
 test('UR2 Lv.3 bonuses follow the stone conditions and verified caps', () => {
   const effect = (name,options) => ur2StoneEffect(ur2Stones.get(name),options);
-  assert.deepEqual([...ur2Stones.values()].map(stone=>stone.id),[68591,69945,68597,68590,68589,68587,68586,68585,68584]);
+  assert.deepEqual([...ur2Stones.values()].map(stone=>stone.id),[68591,68588,69945,68597,68590,68589,68587,68586,68585,68584]);
   assert.equal(effect('屬性克制石',{mode:'physical'}).amount,50);
   assert.equal(effect('屬性克制石',{mode:'magic'}).amount,50);
+  assert.equal(effect('全屬性魔法終傷石',{mode:'magic'}).amount,90);
+  assert.match(effect('全屬性魔法終傷石',{mode:'physical'}).note,/限魔法/);
   assert.equal(effect('物理滲透石',{mode:'physical',defense:109}).amount,24);
   assert.equal(effect('魔法滲透石',{mode:'magic',defense:129}).amount,28.8);
   assert.equal(effect('魔法滲透石',{mode:'magic',defense:9}).amount,0);

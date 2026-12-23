@@ -43,6 +43,12 @@ const StarroDamageLoadout = (() => {
   register(['單體魔法攻擊時最終傷害%'],'final','magic','單體');
   register(['在魔物背後物理攻擊時最終傷害%'],'backFinal','physical','背面');
 
+  const supportBonuses = [
+    ['CRI',''],['HIT',''],['ASPD',''],['攻擊後延遲','%'],['技能後延遲','%'],
+    ['變動詠唱','%'],['誘導攻擊機率','%']
+  ];
+  for(const [name,unit] of supportBonuses)register([name+unit],name+unit);
+
   for(const [kind,key] of [['種族','race'],['體型','size'],['階級','rank'],['屬性','element']]){
     register(['對全'+kind+'魔物最終傷害%'],key+'Final');
     for(const [type,mode] of [['物理','physical'],['魔法','magic']]){
@@ -189,6 +195,8 @@ const StarroDamageLoadout = (() => {
   const ur2Stones = new Map([
     ['屬性克制石',{id:68591,key:'element',amount:50,
       description:'物理／魔法攻擊自動轉為克制目標的屬性，對全屬性魔物的物理／魔法傷害 +50%。'}],
+    ['全屬性魔法終傷石',{id:68588,key:'elementFinal',mode:'magic',amount:90,
+      description:'全屬性魔法終傷 +90%。'}],
     ['物理滲透石',{id:69945,key:'penetrationFinal',mode:'physical',defense:'DEF',
       description:'目標每 10 點 DEF，物理傷害 +2.4%。浸透勁效果失效。'}],
     ['魔法滲透石',{id:68597,key:'penetrationFinal',mode:'magic',defense:'MDEF',
@@ -284,7 +292,7 @@ const StarroDamageLoadout = (() => {
 
   return {evaluateEffects,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
     shadowGrades,shadowCollectionEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
-    ur2Stones,ur2StoneEffect};
+    ur2Stones,ur2StoneEffect,supportBonuses};
 })();
 
 if(typeof module !== 'undefined' && module.exports)module.exports = StarroDamageLoadout;

@@ -158,7 +158,7 @@
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
   const shadowEnchantReference = STARRO_SHADOW_ENCHANTS;
   const shadowGear = Object.entries(shadowEnchantReference.gear);
-  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect} = StarroDamageLoadout;
+  const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,ur2Stones,ur2StoneEffect,supportBonuses} = StarroDamageLoadout;
   const damageCrystals = STARRO_SHADOW_CRYSTALS.names.filter(name => !name.endsWith('抵抗'));
   const crystalScalingGear = [
     {id:'damageCrystalIsgardBonus',slotId:'frontSlot0',refineId:'damageRefine0',equipment:'伊斯頭',values:[
@@ -565,15 +565,16 @@
       const enhanceLater = family==='伊斯頭';
       for(const {hole,select} of enchants){
         const sourceOptions = [...new Set(item?.[5].flatMap(id => frontReference.pools[id][hole-1] || []))];
-        const useFaithLevelTen = variant.value==='400401' && hole===3;
-        const options = useFaithLevelTen ? frontReference.faithHeadLevelTen : sourceOptions;
+        const faithOptions = variant.value==='400401' ? frontReference.faithHeadEnchantCaps[hole] : undefined;
+        const options = faithOptions ?? sourceOptions;
         const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
         frontOptions(select,'未附魔',options,frontReference.enchants);
         for(const level of levels)select.add(new Option(level+'（繁星效果待確認）','server:'+level));
         const previous = preserve[select.id];
-        if(useFaithLevelTen && sourceOptions.includes(previous)){
+        if(faithOptions && !options.includes(previous) && sourceOptions.includes(previous)){
           const legacy = new Option(frontReference.enchants[previous][0]+'（原有設定）',previous);
           legacy.disabled = true;
+          legacy.dataset.legacyFrontEnchant = '';
           select.add(legacy);
         }
         if(enhanceLater && previous && ![...select.options].some(option => option.value===previous)){
@@ -801,9 +802,19 @@
     }
   }
 
-  frontSlots.forEach((text,index) => {
-    const parent = $('damageFrontSlots');
-    const id = 'frontSlot'+index;
+  function addEquipmentCard(container,slotName,label,className){
+    const card = document.createElement('div');
+    card.className = 'damage-slot-card '+className;
+    card.dataset.slot = slotName;
+    card.setAttribute('role','group');
+    card.setAttribute('aria-label',label+'裝備欄');
+    $(container).append(card);
+    return card;
+  }
+
+  [...frontSlots,'護身符'].forEach((text,index) => {
+    const parent = addEquipmentCard('damageFrontSlots',text,text,'damage-front-slot');
+    const id = text==='護身符' ? 'frontTalisman' : 'frontSlot'+index;
     const equipment = frontEquipmentChoices[text];
     if(equipment){
       const select = selectField(parent,id,text==='鎧甲'?'衣服（鎧甲）':text,[['未選擇',''],...equipment.map(name=>[name,name])]);
@@ -833,8 +844,10 @@
       });
       parent.append(details);
     }
+    if(text==='護身符')return;
     const fields = document.createElement('div');
-    fields.className = 'damage-front-spec';
+    fields.className = 'damage-slot-card damage-front-spec';
+    fields.dataset.slot = text;
     fields.hidden = closedFrontSpecs.has(text);
     selectField(fields,'damageRefine'+index,text+'精煉',[
       ['未設定',''],...Array.from({length:frontRefineMaximum-frontRefineMinimum+1},(_,offset) => {
@@ -847,17 +860,13 @@
     ]).dataset.frontSpec = 'grade';
     $('damageFrontSpecs').append(fields);
   });
-  slot($('damageFrontSlots'),'frontTalisman','護身符','正面裝');
-  addFrontProfile($('damageFrontSlots'),frontSlots.length,'護身符',$('frontTalisman'));
   costumeSlots.forEach((text,index) => {
-    const costume = document.createElement('div');
-    costume.className = 'damage-costume';
+    const costume = addEquipmentCard('damageBackSlots',text.slice('競標'.length),text,'damage-costume');
     addCostumeFields(costume,text,index);
-    $('damageBackSlots').append(costume);
   });
   backSlots.forEach(row => {
     const {name,source,id} = row;
-    const parent = $('damageBackSlots');
+    const parent = addEquipmentCard('damageBackSlots',name.slice('影子'.length),name,'damage-shadow-slot');
     slot(parent,id,name,'反面裝');
     selectField(parent,id+'Grade',name+'評級',shadowGradeOptions).value = '';
     addShadowEquipmentFields(row,parent);
@@ -1714,12 +1723,17 @@
       else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack);
       for(const [key,label] of fields){
         const points = ['patk','smatk','crate'].includes(key);
-        const activeLabel = key==='final' ? finalLabel : detailed && key==='range' ? '遠傷' : label.replace('（%）','');
+        const activeLabel = key==='final' ? finalLabel : key==='range' && range ? range+'傷害' : label.replace('（%）','');
         appendTotal(totals,key,activeLabel,values[key],points?'':'%');
       }
       for(const [key,label] of [...finalGroups,...gearFinalGroups,['areaDamage','範圍增傷']]){
         const bonus = detailed && magic && !critical && key==='critFinal' ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
         if(bonus)appendTotal(totals,key,label,bonus,'%');
+      }
+      for(const [name,unit] of supportBonuses){
+        const key = name+unit;
+        const bonus = gearValue(key);
+        if(bonus)appendTotal(totals,key,name,bonus,unit);
       }
       if(gearValue('recastChance'))appendTotal(totals,'recastChance','再次施放機率',gearValue('recastChance'),'%');
       for(const [key,label] of pointIncreaseTerms){
@@ -1854,7 +1868,7 @@
     }else if(profile){
       refreshFrontCards();
     }
-    if(event.target.id==='frontEnchant0-3')event.target.querySelector('option:disabled:not(:checked)')?.remove();
+    event.target.querySelector('option[data-legacy-front-enchant]:disabled:not(:checked)')?.remove();
     if(event.target.stacks)event.target.stacks.value='0';
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
     if(event.target === applyCollection){

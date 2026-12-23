@@ -88,7 +88,8 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-fields, .damage-slots { display: grid; gap: 7px; }
 .damage-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px),1fr)); }
 .damage-fields label, .damage-character label { display: grid; gap: 4px; }
-.damage-slots > label, :is(#damagePetSelectField,#damagePetLevelField) > label { display: grid; grid-template-columns: minmax(65px,max-content) minmax(0,1fr); align-items: center; gap: 8px; font-size: .9rem; }
+.damage-slots > label, :is(.damage-front-slot,.damage-shadow-slot) > label,
+:is(#damagePetSelectField,#damagePetLevelField) > label { display: grid; grid-template-columns: minmax(65px,max-content) minmax(0,1fr); align-items: center; gap: 8px; font-size: .9rem; }
 .damage-page :is(input, select):not([type=checkbox]) {
   width: 100%;
   min-width: 0;
@@ -108,9 +109,39 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 #damagePetInfo { margin: 0; }
 .damage-pet-equipment p { margin: 2px 0 5px; }
 #damagePetEquipmentFields { display: grid; gap: 5px; margin-bottom: 9px; }
+.damage-slot-card {
+  min-width: 0;
+  padding: 5px 9px;
+  border: 1px solid #c6d8df;
+  border-inline-start: 4px solid var(--slot-accent,#466271);
+  border-radius: 9px;
+  background: var(--slot-background,#f3f7f9);
+}
+.damage-slot-card[data-slot="頭上"] { --slot-accent: #215d9b; --slot-background: #edf5ff; }
+.damage-slot-card[data-slot="頭中"] { --slot-accent: #176d59; --slot-background: #e9f7f2; }
+.damage-slot-card[data-slot="頭下"] { --slot-accent: #8a501a; --slot-background: #fdf2e5; }
+.damage-slot-card[data-slot="鎧甲"] { --slot-accent: #685099; --slot-background: #f2edfb; }
+.damage-slot-card[data-slot="武器"] { --slot-accent: #a0384b; --slot-background: #fceef2; }
+.damage-slot-card[data-slot="盾牌"] { --slot-accent: #1c6880; --slot-background: #e9f6fa; }
+.damage-slot-card[data-slot="披肩"] { --slot-accent: #583d90; --slot-background: #f5eef9; }
+.damage-slot-card[data-slot="鞋子"] { --slot-accent: #4b6b2c; --slot-background: #f0f6e8; }
+.damage-slot-card[data-slot="飾品左"] { --slot-accent: #826321; --slot-background: #fbf6e2; }
+.damage-slot-card[data-slot="飾品右"] { --slot-accent: #8a3f75; --slot-background: #f9eef6; }
+.damage-slot-card[data-slot="護身符"] { --slot-accent: #485d78; --slot-background: #edf1f6; }
+.damage-slot-card[data-slot="手套"] { --slot-accent: #824534; --slot-background: #fbefe8; }
+.damage-slot-card[data-slot="耳環"] { --slot-accent: #2a5380; --slot-background: #eaf0fa; }
+.damage-slot-card[data-slot="墜子"] { --slot-accent: #9a4258; --slot-background: #f9edf0; }
+.damage-slot-card[data-slot="寵物"] { --slot-accent: #4b703e; --slot-background: #edf5e8; }
+.damage-slot-card[data-slot="寵物裝備"] { --slot-accent: #665587; --slot-background: #f3f0f8; }
+.damage-slot-card[data-slot="符文"] { --slot-accent: #506074; --slot-background: #eef3f5; }
+:is(.damage-front-slot,.damage-shadow-slot) > label { margin-block: 4px 5px; }
+:is(.damage-front-slot,.damage-shadow-slot) > details { border-top: 1px solid #c6d8df; }
+:is(.damage-slot-card > details, details.damage-slot-card) > summary {
+  color: var(--slot-accent,#466271);
+  overflow-wrap: anywhere;
+}
 .damage-costume details > label { display: block; margin: 5px 0 8px; font-size: .9rem; }
 .damage-costume, .damage-affix { min-width: 0; }
-.damage-costume details { border-bottom: 1px solid #c6d8df; }
 .damage-costume summary { font-size: .9rem; }
 .damage-stone-summary { color: #4c5e69; font-weight: 600; overflow-wrap: anywhere; }
 .damage-affix { display: grid; gap: 5px; padding: 8px 0; border-top: 1px solid #c6d8df; }
@@ -119,11 +150,10 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-affix [aria-invalid=true] { outline: 2px solid #9b3428; outline-offset: -2px; }
 .damage-front-spec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .damage-front-spec label, .damage-rune label { font-size: .9rem; }
-.damage-front-profile { min-width: 0; border-bottom: 1px solid #c6d8df; }
+.damage-front-profile { min-width: 0; }
 .damage-front-profile > summary, .damage-front-profile > label { font-size: .9rem; }
 .damage-front-profile > label:not([hidden]) { display: grid; gap: 3px; margin-bottom: 7px; }
 .damage-front-profile > p { margin: 2px 0 7px; overflow-wrap: anywhere; }
-.damage-shadow-extra { border-bottom: 1px solid #c6d8df; }
 .damage-shadow-extra > label:not([hidden]) { display: grid; gap: 3px; margin-bottom: 7px; }
 .damage-shadow-extra > p { margin-block: 5px; overflow-wrap: anywhere; }
 .damage-rune { padding: 7px 0; border-top: 1px solid #d5e1e6; }
