@@ -302,7 +302,8 @@ const server=http.createServer((req,res)=>{
           'MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類',
         ]);
         assert.equal(await panel.getByRole('link',{name:'查看舊版試算來源'}).count(),0);
-        assert.equal(await job.locator('option').count(),20);
+        assert.equal(await job.locator('option').count(),21);
+        assert.equal(await job.locator('option[value="阿莉緹亞"]').count(),1);
         assert.equal(await skill.inputValue(),'天龍氣息');
         assert.equal(await level.inputValue(),'285');
         assert.equal(await pow.inputValue(),'1000');
