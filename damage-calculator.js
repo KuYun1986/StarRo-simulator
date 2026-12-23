@@ -1215,9 +1215,9 @@
     $('detail-weaponMatk').placeholder = gear.weapon.MATK ?? '';
     const pointIncreases = {};
     const scaledCrystals = {};
-    for(const [key,label] of pointIncreaseTerms){
+    for(const [key] of pointIncreaseTerms){
       const raw = gear.crystalPoints[key]||0;
-      const increase = value($('detail-'+key+'Increase'))+gearValue(key+'Increase')+(collectionTotals.get(label+'%')||0);
+      const increase = value($('detail-'+key+'Increase'))+gearValue(key+'Increase');
       pointIncreases[key] = increase;
       if(raw && key in values){
         scaledCrystals[key] = pointTotal(0,raw,increase);
