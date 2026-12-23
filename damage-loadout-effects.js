@@ -25,6 +25,9 @@ const StarroDamageLoadout = (() => {
   register(['武器第 5 詞最終傷害%'],'weaponFinal5');
   register(['全屬性魔法終傷%'],'elementFinal','magic');
   register(['近遠距離物理終傷%'],'rangedFinal','physical');
+  register(['近距離物理終傷%'],'shadowMeleeFinal','physical','近距離');
+  register(['遠距離物理終傷%'],'rangedFinal','physical','遠距離');
+  register(['爆擊最終傷害%'],'critFinal',null,'爆擊');
   register(['對闇屬性敵人傷害%'],'element',null,'闇屬性');
   register(['對無形敵人傷害%'],'race',null,'無形');
   register(['遠距離攻擊增加%','遠距離物理傷害%','遠距離物理攻擊%','UR服飾魔法書(遠攻)%'],'range','physical','遠距離');
@@ -44,8 +47,9 @@ const StarroDamageLoadout = (() => {
   register(['在魔物背後物理攻擊時最終傷害%'],'backFinal','physical','背面');
 
   const supportBonuses = [
-    ['CRI',''],['HIT',''],['ASPD',''],['DEF',''],['MDEF',''],['攻擊後延遲','%'],['技能後延遲','%'],
-    ['變動詠唱','%'],['固定詠唱','秒'],['全技能冷卻','秒'],['誘導攻擊機率','%']
+    ['CRI',''],['HIT',''],['ASPD',''],['DEF',''],['MDEF',''],['RES',''],['MRES',''],['攻擊後延遲','%'],['技能後延遲','%'],
+    ['變動詠唱','%'],['固定詠唱','秒'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
+    ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%']
   ];
   for(const [name,unit] of supportBonuses)register([name+unit],name+unit);
 
@@ -118,13 +122,13 @@ const StarroDamageLoadout = (() => {
     return name.normalize('NFKC').trim().toUpperCase()+(unit.startsWith('%') ? '%' : unit==='秒' ? unit : '');
   }
 
-  function evaluateEffects(effects,{mode,attackRange,rank,position,area,element,race,attackElement}){
+  function evaluateEffects(effects,{mode,attackRange,rank,position,area,element,race,attackElement,critical}){
     const panel = new Map();
     const skill = new Map();
     const conditions = {
       '近距離':attackRange==='近距離','遠距離':attackRange==='遠距離','首領':rank==='boss',
       '背面':position==='back','範圍':area==='area','單體':area==='single',
-      '闇屬性':element==='dark','無形':race==='formless'
+      '闇屬性':element==='dark','無形':race==='formless','爆擊':critical
     };
     for(const [key,label] of Object.entries(attackElements))conditions[label+'屬性攻擊'] = key===attackElement;
     const results = effects.map(effect => {

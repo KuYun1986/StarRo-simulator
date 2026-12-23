@@ -1520,8 +1520,8 @@ const server=http.createServer((req,res)=>{
         const isgardFourth=p.locator('#frontEnchant0-4');
         for(const [select,options] of [
           [isgardSecond,['','68743','68746','68749','68752','68755']],
-          [isgardThird,['','68736','68737','68738','68739']],
-          [isgardFourth,['','68735','69801','69802','69803']]
+          [isgardThird,['','68736','68737','68738','68739','69808','69813','69818','69823','69828']],
+          [isgardFourth,['','68735','69803']]
         ])assert.deepEqual(await select.locator('option').evaluateAll(elements=>elements.map(option=>option.value)),options);
         await p.locator('.damage-front-specs summary').click();
         const topRefine=p.getByLabel('頭上精煉',{exact:true});
@@ -1576,21 +1576,40 @@ const server=http.createServer((req,res)=>{
         const baseSize=await damageBonus('size');
         const baseRace=await damageBonus('race');
         const baseFinal=await damageBonus('final');
-        for(const [id,refineBonus,elementBonus,finalBonus] of [
-          ['69801',7,30,1],['69802',10,40,2],['69803',10,50,3]
-        ]){
-          await isgardFourth.selectOption(id);
-          assert.ok(await p.locator('#damageIsgardGracePairs').isHidden());
-          assert.equal(await damageBonus('size'),baseSize+refineBonus);
-          assert.equal(await damageBonus('race'),baseRace+refineBonus);
-          await topGrade.selectOption('A');
-          assert.equal(await damageBonus('element'),targetElementBefore);
-          await topGrade.selectOption('SS');
-          assert.equal(await damageBonus('element'),targetElementBefore+elementBonus);
-          assert.equal(await damageBonus('final'),baseFinal);
-          await topGrade.selectOption('SSS');
-          assert.equal(await damageBonus('final'),baseFinal+finalBonus);
-        }
+        await isgardFourth.selectOption('69803');
+        assert.ok(await p.locator('#damageIsgardGracePairs').isHidden());
+        assert.equal(await damageBonus('size'),baseSize+10);
+        assert.equal(await damageBonus('race'),baseRace+10);
+        await topGrade.selectOption('A');
+        assert.equal(await damageBonus('element'),targetElementBefore);
+        await topGrade.selectOption('SS');
+        assert.equal(await damageBonus('element'),targetElementBefore+50);
+        assert.equal(await damageBonus('final'),baseFinal);
+        await topGrade.selectOption('SSS');
+        assert.equal(await damageBonus('final'),baseFinal+3);
+        await isgardThird.selectOption('');
+        const castMatk=await damageBonus('matkPercent');
+        const castRank=await damageBonus('rank');
+        const castFinal=await damageBonus('elementFinal');
+        await isgardThird.selectOption('69823');
+        assert.equal(await damageBonus('matkPercent'),castMatk+150);
+        assert.equal(await damageBonus('rank'),castRank+41);
+        assert.equal(await damageBonus('elementFinal'),castFinal+7);
+        await isgardThird.selectOption('69828');
+        assert.equal(await damageBonus('解除觸發機率%'),15);
+        assert.equal(await damageBonus('受到的物理與魔法最終傷害%'),-13);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/壁壘.*免疫地獄的權能/);
+        await mode.selectOption('physical');
+        const beforeMeleeFinal=await damageBonus('shadowMeleeFinal');
+        const beforeRangedFinal=await damageBonus('rangedFinal');
+        await rangeField.selectOption('近距離');
+        await isgardThird.selectOption('69808');
+        assert.equal(await damageBonus('shadowMeleeFinal'),beforeMeleeFinal+7);
+        await rangeField.selectOption('遠距離');
+        assert.equal(await damageBonus('shadowMeleeFinal'),beforeMeleeFinal);
+        await isgardThird.selectOption('69813');
+        assert.equal(await damageBonus('rangedFinal'),beforeRangedFinal+7);
+        await rangeField.selectOption(previousRange);
         await isgardSecond.selectOption('');
         await isgardThird.selectOption('');
         await isgardFourth.selectOption('');

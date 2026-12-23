@@ -275,8 +275,8 @@
   const isgardGrace = '68735';
   const isgardEnchants = {
     2:['68743','68746','68749','68752','68755'],
-    3:['68736','68737','68738','68739'],
-    4:[isgardGrace,'69801','69802','69803']
+    3:['68736','68737','68738','68739','69808','69813','69818','69823','69828'],
+    4:[isgardGrace,'69803']
   };
   const graceEffects = frontReference.enchants[isgardGrace][1];
   const graceStonePairs = graceEffects.filter(([, , ,rule])=>rule.grade==='S').map(([, , ,rule])=>rule.pair);
@@ -1616,7 +1616,8 @@
     const gearEffects = applyGear.checked ? effects : effects.map(effect => ({...effect,blocked:'暫停套用'}));
     const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],{
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
-      area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value,attackElement
+      area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value,
+      attackElement,critical:critical.active
     });
     for(const {slot,value,note} of result.results){
       if(!slot)continue;
