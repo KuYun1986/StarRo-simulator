@@ -95,6 +95,8 @@ async function clickIf(p,selector){
      await p.locator('#damageRuneSummary').click();
      await p.getByText('樂園寶石',{exact:true}).click();
      await p.getByRole('checkbox',{name:'樂園套組(物理-攻擊)',exact:true}).check();
+     await p.getByLabel('試算公式',{exact:true}).selectOption('detailed');
+     await p.locator('#damageDetailedFields summary').first().click();
      await runAxe(p,report,file,mode,'damage-modifiers');
     }else if(file==='identify.html'){
      await p.locator('#petAffixPools details').first().locator('summary').click();

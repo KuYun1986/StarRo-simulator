@@ -91,7 +91,10 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-page input[type=checkbox] { min-width: 18px; height: 18px; accent-color: #27655e; }
 .damage-collections dl { display: grid; grid-template-columns: minmax(0,1fr) max-content; gap: 3px 12px; max-width: 540px; }
 .damage-collections dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-#damageAttackRange { max-width: 310px; margin-bottom: 10px; }
+#damageTotalBonus { scroll-margin-top: 12px; }
+#damageActiveFormula, #damageLoadoutEffects { overflow-wrap: anywhere; }
+.damage-formula-steps { padding-inline-start: 22px; }
+.damage-formula-steps li { margin: 6px 0; overflow-wrap: anywhere; }
 .damage-page .note { padding: 10px; border: 1px solid #c6d8df; border-radius: 8px; }
 .damage-page .summary { display: grid; gap: 7px; }
 .damage-page .stat { padding: 8px; border-radius: 8px; background: #e4eef1; }

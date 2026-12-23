@@ -1086,6 +1086,38 @@ const server=http.createServer((req,res)=>{
         await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
         const after=p.locator('#damageAfter');
         const reduction=p.getByLabel('目標減傷係數',{exact:true});
+        const total=p.locator('#damageTotalValues');
+        assert.match(await p.locator('#damageActiveFormula').textContent(),/魔法傷害＝MATK/);
+        assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),'1%');
+        assert.equal(await total.locator('[data-bonus-key="sizeFinal"]').textContent(),'25%');
+        assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'2');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/進階寵物夢境耳環/);
+        assert.equal(await after.textContent(),'1,176,586.88');
+        const mode=p.getByLabel('傷害類型',{exact:true});
+        await mode.selectOption('physical');
+        await p.getByLabel('面板 ATK',{exact:true}).fill('1000');
+        assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,215');
+        assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'28');
+        const formulaMode=p.getByLabel('試算公式',{exact:true});
+        await formulaMode.selectOption('detailed');
+        await p.locator('#damageDetailedFields summary').click();
+        await p.getByLabel('武器基礎 ATK',{exact:true}).fill('1000');
+        await p.getByLabel('精煉 ATK',{exact:true}).fill('80');
+        assert.equal(await p.locator('#damageDetailedResults [data-bonus-key="stage2"]').textContent(),'1,080');
+        assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'215');
+        assert.equal(await p.locator('#damageDetailedResults dt').count(),6);
+        await mode.selectOption('magic');
+        assert.equal(await mode.inputValue(),'magic');
+        await p.getByLabel('素質 MATK',{exact:true}).fill('300');
+        await p.getByLabel('武器基礎 MATK',{exact:true}).fill('600');
+        await p.getByLabel('精煉 MATK',{exact:true}).fill('50');
+        await p.getByLabel('卡裝 MATK',{exact:true}).fill('50');
+        assert.equal(await p.locator('#damageDetailedResults [data-bonus-key="stage2"]').textContent(),'650');
+        assert.equal(await p.locator('#damageDetailedResults [data-bonus-key="stage4"]').textContent(),'1,010');
+        assert.equal(await after.textContent(),'1,176,586.88');
+        await formulaMode.selectOption('panel');
+        await mode.selectOption('');
+        await p.getByRole('checkbox',{name:'套用裝備詞條與符文',exact:true}).uncheck();
         assert.equal(await after.textContent(),'931,950');
         assert.deepEqual(await reduction.locator('option').allTextContents(),[
           '不減傷','-90%','-99%','-99.9%','-99.99%','-99.93%［地獄副本］',
@@ -1128,12 +1160,14 @@ const server=http.createServer((req,res)=>{
         await catalog.close();
         await job.selectOption('盧恩龍爵');
         assert.ok(await p.getByRole('img',{name:'盧恩龍爵',exact:true}).isVisible());
-        assert.equal(await p.getByLabel('傷害類型',{exact:true}).inputValue(),'physical');
+        assert.ok(await p.getByLabel('面板 ATK',{exact:true}).isVisible());
         await job.selectOption('帝國聖衛軍');
         assert.equal(await p.getByRole('img',{name:'帝國聖衛軍'}).getAttribute('data-portrait'),'imperial-guard');
+        await mode.selectOption('magic');
 
         await reduction.selectOption('99.93');
         await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await mode.inputValue(),'magic');
         assert.equal(await front.inputValue(),'測試法杖');
         assert.equal(await back.inputValue(),'測試影子武器');
         assert.equal(await talisman.inputValue(),'測試護身符');
