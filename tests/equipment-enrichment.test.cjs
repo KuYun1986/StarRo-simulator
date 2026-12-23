@@ -1,8 +1,59 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const test=require('node:test');
+const vm=require('node:vm');
 const official=require('../starro-official-equipment.js');
 const helper=require('../starro-equipment-enrichment.js');
+test('catalog equipment restores imported line breaks and retains TWRO supplemental details',()=>{
+ const browser={window:{}};
+ for(const file of ['catalog-reference-data.js','catalog-twro-item-descriptions.js','catalog-reference-lookup.js']){
+  vm.runInNewContext(fs.readFileSync(require.resolve('../'+file),'utf8'),browser);
+ }
+ const lookup=browser.window.StarroReferenceLookup;
+ const index=browser.window.StarroReferenceIndex.items;
+ const multilineItems=Object.values(index).filter(item=>item.effect?.includes('\n'));
+ assert.ok(multilineItems.length>600);
+ for(const item of multilineItems){
+  assert.doesNotMatch(item.effect,/\\n/,item.name);
+ }
+ const staff=lookup.merge('魔鬼展翅雙手杖 [2]');
+ assert.match(staff.effect,/MATK\+290。\n/);
+ assert.match(staff.effect,/\[B\] 對全種族怪物的魔法攻擊\+10%。/);
+ assert.match(staff.twroDescription,/MATK\+290。\n/);
+ assert.match(staff.twroDescription,/\[B階級\] 對全種族對象/);
+ const spear=lookup.merge('眾神之王長矛 [2]',{},{description:'第一行\r\n第二行\\r\\n第三行',effect:'基礎效果\\n精煉效果'});
+ assert.equal(spear.description,'第一行\n第二行\n第三行');
+ assert.equal(spear.effect,'基礎效果\n精煉效果');
+ assert.match(spear.twroDescription,/\[A階級\] 對全屬性對象的物理傷害\+10%。/);
+ assert.equal(lookup.merge('不存在的裝備').twroDescription,undefined);
+ const front=vm.runInNewContext(fs.readFileSync(require.resolve('../front-gear-reference.js'),'utf8')+'\nSTARRO_FRONT_REFERENCE');
+ const damage=vm.runInNewContext(fs.readFileSync(require.resolve('../damage-weapon-reference.js'),'utf8')+'\nSTARRO_DAMAGE_WEAPONS');
+ const moralWeapons=front.families['善惡'];
+ assert.equal(moralWeapons.length,46);
+ assert.deepEqual(new Set(Object.values(damage.byJob).flatMap(job=>job['善惡'])),new Set(moralWeapons));
+ assert.equal(moralWeapons.filter(id=>index[id]?.twroOnly).length,6);
+ for(const id of moralWeapons){
+  const weapon=lookup.details(index[id].name);
+  assert.equal(weapon.itemId,id);
+  assert.equal(weapon.series,'善惡武器');
+  assert.match(weapon.twroDescription,/\[A階級\].+\+10%/);
+  assert.match(weapon.twroDescription,/插槽 : 2/);
+ }
+ const mythicWeapons=front.families['神話'];
+ assert.equal(mythicWeapons.length,37);
+ assert.deepEqual(new Set(Object.values(damage.byJob).flatMap(job=>job['神話'])),new Set(mythicWeapons));
+ for(const id of mythicWeapons){
+  const [name]=front.gear[id];
+  const weapon=lookup.details(index[id].name);
+  assert.ok(name.endsWith('-LT'),name);
+  assert.equal(weapon.itemId,id);
+  assert.equal(lookup.details(index[id].alias).itemId,id);
+  assert.equal(weapon.series,'神話武器');
+  assert.equal(weapon.twroOnly,true);
+  assert.match(weapon.twroDescription,/插槽 : 2/);
+ }
+});
 test('LT suffix is removed only in the correct slot position, not loosely',()=>{
  assert.equal(helper.isLT('翡翠戒指-LT[1]'),true);
  assert.equal(helper.isLT('A階 阿斯特莉亞鎧甲-LT[1]'),true);

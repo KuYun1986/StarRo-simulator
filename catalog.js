@@ -107,7 +107,7 @@ function equipmentFilters(item){
   if(!q&&!state.slots.length)return true;
   const meta=equipDetail(item.name);
   if(!inSlot(item.name+' '+(meta.type||'')))return false;
-  return !q||normalize([item.name,meta.type,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
+  return !q||normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
 }
 function relatedCollectionHtml(items){
   return items.length?'<div class="catalog-related">'+items.slice(0,80).map(x=>
@@ -135,10 +135,20 @@ function registeredSourceHtml(source){
   if(matches.length!==1)return esc(source);
   return esc(prefix)+poolLink(matches[0],title)+esc(source.slice(prefix.length+title.length));
 }
+function twroItemDescription(info){
+  if(!info.twroDescription)return '';
+  return '<div class="catalog-detail-section"><h3>台灣版道具說明</h3>'+
+    '<p class="catalog-item-description">'+esc(info.twroDescription)+'</p>'+
+    '<ul class="catalog-detail-list"><li><a href="https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua" target="_blank" rel="noopener noreferrer">台灣版道具說明來源</a></li></ul></div>';
+}
 function equipmentDetailHtml(item){
   const info=equipDetail(item.name),src=imageFor(item.name,info.image||item.sources[0]?.image);
-  const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供'],['裝備描述',info.description||'尚未登錄裝備描述'],
-    ['能力／效果',window.StarroReferenceLookup.ability(info)],['基本資料',info.stats||'尚未提供']];
+  const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供']];
+  if(info.series)rows.push(['裝備系列',info.series]);
+  if(!info.twroOnly || info.description || info.effect || info.stats){
+    rows.push(['裝備描述',info.description||'尚未登錄裝備描述'],
+      ['能力／效果',window.StarroReferenceLookup.ability(info)],['基本資料',info.stats||'尚未提供']);
+  }
   if(info.socketNote)rows.push(['打洞說明',info.socketNote]);
   const ref=typeof info.referenceUrl==='string'&&/^https:\/\//i.test(info.referenceUrl)?info.referenceUrl:'';
   const sourceSite=typeof info.referenceSite==='string'&&/^https:\/\//i.test(info.referenceSite)?info.referenceSite:'';
@@ -147,7 +157,7 @@ function equipmentDetailHtml(item){
   return detailHeader(item.name,src,'equipment')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
-    rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+online+
+    rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+twroItemDescription(info)+online+
     confirmedExchangeLink(info.itemId)+
     '<div class="catalog-detail-section"><h3>被哪些收藏需要？（'+item.collections.length+'）</h3>'+relatedCollectionHtml(item.collections)+'</div>'+
     detailSection('已登錄取得來源',sources.length?sources:['尚未登錄取得方式或轉蛋來源，不代表沒有其他取得途徑'],registeredSourceHtml);
@@ -518,7 +528,8 @@ function openDetail(kind,i,row=rendered[i]){
       ));
     const detail=equipDetail(catalogName);
     if(detail&&Object.keys(detail).length){
-      html+=detailSection('道具詳細資料',[detail.type&&'分類：'+detail.type,detail.itemId&&'編號：'+detail.itemId,detail.description,window.StarroReferenceLookup.ability(detail),detail.stats,detail.socketNote].filter(Boolean));
+      html+=detailSection('道具詳細資料',[detail.type&&'分類：'+detail.type,detail.itemId&&'編號：'+detail.itemId,detail.description,window.StarroReferenceLookup.ability(detail),detail.stats,detail.socketNote].filter(Boolean))+
+        twroItemDescription(detail);
       const reference=typeof detail.referenceUrl==='string'&&/^https:\/\//i.test(detail.referenceUrl)?detail.referenceUrl:'';
       // Detail source links are consolidated into the final source footer.
 

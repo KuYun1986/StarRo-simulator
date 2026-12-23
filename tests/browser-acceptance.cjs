@@ -714,6 +714,38 @@ const server=http.createServer((req,res)=>{
         assert.ok(citation?.includes('205519'),'specific official source URL is not in detail footer');
         assert.ok(await p.locator('#catalogDialogContent a[href*="google.com/search"]').count()>=1,'online equipment name search missing');
         await p.locator('#catalogDialogClose').click();
+        for(const [itemId,baseEffect,gradeEffect,starroGradeEffect] of [
+          ['640036','MATK+290。','[B階級] 對全種族對象(玩家人類型除外)的魔法傷害+10%。','[B] 對全種族怪物的魔法攻擊+10%。'],
+          ['630027','MHP+5%、POW+2。','[A階級] 對全屬性對象的物理傷害+10%。','[A] 對全屬性怪物的物理攻擊+10%。']
+        ]){
+          await p.locator('#catalogSearch').fill(itemId);
+          await p.locator('button[data-action="equipment"]').first().click();
+          const dialog=p.locator('#catalogDialogContent');
+          const ability=dialog.locator('.catalog-equipment-meta>div').filter({hasText:'能力／效果'}).locator('dd');
+          assert.ok((await ability.innerText()).split('\n').length>=5);
+          assert.ok((await ability.innerText()).split('\n').includes(starroGradeEffect));
+          assert.doesNotMatch(await ability.textContent(),/\\n/);
+          const description=dialog.locator('.catalog-item-description');
+          assert.match(await description.textContent(),/\[各階級追加能力\]/);
+          assert.ok((await description.innerText()).split('\n').includes(gradeEffect));
+          assert.ok((await description.innerText()).split('\n').includes(baseEffect));
+          assert.ok((await description.innerText()).split('\n').includes('插槽 : 2'));
+          await p.locator('#catalogDialogClose').click();
+        }
+        await p.locator('#catalogSearch').fill('善惡武器');
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 46 筆/);
+        await p.locator('#catalogSearch').fill('510092');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖耀之光短劍/);
+        assert.match(await p.locator('.catalog-item-description').innerText(),/\[D階級\] 近距離物理傷害\+10%/);
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('神話武器');
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 37 筆/);
+        await p.locator('#catalogSearch').fill('聖光劍-LT');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖光劍-LT/);
+        assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
+        await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogReset').click();
         await p.locator('#catalogTabAll').click();
         await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
@@ -1845,6 +1877,16 @@ const server=http.createServer((req,res)=>{
         const weaponIds=()=>weaponModels.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean));
         assert.deepEqual(await weaponIds(),['640037','640036']);
         await weaponModels.selectOption('640037');
+        const thirdWeaponEnchant=p.getByLabel('武器第 3 洞附魔',{exact:true});
+        const fourthWeaponEnchant=p.getByLabel('武器第 4 洞附魔',{exact:true});
+        assert.equal(await thirdWeaponEnchant.inputValue(),'68107');
+        let weaponEffects=await p.locator('#damageLoadoutEffects').textContent();
+        assert.match(weaponEffects,/惡意之石 Lv\.5・MATK \+125/);
+        assert.match(weaponEffects,/惡意之石 Lv\.5 B 級・S\.MATK \+25/);
+        assert.match(weaponEffects,/惡意之石 Lv\.5 SS 級・魔法終傷 \+5%（已套用）/);
+        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),81);
+        await fourthWeaponEnchant.selectOption('server:善惡能量(冰刃斬)');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/善惡能量\(冰刃斬\)（繁星效果待確認）/);
         await job.selectOption('風鷹狩獵者');
         assert.deepEqual(await weaponIds(),['700065','510091']);
         assert.equal(await weaponModels.inputValue(),'');
@@ -1869,6 +1911,12 @@ const server=http.createServer((req,res)=>{
         assert.match(await headPreview.textContent(),/虛幻刻印\(斬擊\)Lv\.5.*伊斯加爾特幻象Lv\.3/);
         await applyPreset.click();
         assert.equal(await rangeField.inputValue(),'近距離');
+        await weaponModels.selectOption('640037');
+        assert.equal(await thirdWeaponEnchant.inputValue(),'68102');
+        weaponEffects=await p.locator('#damageLoadoutEffects').textContent();
+        assert.match(weaponEffects,/善意之石 Lv\.5・ATK \+125/);
+        assert.match(weaponEffects,/善意之石 Lv\.5 B 級・P\.ATK \+25/);
+        assert.match(weaponEffects,/善意之石 Lv\.5 SS 級・物理終傷 \+5%（已套用）/);
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69808');
         for(const [hole,id] of [[4,'68533'],[3,'68539'],[2,'68545']]){
           assert.equal(await p.locator('#frontEnchant3-'+hole).inputValue(),id);
@@ -2344,6 +2392,29 @@ const server=http.createServer((req,res)=>{
           assert.ok(Math.abs(await amount('#damageAfter')-darkDamage*(front+2*back)/(front+back))<0.03);
           await attackConversion.selectOption('');
         }
+        await p.locator('#frontSlot4').selectOption('神話');
+        await weaponModels.selectOption('640011');
+        assert.match(await weaponModels.locator('option:checked').textContent(),/鋼鐵魔杖-LT/);
+        const weaponRefine=p.getByLabel('武器精煉',{exact:true});
+        await weaponRefine.evaluate(select=>select.closest('details').open=true);
+        await weaponRefine.selectOption('21');
+        const weaponGrade=p.getByLabel('武器評級',{exact:true});
+        await weaponGrade.selectOption('A');
+        await thirdWeaponEnchant.selectOption('66593');
+        let mythicEffects=await p.locator('#damageLoadoutEffects').textContent();
+        assert.match(mythicEffects,/物理能量 5Lv C 級・P\.ATK \+28/);
+        assert.match(mythicEffects,/物理能量 5Lv B 級・POW \+10/);
+        assert.match(mythicEffects,/物理能量 5Lv A 級・對全屬性魔物的物理攻擊增加 \+18%/);
+        assert.doesNotMatch(mythicEffects,/物理能量 5Lv S 級/);
+        await mode.selectOption('magic');
+        await weaponGrade.selectOption('S');
+        await thirdWeaponEnchant.selectOption('66598');
+        mythicEffects=await p.locator('#damageLoadoutEffects').textContent();
+        assert.match(mythicEffects,/魔法能量 5Lv C 級・S\.MATK \+28/);
+        assert.match(mythicEffects,/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
+        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),45);
+        await fourthWeaponEnchant.selectOption('server:生體能量(神秘幻滅)');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/生體能量\(神秘幻滅\)（繁星效果待確認）/);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
