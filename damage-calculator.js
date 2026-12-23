@@ -598,12 +598,23 @@
     frontProfiles.push({index,name,equipment,group,summary,variant,enchants,cards,guideEnchants,info,cardInfo,cardPairs,position});
   }
 
-  function frontEnchantOptions(itemId,hole){
+  function frontEnchantOptions(itemId,hole,includeLegacy=false){
     if(frontReference.families['伊斯頭'].includes(itemId))return isgardEnchants[hole] || [];
     if(itemId==='480471')return olympusEnchants[hole] || [];
     if(itemId===starBlessing)return hole===4 ? starBlessingEnchants : [];
     const pools = frontReference.gear[itemId]?.[5] || [];
-    return [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
+    const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
+    if(includeLegacy || !frontReference.families['凱薩'].includes(itemId))return ids;
+    const type = hole===4 ? '尼夫' : hole===2 ? '星團' : '';
+    return type ? ids.filter(id=>frontReference.enchants[id][0].endsWith(type+'Lv.3')) : [];
+  }
+
+  function takeRecommendedEnchant(itemId,hole,remaining){
+    const id = frontEnchantOptions(itemId,hole).find(id=>remaining.has(id) || remaining.has(frontReference.enchants[id][0]));
+    if(!id)return '';
+    remaining.delete(id);
+    remaining.delete(frontReference.enchants[id][0]);
+    return id;
   }
 
   function refreshFrontProfile(row,preserve={}){
@@ -625,6 +636,7 @@
       variant.disabled = weapon && !ids.length;
       const item = frontItem(row);
       const itemId = variant.value || guideItems.get(equipment.value)?.id;
+      const pending = family==='凱薩' && guideEnchants.value ? new Set(guideEnchants.value.split('、')) : null;
       for(const {hole,select} of enchants){
         if(name==='頭下' && hole===4){
           const label = itemId===starBlessing ? '頭下專屬附魔' : '頭下第 4 洞附魔';
@@ -637,16 +649,19 @@
         const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
         frontOptions(select,'未附魔',options,frontReference.enchants);
         for(const level of levels)select.add(new Option(level+'（繁星效果待確認）','server:'+level));
-        const previous = preserve[select.id];
-        if(faithOptions && !options.includes(previous) && sourceOptions.includes(previous)){
+        const previous = preserve[select.id] ?? (pending ? takeRecommendedEnchant(itemId,hole,pending) : '');
+        const hasLegacy = previous && !options.includes(previous) &&
+          (faithOptions ? sourceOptions : frontEnchantOptions(itemId,hole,true)).includes(previous);
+        if(hasLegacy){
           const legacy = new Option(frontReference.enchants[previous][0]+'（原有設定）',previous);
           legacy.disabled = true;
           legacy.dataset.legacyFrontEnchant = '';
           select.add(legacy);
         }
         select.value = [...select.options].some(option => option.value===previous) ? previous : '';
-        select.parentElement.hidden = !options.length && !levels.length;
+        select.parentElement.hidden = !options.length && !levels.length && !hasLegacy;
       }
+      if(pending)guideEnchants.value = [...pending].join('、');
     }
     guideEnchants.parentElement.hidden = !guideEnchants.value;
     const item = frontItem(row);
@@ -1288,21 +1303,17 @@
       const {index,name,equipment,variant,enchants,cards,guideEnchants} = row;
       const item = preset.front[name];
       const familyHasVariants = variant && Object.hasOwn(frontReference.families,item?.family);
+      const kaisarModel = item?.family==='凱薩' && equipment.value==='凱薩' ? variant.value : '';
+      const itemId = item?.id || kaisarModel;
       values[equipment.id] = familyHasVariants ? item.family : item?.name || '';
       if(index<frontSlots.length){
         values['damageRefine'+index] = item?.refine ? String(item.refine) : '';
         values['damageGrade'+index] = item?.grade || '';
       }
-      if(variant)values[variant.id] = familyHasVariants || name==='頭下' ? item?.id || '' : '';
+      if(variant)values[variant.id] = familyHasVariants || name==='頭下' ? itemId : '';
       const remaining = new Set(recommendedEnchants(item));
       for(const {hole,select} of enchants){
-        const ids = frontEnchantOptions(item?.id,hole);
-        const resolved = ids.find(id => remaining.has(id) || remaining.has(frontReference.enchants[id][0]));
-        values[select.id] = resolved || '';
-        if(resolved){
-          remaining.delete(resolved);
-          remaining.delete(frontReference.enchants[resolved][0]);
-        }
+        values[select.id] = takeRecommendedEnchant(itemId,hole,remaining);
       }
       values[guideEnchants.id] = [...remaining].map(id => frontReference.enchants[id]?.[0] || id).join('、');
       for(const [slot,select] of cards.entries()){
@@ -2021,7 +2032,11 @@
     }else if(profile){
       refreshFrontCards();
     }
-    event.target.querySelector('option[data-legacy-front-enchant]:disabled:not(:checked)')?.remove();
+    const legacyEnchant = event.target.querySelector('option[data-legacy-front-enchant]:disabled:not(:checked)');
+    if(legacyEnchant){
+      legacyEnchant.remove();
+      if(event.target.options.length===1)event.target.parentElement.hidden = true;
+    }
     if(event.target.stacks)event.target.stacks.value='0';
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
     if(event.target === applyCollection){

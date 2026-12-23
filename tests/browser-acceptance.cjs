@@ -1413,12 +1413,29 @@ const server=http.createServer((req,res)=>{
         assert.doesNotMatch(await kaisar.textContent(),/MATK \+150|搭配效果/);
         await armorVariant.selectOption('450386');
         const armorEnchant=p.getByLabel('鎧甲第 4 洞附魔',{exact:true});
-        await armorEnchant.selectOption('4714');
-        assert.equal(await total.locator('[data-bonus-key="INT"]').textContent(),'5');
-        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/巴克斯裝甲-LT/);
+        const armorNebula=p.getByLabel('鎧甲第 3 洞附魔',{exact:true});
+        const armorCluster=p.getByLabel('鎧甲第 2 洞附魔',{exact:true});
+        const options=select=>select.locator('option').evaluateAll(elements=>elements.map(option=>option.value));
+        assert.deepEqual(await options(armorEnchant),['','4996','4999','29002','29005','29008','29011']);
+        assert.deepEqual(await options(armorCluster),['','310676','310679','310682','310685','310688','310691']);
+        assert.ok(await armorNebula.isHidden());
+        await p.evaluate(()=>{
+          const saved=JSON.parse(localStorage.getItem('starro_damage_loadout'));
+          saved['frontEnchant3-4']='4714';
+          saved['frontEnchant3-3']='310735';
+          localStorage.setItem('starro_damage_loadout',JSON.stringify(saved));
+        });
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await armorVariant.inputValue(),'450386');
         assert.equal(await armorEnchant.inputValue(),'4714');
+        assert.equal(await total.locator('[data-bonus-key="INT"]').textContent(),'5');
+        assert.equal(await armorEnchant.locator('option:checked:disabled').count(),1);
+        assert.equal(await armorNebula.locator('option:checked:disabled').count(),1);
+        await armorNebula.selectOption('');
+        assert.ok(await armorNebula.isHidden());
+        await armorEnchant.selectOption('29002');
+        assert.equal(await armorEnchant.locator('option[value="4714"]').count(),0);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/巴克斯裝甲-LT/);
         await armor.selectOption('龍甲');
         assert.equal(await armorEnchant.inputValue(),'');
         assert.equal(await total.locator('[data-bonus-key="INT"]').count(),0);
@@ -2020,6 +2037,18 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#damageAppliedGearSection').isHidden());
         assert.ok(await p.locator('#skillMultiplierEffective-SPL').getAttribute('hidden')!==null);
         await gearToggle.check();
+
+        assert.equal(await armorVariant.inputValue(),'');
+        await armorVariant.selectOption('450386');
+        assert.equal(await armorEnchant.inputValue(),'29002');
+        assert.equal(await armorCluster.inputValue(),'310688');
+        assert.ok(await armorNebula.isHidden());
+        await presetType.selectOption('physical');
+        await applyPreset.click();
+        assert.equal(await armorVariant.inputValue(),'450386');
+        assert.equal(await armorEnchant.inputValue(),'4996');
+        assert.equal(await armorCluster.inputValue(),'310685');
+        await presetType.selectOption('magic');
 
         await p.locator('.skill-multiplier-advanced > summary').click();
         await planLevel.fill('285');

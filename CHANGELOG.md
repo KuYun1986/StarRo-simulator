@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-24｜凱薩甲 LT 附魔選單
+
+- 凱薩甲 LT 的新選項精簡為第 4 洞 Lv.3 尼夫與第 2 洞 Lv.3 星團。舊配置可沿用已選附魔至改選，古雲二階在選定鎧甲型號後帶入對應的兩個附魔。 [桌面與手機驗收](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-24｜法系五階影子裝預設附魔
 
 - 華麗金屬影子鎧甲第 3 洞套用魔法範圍終傷高級結晶，影子耳環第 3 洞套用技能傷害高級結晶。兩件都是 S 級，第 4 洞套用暴傷 Lv.10。 [桌面與手機驗收](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
