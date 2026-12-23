@@ -1439,7 +1439,14 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageMatkEstimate').textContent(),'配點素質 MATK 526');
         assert.notEqual(await after.textContent(),'—');
         await formulaMode.selectOption('detailed');
+        assert.equal(await total.locator('[data-bonus-key="traitMatk"]').textContent(),'750');
+        const detailedSection=p.locator('#damageDetailedFields');
+        if(!await detailedSection.evaluate(element=>element.open))await detailedSection.locator('summary').click();
+        const traitMatk=p.getByLabel('素質 MATK',{exact:true});
+        const manualTraitMatk=await traitMatk.inputValue();
+        await traitMatk.clear();
         assert.equal(await total.locator('[data-bonus-key="traitMatk"]').textContent(),'526');
+        await traitMatk.fill(manualTraitMatk);
         await formulaMode.selectOption('panel');
         await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
         assert.equal(await total.locator('[data-bonus-key="smatk"]').textContent(),'34');

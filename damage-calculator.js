@@ -272,7 +272,7 @@
     const {name,equipment,summary,variant,enchants,card,info} = row;
     if(variant){
       const family = name==='頭下' ? name : equipment.value;
-      const ids = frontReference.families[family] || [];
+      const ids = Object.hasOwn(frontReference.families,family) ? frontReference.families[family] : [];
       const typedId = name==='頭下' && equipment.value
         ? ids.find(id => id===equipment.value.trim() || frontReference.gear[id][0]===equipment.value.trim()) : '';
       frontOptions(variant,'選擇裝備型號',ids,frontReference.gear,preserve[variant.id] || typedId || (ids.length===1 ? ids[0] : ''));
@@ -337,7 +337,7 @@
         records.push(source+'（公開附魔資料）');
         add(source,enchant[1],enchant[2]);
       }
-      const chosenCard = frontReference.cards[card.value];
+      const chosenCard = card.tagName==='SELECT' ? frontReference.cards[card.value] : null;
       if(chosenCard){
         const source = name+'卡片 '+chosenCard[0];
         records.push(source+(card.disabled ? '（此裝備無卡槽）' : ''));
