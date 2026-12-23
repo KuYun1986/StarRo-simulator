@@ -14,6 +14,24 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 }
 .damage-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(220px,.85fr) minmax(0,1fr); gap: 12px; align-items: start; }
 .damage-layout .damage-section { margin: 0; }
+.damage-preset-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.damage-preset-controls label { display: grid; gap: 4px; flex: 1 1 7rem; max-width: 14rem; }
+.damage-preset-controls button {
+  min-height: 42px;
+  padding: 7px 12px;
+  border: 1px solid #27655e;
+  border-radius: 7px;
+  background: #27655e;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.damage-preset-controls #damageUndoPreset { background: #fff; color: #27655e; }
+.damage-preset-controls button:focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
+#damagePresetStatus:empty { display: none; }
+.damage-preset-preview li { overflow-wrap: anywhere; }
+.damage-preset-preview ul { padding-inline-start: 1.4em; }
 .damage-character { text-align: center; }
 .damage-character h2 { margin: 4px 0 10px; color: #224951; }
 .damage-character p { margin: 4px 0 12px; overflow-wrap: anywhere; }

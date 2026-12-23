@@ -1038,7 +1038,7 @@ const server=http.createServer((req,res)=>{
           return [String(Math.min(...values)),String(Math.max(...values))];
         });
         for(const [slot,choices] of [
-          ['頭上',['信仰頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡']],
+          ['頭上',['信仰頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
           ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','龍靴','萬神','墮落']]
         ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
         await front.selectOption('神話');
@@ -1607,6 +1607,81 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await p.locator('#backSlot5Enchant4').inputValue(),'4704');
         assert.equal(await p.locator('#backSlot5CrystalLevel').inputValue(),'10');
+
+        const presetType=p.getByLabel('配裝類型',{exact:true});
+        const presetStage=p.getByLabel('裝備階段',{exact:true});
+        const applyPreset=p.getByRole('button',{name:'套用推薦配裝',exact:true});
+        const undoPreset=p.getByRole('button',{name:'復原套用',exact:true});
+        await p.locator('#damageReduction').selectOption('99.93');
+        const initialWeapon=await p.locator('#frontSlot4').inputValue();
+        await presetType.selectOption('magic');
+        await presetStage.selectOption('5');
+        assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon,'preview must leave equipped gear alone');
+        await applyPreset.click();
+        assert.equal(await p.locator('#frontVariant0').inputValue(),'400106');
+        assert.equal(await p.locator('#damageRefine0').inputValue(),'30');
+        assert.equal(await p.locator('#damageGrade0').inputValue(),'SSS');
+        assert.equal(await p.locator('#frontSlot4').inputValue(),'善惡');
+        assert.equal(await p.locator('#frontVariant4').inputValue(),'');
+        const weaponModels=p.getByLabel('武器裝備型號',{exact:true});
+        const weaponIds=()=>weaponModels.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean));
+        assert.deepEqual(await weaponIds(),['640037','640036']);
+        await weaponModels.selectOption('640037');
+        await job.selectOption('風鷹狩獵者');
+        assert.deepEqual(await weaponIds(),['700065','510091']);
+        assert.equal(await weaponModels.inputValue(),'');
+        await job.selectOption('禁咒魔導士');
+        assert.equal(await p.locator('#frontCard4').inputValue(),'guide:300621');
+        assert.equal(await p.locator('#frontCard4Second').inputValue(),'guide:300621');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/升級時間支配者卡片（卡片效果或適用部位待確認）/);
+        assert.equal(await total.locator('[data-bonus-key="weaponFinal4"]').textContent(),'20%');
+        assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'20%');
+        assert.equal(await p.locator('#damageShadowGradeTotal').textContent(),'30');
+        assert.equal(await p.locator('#damagePetSelection').inputValue(),'9163');
+        assert.equal(await p.locator('#backSlot9Crystal').inputValue(),'特殊暴傷');
+        assert.equal(await p.locator('#damageReduction').inputValue(),'99.93');
+        await undoPreset.click();
+        assert.equal(await mode.inputValue(),'physical');
+        assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon);
+        assert.equal(await p.locator('#backSlot5Enchant4').inputValue(),'4704');
+
+        for(const type of ['physical','magic']){
+          await presetType.selectOption(type);
+          for(const stage of ['1','2','3','4','5']){
+            await presetStage.selectOption(stage);
+            await applyPreset.click();
+            assert.equal(await mode.inputValue(),type);
+            assert.equal(await p.locator('#damageRefine0').inputValue(),stage==='1'?'14':stage==='5'?'30':'20');
+            assert.equal(await p.locator('#damageRefine0 option[value="15"]').count(),0);
+            assert.equal(await p.locator('#backSlot4CrystalLevel').inputValue(),({1:'1',2:'4',3:'6',4:'8',5:'10'})[stage]);
+            if(stage==='3'){
+              assert.equal(await p.locator('#frontEnchant3-4').inputValue(),type==='magic'?'29002':'4996');
+              assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'310735');
+            }
+            if(stage==='1' && type==='physical'){
+              assert.match(await p.locator('#frontSlot6').inputValue(),/火焰符文斗篷/);
+              assert.equal(await p.locator('#frontCard0').inputValue(),'4403');
+            }
+          }
+        }
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#frontGuideEnchants2').inputValue(),'絕望之神的念想 Lv.5');
+        assert.equal(await p.locator('#frontCard4Second').inputValue(),'guide:300621');
+        assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'20%');
+        await presetType.selectOption('magic');
+        await presetStage.selectOption('1');
+        await applyPreset.click();
+        assert.deepEqual(await weaponIds(),['640049','640050']);
+        await weaponModels.selectOption('640050');
+        assert.match(await p.locator('#frontCard4 option:checked').textContent(),/雷根修蘆科學家/);
+        await presetStage.selectOption('2');
+        await job.selectOption('契靈士');
+        await applyPreset.click();
+        assert.deepEqual(await weaponIds(),['550061']);
+        assert.equal(await weaponModels.inputValue(),'550061');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await job.inputValue(),'契靈士');
+        assert.equal(await weaponModels.inputValue(),'550061');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
