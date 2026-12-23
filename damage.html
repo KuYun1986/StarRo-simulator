@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=20261223-costumes">
+  <link rel="stylesheet" href="damage.css?v=20261223-totals">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -20,8 +20,9 @@
   <script defer src="rune-monument-data.js?v=20261223"></script>
   <script defer src="auction-needle-data.js?v=20261223-costumes"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-calculator.js?v=20261223-costumes"></script>
-  <script defer src="skill-multipliers.js?v=20261223-collection"></script>
+  <script defer src="damage-loadout-effects.js?v=20261223"></script>
+  <script defer src="damage-calculator.js?v=20261223-totals"></script>
+  <script defer src="skill-multipliers.js?v=20261223-totals"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -62,13 +63,6 @@
         <div id="damagePortrait" class="damage-portrait" role="img" aria-label="禁咒魔導士" data-portrait="arch-mage"></div>
         <h2 id="damageJob">禁咒魔導士</h2>
         <div class="damage-fields">
-          <label><span id="damageTypeLabel">傷害類型</span>
-            <select id="damageType" aria-labelledby="damageTypeLabel">
-              <option value="">請選擇物理或法系</option>
-              <option value="physical">物理</option>
-              <option value="magic">法系</option>
-            </select>
-          </label>
           <label id="damageAtkLabel" data-damage-mode="physical">面板 ATK
             <input id="damageAtk" type="number" min="0" step="any" inputmode="decimal" data-damage-persist>
           </label>
@@ -100,17 +94,36 @@
 
       <section class="card damage-section damage-equipment" aria-labelledby="damageBackTitle">
         <h2 id="damageBackTitle">反面裝</h2>
-        <p class="tiny">展開四件競標服飾，各可設定五個詞條。傷害加成請填入傷害面板。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
+        <p class="tiny">展開四件競標服飾，各可設定五個詞條。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
         <div class="damage-slots" id="damageBackSlots"></div>
+        <div class="damage-slots damage-pet-slot">
+          <div id="damagePetSelectField"></div>
+          <label id="damagePetNameField" hidden>自訂寵物名稱<input id="damagePetName" type="text" maxlength="100" data-damage-persist></label>
+          <div id="damagePetLevelField"></div>
+          <label>親密度
+            <select id="damagePetIntimacy" aria-label="寵物親密度" data-damage-persist>
+              <option value="normal">普通</option>
+              <option value="friendly">有點親密</option>
+              <option value="close">非常親密</option>
+            </select>
+          </label>
+          <label id="damagePetVitField" hidden>純粹 VIT
+            <input id="damagePetVit" type="number" value="0" min="0" step="1" inputmode="numeric" data-damage-persist>
+          </label>
+          <p id="damagePetInfo" class="tiny" hidden></p>
+        </div>
         <details class="damage-pet-equipment">
           <summary>寵物裝備</summary>
           <div id="damagePetEquipmentFields"></div>
+          <label>寵物裝備精煉
+            <input id="damagePetRefine" type="number" value="0" min="0" step="1" inputmode="numeric" data-damage-persist>
+          </label>
           <div id="damagePetAffixes"></div>
           <p class="tiny"><a href="identify.html#petEquipmentIdentifyCard" target="_blank" rel="noopener">寵物裝備詞池與洗詞試算</a></p>
         </details>
         <details class="damage-runes">
           <summary id="damageRuneSummary">符文</summary>
-          <p class="tiny">可複選套組，各自設定強化等級。加成可依下方套組效果填入傷害面板。</p>
+          <p class="tiny">可複選已啟用的套組，各自設定強化等級。</p>
           <div id="damageRuneOptions"></div>
         </details>
       </section>
@@ -129,15 +142,115 @@
       </section>
       <details class="damage-modifiers">
         <summary>傷害加成</summary>
-        <p class="tiny">選用的技能倍率已包含繁星平衡和「全技能最終傷害」。下方「其他終傷」可填其餘加成。</p>
-        <label data-damage-mode="physical" for="damageAttackRange">近／遠距類型</label>
-        <select id="damageAttackRange" data-damage-mode="physical" data-damage-persist>
-          <option value="">請選擇近距離或遠距離</option>
-          <option value="近距離">近距離</option>
-          <option value="遠距離">遠距離</option>
-        </select>
+        <p class="tiny" id="damageModifierHint">選用的技能倍率已包含繁星平衡和「全技能最終傷害」。下方「其他終傷」可填其餘加成。</p>
         <div class="damage-fields" id="damagePanelValues"></div>
       </details>
+    </section>
+
+    <section class="card damage-section" id="damageTotalBonus" aria-labelledby="damageTotalTitle">
+      <h2 id="damageTotalTitle">總加成</h2>
+      <div class="damage-fields">
+        <label>傷害類型
+          <select id="damageType" aria-label="傷害類型" data-damage-persist>
+            <option value="">依職業預設</option>
+            <option value="physical">物理</option>
+            <option value="magic">魔法</option>
+          </select>
+        </label>
+        <label data-damage-mode="physical">近／遠距類型
+          <select id="damageAttackRange" aria-label="近／遠距類型" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="近距離">近距離</option>
+            <option value="遠距離">遠距離</option>
+          </select>
+        </label>
+        <label>目標階級
+          <select id="damageTargetRank" aria-label="目標階級" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="normal">一般魔物</option>
+            <option value="boss">首領類魔物</option>
+          </select>
+        </label>
+        <label id="damageTargetElementField" hidden>目標屬性
+          <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="dark">闇屬性</option>
+            <option value="other">其他屬性</option>
+          </select>
+        </label>
+        <label id="damageTargetRaceField" hidden>目標種族
+          <select id="damageTargetRace" aria-label="目標種族" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="formless">無形</option>
+            <option value="other">其他種族</option>
+          </select>
+        </label>
+        <label>攻擊位置
+          <select id="damageAttackPosition" aria-label="攻擊位置" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="front">正面</option>
+            <option value="back">背面</option>
+          </select>
+        </label>
+        <label>技能範圍
+          <select id="damageAttackArea" aria-label="技能範圍" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="single">單體</option>
+            <option value="area">範圍</option>
+          </select>
+        </label>
+        <label>試算公式
+          <select id="damageFormulaMode" aria-label="試算公式" data-damage-persist>
+            <option value="panel">面板公式</option>
+            <option value="detailed">六段公式</option>
+          </select>
+        </label>
+      </div>
+      <details id="damageDetailedFields" hidden>
+        <summary>六段公式的武器、素質與增傷</summary>
+        <p class="tiny">請填未含已選裝備加成的原始值。技能原始倍率及平衡加成沿用上方技能設定。</p>
+        <div class="damage-fields" id="damageDetailedInputs"></div>
+        <div class="damage-collections" data-damage-mode="magic">
+          <label><input type="checkbox" id="damageMagicCritical" data-damage-persist> 套用魔法爆擊</label>
+          <p class="tiny">依所選技能和裝備是否能暴擊啟用，爆傷及 C.RATE 使用面板輸入。</p>
+        </div>
+        <details data-damage-mode="physical">
+          <summary>查看物理六段公式</summary>
+          <p class="tiny">正服公式參考。繁星與正服的差異待實測。 <a href="https://forum.gamer.com.tw/C.php?bsn=4212&amp;snA=436396" target="_blank" rel="noopener">正服公式文章</a></p>
+          <ol class="damage-formula-steps">
+            <li>前段總 ATK＝（1 ＋ Base Lv. ÷ 4 ＋ STR ＋ DEX ÷ 5 ＋ LUK ÷ 3 ＋ POW × 5）× 2</li>
+            <li>武器總 ATK＝武器基礎 ATK ×（1 ＋ STR ÷ 200 × 5 × 0.05）＋ 精煉 ATK</li>
+            <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）＋ ATK%］</li>
+            <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK ×（1 ＋ PATK 增加%）÷ 100］×（1 ＋ 遠傷%）×（1 ＋ 爆傷%）</li>
+            <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1 ＋ 40% ＋ CRATE ×（1 ＋ CRATE 增加%）÷ 100］</li>
+            <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 背刺終傷%）×（1 ＋ 反逆終傷%）×（1 ＋ 滲透終傷%）×（1 ＋ 物終傷%）×（1 ＋ 遠終傷%）×（1 ＋ 爆終傷%）×（1 ＋ 屬性終傷%）×（1 ＋ 種族終傷%）×（1 ＋ 階級終傷%）×（1 ＋ 體型終傷%）</li>
+          </ol>
+        </details>
+        <details data-damage-mode="magic">
+          <summary>查看魔法六段公式</summary>
+          <p class="tiny">依目前的魔法傷害式拆段。素質 MATK 與武器、精煉及卡裝 MATK 請填已知值。</p>
+          <ol class="damage-formula-steps">
+            <li>前段 MATK＝素質 MATK</li>
+            <li>武器總 MATK＝武器基礎 MATK ＋ 精煉 MATK</li>
+            <li>後段 MATK＝武器總 MATK ＋ 卡裝 MATK（含詞條、符文與收藏的固定 MATK）</li>
+            <li>全段 MATK＝（前段 MATK ＋ 後段 MATK）×（1 ＋ MATK%）×（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬法傷%）×［1 ＋ SMATK ×（1 ＋ SMATK 增加%）÷ 100］× 爆傷係數</li>
+            <li>技能傷害＝全段 MATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 魔法範圍增傷%）× C.RATE 係數</li>
+            <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 法終傷%）× 各適用的終傷係數</li>
+          </ol>
+          <p class="tiny">套用魔法爆擊時，爆傷係數＝1 ＋ 爆傷%，C.RATE 係數＝1 ＋ C.RATE ×（1 ＋ C.RATE 增加%）÷ 100。關閉時兩項係數皆為 1。</p>
+        </details>
+      </details>
+      <div class="damage-collections">
+        <label><input type="checkbox" id="damageUseGear" checked data-damage-persist> 套用裝備、寵物與符文加成</label>
+        <p class="tiny">若面板已包含這些加成，可取消套用以免重複計算。</p>
+        <p class="tiny" id="damageActiveFormula"></p>
+        <dl id="damageTotalValues" aria-label="公式使用的面板與加成"></dl>
+        <dl id="damageDetailedResults" aria-label="六段試算結果" hidden></dl>
+        <details>
+          <summary id="damageLoadoutSummary">所選項目與套用明細</summary>
+          <ul id="damageLoadoutEffects"></ul>
+        </details>
+      </div>
     </section>
   </main>
 </body>

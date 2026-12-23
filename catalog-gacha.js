@@ -6,6 +6,8 @@ const ranks=['SSS','SS','S','UR','XR'];
 const key=text=>String(text??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
 const rankLabel=tier=>tier?tier+' 獎':'獎級待確認';
 const rankFilter=tier=>ranks.includes(tier)?tier:'unknown';
+const poolEdition=name=>Number(key(name).match(/\((\d+)\)$/)?.[1]??Infinity);
+const byEdition=(a,b)=>poolEdition(a.name)-poolEdition(b.name)||0;
 
 // The reference encyclopedia's gacha-data lists artwork separately from its item icons.
 const poolArtOrigin='https://ro-collectitem-yuno.netlify.app/gacha-art/';
@@ -92,7 +94,8 @@ function buildPools(reference={},configured=[],channel='shop'){
   }
   byId.set('id:'+id,{...matched,...pool,id,type:matched.type,items,image:pool.image||matched.image});
  }
- return [...additional,...byId.values()];
+ const pools=[...additional,...byId.values()];
+ return channel==='bonus'||channel==='xr'?pools.sort(byEdition):pools;
 }
 
 // User-supplied StarRo names and IDs. Source descriptions remain verbatim.
@@ -169,8 +172,11 @@ function exchangeGachaPools(reference={},channel='shop'){
    }
   }
  }
- return [...pools.values()].sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant')||
-  String(a.id||'').localeCompare(String(b.id||'')));
+ return [...pools.values()].sort((a,b)=>{
+  if(a.channel!==b.channel)return a.channel==='bonus'?-1:1;
+  return (channel==='shop'?0:byEdition(a,b))||a.name.localeCompare(b.name,'zh-Hant')||
+   String(a.id||'').localeCompare(String(b.id||''));
+ });
 }
 function exchange(quantity){
  if(!Number.isSafeInteger(quantity)||quantity<0)return null;

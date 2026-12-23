@@ -113,3 +113,24 @@ test('bonus pool artwork and per-pool prize names use their documented IDs',()=>
  const custom=buildPools(reference,[{id:'62397',name:'奇蹟轉蛋',type:'商城轉蛋',image:'https://example.com/pool.webp',items:[]}]);
  assert.equal(custom.find(pool=>pool.id==='62397').image,'https://example.com/pool.webp');
 });
+
+test('bonus and XR pools start at edition 1 and keep unnumbered additions last',()=>{
+ const context={window:{}};
+ vm.runInNewContext(readFileSync(path.join(__dirname,'../catalog-reference-data.js'),'utf8'),context);
+ const reference=context.window.StarroReferenceIndex.items;
+ const custom={id:'BONUS-TEST',name:'自訂紅利轉蛋',type:'紅利轉蛋',items:[]};
+ const edition=pool=>Number(pool.name.normalize('NFKC').match(/\((\d+)\)$/)?.[1]);
+ for(const [channel,count] of [['bonus',63],['xr',36]]){
+  const pools=buildPools(reference,[custom],channel);
+  assert.deepEqual(pools.slice(0,count).map(edition),Array.from({length:count},(_,i)=>i+1));
+  assert.equal(pools.length,count+(channel==='bonus'?1:0));
+  if(channel==='bonus')assert.equal(pools.at(-1).id,custom.id);
+ }
+ const related=exchangeGachaPools(reference,'red');
+ const channels=['bonus','xr'];
+ assert.deepEqual([...new Set(related.map(pool=>pool.channel))],channels);
+ for(const channel of channels){
+  const editions=related.filter(pool=>pool.channel===channel).map(edition);
+  assert.deepEqual(editions,[...editions].sort((a,b)=>a-b));
+ }
+});

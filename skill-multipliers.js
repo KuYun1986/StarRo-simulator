@@ -324,11 +324,15 @@
   let calculatedOriginal = '';
 
   function renderResult(){
-    const totalBonus = bonus.valueAsNumber + extra.valueAsNumber + (root.collectionBonuses?.['技能終傷%'] || 0);
+    const skillFinal = extra.valueAsNumber + (root.additionalBonuses?.['技能終傷%'] || 0);
+    const totalBonus = bonus.valueAsNumber + skillFinal;
     const adjusted = original.disabled ? null : finalMultiplier(original.valueAsNumber, totalBonus);
     percent.textContent = adjusted===null ? '—' : format.format(adjusted)+'%';
     times.textContent = adjusted===null ? '—' : '×'+format.format(1+totalBonus/100);
-    root.dispatchEvent(new CustomEvent('starro-skill-change', {detail:{job:job.value, skill:skill.value, percent:adjusted}}));
+    root.dispatchEvent(new CustomEvent('starro-skill-change', {detail:{
+      job:job.value,skill:skill.value,percent:adjusted,original:original.disabled ? NaN : original.valueAsNumber,
+      balance:bonus.valueAsNumber,skillFinal
+    }}));
   }
 
   function updateOriginal(preserveOriginal = false){
@@ -337,8 +341,8 @@
     const effectiveValues = {...values};
     for(const key of ['POW','SPL','CON','STR','INT','MHP','MSP']){
       if(activeFormula.fields.includes(key)){
-        const add = root.collectionBonuses?.[key] || 0;
-        const rate = root.collectionBonuses?.[key+'%'] || 0;
+        const add = root.additionalBonuses?.[key] || 0;
+        const rate = root.additionalBonuses?.[key+'%'] || 0;
         effectiveValues[key] = (values[key]+add)*(1+rate/100);
       }
     }
@@ -443,7 +447,7 @@
   original.addEventListener('input',renderResult);
   bonus.addEventListener('input',renderResult);
   extra.addEventListener('input',renderResult);
-  root.addEventListener('starro-collection-change',()=>{
+  root.addEventListener('starro-skill-bonuses-change',()=>{
     if(activeFormula)updateOriginal(original.value !== calculatedOriginal);
     else renderResult();
   });

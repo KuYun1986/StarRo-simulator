@@ -1,7 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {damageEstimate,remainingFactor,collectionDamageValues} = require('../damage-calculator.js');
+const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues} = require('../damage-calculator.js');
+const {evaluateEffects,runeEffects,petGearEffects,petEffects} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -58,4 +59,82 @@ test('collection bonuses match the attack mode and selected range', () => {
   assert.equal(physical.values.range,7);
   assert.equal(physical.values.patk,4);
   assert.equal(collectionDamageValues(totals,'physical','').needsRange,true);
+});
+
+test('the six-stage physical formula keeps weapon ATK, skill balance and final categories separate', () => {
+  const result = detailedPhysicalDamage({
+    inputs:{BLV:120,STR:100,DEX:50,LUK:30,POW:20,weaponAtk:1000,refineAtk:50,cardAtk:100,
+      poison:20,patkIncrease:25,crateIncrease:50,specificSkill:10,allSkill:20,areaDamage:20},
+    values:{element:20,race:30,rank:10,size:40,elementAttack:25,atkPercent:15,
+      patk:20,range:20,crit:30,crate:10,final:25},
+    skill:{original:200,balance:10,skillFinal:15},
+    groups:[50,10],reduction:99.93,ranged:true
+  });
+  [502,1175,4785.84,10311.288,54851.9276448,130101.91588251].forEach((expected,index)=>
+    check(result.stages[index],expected)
+  );
+  check(result.after,91.071341117757);
+});
+
+test('magic breakdown uses entered MATK components and optional critical factors', () => {
+  const scenario = {
+    inputs:{traitMatk:300,weaponMatk:600,refineMatk:50,equipmentMatk:50,smatkIncrease:0,
+      crateIncrease:50,specificSkill:0,allSkill:0,areaDamage:20},
+    values:{matkPercent:10,element:0,race:0,rank:0,size:0,elementMagic:0,smatk:0,crit:20,crate:10,final:5},
+    skill:{original:200,balance:10,skillFinal:10},groups:[25],reduction:0
+  };
+  const normal = detailedMagicDamage({...scenario,critical:false});
+  assert.deepEqual(normal.stages.slice(0,4),[300,650,700,1100]);
+  check(normal.before,4192.65);
+  const critical = detailedMagicDamage({...scenario,critical:true});
+  check(critical.before,normal.before*1.2*1.15);
+});
+
+test('selected affixes and leveled runes use the active mode and combat conditions', () => {
+  const rune = runeEffects({
+    base:'2效果:\nAtk+50,P.Atk+10。',refine:'強化每+1,Atk+10,Patk+1。',permanent:'強化每+5,Atk+5,Patk+1。'
+  },15);
+  const effects = [
+    ...rune.effects,{name:'MATK',value:30,unit:'%'},{name:'SPL',value:15},
+    {name:'對首領類魔物的物理攻擊增加',value:15,unit:'%'},
+    {name:'對全種族魔物最終傷害',value:25,unit:'%'},
+    {name:'UR服飾魔法書(背刺)',value:150,unit:'%'},
+    {name:'UR服飾魔法書(物理範圍)',value:90,unit:'%'}
+  ];
+  const phy = evaluateEffects(effects,{mode:'physical',position:'back',area:'area',rank:'boss'});
+  assert.deepEqual([...phy.panel],[['atk',215],['patk',28],['rank',15],['raceFinal',25],['backFinal',150],['areaDamage',90]]);
+  assert.equal(phy.skill.get('SPL'),15);
+  const magic = evaluateEffects(effects,{mode:'magic',position:'front',area:'single',rank:'normal'});
+  assert.deepEqual([...magic.panel],[['matkPercent',30],['raceFinal',25]]);
+  assert.deepEqual(runeEffects({
+    base:'魔法攻擊時,5%機率觸發全屬性魔法傷害+100%,持續5秒',
+    refine:'強化每+5,觸發機率+3%',permanent:'強化每+3,全屬性魔法傷害+2%'
+  },6).effects,[{name:'全屬性魔法傷害',value:4,unit:'%'}]);
+});
+
+test('verified pet gear applies the correct intimacy tier, level intervals and refinements', () => {
+  const armor='進階寵物神聖裝甲';
+  const gear=(name,intimacy,level,refine)=>petGearEffects(name,{intimacy,level,refine});
+  assert.deepEqual(gear(armor,'normal',10,2).map(effect=>effect.value),[20,20,20]);
+  assert.deepEqual(gear(armor,'friendly',10,2).map(effect=>effect.value),[30,30,30,7,7]);
+  assert.deepEqual(gear(armor,'close',10,2).map(effect=>effect.value),[50,50,50,20,20]);
+  const necklace=gear('進階寵物銀月項鍊','close',9,4);
+  assert.deepEqual(necklace.map(({name,value})=>[name,value]),[
+    ['SPL',70],['CON',70],['CRT',70],['魔法終傷',27],['無視魔法特殊抗性',20]
+  ]);
+  const earrings=gear('進階寵物夢境耳環','close',10,4);
+  assert.equal(evaluateEffects(earrings,{mode:'physical'}).panel.get('final'),30);
+  assert.equal(evaluateEffects(earrings,{mode:'magic'}).panel.has('final'),false);
+  assert.equal(gear('寵物銀月項鍊','close',10,4),null);
+});
+
+test('pet eggs expose skills and apply verified target and defense conditions', () => {
+  const condition={mode:'magic',element:'dark',race:'formless'};
+  const low=petEffects('9185',{baseLevel:99,baseVit:0});
+  assert.equal(evaluateEffects(low.effects,condition).panel.size,0);
+  const eligible=petEffects('9185',{baseLevel:100,baseVit:0});
+  assert.deepEqual([...evaluateEffects(eligible.effects,condition).panel],[['element',10],['race',10]]);
+  assert.deepEqual([...evaluateEffects(eligible.effects,{...condition,race:'other'}).panel],[['element',10]]);
+  assert.deepEqual(petEffects('9163',{baseLevel:100,baseVit:29}).effects,[{name:'DEF',value:60},{name:'MDEF',value:6}]);
+  assert.deepEqual(petEffects('9165',{baseLevel:1,baseVit:0}).description,['可使用 化學鎧甲保護 Lv.5']);
 });
