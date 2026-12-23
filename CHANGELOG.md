@@ -2,6 +2,14 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-23｜JRO 收藏用途與一鍵勾選
+
+- JRO 收藏加入物理、法系、通用篩選及跨分頁快速勾選。爆擊、雙系增傷及生存能力歸通用。快速勾選保留原有選擇和雲端版本，缺少效果的資料待補。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
+## 2026-12-23｜裝備圖鑑連結與搭配卡選單
+
+- 裝備能力長文移到裝備圖鑑查閱。卡片選單依目前配裝及卡片適用部位列出搭配，保留舊配裝原先選取的卡片。頭中、頭下暫停精煉評級，其他部位選 +20～+30 時預帶 SSS，可再選其他評級。 [UI Acceptance](https://github.com/KuYun1986/StarRo-simulator/actions/workflows/ui-acceptance.yml)
+
 ## 2026-12-23｜影子附魔與結晶傷害換算
 
 - 影子六部位加入對應型號的台版附魔、自訂記錄，以及比照影子區的 Lv.1～10 結晶。抵抗結晶留在影子區。 [台版影子附魔資料](https://github.com/z2911902/ROItemSearchApp/tree/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data)

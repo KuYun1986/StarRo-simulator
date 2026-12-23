@@ -34,10 +34,10 @@ const imageHtml=(src,icon='🎁',loading='lazy')=>{
   const url=safeImage(src);
   return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
-const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop'};
+const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',jroUsage:''};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const collectionSimulation=window.StarroCollectionSimulation;
-const {normalizeSavedKey,keyOf,progressKey,loadSelection}=collectionSimulation;
+const {normalizeSavedKey,keyOf,progressKey,loadSelection,jroCollectionUsage,jroUsageLabels}=collectionSimulation;
 let selected=loadSelection();
 let cachedCollections;
 function catalog(){return window.StarroConfig?.get('features.catalog',{})||{}}
@@ -200,6 +200,7 @@ function allItems(channel){
 }
 function collectionFilters(item){
   if(state.tab==='special'&&!['特殊收藏','JRO收藏'].includes(item.group))return false;
+  if(state.tab==='special'&&state.jroUsage&&jroCollectionUsage(item)!==state.jroUsage)return false;
   if(state.tab==='collection'&&item.group!=='普通收藏')return false;
   if(state.tab==='all'&&state.groups.length&&!state.groups.includes(item.group))return false;
   const chosen=selected.has(keyOf(item));
@@ -368,6 +369,7 @@ function render(){
   const collections=allCollections(),allPools=pools(state.tab==='all'?'all':state.gachaChannel);
   const sim=renderSimulation();
   renderBulkScope(collections);
+  renderJroUsage(collections);
   renderRequiredSummary(collections);
   collectionCovers??=window.StarroReferenceLookup.buildCollectionCovers(collections,catalog());
   $('catalogTotal').textContent=collections.length.toLocaleString('zh-TW');
@@ -573,6 +575,48 @@ function renderBulkScope(collections){
     ?'符合條件的收藏 '+scope.items.length.toLocaleString('zh-TW')+' 項；尚未勾選 '+remaining.toLocaleString('zh-TW')+' 項（含所有分頁）'
     :'請先選擇收藏分類、特殊收藏或其他篩選條件；不會直接全選全站。';
 }
+function jroUsageItems(collections,usage,includeCommon){
+  return collections.filter(item=>{
+    const type=jroCollectionUsage(item);
+    return type===usage || (includeCommon && type==='common');
+  });
+}
+function renderJroUsage(collections){
+  const controls=$('catalogJroUsage');
+  controls.hidden=state.tab!=='special';
+  if(controls.hidden)return;
+  const filter=$('catalogJroUsageFilter');
+  const includeCommon=$('catalogJroIncludeCommon').checked;
+  const missing=collections.filter(item=>['特殊收藏','JRO收藏'].includes(item.group)&&!jroCollectionUsage(item)).length;
+  for(const [usage,label] of Object.entries(jroUsageLabels)){
+    const total=jroUsageItems(collections,usage,false).length;
+    filter.querySelector('option[value="'+usage+'"]').textContent=label+'（'+total.toLocaleString('zh-TW')+'）';
+    const remaining=jroUsageItems(collections,usage,includeCommon).filter(item=>!selected.has(keyOf(item))).length;
+    const action=controls.querySelector('button[data-jro-pick="'+usage+'"]');
+    action.disabled=!remaining;
+    action.textContent='勾選全部'+label+'（'+remaining.toLocaleString('zh-TW')+'）';
+  }
+  filter.value=state.jroUsage;
+  $('catalogJroUsageHint').textContent='爆擊、雙系增傷及生存能力歸通用。各類一鍵勾選包含所有分頁。'+
+    (missing?'另有 '+missing.toLocaleString('zh-TW')+' 項效果待補。':'');
+}
+function saveBulkSelection(next,message){
+  window.StarroCollectionCloud?.pauseAutosave();
+  try{
+    localStorage.setItem('starro_collection_previous_selection',JSON.stringify([...selected]));
+    localStorage.setItem(progressKey,JSON.stringify([...next]));
+  }catch(e){$('simBulkStatus').textContent='本機保存失敗，未變更收藏。';return;}
+  selected=next;state.page=1;render();
+  $('simBulkStatus').textContent=message+' 雲端存檔保留，需手動儲存才會覆蓋。';
+}
+function selectJroUsage(usage){
+  if(state.tab!=='special'||!Object.hasOwn(jroUsageLabels,usage))return;
+  const includeCommon=$('catalogJroIncludeCommon').checked;
+  const keys=jroUsageItems(allCollections(),usage,includeCommon).map(keyOf).filter(key=>!selected.has(key));
+  if(!keys.length)return;
+  const description=jroUsageLabels[usage]+(includeCommon&&usage!=='common'?'與通用':'');
+  saveBulkSelection(new Set([...selected,...keys]),'已勾選 '+keys.length.toLocaleString('zh-TW')+' 項'+description+'收藏。');
+}
 function bulkSelect(all,filteredClear=false){
   const scope=bulkScope(allCollections());
   const additions=scope.items.filter(it=>!selected.has(keyOf(it)));
@@ -581,13 +625,8 @@ function bulkSelect(all,filteredClear=false){
   if(filteredClear&&(!scope.active||!removals.size))return;
   const next=all?new Set([...selected,...additions.map(keyOf)]):filteredClear?new Set([...selected].filter(k=>!removals.has(k))):new Set();
   if(!confirm(all?'勾選目前篩選條件下尚未勾選的 '+additions.length+' 項收藏？其他已選收藏將保留。可能超過容量上限。':filteredClear?'取消目前篩選結果中的 '+removals.size+' 項收藏勾選？其他收藏及雲端存檔保留。':'確定清除本機所有收藏勾選？不會清除雲端存檔。'))return;
-  window.StarroCollectionCloud?.pauseAutosave();
-  try{
-    localStorage.setItem('starro_collection_previous_selection',JSON.stringify([...selected]));
-    localStorage.setItem(progressKey,JSON.stringify([...next]));
-  }catch(e){$('simBulkStatus').textContent='本機保存失敗，未變更收藏。';return;}
-  selected=next;state.page=1;render();
-  $('simBulkStatus').textContent=(all?'已新增勾選 '+additions.length+' 項符合條件的收藏；目前共 '+next.size+' 項。':filteredClear?'已取消 '+removals.size+' 項符合條件的收藏；目前共 '+next.size+' 項。':'已清除本機收藏。')+' 雲端存檔保留，需手動儲存才會覆蓋。';
+  saveBulkSelection(next,all?'已新增勾選 '+additions.length+' 項符合條件的收藏；目前共 '+next.size+' 項。':
+    filteredClear?'已取消 '+removals.size+' 項符合條件的收藏；目前共 '+next.size+' 項。':'已清除本機收藏。');
 }
 function initExchange(){
   const planner=window.StarroExchangePlanner;
@@ -827,6 +866,12 @@ function init(){
   $('simSelectAll').onclick=()=>bulkSelect(true);
   $('simClearFiltered').onclick=()=>bulkSelect(false,true);
   $('simClearAll').onclick=()=>bulkSelect(false);
+  $('catalogJroUsageFilter').onchange=event=>{state.jroUsage=event.target.value;state.page=1;render();};
+  $('catalogJroIncludeCommon').onchange=()=>renderJroUsage(allCollections());
+  $('catalogJroUsage').addEventListener('click',event=>{
+    const action=event.target.closest('button[data-jro-pick]');
+    if(action)selectJroUsage(action.dataset.jroPick);
+  });
   $('simLocalSave').onclick=()=>{try{saveLocalProgress();}catch(e){$('simSaveStatus').textContent='本機保存失敗，請檢查瀏覽器儲存權限。';}};
   $('simExportExcel').onclick=()=>{try{exportCollectionExcel();}catch(e){$('simSaveStatus').textContent='Excel 匯出失敗：'+e.message;}};
   $('simExportBackup').onclick=()=>downloadCollectionFile(JSON.stringify({version:1,selected:[...selected],missing:[...missingSet()]},null,2),'繁星收藏備份.json','application/json');
@@ -925,7 +970,7 @@ function init(){
   $('catalogPrev').onclick=()=>{state.page--;render();window.scrollTo({top:250,behavior:'smooth'})};
   $('catalogNext').onclick=()=>{state.page++;render();window.scrollTo({top:250,behavior:'smooth'})};
   $('catalogReset').onclick=()=>{
-    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],page:1});
+    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],page:1,jroUsage:''});
     ['catalogSearch'].forEach(id=>$(id).value='');
     ['catalogProgress'].forEach(id=>$(id).value='all');
     document.querySelectorAll('#catalogSlots input,#catalogGroups input,#catalogRankOptions input').forEach(x=>x.checked=false);

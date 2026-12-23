@@ -7,6 +7,7 @@
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - 收藏專區轉蛋道具的紅利 1～63 號與 XR 1～36 號分系列按期數升序，合併清單先列紅利。5 換 1 的相關獎池沿用系列及期數順序。
+- JRO 收藏已依效果分析為物理 34、法系 25、通用 133 項。另有 7 項效果待補。按類別可篩選或一鍵勾選全部分頁，物理、法系可選擇包含通用。
 - 收藏專區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
 - 怪物圖鑑入口位於技能區右側。結果縮圖延後載入，詳情按怪物編號顯示原來源圖片。 [Divine Pride](https://www.divine-pride.net/)
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
@@ -26,6 +27,7 @@
 - 正面頭上、衣服、武器、盾牌、披肩和鞋子提供已指定的裝備選單。背面顯示影子手套，舊配置名稱與評級可讀回。正反面各詞的合法數值與寵物裝備精煉可以從選單設定。
 - 正面頭上、頭下、鎧甲及武器依型號載入公開能力與對應附魔洞位，涵蓋凱薩鎧甲 LT。全正面部位有卡片欄。數值可明確對應現有公式時，選擇後計入總加成。巴哈凱薩文內容與繁星自訂效果仍待核對。 [公開裝備資料](https://github.com/z2911902/ROItemSearchApp/tree/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data) ／ [繁星卡片資料](https://ro-collectitem-yuno.netlify.app/)
 - 正面精煉可選 +20～+30，評級可選 A／S／SS／SSS，符合條件的 D、C、B、A 各級效果累計。正面詳情列出已核對的搭配卡、搭配效果及卡片本身能力。凱薩各鎧甲 LT 的評級技能增傷依目前選定的技能套用。伊斯三款頭冠使用對應的公版能力，附魔待補。 [台版凱薩 LT 裝備公告](https://ro.gnjoy.com.tw/notice/notice_view.aspx?id=216107)
+- 裝備配置以圖鑑連結取代能力長文。卡片選單依實際配裝及卡片部位列出已核對的搭配，原有已選卡片保留。頭中與頭下暫停精煉評級，其餘部位選 +20～+30 自動帶入 SSS。
 - 法系套用配點後，空白 MATK 顯示 INT + floor(INT/2) + floor(DEX/5) + floor(LUK/3) + floor(Base Lv./4) + 5 × SPL 的素質值。總加成與六段各按原有方式帶入已知武器、卡裝及收藏。 [公開 Renewal MATK](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/src/map/status.cpp#L2571)
 - 現金區首區為單筆儲值，第二區為累計儲值道具。累儲以深綠實底、淺琥珀及白底灰框區分已儲值、預計達成與未儲值，明示下一階。對比檢查涵蓋展開的累儲獎勵。
 - 累儲紅利點數以當前物價表紅利比值估價，預設 1T ＝ 1.7 紅利。固定獎勵、多選一、最高價推薦與總值使用同一比值。回歸覆蓋 NT125,000 階的 3,000 紅利、選項切換與自訂比值。
