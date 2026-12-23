@@ -564,11 +564,18 @@
       const item = frontItem(row);
       const enhanceLater = family==='伊斯頭';
       for(const {hole,select} of enchants){
-        const options = [...new Set(item?.[5].flatMap(id => frontReference.pools[id][hole-1] || []))];
+        const sourceOptions = [...new Set(item?.[5].flatMap(id => frontReference.pools[id][hole-1] || []))];
+        const useFaithLevelTen = variant.value==='400401' && hole===3;
+        const options = useFaithLevelTen ? frontReference.faithHeadLevelTen : sourceOptions;
         const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
         frontOptions(select,'未附魔',options,frontReference.enchants);
         for(const level of levels)select.add(new Option(level+'（繁星效果待確認）','server:'+level));
         const previous = preserve[select.id];
+        if(useFaithLevelTen && sourceOptions.includes(previous)){
+          const legacy = new Option(frontReference.enchants[previous][0]+'（原有設定）',previous);
+          legacy.disabled = true;
+          select.add(legacy);
+        }
         if(enhanceLater && previous && ![...select.options].some(option => option.value===previous)){
           select.add(new Option('舊設定',previous));
         }
@@ -1847,6 +1854,7 @@
     }else if(profile){
       refreshFrontCards();
     }
+    if(event.target.id==='frontEnchant0-3')event.target.querySelector('option:disabled:not(:checked)')?.remove();
     if(event.target.stacks)event.target.stacks.value='0';
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
     if(event.target === applyCollection){
