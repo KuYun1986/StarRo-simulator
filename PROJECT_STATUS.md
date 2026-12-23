@@ -3,13 +3,14 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
-- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、skills、game、CASH、collection、catalog、monsters、admin 共用十一個入口（starro-global-navigation.*），以現行頁面標題為準。
+- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、monsters、admin 共用十二個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - 收藏專區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
 - 怪物圖鑑入口位於技能區右側。結果縮圖延後載入，詳情按怪物編號顯示原來源圖片。 [Divine Pride](https://www.divine-pride.net/)
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
 - UI 共享主題與 contrast AA CSS，桌面/手機、瀏覽器及資料 regression。
+- `damage.html` 由技能區左側進入，與技能區共用職業、素質與技能倍率。支援物理與法系估算、減傷預設及自訂、正反面裝配置與手填加成。裝備配置和面板數值保存於瀏覽器。
 - 現金區首區為單筆儲值，第二區為累計儲值道具。累儲以深綠實底、淺琥珀及白底灰框區分已儲值、預計達成與未儲值，明示下一階。對比檢查涵蓋展開的累儲獎勵。
 - 累儲紅利點數以當前物價表紅利比值估價，預設 1T ＝ 1.7 紅利。固定獎勵、多選一、最高價推薦與總值使用同一比值。回歸覆蓋 NT125,000 階的 3,000 紅利、選項切換與自訂比值。
 - 物價表與各階累儲獎勵預設依台幣估值由高到低，以自訂順序查看後台儲存次序。管理員可在現金區上移／下移物價列及各階獎勵。本機覆寫使用道具編號或名稱，無編號的歷史價格列只在沿用內建價表時依舊順序讀取。

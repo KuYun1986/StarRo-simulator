@@ -269,6 +269,39 @@
 
   const root = document.getElementById('skillMultiplierCalculator');
   if(!root) return;
+  const controls = `
+<div class="skill-multiplier-grid">
+  <label><span id="skillMultiplierJobCaption">職業</span><select id="skillMultiplierJob" aria-labelledby="skillMultiplierJobCaption"></select></label>
+  <label id="skillMultiplierNameLabel"><span id="skillMultiplierNameCaption">技能</span><select id="skillMultiplierName" aria-labelledby="skillMultiplierNameCaption"></select></label>
+</div>
+`;
+  const parameters = `
+<fieldset class="note skill-multiplier-stats" id="skillMultiplierStats" aria-describedby="skillMultiplierStatsHint" hidden>
+  <legend>角色素質</legend>
+  <p class="tiny" id="skillMultiplierStatsHint">可填入角色面板數值，試算會依下方技能公式取用。</p>
+  <div class="skill-multiplier-grid"></div>
+</fieldset>
+<div class="skill-multiplier-grid" id="skillMultiplierParams" hidden></div>
+<p class="note" id="skillMultiplierMethod"></p>
+<p class="tiny" id="skillMultiplierBasis" role="status" hidden></p>
+<p class="tiny" id="skillMultiplierBreathEffect" hidden></p>
+<div class="skill-multiplier-grid">
+  <label>技能原始倍率（%）<input id="skillMultiplierOriginal" type="number" min="0" step="any"></label>
+  <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any" aria-describedby="skillMultiplierBalanceEvidence"></label>
+  <label>全技能最終傷害（%）<input id="skillMultiplierExtra" type="number" step="any" value="0"></label>
+</div>
+<p class="tiny" id="skillMultiplierBalanceEvidence" hidden></p>
+<div class="summary" role="status">
+  <div class="stat"><span class="label">平衡後技能倍率</span><b id="skillMultiplierPercent">—</b></div>
+  <div class="stat"><span class="label">平衡加成乘數</span><b id="skillMultiplierTimes">—</b></div>
+</div>
+`;
+  const mount = root.querySelector('#skillMultiplierControls');
+  if(mount){
+    mount.innerHTML = controls + (root.hasAttribute('data-compact')
+      ? '<details class="note skill-multiplier-advanced"><summary>技能倍率與角色素質</summary>'+parameters+'</details>'
+      : parameters);
+  }
   const field = id => root.querySelector('#'+id);
   const job = field('skillMultiplierJob');
   const skill = field('skillMultiplierName');
@@ -294,6 +327,7 @@
     const adjusted = original.disabled ? null : finalMultiplier(original.valueAsNumber, totalBonus);
     percent.textContent = adjusted===null ? '—' : format.format(adjusted)+'%';
     times.textContent = adjusted===null ? '—' : '×'+format.format(1+totalBonus/100);
+    root.dispatchEvent(new CustomEvent('starro-skill-change', {detail:{job:job.value, skill:skill.value, percent:adjusted}}));
   }
 
   function updateOriginal(){
@@ -391,12 +425,12 @@
 
   job.add(new Option('自訂倍率',''));
   for(const name of Object.keys(JOB_SKILLS)) job.add(new Option(name,name));
-  job.value = '盧恩龍爵';
+  job.value = root.dataset.defaultJob || '盧恩龍爵';
   job.addEventListener('change',()=>setJob());
   skill.addEventListener('change',setSkill);
   original.addEventListener('input',renderResult);
   bonus.addEventListener('input',renderResult);
   extra.addEventListener('input',renderResult);
-  setJob('天龍氣息');
+  setJob(root.dataset.defaultSkill || '天龍氣息');
   root.dataset.ready = 'true';
 })();

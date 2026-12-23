@@ -23,13 +23,13 @@ const server=http.createServer((req,res)=>{
   const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true});
   const failures=[],details=[];
-  const pages=['skills.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html','monsters.html'];
+  const pages=['skills.html','damage.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html','monsters.html'];
   const expectedNav=[
     ['index.html','🏠 主頁'],['game.html','🎮 遊戲區'],
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
     ['collection.html','📚 收藏專區'],
     ['equipment.html','💰 裝備成本區'],['CASH.html','💳 現金區'],
-    ['shadow.html','💎 影子區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],
+    ['shadow.html','💎 影子區'],['damage.html','⚔️ 傷害區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],
     ['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
@@ -41,16 +41,18 @@ const server=http.createServer((req,res)=>{
       label:link.textContent.trim(),
       current:link.getAttribute('aria-current')
     })));
-    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain eleven entrances');
+    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain twelve entrances');
     assert.deepEqual(actual.map(link=>[link.href,link.label]).sort(),expectedNav.slice().sort(),url+' navigation labels or order differ');
     assert.deepEqual(actual.filter(link=>link.current==='page').map(link=>link.href),[canonical],url+' current-page marker is wrong');
-    const shadowIndex=actual.findIndex(link=>link.href==='shadow.html');
-    assert.equal(actual[shadowIndex+1]?.href,'skills.html',url+' should put skills next to shadow');
-    assert.equal(actual[shadowIndex+2]?.href,'monsters.html',url+' should put the monster guide next to skills');
+    const skillIndex=actual.findIndex(link=>link.href==='skills.html');
+    assert.equal(actual[skillIndex-1]?.href,'damage.html',url+' should put damage next to skills');
+    assert.equal(actual[skillIndex+1]?.href,'monsters.html',url+' should put the monster guide next to skills');
     if(url==='skills.html'){
       const skills=await page.locator('.starro-global-nav a[href="skills.html"]').boundingBox();
       const monsters=await page.locator('.starro-global-nav a[href="monsters.html"]').boundingBox();
       assert.ok(monsters.x>skills.x&&Math.abs(monsters.y-skills.y)<1,'The monster guide should be on the right of skills');
+        const damage=await page.locator('.starro-global-nav a[href="damage.html"]').boundingBox();
+        assert.ok(damage.x<skills.x&&Math.abs(damage.y-skills.y)<1,'Damage should be on the left of skills');
     }
     const notVisible=await links.evaluateAll(elements=>elements.filter(link=>{
       const rect=link.getBoundingClientRect();
@@ -892,6 +894,39 @@ const server=http.createServer((req,res)=>{
         });
         await p.getByText('有 1 項收藏未對應', {exact:false}).waitFor();
         assert.equal(await p.locator('#simSelected').textContent(),'1');
+      }
+      if(url==='damage.html'){
+        const skill=p.getByLabel('技能',{exact:true});
+        const job=p.getByLabel('職業',{exact:true});
+        const portrait=p.getByRole('img',{name:'法師',exact:true});
+        assert.equal(await skill.inputValue(),'毀滅彗星');
+        assert.ok(await portrait.isVisible());
+        assert.equal(await portrait.getAttribute('data-portrait'),'mage');
+        assert.equal(await p.locator('#damageJob').textContent(),'禁咒魔導士');
+        assert.equal((await p.request.get(base+'/assets/damage-classes.webp')).status(),200);
+        const front=p.getByLabel('正面裝 武器',{exact:true});
+        const back=p.getByLabel('反面裝 影子武器',{exact:true});
+        await front.fill('測試法杖');
+        await back.fill('測試影子武器');
+        await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
+        assert.equal(await p.locator('#damageAfter').textContent(),'931,950');
+        await p.getByText('正面裝加成',{exact:true}).click();
+        await p.getByText('反面裝加成',{exact:true}).click();
+        await p.getByLabel('正面裝加成 MATK',{exact:true}).fill('100');
+        await p.getByLabel('反面裝加成 MATK',{exact:true}).fill('50');
+        await p.getByLabel('目標減傷係數',{exact:true}).selectOption('50');
+        assert.equal(await p.locator('#damageBefore').textContent(),'1,071,742.5');
+        assert.equal(await p.locator('#damageAfter').textContent(),'535,871.25');
+        await p.getByLabel('目標減傷係數',{exact:true}).selectOption('custom');
+        await p.getByLabel('自訂減傷（%）',{exact:true}).fill('100');
+        assert.equal(await p.locator('#damageAfter').textContent(),'0');
+        await job.selectOption('盧恩龍爵');
+        assert.ok(await p.getByRole('img',{name:'騎士',exact:true}).isVisible());
+        assert.equal(await p.getByLabel('傷害類型',{exact:true}).inputValue(),'physical');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await front.inputValue(),'測試法杖');
+        assert.equal(await back.inputValue(),'測試影子武器');
+        assert.equal(await p.getByLabel('自訂減傷（%）',{exact:true}).inputValue(),'100');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

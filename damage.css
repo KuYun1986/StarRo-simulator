@@ -1,0 +1,80 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
+.damage-page { max-width: 1240px; margin: auto; padding: 18px clamp(12px,3vw,28px) 36px; }
+.damage-page h1 { margin: 0 0 12px; font-size: clamp(1.7rem,4vw,2.1rem); }
+.damage-page h2 { margin: 0 0 10px; font-size: 1.15rem; }
+.damage-page .damage-section {
+  min-width: 0;
+  margin: 14px 0;
+  padding: 15px;
+  border: 1px solid #bfd0d7;
+  border-radius: 14px;
+  background: #f7fafb;
+  color: #253e4c;
+}
+.damage-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(220px,.85fr) minmax(0,1fr); gap: 12px; align-items: start; }
+.damage-layout .damage-section { margin: 0; }
+.damage-character { text-align: center; }
+.damage-character h2 { margin: 4px 0 0; color: #224951; }
+.damage-character p { margin: 4px 0 12px; overflow-wrap: anywhere; }
+.damage-character .damage-fields { margin-bottom: 10px; text-align: left; }
+.damage-equipment-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.damage-equipment-head a { color: #235a78; font-weight: 700; font-size: .9rem; }
+.damage-portrait {
+  width: min(100%, 156px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 14px;
+  background-color: #e4eeed;
+  background-image: url("assets/damage-classes.webp");
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
+}
+.damage-portrait[data-portrait=knight] { background-position: 0 0; }
+.damage-portrait[data-portrait=mage] { background-position: 33.333% 0; }
+.damage-portrait[data-portrait=archer] { background-position: 66.667% 0; }
+.damage-portrait[data-portrait=smith] { background-position: 100% 0; }
+.damage-portrait[data-portrait=priest] { background-position: 0 50%; }
+.damage-portrait[data-portrait=rogue] { background-position: 33.333% 50%; }
+.damage-portrait[data-portrait=ninja] { background-position: 66.667% 50%; }
+.damage-portrait[data-portrait=novice] { background-position: 100% 50%; }
+.damage-portrait[data-portrait=martial] { background-position: 0 100%; }
+.damage-portrait[data-portrait=bard] { background-position: 33.333% 100%; }
+.damage-portrait[data-portrait=summoner] { background-position: 66.667% 100%; }
+.damage-portrait[data-portrait=sage] { background-position: 100% 100%; }
+.damage-page label { color: #254252; font-weight: 700; }
+.damage-fields, .damage-slots { display: grid; gap: 7px; }
+.damage-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px),1fr)); }
+.damage-fields label, .damage-character label { display: grid; gap: 4px; }
+.damage-slots label { display: grid; grid-template-columns: minmax(65px,max-content) minmax(0,1fr); align-items: center; gap: 8px; font-size: .9rem; }
+.damage-page :is(input, select):not([type=checkbox]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 9px;
+  border: 1px solid #829fab;
+  border-radius: 7px;
+  color: #294657;
+  font: inherit;
+  background: #fff;
+}
+.damage-page :is(input, select,summary):focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
+.damage-page [hidden] { display: none; }
+.damage-page summary { min-height: 44px; padding-block: 9px; cursor: pointer; font-weight: 700; color: #36566a; }
+.damage-equipment-bonuses, .damage-modifiers { margin-top: 12px; border-top: 1px solid #c6d8df; }
+.damage-page .note { padding: 10px; border: 1px solid #c6d8df; border-radius: 8px; }
+.damage-page .summary { display: grid; gap: 7px; }
+.damage-page .stat { padding: 8px; border-radius: 8px; background: #e4eef1; }
+.damage-page .stat b { display: block; }
+.damage-result { margin-top: 10px; padding: 9px; border-radius: 8px; background: #e1efea; color: #194940; }
+.damage-result output { display: block; font-size: clamp(1.45rem,4vw,2rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.damage-result small { display: block; overflow-wrap: anywhere; }
+#damageMessage { margin: 8px 0 0; font-size: .9rem; }
+#damageMessage:empty { display: none; }
+@media(max-width: 850px) {
+  .damage-layout { grid-template-columns: 1fr 1fr; }
+  .damage-character { grid-column: 1 / -1; grid-row: 1; }
+}
+@media(max-width: 530px) {
+  .damage-layout { grid-template-columns: minmax(0,1fr); }
+}

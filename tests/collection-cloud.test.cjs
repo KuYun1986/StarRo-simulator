@@ -84,8 +84,8 @@ test('logged-out edits remain on device',async()=>{
  assert.equal(h.writes(),0);
  assert.deepEqual(JSON.parse(h.storage.get('starro_collection_selected')),[A]);
 });
-test('twelve pages include the same eleven valid section routes',()=>{
- const routes=['index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','skills.html','monsters.html','admin.html'];
+test('thirteen pages include the same twelve valid section routes',()=>{
+ const routes=['index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','damage.html','skills.html','monsters.html','admin.html'];
  const files=[...routes,'catalog.html'];
  for(const name of files){
   const html=fs.readFileSync(path.join(root,name),'utf8');
