@@ -282,6 +282,8 @@
     3:['68991','68992','68993'],
     4:['69000','69001','69002']
   };
+  const starBlessing = '420569';
+  const starBlessingEnchants = ['69594','69599'];
   const graceEffects = frontReference.enchants[isgardGrace][1];
   const graceStonePairs = graceEffects.filter(([, , ,rule])=>rule.grade==='S').map(([, , ,rule])=>rule.pair);
   const graceNebulaPairs = graceEffects.filter(([, , ,rule])=>rule.grade==='SS').map(([, , ,rule])=>rule.pair);
@@ -473,7 +475,7 @@
     const inserted = cards.filter(card => card.value);
     cardInfo.hidden = !inserted.length;
     for(const card of inserted){
-      const resolved = resolveWeaponGuideCard(row,card.value);
+      const resolved = resolveFrontCard(row,card.value);
       const known = frontReference.cards[resolved];
       const guide = guideCards.get(card.value);
       const label = known?.[0] || guide?.name;
@@ -491,8 +493,9 @@
       frontItem(row)?.[6]?.flatMap(([,cards]) => cards) || []
     ))];
     for(const row of frontProfiles){
-      const ids = related.filter(id => cardFits(row,id));
       const slots = frontItem(row)?.[1];
+      const ids = related.filter(id => cardFits(row,id));
+      if(row.position==='頭飾' && slots>0)ids.push('300680');
       for(const [index,card] of row.cards.entries()){
         const previous = saved?.[card.id] ?? card.value;
         frontOptions(card,ids.length ? '未插卡' : '未插卡・無已確認搭配',ids,frontReference.cards,previous);
@@ -501,7 +504,7 @@
           card.value = previous;
         }else if(guideCards.has(previous)){
           const guide = guideCards.get(previous);
-          const resolved = resolveWeaponGuideCard(row,previous);
+          const resolved = resolveFrontCard(row,previous);
           const known = frontReference.cards[resolved];
           const label = known ? known[0]+'（'+resolved+'・古雲）' : guide.name+'（'+guide.id+'・待確認）';
           card.add(new Option(label,previous));
@@ -518,10 +521,14 @@
     return [name,position,'全部'].includes(frontReference.cards[id]?.[1]);
   }
 
-  function resolveWeaponGuideCard(row,previous){
+  function resolveFrontCard(row,previous){
     const single = '300442';
     const double = '300265';
-    if(row.name!=='武器' || previous!=='guide:'+single)return previous;
+    if(previous!=='guide:'+single){
+      const id = guideCards.get(previous)?.id;
+      return cardFits(row,id) ? id : previous;
+    }
+    if(row.name!=='武器')return previous;
     if(!['善惡','次元'].includes(row.equipment.value))return previous;
     const id = row.variant.value;
     if(weaponReference.staffTypes['雙手杖'].includes(id))return double;
@@ -585,6 +592,7 @@
   function frontEnchantOptions(itemId,hole){
     if(frontReference.families['伊斯頭'].includes(itemId))return isgardEnchants[hole] || [];
     if(itemId==='480471')return olympusEnchants[hole] || [];
+    if(itemId===starBlessing)return hole===4 ? starBlessingEnchants : [];
     const pools = frontReference.gear[itemId]?.[5] || [];
     return [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
   }
@@ -609,6 +617,11 @@
       const item = frontItem(row);
       const itemId = variant.value || guideItems.get(equipment.value)?.id;
       for(const {hole,select} of enchants){
+        if(name==='頭下' && hole===4){
+          const label = itemId===starBlessing ? '頭下專屬附魔' : '頭下第 4 洞附魔';
+          select.setAttribute('aria-label',label);
+          select.parentElement.firstChild.textContent = label;
+        }
         const sourceOptions = frontEnchantOptions(itemId,hole);
         const faithOptions = variant.value==='400401' ? frontReference.faithHeadEnchantCaps[hole] : undefined;
         const options = faithOptions ?? sourceOptions;
@@ -649,8 +662,10 @@
 
   function selectedFrontEffects(records,effects,{baseLevel,allocated}){
     const weapon = {};
-    const gracePairs = new Set(graceStonePairs.filter((_,index)=>$('damageGraceStone'+index).checked));
-    gracePairs.add($('damageGraceNebula').value);
+    const pairs = new Set(graceStonePairs.filter((_,index)=>$('damageGraceStone'+index).checked));
+    pairs.add($('damageGraceNebula').value);
+    const armor = frontProfiles.find(row=>row.name==='鎧甲');
+    for(const {select} of armor.enchants)pairs.add(select.value);
     $('damageIsgardGracePairs').hidden = $('frontEnchant0-4').value!==isgardGrace;
     for(const row of frontProfiles){
       const {index,name,equipment,enchants,cards,guideEnchants} = row;
@@ -667,18 +682,21 @@
       }
       if(wrongJob)continue;
       const add = (source,rows,notes) => {
-        for(const [name,value,unit,{step,min,baseMin,statStep,statMin,grade:requiredGrade,skills,pair}={}] of rows){
+        for(const [name,value,unit,{step,refineSlot,min,baseMin,baseStep,statStep,statMin,grade:requiredGrade,skills,pair}={}] of rows){
           if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
           if(min && Number(refine)<min)continue;
           if(baseMin && baseLevel<baseMin)continue;
           if(statMin && allocated && allocated[statMin[0]]<statMin[1])continue;
+          const effectiveRefine = refineSlot ? frontSpec(frontSlots.indexOf(refineSlot),'Refine') : refine;
+          const validBase = Number.isFinite(baseLevel);
           const times = statStep && allocated ? Math.floor(allocated[statStep[0]]/statStep[1])
-            : step ? Math.floor(Number(refine)/step) : 1;
+            : baseStep && validBase ? Math.floor(baseLevel/baseStep)
+            : step ? Math.floor(Number(effectiveRefine)/step) : 1;
           if(!times)continue;
           const pure = statStep || statMin;
-          const blocked = pair && !gracePairs.has(pair) ? '需搭配 '+pair
+          const blocked = pair && !pairs.has(pair) ? '需搭配 '+(frontReference.enchants[pair]?.[0] || pair)
             : pure && !allocated ? '需套用角色配點以確認純粹 '+pure[0]
-            : baseMin && !Number.isFinite(baseLevel) ? '需有效的 Base Lv.'
+            : (baseMin || baseStep) && !validBase ? '需有效的 Base Lv.'
             : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
           effects.push({
             source:requiredGrade ? source+' '+requiredGrade+' 級' : source,
@@ -701,15 +719,16 @@
         }
         const enchant = frontReference.enchants[select.value];
         if(!enchant)continue;
-        const source = name+'第 '+hole+' 洞 '+enchant[0];
-        const fromStarRo = isgardEnchants[hole]?.includes(select.value) || olympusEnchants[hole]?.includes(select.value);
+        const starBlessingEnchant = starBlessingEnchants.includes(select.value);
+        const source = (starBlessingEnchant ? name+'專屬附魔 ' : name+'第 '+hole+' 洞 ')+enchant[0];
+        const fromStarRo = starBlessingEnchant || isgardEnchants[hole]?.includes(select.value) || olympusEnchants[hole]?.includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
       }
       if(guideEnchants.value.trim())records.push(name+'附魔 '+guideEnchants.value.trim()+'（洞位或效果待確認）');
       for(const card of cards){
         const guide = guideCards.get(card.value);
-        const chosen = frontReference.cards[resolveWeaponGuideCard(row,card.value)];
+        const chosen = frontReference.cards[resolveFrontCard(row,card.value)];
         if(guide && !chosen)records.push(name+'卡片 '+guide.name+'（卡片效果或適用部位待確認）');
         if(!chosen)continue;
         const source = name+'卡片 '+chosen[0];

@@ -1808,6 +1808,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontVariant0').inputValue(),'400106');
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69823');
         assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'69803');
+        assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'69599');
+        assert.equal(await p.locator('#frontCard0').inputValue(),'300680');
         assert.equal(await p.locator('#damageRefine0').inputValue(),'30');
         assert.equal(await p.locator('#damageGrade0').inputValue(),'SSS');
         assert.equal(await p.locator('#frontSlot4').inputValue(),'善惡');
@@ -1848,6 +1850,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'69813');
         assert.equal(await rangeField.inputValue(),'遠距離');
         assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'69803');
+        assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'69594');
 
         const finalMultipliers=()=>p.locator('.damage-final-multipliers dd').allTextContents();
         for(const type of ['physical','magic']){
@@ -1942,7 +1945,23 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageCostume2UrStoneStacks').inputValue(),'60');
         assert.equal(await p.locator('#damageCostume3UrStoneStacks').inputValue(),'80');
         assert.equal(await damageBonus('comboDamage'),140);
-        assert.equal(await p.locator('#frontGuideEnchants2').inputValue(),'絕望之神的念想 Lv.5');
+        const starEnchant=p.getByLabel('頭下專屬附魔',{exact:true});
+        assert.equal(await starEnchant.inputValue(),'69599');
+        assert.deepEqual(await starEnchant.locator('option').evaluateAll(elements=>elements.map(option=>option.value)),
+          ['','69594','69599']);
+        assert.equal(await p.locator('#frontGuideEnchants2').inputValue(),'');
+        const lowerEffects=(await p.locator('#damageLoadoutEffects li').filter({hasText:'頭下專屬附魔'}).allTextContents()).join(' ');
+        assert.match(lowerEffects,/全屬性 \+10.*全特殊屬性 \+10/);
+        assert.match(lowerEffects,/全階級魔法傷害 \+30%.*全種族魔法傷害 \+30%.*全體型魔法傷害 \+30%/);
+        const coelacanthEffects=(await p.locator('#damageLoadoutEffects li').filter({hasText:'頭上卡片 升級的腔棘魚卡片'}).allTextContents()).join(' ');
+        assert.match(coelacanthEffects,/S\.MATK \+20.*全階級魔法傷害 \+20%.*對全屬性魔物的魔法攻擊增加 \+10%/);
+        const armorStar=p.locator('#frontEnchant3-2');
+        const noStarSize=await damageBonus('size');
+        await armorStar.selectOption('310687');
+        assert.equal(await damageBonus('size'),noStarSize);
+        await armorStar.selectOption('310688');
+        assert.equal(await damageBonus('size'),noStarSize+100);
+        await armorStar.selectOption('');
         assert.equal(await p.locator('#frontCard4Second').inputValue(),'guide:300621');
         assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'20%');
         const olympusThird=p.locator('#frontEnchant6-3');

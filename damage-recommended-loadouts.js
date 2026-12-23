@@ -61,7 +61,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const lowerJro = gear('(JRO)阿特奎·波尼滕蒂亞', '420381', {
     enchants:[hero], alternatives:'也可改大地上的暴君＋異界的統轄者。'
   });
-  const lowerIro = gear('(IRO)群星的祝福', '420569', {enchants:['絕望之神的念想 Lv.5']});
+  const lowerIro = gear('(IRO)群星的祝福', '420569');
   const blackCat = gear('(JRO)肩上小黑貓', '410247', {enchants:['災厄的魔將']});
   const dimension = gear('(JRO)次元穿越器', '410323', {enchants:[hero]});
   const lifeMagic = gear('生命循環：秋', '480351', {
@@ -206,7 +206,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     ...magic4,
     '頭上':{...casterHead,...sss30,enchants:['68752','69823','69803'],cards:[coelacanth]},
     '頭中':{...dimension,enchants:['時間注視者','無視 MDEF 50%',hero],cards:[card('300731','超越的塔奧群卡片')]},
-    '頭下':lowerIro,
+    '頭下':{...lowerIro,enchants:['69599']},
     '鎧甲':{...dragonMagicTop,...sss30},
     '武器':{...magic4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':gear('(IRO)毒液盾牌','460185',{...sss30,family:'毒盾'}),
@@ -218,7 +218,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     ...physical4,
     '頭上':{...fighterHead,...sss30,enchants:['68746',{melee:'69808',ranged:'69813'},'69803'],cards:[coelacanth]},
     '頭中':gear('頭中（依職業）','',{enchants:['依職業選擇'],cards:physical4['頭中'].cards}),
-    '頭下':lowerIro,
+    '頭下':{...lowerIro,enchants:['69594']},
     '鎧甲':{...dragonPhysicalTop,...sss30},
     '武器':{...physical4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':{...physical4['盾牌'],...sss30,cards:[]},
