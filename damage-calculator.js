@@ -964,8 +964,11 @@
 
   let saved;
   try{ saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); }catch{}
-  if(saved?.frontVariant4 && Object.hasOwn(weaponReference.byJob,saved.damageWeaponJob)){
-    skillCalculator.dataset.defaultJob = saved.damageWeaponJob;
+  if(saved?.frontVariant4){
+    const compatible = Object.keys(weaponReference.byJob).filter(job =>
+      weaponReference.byJob[job][saved.frontSlot4]?.includes(saved.frontVariant4));
+    if(compatible.includes(saved.damageWeaponJob))skillCalculator.dataset.defaultJob = saved.damageWeaponJob;
+    else if(compatible.length===1)skillCalculator.dataset.defaultJob = compatible[0];
   }
   restoreEquipment(saved);
   for(const profile of frontProfiles)profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.cards.some(card => card.value));
@@ -1531,6 +1534,7 @@
 
   skillCalculator.addEventListener('starro-skill-change', event => {
     const next = event.detail;
+    const hadJob = Boolean(selectedSkill.job);
     const changedJob = next.job !== selectedSkill.job;
     selectedSkill = next;
     if(changedJob){
@@ -1548,6 +1552,7 @@
       refreshFrontProfile(row,previous);
       refreshFrontCards();
       if(row.equipment.value && !row.variant.parentElement.hidden)row.group.open = true;
+      if(hadJob && Object.hasOwn(frontReference.families,row.equipment.value))saveLoadout();
     }
     if(!updatingSkillBonuses)renderDamage();
   });
