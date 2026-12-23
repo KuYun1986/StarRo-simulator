@@ -6,12 +6,16 @@ const login=el('collectionGoogleLogin'),logout=el('collectionGoogleLogout');
 const saveBtn=el('collectionCloudSave'),loadBtn=el('collectionCloudLoad'),status=el('collectionCloudStatus');
 if(!login||!logout||!saveBtn||!loadBtn||!status)return;
 const KEY='starro_collection_selected';
+const DAMAGE_RETURN='starro_damage_google_return';
+const damageProfile=window.StarroDamageCloudProfile;
 let db=null,user=null,epoch=0,busy=false,writing=false,autosave=false,timer=null,revision=0,pending=false,providerDisabled=false,dirty=false,remoteVersion=null,signingOut=false;
 function say(message,level='info'){status.textContent=message;status.dataset.state=level;}
 function errMessage(e){
  const s=String(e?.message||e||'未知錯誤'),code=String(e?.code||'');
  if(/PGRST205|42P01|collection_progress.*(not found|does not exist)|schema cache.*collection_progress/i.test(code+' '+s))
    return '缺少 collection_progress 資料表；請在 Supabase SQL Editor 執行 collection_progress_setup.sql。';
+ if(/damage_profile/i.test(s))
+   return '雲端裝備與素質存檔尚未完成設定。';
  if(/42501|permission denied|row.level.security/i.test(code+' '+s))
    return 'collection_progress 權限不足，請檢查 RLS 與 authenticated 授權。';
  if(/unsupported provider|provider.*disabled|provider is not enabled/i.test(s))
@@ -36,6 +40,21 @@ function checkedList(values){
  return next;
 }
 function equal(a,b){return JSON.stringify(normalizeList(a))===JSON.stringify(normalizeList(b));}
+function profileKey(value){
+ if(Array.isArray(value))return value.map(profileKey);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,profileKey(value[key])]));
+ return value;
+}
+function sameProfile(a,b){return JSON.stringify(profileKey(a))===JSON.stringify(profileKey(b));}
+function returnToDamage(){
+ if(damageProfile)return false;
+ try{
+  if(sessionStorage.getItem(DAMAGE_RETURN)!=='1')return false;
+  sessionStorage.removeItem(DAMAGE_RETURN);
+  location.replace(new URL('damage.html#damageCloud',location.href).href);
+  return true;
+ }catch{return false;}
+}
 function storeLocal(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()));}catch(e){say('本機儲存失敗：'+errMessage(e),'error');}}
 function show(){
  const logged=!!user;
@@ -58,25 +77,29 @@ function applyCloud(progress){
 }
 function clearDelay(){if(timer!==null){clearTimeout(timer);timer=null;}}
 async function getRemote(){
- const {data,error}=await db.from('collection_progress').select('selected,updated_at')
+ const columns=damageProfile?'selected,damage_profile,updated_at':'selected,updated_at';
+ const {data,error}=await db.from('collection_progress').select(columns)
  .eq('user_id',user.id).maybeSingle();
  if(error)throw error;return data;
 }
 function pauseAutosave(){dirty=true;autosave=false;pending=false;revision++;clearDelay();if(user)say('本機收藏已變更；雲端存檔保留，請手動儲存或載入。');}
-async function writeRemote(account,copy){
+async function writeRemote(account,copy,profile){
  const previousTime=remoteVersion===null?0:Date.parse(remoteVersion);
  const updatedAt=new Date(Math.max(Date.now(),previousTime+1)).toISOString();
  const table=db.from('collection_progress');
+ const fields={selected:copy,updated_at:updatedAt};
+ if(profile)fields.damage_profile=profile;
  const request=remoteVersion===null
-  ?table.insert({user_id:account,selected:copy,updated_at:updatedAt})
-  :table.update({selected:copy,updated_at:updatedAt}).eq('user_id',account).eq('updated_at',remoteVersion);
- const {data,error}=await request.select('selected,updated_at').maybeSingle();
+  ?table.insert({user_id:account,...fields})
+  :table.update(fields).eq('user_id',account).eq('updated_at',remoteVersion);
+ const {data,error}=await request.select(profile?'selected,damage_profile,updated_at':'selected,updated_at').maybeSingle();
  if(error&&error.code!=='23505')throw error;
  if(!data)throw Error('其他裝置已變更雲端進度。請載入最新進度，或確認後重新儲存');
  if(!equal(copy,data.selected))throw Error('雲端寫入後核對不一致，請保留本機備份');
+ if(profile&&!sameProfile(profile,data.damage_profile))throw Error('雲端配裝寫入後核對不一致，請保留本機備份');
  return data.updated_at;
 }
-async function persist(allowEmpty=false){
+async function persist(allowEmpty=false,profile){
  if(!db||!user||busy){pending=true;return;}
  if(writing){pending=true;return;}
  clearDelay();writing=true;show();
@@ -87,9 +110,14 @@ async function persist(allowEmpty=false){
    pending=false;captured=revision;
    const copy=checkedList(snapshot());
    if(!copy.length&&!allowEmpty){pauseAutosave();say('本機收藏為 0 項，已暫停自動同步，避免覆蓋雲端存檔。');return;}
-   const savedVersion=await writeRemote(account,copy);
+   const savedVersion=await writeRemote(account,copy,profile);
    if(epoch!==version||!user||user.id!==account)return;
    remoteVersion=savedVersion;
+   if(profile){
+    dirty=false;
+    say('已儲存裝備、素質及 '+copy.length+' 項收藏到 Google 雲端。','success');
+    return;
+   }
    if(!autosave)return;
    if(!pending&&revision===captured){
     dirty=false;
@@ -115,6 +143,7 @@ async function activate(session){
   if(user){epoch++;clearDelay();user=null;autosave=false;busy=false;}
   show();return;
  }
+ if(returnToDamage())return;
  if(user?.id===next.id)return;
  user=next;autosave=false;dirty=false;remoteVersion=null;
  const version=++epoch;busy=true;clearDelay();show();
@@ -126,6 +155,12 @@ async function activate(session){
   const cloud=remote?checkedList(remote.selected):[];
   remoteVersion=remote?.updated_at??null;
   dirty=!equal(local,cloud);
+  if(damageProfile){
+   say(remote?.damage_profile ? 'Google 已登入，可儲存本機配置或載入雲端存檔。'
+     : remote ? 'Google 已登入，雲端已有收藏進度。可將裝備和素質一併儲存。'
+     : 'Google 已登入，可將裝備、素質與收藏儲存到雲端。');
+   return;
+  }
   if(!remote){
    if(local.length)say('Google 已登入，雲端目前無資料。本機有 '+local.length+' 項，按「儲存到雲端」建立備份。');
    else{autosave=true;say('✅ Google 已登入；首次勾選將自動儲存。','success');}
@@ -146,11 +181,24 @@ async function loadCloud(){
  if(timer!==null&&autosave&&dirty){clearDelay();await persist();if(dirty)return;}
  clearDelay();autosave=false;pending=false;busy=true;show();const version=epoch,startRevision=revision;
  try{
+  const startProfile=damageProfile?.snapshot();
+  const startCollection=damageProfile ? snapshot() : null;
   const remote=await getRemote();
   if(epoch!==version)return;
   if(!remote){say('雲端尚未建立進度，請先按「儲存到雲端」。');return;}
   const next=checkedList(remote.selected),local=snapshot();
   if(revision!==startRevision){say('載入期間本機收藏有變更，已取消還原，請再試一次。');return;}
+  if(damageProfile){
+   if(!sameProfile(startProfile,damageProfile.snapshot()) || !equal(startCollection,local)){
+    say('載入期間本機配置有變更，請再試一次。');return;
+   }
+   const items=remote.damage_profile ? '裝備、素質及 '+next.length+' 項收藏' : next.length+' 項收藏';
+   if(confirm('要用雲端的'+items+'覆蓋這台裝置的對應資料嗎？')){
+    damageProfile.apply(remote.damage_profile,next);
+    say('已載入雲端'+items+'。','success');
+   }
+   return;
+  }
   if(!next.length&&local.length){say('雲端存檔目前為 0 項；已保留本機 '+local.length+' 項，避免空白存檔覆蓋。','error');return;}
   if(local.length&&!equal(local,next)&&
      !confirm('雲端有 '+next.length+' 項、本機有 '+local.length+' 項。確定用雲端進度取代本機勾選嗎？')){
@@ -189,11 +237,19 @@ login.addEventListener('click',async()=>{
  if(providerDisabled){say('❌ 此 Supabase 專案尚未啟用 Google 登入。請管理員先在 Authentication → Providers → Google 啟用。','error');return;}
  login.disabled=true;say('正在前往 Google 授權畫面…');
  try{
+  let redirectTo=location.origin+location.pathname;
+  if(damageProfile){
+   sessionStorage.setItem(DAMAGE_RETURN,'1');
+   redirectTo=new URL('collection.html',location.href).href;
+  }
   const {error}=await db.auth.signInWithOAuth({
-   provider:'google',options:{redirectTo:location.origin+location.pathname}
+   provider:'google',options:{redirectTo}
   });
   if(error)throw error;
- }catch(e){say('❌ Google 登入失敗：'+errMessage(e),'error');}
+ }catch(e){
+  if(damageProfile)try{sessionStorage.removeItem(DAMAGE_RETURN);}catch{}
+  say('❌ Google 登入失敗：'+errMessage(e),'error');
+ }
  finally{show();}
 });
 logout.addEventListener('click',async()=>{
@@ -212,23 +268,32 @@ saveBtn.addEventListener('click',async()=>{
  const version=epoch,startRevision=revision;
  busy=true;clearDelay();show();
  try{
+  const profile=damageProfile?.snapshot();
+  const local=checkedList(snapshot());
   const remote=await getRemote();
   if(epoch!==version)return;
   if(revision!==startRevision){say('核對期間本機收藏有變更，請重新儲存。');return;}
-  const count=checkedList(snapshot()).length;
+  if(damageProfile&&(!sameProfile(profile,damageProfile.snapshot())||!equal(local,snapshot()))){
+   say('核對期間本機配置有變更，請重新儲存。');return;
+  }
+  const count=local.length;
   const cloudCount=remote?checkedList(remote.selected).length:0;
-  if(!confirm('將本機 '+count+' 項收藏儲存到 Google 雲端？目前雲端共有 '+cloudCount+' 項。'))return;
-  if(count===0&&!confirm('再次確認：這會清空雲端收藏存檔，確定繼續？'))return;
+  const items=(damageProfile?'裝備、素質及 ':'')+count+' 項收藏';
+  if(!confirm('將本機'+items+'儲存到 Google 雲端？目前雲端共有 '+cloudCount+' 項收藏。'))return;
+  if(count===0&&cloudCount>0&&!confirm('再次確認：這會清空雲端收藏存檔，確定繼續？'))return;
   remoteVersion=remote?.updated_at??null;
-  autosave=true;dirty=true;busy=false;
-  say('正在儲存 '+count+' 項收藏，請等待雲端核對完成…');await persist(count===0);
+  autosave=!damageProfile;dirty=true;busy=false;
+  say('正在儲存'+items+'，請等待雲端核對完成…');await persist(count===0,profile);
  }catch(e){if(epoch===version)say('❌ 雲端儲存失敗：'+errMessage(e),'error');}
  finally{if(epoch===version){busy=false;show();}}
 });
 loadBtn.addEventListener('click',()=>{void loadCloud();});
 window.StarroCollectionCloud={scheduleSave,pauseAutosave,save:()=>persist(false),load:loadCloud};
 const query=new URLSearchParams(location.search),oauthError=query.get('error_description')||query.get('error');
-if(oauthError)say('❌ Google 授權失敗：'+errMessage(oauthError),'error');
+if(oauthError){
+ try{sessionStorage.removeItem(DAMAGE_RETURN);}catch{}
+ say('❌ Google 授權失敗：'+errMessage(oauthError),'error');
+}
 if(!window.supabase?.createClient||!cfg.url||!cfg.anonKey){
  if(!oauthError)say('❌ Google 登入服務未初始化：請檢查 Supabase SDK 及公開連線設定。','error');
  login.disabled=true;return;

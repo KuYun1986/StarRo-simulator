@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'collection-cloud.js'),'utf8');
 const A='普通收藏|1|甲',B='特殊收藏|2|乙';
-function mock({local=[],remote=null,logged=true,error=null,backend=null}={}){
+function mock({local=[],remote=null,logged=true,error=null,backend=null,profile,sessionData=new Map(),isDamage=false}={}){
  const ids=['collectionGoogleLogin','collectionGoogleLogout','collectionCloudSave','collectionCloudLoad','collectionCloudStatus'];
  const els=Object.fromEntries(ids.map(id=>[id,{style:{},dataset:{},disabled:false,textContent:'',listeners:{},addEventListener(e,fn){this.listeners[e]=fn}}]));
  const selected=new Set(local),storage=new Map();let row=remote?{updated_at:'2026-11-25T00:00:00Z',...remote}:null,writes=0,sessionHandler,oauthOptions,logoutOptions,beforeWrite;
@@ -14,11 +14,11 @@ function mock({local=[],remote=null,logged=true,error=null,backend=null}={}){
    select(){return{eq(){return{async maybeSingle(){return{data:row,error}}}}}},
    insert(data){return{select(){return{async maybeSingle(){
     beforeWrite?.();if(row)return{error:{code:'23505'}};
-    writes++;row={selected:data.selected,updated_at:data.updated_at};return{data:row,error};
+    writes++;row={...data};return{data:row,error};
    }}}}},
    update(data){return{eq(){return{eq(_column,version){return{select(){return{async maybeSingle(){
     beforeWrite?.();if(!row||row.updated_at!==version)return{data:null,error};
-    writes++;row=data;return{data:row,error};
+    writes++;row={...row,...data};return{data:row,error};
    }}}}}}}}}
 
   }},
@@ -29,17 +29,24 @@ function mock({local=[],remote=null,logged=true,error=null,backend=null}={}){
    async signOut(options){logoutOptions=options;sessionHandler('SIGNED_OUT',null);return{error:null}}
   }
  };
+ let applied,redirected;
+ const pathname='/StarRo-simulator/'+(isDamage?'damage.html':'collection-advanced.html');
  const context={
   window:{STARRO_SUPABASE:{url:'https://mock.supabase.co',anonKey:'test'},supabase:{createClient:()=>client}},
   document:{getElementById:id=>els[id]},
-  location:{origin:'https://kuyun1986.github.io',pathname:'/StarRo-simulator/collection-advanced.html',search:''},
+  location:{origin:'https://kuyun1986.github.io',href:'https://kuyun1986.github.io'+pathname,pathname,search:'',
+   replace:url=>{redirected=url}},
+  sessionStorage:{getItem:key=>sessionData.get(key),setItem:(key,value)=>sessionData.set(key,value),removeItem:key=>sessionData.delete(key)},
   localStorage:{setItem:(k,v)=>storage.set(k,v)},
   ITEMS:[{group:'普通收藏',row:1,name:'甲'},{group:'特殊收藏',row:2,name:'乙'}],
   keyOf:x=>x.group+'|'+x.row+'|'+x.name,selected,
   updateSummary(){},renderSubcats(){},renderSpecials(){},renderList(){},renderTotals(){},renderRequiredPanels(){},
   confirm:()=>true,
   setTimeout:fn=>{Promise.resolve().then(fn);return 1},clearTimeout(){},
-  URLSearchParams,console
+  URL,URLSearchParams,console
+ };
+ if(isDamage)context.window.StarroDamageCloudProfile={
+  snapshot:()=>profile,apply:(loaded,collections)=>{applied={profile:loaded,selected:[...collections]}}
  };
  if(backend)context.fetch=async(url)=>{
    if(String(url).includes('/auth/v1/settings'))return{ok:true,json:async()=>({external:{google:backend.google}})};
@@ -49,7 +56,7 @@ function mock({local=[],remote=null,logged=true,error=null,backend=null}={}){
    throw Error('Unexpected public diagnostics URL');
  };
  vm.runInNewContext(source,context,{filename:'collection-cloud.js'});
- return{els,selected,storage,context,remote:()=>row,writes:()=>writes,
+ return{els,selected,storage,context,remote:()=>row,writes:()=>writes,applied:()=>applied,redirected:()=>redirected,
   click:id=>els[id].listeners.click(),
   updateRemote:(data)=>{row={updated_at:'2026-12-10T00:00:00Z',...data}},
   beforeWrite:(fn)=>{beforeWrite=fn},oauthOptions:()=>oauthOptions,logoutOptions:()=>logoutOptions,
@@ -61,6 +68,39 @@ test('existing checkmarks require opt-in before uploading to a new cloud account
  assert.equal(h.writes(),0);
  h.click('collectionCloudSave');await h.settle();
  assert.equal(h.writes(),1);assert.deepEqual([...h.remote().selected],[A]);
+});
+
+const PROFILE={version:1,loadout:{frontSlot0:'伊斯頭'},stats:{SPL:'90'},skill:{job:'禁咒魔導士',skill:'冰刃斬'}};
+test('damage saves equipment and stats with collections and imports only on request',async()=>{
+ const h=mock({isDamage:true,profile:PROFILE,local:[A],remote:{selected:[B],damage_profile:null}});
+ await h.settle();
+ assert.equal(h.applied(),undefined);
+ await h.click('collectionCloudSave');
+ assert.equal(h.writes(),1);
+ assert.deepEqual(h.remote().damage_profile,PROFILE);
+ assert.deepEqual([...h.remote().selected],[A]);
+ h.click('collectionCloudLoad');await h.settle();
+ assert.deepEqual(h.applied(),{profile:PROFILE,selected:[A]});
+});
+
+test('damage uses the configured Google callback and returns to the damage area once',async()=>{
+ const sessionData=new Map();
+ const damage=mock({isDamage:true,profile:PROFILE,logged:false,sessionData});
+ await damage.settle();
+ await damage.click('collectionGoogleLogin');
+ assert.match(damage.oauthOptions().options.redirectTo,/\/collection\.html$/);
+ const callback=mock({sessionData});
+ await callback.settle();
+ assert.match(callback.redirected(),/\/damage\.html#damageCloud$/);
+ assert.equal(sessionData.size,0);
+});
+
+test('a collection-only save preserves the existing damage profile',async()=>{
+ const h=mock({local:[A],remote:{selected:[B],damage_profile:PROFILE}});
+ await h.settle();
+ await h.click('collectionCloudSave');
+ assert.deepEqual(h.remote().damage_profile,PROFILE);
+ assert.deepEqual([...h.remote().selected],[A]);
 });
 test('cloud progress restores automatically when local is empty',async()=>{
  const h=mock({remote:{selected:[B]}});await h.settle();

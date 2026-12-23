@@ -225,15 +225,17 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '披肩':{...capePhysical,...sss30},
     '鞋子':{...dragonBoots,...sss30}
   };
+  const earlyPhysicalStones = ['物理範圍石','抗物反石','屬性詛咒石','冷卻石'];
+  const earlyMagicStones = ['魔法範圍石','抗魔反石','魔法範圍石','冷卻石'];
   return {
     physical:[
-      {front:physical1, shadow:master, stones:['物理範圍石','抗物反石'],
-        notes:'限量四件可補無視物理抗性；技能爆擊、爆擊傷害與冷卻石依技能需求調整。'},
-      {front:physical2, shadow:mineral('physical',4), stones:['物理範圍石','抗物反石'],
+      {front:physical1, shadow:master, stones:earlyPhysicalStones,
+        notes:'限量四件可補無視物理抗性。此配裝採已具技爆的情境。'},
+      {front:physical2, shadow:mineral('physical',4), stones:earlyPhysicalStones,
         notes:'生命披肩、戰靴與徽章配同天氣。背面開始選 S 服飾書。'},
       {front:physical3, shadow:mineral('physical',6), pet:{name:'深淵騎士',level:10},
-        stones:['物理範圍石','抗物反石','屬性詛咒石'],
-        notes:'也可按冷卻需求選齊爾。影子手盾可選純淨與清澈，競標建議物範、屬性詛咒及背刺。'},
+        stones:['物理範圍石','抗物反石','屬性詛咒石','物理範圍石'], petStone:'物理範圍石',
+        notes:'寵物也可按冷卻需求選齊爾。影子手盾可選純淨與清澈，競標建議物範、屬性詛咒及背刺。同名石疊加待確認。'},
       {front:physical4, shadow:mineral('physical',8,true), pet:{name:'深淵騎士',level:10}, petStone:'再次施放石',
         stones:['近距離物理終傷石','物理連擊石','爆擊連擊石','背刺石'],
         notes:'遠距職業改遠距離物理終傷石。競標優先補物理抗性穿透、反射減傷、死亡不掉 BUFF 與背刺／物範。'},
@@ -242,12 +244,12 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
         notes:'競標四件目標含背刺 280%、物範 160%。華金鎧甲與戰靴各技終 10% 的乘區、手盾自詠詞及世界王石待確認。寵裝終傷石依近／遠距選。'}
     ],
     magic:[
-      {front:magic1, shadow:master, stones:['魔法範圍石','抗魔反石'],
-        notes:'限量四件優先補無視魔法抗性。技能爆擊、爆擊傷害與冷卻石依技能需求調整。'},
-      {front:magic2, shadow:mineral('magic',4), stones:['魔法範圍石','抗魔反石'],
+      {front:magic1, shadow:master, stones:earlyMagicStones,
+        notes:'限量四件優先補無視魔法抗性。此配裝採已具技爆的情境，同名石疊加待確認。'},
+      {front:magic2, shadow:mineral('magic',4), stones:earlyMagicStones,
         notes:'生命披肩、戰靴與徽章配同天氣。背面開始選 S 服飾書；天使波利是普通收藏。'},
       {front:magic3, shadow:mineral('magic',6), pet:{name:'白色騎士',level:10},
-        stones:['魔法範圍石','抗魔反石'],
+        stones:earlyMagicStones, petStone:'魔法範圍石',
         notes:'進階寵物星辰手鐲 #67514 與魔法範圍石 Lv.3 為過渡建議，寵裝效果待確認。競標優先魔法範圍書。'},
       {front:magic4, shadow:mineral('magic',8,true), pet:{name:'白色騎士',level:10}, petStone:'再次施放石',
         stones:['全屬性魔法終傷石','魔法連擊石','爆擊連擊石','背刺石'],

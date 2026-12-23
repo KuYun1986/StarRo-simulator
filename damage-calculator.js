@@ -12,6 +12,13 @@
     return Math.round((100 - reduction) * scale) / (100 * scale);
   }
 
+  function resolveCritical({requested,forced,full,magicEnabled,mode}){
+    const active = Boolean(requested || forced || magicEnabled);
+    const formula = requested || (forced ? (full ? 'crit' : 'skill')
+      : full && (active || mode==='physical') ? 'crit' : '');
+    return {active,formula};
+  }
+
   function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
@@ -119,7 +126,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues};
+    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical};
     return;
   }
 
@@ -182,6 +189,11 @@
     ...window.StarroConfig.defaults.features.cash.urBox2.filter(({name})=>!commonStones.has(name)).map(({name})=>[name,name])
   ];
   function addStoneInfo(select){
+    const summary = select.closest('details').querySelector('summary');
+    const badge = document.createElement('small');
+    badge.className = 'damage-stone-summary';
+    badge.hidden = true;
+    summary.append(badge);
     const info = document.createElement('small');
     info.className='tiny';
     select.after(info);
@@ -189,6 +201,7 @@
     select.parentElement.after(proc.parentElement);
     select.stoneInfo=info;
     select.proc=proc;
+    select.stoneSummary=badge;
   }
   const fourthAffixes = ['種族','體型','階級','屬性']
     .map(kind => ['對全'+kind+'魔物最終傷害',5,25,'%']);
@@ -313,15 +326,25 @@
     row.gearLink.className = 'tiny';
     row.gearLink.hidden = true;
     details.append(row.gearLink);
-    row.enchants = [4,3].map(hole => {
-      const select = selectField(details,id+'Enchant'+hole,name+'第 '+hole+' 洞附魔',[['未附魔',''],['自訂附魔','custom']]);
-      const custom = persistable(document.createElement('input'),id+'EnchantCustom'+hole);
-      custom.maxLength = 100;
-      labeledControl(details,name+'第 '+hole+' 洞自訂附魔',custom).hidden = true;
-      return {hole,select,custom};
-    });
-    row.crystalType = selectField(details,id+'Crystal',name+'結晶',damageCrystals.map(type => [type,type]));
-    row.crystalLevel = selectField(details,id+'CrystalLevel',name+'結晶等級',
+    const enchant = selectField(details,id+'Enchant3',name+'第 3 洞附魔',[['未附魔',''],['自訂附魔','custom']]);
+    const custom = persistable(document.createElement('input'),id+'EnchantCustom3');
+    custom.maxLength = 100;
+    labeledControl(details,name+'第 3 洞自訂附魔',custom).hidden = true;
+    row.enchants = [{hole:3,select:enchant,custom}];
+    row.enchantGradeInfo = document.createElement('p');
+    row.enchantGradeInfo.className = 'tiny';
+    row.enchantGradeInfo.hidden = true;
+    details.append(row.enchantGradeInfo);
+    row.legacyEnchant = persistable(document.createElement('input'),id+'Enchant4');
+    row.legacyEnchant.type = 'hidden';
+    row.legacyEnchantCustom = persistable(document.createElement('input'),id+'EnchantCustom4');
+    row.legacyEnchantCustom.type = 'hidden';
+    row.legacyEnchantInfo = document.createElement('p');
+    row.legacyEnchantInfo.className = 'tiny';
+    row.legacyEnchantInfo.hidden = true;
+    details.append(row.legacyEnchant,row.legacyEnchantCustom,row.legacyEnchantInfo);
+    row.crystalType = selectField(details,id+'Crystal',name+'第 4 洞結晶石',damageCrystals.map(type => [type,type]));
+    row.crystalLevel = selectField(details,id+'CrystalLevel',name+'第 4 洞結晶石等級',
       Array.from({length:10},(_,i) => ['Lv.'+(i+1),String(i+1)]));
     row.crystalInfo = document.createElement('p');
     row.crystalInfo.className = 'tiny';
@@ -348,6 +371,10 @@
 
   function refreshShadowDetails(row){
     for(const {select,custom} of row.enchants)custom.parentElement.hidden = select.value!=='custom';
+    const legacy = row.legacyEnchant.value;
+    const oldName = legacy==='custom' ? row.legacyEnchantCustom.value : shadowEnchantReference.enchants[legacy]?.[0];
+    row.legacyEnchantInfo.hidden = !oldName;
+    row.legacyEnchantInfo.textContent = oldName ? '舊第 4 洞附魔 '+oldName+'（舊設定）' : '';
     const crystal = STARRO_SHADOW_CRYSTALS.effect(row.crystalType.value,Number(row.crystalLevel.value));
     row.crystalLevel.disabled = !crystal;
     row.crystalInfo.hidden = !crystal;
@@ -998,13 +1025,59 @@
     ([key,value]) => /^backSlot[0-3]$/.test(key) && typeof value === 'string' && value
   ));
 
-  function saveLoadout(){
-    try{
-      const fields = savedFields.filter(input => !input.required || input.validity.valid);
-      const loadout = Object.fromEntries(fields.map(input => [input.id,fieldValue(input)]));
-      localStorage.setItem(storageKey,JSON.stringify({...legacyCostumeNames,...loadout,damageWeaponJob:selectedSkill.job}));
-    }catch{}
+  function loadoutSnapshot(){
+    const fields = savedFields.filter(input => !input.required || input.validity.valid);
+    const loadout = Object.fromEntries(fields.map(input => [input.id,fieldValue(input)]));
+    return {...legacyCostumeNames,...loadout,damageWeaponJob:selectedSkill.job || ''};
   }
+
+  function saveLoadout(){
+    try{localStorage.setItem(storageKey,JSON.stringify(loadoutSnapshot()));}catch{}
+  }
+
+  window.StarroCollectionProgressAdapter = {
+    snapshot:()=>[...collectionSimulation.loadSelection()],
+    keys:()=>new Set(collectionSimulation.collectionItems(ITEMS,window.StarroConfig?.get('features.catalog.items',[]))
+      .map(collectionSimulation.keyOf))
+  };
+  window.StarroDamageCloudProfile = {
+    snapshot(){
+      return {
+        version:1,loadout:loadoutSnapshot(),
+        stats:Object.fromEntries([...statPlanInputs].map(([key,input]) => [key,input.value])),
+        skill:skillCalculator.cloudSkillProfile?.() || null
+      };
+    },
+    apply(profile,selected){
+      const writes = new Map([[collectionSimulation.progressKey,JSON.stringify(selected)]]);
+      const oldSelected = localStorage.getItem(collectionSimulation.progressKey);
+      if(oldSelected!==null)writes.set('starro_collection_previous_selection',oldSelected);
+      if(profile){
+        const isRecord = value => value && typeof value==='object' && !Array.isArray(value);
+        if(profile.version!==1 || !isRecord(profile.loadout) || !isRecord(profile.stats) ||
+            (profile.skill!==null && !isRecord(profile.skill)))throw Error('雲端配裝格式無法讀取，已保留本機資料。');
+        const keys = new Set([...savedFields.map(input => input.id),...Object.keys(legacyCostumeNames),'damageWeaponJob']);
+        const loadout = Object.fromEntries(Object.entries(profile.loadout).filter(([key,value]) =>
+          keys.has(key) && (typeof value==='string' || typeof value==='boolean')));
+        const stats = Object.fromEntries(Object.entries(profile.stats).filter(([key,value]) =>
+          statPlanInputs.has(key) && typeof value==='string'));
+        writes.set(storageKey,JSON.stringify(loadout));
+        writes.set(charPoints.storageKey,JSON.stringify(stats));
+        writes.set('starro_damage_cloud_skill_restore',JSON.stringify(profile.skill));
+      }
+      const previous = new Map([...writes.keys()].map(key => [key,localStorage.getItem(key)]));
+      try{
+        for(const [key,value] of writes)localStorage.setItem(key,value);
+      }catch(error){
+        for(const [key,value] of previous){
+          if(value===null)localStorage.removeItem(key);
+          else if(localStorage.getItem(key)!==value)localStorage.setItem(key,value);
+        }
+        throw error;
+      }
+      location.reload();
+    }
+  };
 
   const presetType = $('damagePresetType');
   const presetStage = $('damagePresetStage');
@@ -1014,6 +1087,10 @@
   const presetLabel = () => '古雲'+presetType.selectedOptions[0].textContent+presetStage.selectedOptions[0].textContent;
   let previousEquipment;
   presetType.value = type.value || 'magic';
+
+  function recommendedStone(name){
+    return name==='近距離物理終傷石' && $('damageAttackRange').value==='遠距離' ? '遠距離物理終傷石' : name;
+  }
 
   function previewRecommendation(){
     const preset = currentPreset();
@@ -1033,7 +1110,11 @@
         (gear?' ・ '+gear:'（能力待確認）'));
     }
     if(preset.stones?.length || preset.petStone){
-      lines.push('UR 石頭｜'+[...(preset.stones || []),preset.petStone].filter(Boolean).join('、'));
+      const slots = [...costumeSlots,'寵物裝備'];
+      const stones = [...costumeSlots.map((_,index) => preset.stones?.[index]),preset.petStone];
+      lines.push('UR 石頭｜'+slots.map((slot,index) =>
+        slot+'・'+(stones[index] ? recommendedStone(stones[index])+' Lv.3' : '攻略未指定')
+      ).join('、'));
     }
     $('damagePresetContents').replaceChildren(...lines.map(text => {
       const li = document.createElement('li');
@@ -1044,7 +1125,10 @@
   }
 
   function recommendationValues(preset){
-    const values = {damageType:presetType.value, damageUseGear:true};
+    const values = {
+      damageType:presetType.value, damageUseGear:true,
+      damageCriticalFormula:$('damageCriticalFormula').value || 'skill'
+    };
     const affixes = new Map(affixFields.map(field => [field.select.id,field]));
     for(const {select,amount,source} of affixFields){
       if(source==='costume')continue;
@@ -1105,11 +1189,11 @@
       damagePetSelection:pet?.id || (pet?.name ? 'custom' : ''),
       damagePetName:pet?.name || '',damagePetLevel:String(pet?.level ?? 10),
       damagePetEquipment:pet?.gear || '',damagePetRefine:'0',damagePetIntimacy:'close',
-      damagePetUrStone:preset.petStone || '',damagePetUrStoneProc:'',
+      damagePetUrStone:recommendedStone(preset.petStone) || '',damagePetUrStoneProc:'',
       damageCrystalIsgardBonus:'',damageCrystalOlympusBonus:preset.front['披肩']?.crystalScaling || ''
     });
     for(const [index] of costumeSlots.entries()){
-      values['damageCostume'+index+'UrStone'] = preset.stones?.[index] || '';
+      values['damageCostume'+index+'UrStone'] = recommendedStone(preset.stones?.[index]) || '';
       values['damageCostume'+index+'UrStoneProc'] = '';
     }
     return values;
@@ -1268,22 +1352,30 @@
     const addStone=(key,n)=>bonuses.set(key,(bonuses.get(key)||0)+n);
     const seen=new Set();
     let stoneCrit='';
-    const book=affixFields.some(f=>f.select.value==='UR服飾魔法書(技能爆擊)');
+    const books = new Set(applyGear.checked ? affixFields.filter(f=>f.source==='costume').map(f=>f.select.value) : []);
+    const fullFromBook = books.has('UR服飾魔法書(技能爆擊)');
     for(const [name,id] of stoneSlots){
       const el=$(id), stone=el.value, data=commonStones.get(stone);
       el.proc.parentElement.hidden=stone!=='魔法爆發石';
       el.stoneInfo.textContent='';
+      el.stoneSummary.hidden = !stone;
+      el.stoneSummary.textContent = stone ? '・'+stone+' Lv.3' : '';
+      const petIssue = id==='damagePetUrStone' ? wrongPet ? '寵物與裝備不符' : !petEquipment ? '請先選擇寵物裝備' : '' : '';
       if(!data){
-        if(stone)records.push(name+'・'+stone+'（數值與觸發效果待確認）');
+        if(stone){
+          const note = ['數值與觸發效果待確認',petIssue].filter(Boolean).join('，');
+          el.stoneInfo.textContent = note;
+          records.push(name+'・'+stone+' Lv.3（'+note+'）');
+        }
         continue;
       }
       const [code,desc,kind,area]=data;
       let note='已套用';
       if(!applyGear.checked)note='暫停套用';
-      else if(id==='damagePetUrStone' && (!petEquipment || wrongPet))note=wrongPet?'寵物與裝備不符':'請先選擇寵物裝備';
+      else if(petIssue)note=petIssue;
       else if(kind && mode!==kind)note=kind==='magic'?'限魔法':'限物理';
       else if(area && area!==$('damageAttackArea').value)note=area==='area'?'限範圍':'限單體';
-      else if(seen.has(stone))note='同名效果暫不重複計算';
+      else if(seen.has(stone))note='同名疊加待確認，試算先計一顆';
       else if(area)addStone('stoneFinal',90);
       else if(code===64535){
         if($('damageAttackPosition').value==='back')addStone('backFinal',150);
@@ -1294,11 +1386,11 @@
         if(el.proc.value==='on')addStone('elementMagic',150);
         else note='未觸發';
       }else if(code===64547 || code===64518){
-        if(stoneCrit || (book && code===64547))note='效果互斥，未套用';
+        if(stoneCrit || (fullFromBook && code===64547))note='效果互斥，試算先計一個來源';
         else {
           stoneCrit=stone;
           addStone('crate',30);
-          note=code===64518?'試算爆擊命中，額外傷害減半':'爆擊時採完整加成，魔法需勾選爆擊';
+          note=code===64518?'技爆來源，C.RATE +30 已套用':'完整爆傷來源，C.RATE +30 已套用';
         }
       }else note='不影響單次傷害';
       if(note==='已套用' || stoneCrit===stone)seen.add(stone);
@@ -1345,14 +1437,17 @@
         (/^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
       const crystal = refreshShadowDetails(row);
       if(crystal){
-        effects.push({...crystal,source:name+' '+crystalType.value+' Lv.'+crystalLevel.value});
+        effects.push({...crystal,source:name+'第 4 洞 '+crystalType.value+' Lv.'+crystalLevel.value});
         const key = pointKeys[crystal.name];
         if(key && applyGear.checked)crystalPoints[key] = (crystalPoints[key]||0)+crystal.value;
       }
+      row.enchantGradeInfo.hidden = !enchants[0].select.value;
+      row.enchantGradeInfo.textContent = row.enchantGradeInfo.hidden ? ''
+        : grade ? '目前 '+grade+' 級・繁星階級追加值待確認' : '請選此件影子裝備的評級，以核對階級追加值';
       for(const {hole,select,custom} of enchants){
         const source = name+'第 '+hole+' 洞';
         if(select.value==='custom' && custom.value.trim()){
-          records.push(source+'・'+custom.value.trim()+'（繁星效果待確認）');
+          records.push(source+'・'+custom.value.trim()+'（'+(grade ? grade+' 級・' : '')+'繁星效果待確認）');
         }
         const enchant = shadowEnchantReference.enchants[select.value];
         if(!enchant)continue;
@@ -1389,7 +1484,11 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,crystalPoints,halfCrit:stoneCrit==='技能爆擊石',weapon:applyGear.checked ? weapon : {}};
+    return {
+      ...result,crystalPoints,weapon:applyGear.checked ? weapon : {},
+      forcedCrit:stoneCrit==='技能爆擊石'||books.has('UR服飾魔法書(爆擊傷害)'),
+      fullCrit:stoneCrit==='爆擊傷害石'||fullFromBook
+    };
   }
 
   function updateSkillBonuses(gearStats,allocated){
@@ -1418,8 +1517,6 @@
     type.options[0].textContent = '依職業預設'+(damageModes[selectedSkill.job] ? '（'+(damageModes[selectedSkill.job]==='magic'?'魔法':'物理')+'）' : '');
     const detailed = Boolean(mode && formulaMode.value==='detailed');
     const magic = mode==='magic';
-    const requestedCritMode = $('damageCriticalFormula').value;
-    let critical = $('damageMagicCritical').checked || Boolean(requestedCritMode);
     const allocated = allocatedCharacterStats();
     for(const field of page.querySelectorAll('[data-damage-mode]')){
       field.hidden = field.dataset.damageMode!==mode || Boolean(allocated && field.hasAttribute('data-stat-plan-field'));
@@ -1439,6 +1536,10 @@
 
     const range = $('damageAttackRange').value;
     const gear = loadoutEffects(mode,range,detailed,allocated);
+    const {active:critical,formula:criticalMode} = resolveCritical({
+      requested:$('damageCriticalFormula').value,forced:gear.forcedCrit,full:gear.fullCrit,
+      magicEnabled:magic && $('damageMagicCritical').checked,mode
+    });
     const stats = updateSkillBonuses(gear.skill,allocated);
     const traitPanel = renderTraitPanel(stats);
     const derived = allocated ? traitPanel : null;
@@ -1458,8 +1559,7 @@
       else if(mode==='physical')values.patk += derived['P.ATK'];
       values.crate += derived['C.RATE'];
     }
-    if(gear.halfCrit)critical = true;
-    values.criticalMode = gear.halfCrit ? 'skill' : requestedCritMode;
+    values.criticalMode = criticalMode;
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
     const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const effectiveAttack = $('damageEffectiveAttack');
@@ -1498,6 +1598,16 @@
       }
     }
     renderEquipmentStats(mode,gear,scaledCrystals);
+    const criticalStatus = $('damageCriticalStatus');
+    if(mode){
+      const applies = !detailed || !magic || critical;
+      const criticalBase = detailed && !magic || criticalMode ? 140 : 100;
+      const {crit,crate} = criticalFactors(values.crit,values.crate,criticalMode,criticalBase);
+      const label = criticalMode==='skill' ? '技爆版' : criticalMode==='crit' ? '爆傷版' : '依目前公式';
+      criticalStatus.textContent = applies && Number.isFinite(crit) && Number.isFinite(crate)
+        ? label+'・爆傷 ×'+displayCoefficient.format(crit)+'・C.RATE ×'+displayCoefficient.format(crate)
+        : applies ? '請核對爆傷與 C.RATE。' : '本次以未爆擊試算。';
+    }else criticalStatus.textContent = '';
     const detailArgs = {
       inputs:detailInputs,groups:[...finalGroups,...gearFinalGroups].map(([key]) =>
         magic && !critical && key==='critFinal' ? 0 : (advanced[key]??0)+gearValue(key)),
@@ -1670,6 +1780,7 @@
       refreshCollection();
       return;
     }
+    if(event.target.id==='damageAttackRange')previewRecommendation();
     if(event.target.name==='BLV' && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist'))renderDamage();

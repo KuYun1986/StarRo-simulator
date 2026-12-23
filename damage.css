@@ -112,6 +112,7 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-costume, .damage-affix { min-width: 0; }
 .damage-costume details { border-bottom: 1px solid #c6d8df; }
 .damage-costume summary { font-size: .9rem; }
+.damage-stone-summary { color: #4c5e69; font-weight: 600; overflow-wrap: anywhere; }
 .damage-affix { display: grid; gap: 5px; padding: 8px 0; border-top: 1px solid #c6d8df; }
 .damage-affix label { display: grid; gap: 3px; font-size: .9rem; }
 .damage-affix p { margin: 0; overflow-wrap: anywhere; }

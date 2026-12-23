@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=applied-stats">
+  <link rel="stylesheet" href="damage.css?v=preset-stones">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js"></script>
@@ -28,14 +28,22 @@
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=20261223"></script>
   <script defer src="character-stat-points.js?v=20261223-base-matk"></script>
-  <script defer src="damage-recommended-loadouts.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=applied-stats"></script>
-  <script defer src="skill-multipliers.js?v=applied-stats"></script>
+  <script defer src="damage-recommended-loadouts.js?v=preset-stones"></script>
+  <script defer src="damage-calculator.js?v=preset-stones"></script>
+  <script defer src="skill-multipliers.js?v=damage-cloud"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+  <script defer src="collection-cloud.js?v=damage-cloud"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
   <main class="wrap damage-page">
     <h1>傷害區</h1>
+    <div class="starro-account-actions" id="damageCloud" role="group" aria-label="裝備、素質與收藏雲端存檔">
+      <button type="button" id="collectionGoogleLogin">Google 登入</button>
+      <button type="button" id="collectionGoogleLogout" style="display:none">登出 Google</button>
+      <button type="button" id="collectionCloudSave" style="display:none">儲存裝備、素質與收藏</button>
+      <button type="button" id="collectionCloudLoad" style="display:none">載入雲端存檔</button>
+    </div>
     <nav class="starro-navigation starro-global-nav" data-starro-unified-nav aria-label="全站分區導覽">
       <a href="index.html">🏠 主頁</a>
       <a href="game.html">🎮 遊戲區</a>
@@ -50,6 +58,7 @@
       <a href="monsters.html">👹 怪物圖鑑</a>
       <a href="admin.html">🔐 管理後台</a>
     </nav>
+    <p id="collectionCloudStatus" class="tiny" role="status">登入 Google 後可同步裝備、素質與收藏。</p>
 
     <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle"
       data-compact data-default-job="禁咒魔導士" data-default-skill="毀滅彗星">
@@ -279,13 +288,14 @@
           </select>
         </label>
         <label>爆擊公式
-          <select id="damageCriticalFormula" aria-label="爆擊公式" data-damage-persist>
+          <select id="damageCriticalFormula" aria-label="爆擊公式" aria-describedby="damageCriticalStatus" data-damage-persist>
             <option value="">依目前試算公式</option>
             <option value="crit">爆傷版</option>
             <option value="skill">技爆版</option>
           </select>
         </label>
       </div>
+      <p id="damageCriticalStatus" class="tiny"></p>
       <details class="damage-modifiers">
         <summary>結晶換算加成</summary>
         <p class="tiny">P.ATK、S.MATK、C.RATE 請填已含百分比、未含此處所選結晶的面板值。這裡填入的百分比只換算結晶平面值。星座之印請在符合武器條件且已觸發時選用。 <a href="shadow.html#damageMultiplierCompare">比對影子結晶公式</a></p>
@@ -324,7 +334,7 @@
             <li>技能傷害＝全段 MATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 魔法範圍增傷%）× C.RATE 係數</li>
             <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 法終傷%）× 各適用的終傷係數</li>
           </ol>
-          <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。套用魔法爆擊時，爆傷係數＝1 ＋ 爆傷%，C.RATE 係數＝1 ＋ C.RATE ×（1 ＋ C.RATE 增加%）÷ 100。關閉時兩項係數皆為 1。</p>
+          <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。選「技爆版」時採半爆傷，C.RATE 使用已換算的面板值。</p>
         </details>
       </details>
       <div class="damage-collections">
