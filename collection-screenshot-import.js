@@ -240,12 +240,12 @@
     });
   }
 
-  async function createReader() {
+  async function createOcrWorker(language = 'chi_tra') {
     const tesseract = await loadEngine();
-    const worker = await tesseract.createWorker('chi_tra', 1, {
+    const worker = await tesseract.createWorker(language, 1, {
       workerPath: engine + 'worker.min.js',
       corePath: cdn + 'tesseract.js-core@6.0.0',
-      langPath: cdn + '@tesseract.js-data/chi_tra@1.0.0/4.0.0_best_int'
+      langPath: cdn + '@tesseract.js-data/' + language + '@1.0.0/4.0.0_best_int'
     }, { load_system_dawg: '0', load_freq_dawg: '0' });
     try {
       await worker.setParameters({ tessedit_pageseg_mode: tesseract.PSM.SPARSE_TEXT });
@@ -253,6 +253,11 @@
       await worker.terminate();
       throw error;
     }
+    return worker;
+  }
+
+  async function createReader() {
+    const worker = await createOcrWorker();
     return {
       async read({ canvas, rowCount }) {
         const { data } = await worker.recognize(canvas, {}, { blocks: true });
@@ -262,7 +267,7 @@
     };
   }
 
-  const capture = { category, createReader, greenRows, prepareImage, readCapture, readColumns, readRows };
+  const capture = { category, createReader, createOcrWorker, greenRows, prepareImage, readCapture, readColumns, readRows };
   if (typeof module !== 'undefined') module.exports = capture;
   else window.StarroCollectionCapture = capture;
 })();

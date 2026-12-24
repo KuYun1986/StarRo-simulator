@@ -8,7 +8,7 @@ const characterStats = require('../character-stat-points.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
 const collectionSimulation = require('../collection-simulation-core.js');
 const {evaluateEffects,vipBenefits,npcBuffLevels,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
-  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
+  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup,jroComboEffects} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -19,6 +19,14 @@ const base = {
   }
 };
 const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `${actual} should be ${expected}`);
+
+test('JRO combo text applies explicit bonuses and retains chance-based effects as notes',()=>{
+  assert.deepEqual(jroComboEffects('MaxHP／MaxSP +20%；BaseLv 每上升2，追加Matk +1；魔法攻擊給予的傷害 +10%；一定機率施放自動念咒',285),{
+    values:[{name:'MAXHP',value:20,unit:'%'},{name:'MAXSP',value:20,unit:'%'},
+      {name:'MATK',value:142,unit:''},{name:'魔法終傷',value:10,unit:'%'}],
+    notes:['一定機率施放自動念咒']
+  });
+});
 
 test('stat-based instant cast applies seven uses per second and respects cooldown',()=>{
   assert.deepEqual(instantCastDamage(210,109,1000),{score:529,rate:null,dps:null});

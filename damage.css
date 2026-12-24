@@ -40,6 +40,14 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 }
 .damage-preset-controls :is(#damageUndoPreset, #damageClearPresetStats, #damageClearEquipment) { background: #fff; color: #27655e; }
 .damage-preset-controls button:focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
+.damage-stat-readout { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.damage-stat-readout[hidden] { display: none; }
+.damage-stat-readout > div { display: flex; gap: 5px; align-items: baseline; }
+.damage-stat-readout dd { margin: 0; }
+.damage-stat-example { display: grid; gap: 6px; max-width: 35rem; margin: 8px 0; color: #224951; }
+.damage-stat-example > div { padding: 8px; border: 1px solid #b5ced1; border-radius: 6px; background: #fff; }
+.damage-stat-example p { margin: 4px 0 0; }
+.damage-stat-example b { color: #176041; }
 .damage-cast-comparison { width: 100%; border-collapse: collapse; margin-block: 8px; font-size: .875rem; }
 .damage-cast-comparison caption { font-weight: 700; text-align: start; margin-bottom: 4px; }
 .damage-cast-comparison th, .damage-cast-comparison td { border-bottom: 1px solid #b5ced1; padding: 6px 4px; text-align: start; }
