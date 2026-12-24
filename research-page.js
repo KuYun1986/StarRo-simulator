@@ -1,10 +1,11 @@
 (() => {
   'use strict';
 
-  const {groups,items,byId,levelNumber,levelDetails,requirementsFor,plan} = StarroResearchPlanner;
+  const {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan} = StarroResearchPlanner;
   const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
+  const effectNumber = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
   const branches = [
     ['. enhance .','physical . magic','strength agility vitality','intelligence dexterity luck','. all .',
       'shortWeapon longWeapon powerMagic','critical accuracy healing','criticalDamage aspd delay','. cooldown .',
@@ -32,7 +33,9 @@
   const saved = load();
   const state = {
     current:saved.current||{},target:saved.target||{},notes:saved.notes||{},
-    withBreakthrough:Boolean(saved.withBreakthrough),initialSpeed:Number(saved.initialSpeed)||0
+    withBreakthrough:Boolean(saved.withBreakthrough),
+    initialSpeedOverride:Object.hasOwn(saved,'initialSpeedOverride') ? saved.initialSpeedOverride
+      : Number(saved.initialSpeed)>0 ? Number(saved.initialSpeed) : null
   };
   let selected = byId.get(saved.selected) || byId.get('breakthrough');
   let result;
@@ -178,8 +181,14 @@
     const details = levelDetails(selected,Number($('researchEditLevel').value),state.notes);
     $('researchEditHours').value = details.minutes===null ? '' : details.minutes/60;
     $('researchEditSpeed').value = details.speed??'';
-    $('researchEditMaterials').value = details.materials===null ? '' : details.materials.length
+    $('researchEditMaterials').value = details.materials===null || details.materialNote ? '' : details.materials.length
       ? details.materials.map(([name,count])=>name+' × '+count).join('、') : '無';
+  }
+
+  function combatText([code,value]){
+    const [name,unit] = profile.stats.get(code);
+    const sign = value<0 ? ' −' : value>0 ? ' +' : ' ';
+    return name+sign+effectNumber.format(Math.abs(value))+unit;
   }
 
   function renderCombatEditor(){
@@ -196,7 +205,7 @@
       remove.dataset.removeCombat = code;
       remove.setAttribute('aria-label','移除 '+name+unit);
       remove.textContent = '×';
-      entry.append(document.createTextNode(name+' '+(value>0?'+':'')+format.format(value)+unit),remove);
+      entry.append(document.createTextNode(combatText([code,value])),remove);
       return entry;
     }));
     if(!list.childElementCount)list.textContent = combat===null?'此等級的素質加成待確認。':'此等級已確認無素質加成。';
@@ -216,7 +225,11 @@
   function renderInspector(){
     $('researchName').textContent = selected.name;
     $('researchCategory').textContent = groups.find(([id])=>id===selected.group)[1];
-    $('researchLevelNote').textContent = selected.max===null ? '最高等級待確認。' : '最高 Lv. '+selected.max;
+    $('researchLevelNote').textContent = [
+      selected.max===null ? '最高等級待確認。' : '最高 Lv. '+selected.max,
+      selected.description,
+      selected.speedPerLevel && '會增加整體研發速度。'
+    ].filter(Boolean).join(' ');
     const requirements = requirementsFor(selected,state.notes);
     const refs = document.createElement('div');
     refs.className = 'research-prerequisites';
@@ -248,16 +261,25 @@
     const goal = result.targets.get(selected.id)||0;
     const count = Math.min(50,Math.max(selected.max||selected.times.length,goal,Number($('researchEditLevel').value),1));
     const levels = new Set(Array.from({length:count},(_,index)=>index+1));
-    for(const rank of Object.keys(state.notes[selected.id]?.levels||{}))levels.add(Number(rank));
+    for(const rank of Object.keys(state.notes[selected.id]?.levels||{}).map(Number)){
+      if(selected.max===null || rank<=selected.max)levels.add(rank);
+    }
     for(const rank of [...levels].sort((a,b)=>a-b)){
-      const {minutes,speed,materials} = levelDetails(selected,rank,state.notes);
-      appendRow(body,[rank,duration(minutes),speed===null?'待確認':format.format(speed)+'%',
-        materials===null?'待確認':materials.length?materials.map(([name,count])=>name+' × '+count).join('、'):'無']);
+      const {minutes,materials,materialNote,combat,utility} = levelDetails(selected,rank,state.notes);
+      const speed = speedAtLevel(selected,rank,state.notes);
+      const knownMaterials = materials?.map(([name,count])=>name+' × '+format.format(count));
+      const materialText = materials===null ? '待確認' : [...knownMaterials,...(materialNote?[materialNote]:[])].join('、')||'無';
+      const effectText = utility ?? (combat?.length ? combat.map(combatText).join('、')
+        : combat===null || (selected.utility && rank>selected.times.length) ? '待確認' : '—');
+      appendRow(body,[rank,duration(minutes),effectText,speed?'+'+format.format(speed)+'%':'—',materialText]);
     }
   }
 
   function renderPlan(){
-    const {messages,steps,stepCount,materialTotals,nominal,actual,unknownTime,unknownMaterials,uncertain,requiredCharacterLevel} = result;
+    const {messages,steps,stepCount,materialTotals,nominal,actual,unknownTime,unknownMaterials,uncertain,
+      requiredCharacterLevel,startingSpeed} = result;
+    $('researchSpeedSummary').textContent = '起始研發速度 '+format.format(startingSpeed)+'%'
+      +(state.initialSpeedOverride===null ? '（依目前科技）。' : '（手填總值）。');
     const partial = unknownTime || messages.length;
     $('researchNominal').textContent = partial && !nominal ? '待確認' : duration(nominal);
     $('researchActual').textContent = partial && !actual ? '待確認' : duration(actual);
@@ -288,7 +310,7 @@
   }
 
   function render(){
-    result = plan(state);
+    result = plan({...state,initialSpeed:state.initialSpeedOverride});
     renderCatalog();
     renderInspector();
     renderCombatEditor();
@@ -356,9 +378,10 @@
       render();
     });
   }
-  $('researchInitialSpeed').value = state.initialSpeed;
+  $('researchInitialSpeed').value = state.initialSpeedOverride??'';
   $('researchInitialSpeed').addEventListener('input',event=>{
-    state.initialSpeed = event.target.validity.valid ? Number(event.target.value)||0 : 0;
+    const input = event.target;
+    state.initialSpeedOverride = input.validity.valid && input.value!=='' ? input.valueAsNumber : null;
     save();
     render();
   });
@@ -415,7 +438,7 @@
     if(!code)return;
     const level = Number($('researchCombatLevel').value);
     const entries = levelDetails(selected,level,state.notes).combat.filter(([key])=>key!==code);
-    saveCombat(entries.length?entries:null);
+    saveCombat(entries.length||selected.combatPerLevel?entries:null);
   });
   $('researchConfirmNoStats').addEventListener('click',()=>saveCombat([]));
 

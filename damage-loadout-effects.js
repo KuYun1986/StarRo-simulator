@@ -226,7 +226,11 @@ const StarroDamageLoadout = (() => {
     const gain = key=>effects.filter(effect=>effect.name===key || effect.name==='全屬性')
       .reduce((total,effect)=>total+effect.value,0);
     return {effects,agi:gain('AGI'),dex:gain('DEX'),potion:speed?.[1]||0,
-      delay:-effects.filter(effect=>effect.name==='攻擊後延遲').reduce((total,effect)=>total+effect.value,0)};
+      delay:effects.reduce((total,{name,unit,value})=>{
+        if(name==='攻擊後延遲')return total-value;
+        if(name==='ASPD' && unit==='%')return total+value;
+        return total;
+      },0)};
   }
 
   function buffedAspd({base,measured,agi,dex,agiGain,dexGain,potion,delay,ranged,flat=0}){
