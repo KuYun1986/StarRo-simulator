@@ -1820,7 +1820,7 @@
       for(const [name,amount] of evaluated[key])gear[key].set(name,(gear[key].get(name)||0)+amount);
     }
     gear.results.push(...evaluated.results);
-    const researchAspd = researchEffects.reduce((sum,effect)=>effect.name==='ASPD'?sum+effect.value:sum,0);
+    const researchAspd = researchEffects.reduce((sum,effect)=>effect.name==='ASPD'&&effect.unit!=='%'?sum+effect.value:sum,0);
     return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip,points,researchAspd};
   }
 

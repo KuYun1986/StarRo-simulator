@@ -4,8 +4,8 @@ const StarroResearchPlanner = (() => {
 
   const groups = [
     ['combat','戰鬥科技',[
-      ['enhance','強化',[5]],['physical','物理',[15,30,60]],['magic','魔法',[15,30,60]],
-      ['strength','力量',[60]],['agility','敏捷',[60]],['vitality','體質'],
+      ['enhance','強化',[5]],['physical','物理'],['magic','魔法'],
+      ['strength','力量'],['agility','敏捷'],['vitality','體質'],
       ['intelligence','智力'],['dexterity','靈巧'],['luck','幸運'],['all','全屬性'],
       ['shortWeapon','短兵器'],['longWeapon','長兵器'],['powerMagic','魔力'],
       ['critical','爆擊'],['accuracy','命中'],['healing','治癒'],
@@ -17,20 +17,149 @@ const StarroResearchPlanner = (() => {
       ['productivity','生產力',[5]],['treasure','尋寶'],['duration','延時'],['development','研發'],
       ['experience','經驗'],['weight','負重'],['refine','精煉'],
       ['drop','掉寶'],['cart','手推車'],['grade','評級'],
-      ['breakthrough','研發突破',[1440,2880,5760,11520,23040]],
+      ['breakthrough','研發突破'],
       ['idle','閒置'],['poringFactory','波利工廠'],
       ['instance','副本'],['coinFactory','鑄幣工廠'],['pointFactory','點數工廠'],
-      ['productionBranch','科技名稱待確認'],['gameFactory','遊戲工廠'],['gachaFactory','轉蛋工廠'],
+      ['productionBranch','道館'],['gameFactory','遊戲工廠'],['gachaFactory','轉蛋工廠'],
       ['support','輔助'],['refineFactory','精煉工廠'],['petFactory','寵物工廠'],
-      ['pet','寵物'],['cardFactory','卡片工廠'],['cardCarving','卡片雕刻…'],
+      ['pet','寵物'],['cardFactory','卡片工廠'],['cardCarving','卡片雕刻工藝'],
       ['adventure','冒險'],['gemFactory','寶石工廠'],['gemProcessing','寶石加工'],['specialization','研發專精']
     ]]
   ];
-  const baseRequirements = {enhance:[],productivity:[],breakthrough:[['drop',5],['cart',5],['grade',5]]};
+  const minutesFromHours = hours=>hours.map(hour=>hour*60);
+  const basicTimes = minutesFromHours([1,2,4,6,8,12,16,20,24,48]);
+  const weaponTimes = minutesFromHours([12,24,48,72,96,120,144,168,192,216]);
+  const shortTrackTimes = minutesFromHours([12,24,48,96,192]);
+  const advancedTimes = minutesFromHours([24,48,72,96,120,144,168,192,216,240]);
+  const openingTimes = [15,30,60,120,240];
+  const basicStats = [
+    ['strength','STR',[['physical',3]]],
+    ['agility','AGI',[['physical',3]]],
+    ['vitality','VIT',[['physical',3],['magic',3]]],
+    ['intelligence','INT',[['magic',3]]],
+    ['dexterity','DEX',[['physical',3],['magic',3]]],
+    ['luck','LUK',[['magic',3]]]
+  ];
+  const fourthStats = [
+    ['pow','POW'],['sta','STA'],['wis','WIS'],['spl','SPL'],['con','CON'],['crt','CRT']
+  ];
+  // Each screenshot states the total effect at that level. The last recorded
+  // level is also the maximum for these confirmed technologies.
+  const confirmedCombat = new Map([
+    ['physical',openingTimes,[['enhance',1]],'ATK',20],
+    ['magic',openingTimes,[['enhance',1]],'MATK',20],
+    ...basicStats.map(([id,stat,requirements])=>[id,basicTimes,requirements,stat,2]),
+    ['all',minutesFromHours([6,12,24,48,96]),basicStats.map(([id])=>[id,5]),'all',2],
+    ['shortWeapon',weaponTimes,[['all',5]],'近距離物理傷害%',3],
+    ['longWeapon',weaponTimes,[['all',5]],'遠距離物理傷害%',3],
+    ['powerMagic',weaponTimes,[['all',5]],'全屬性魔法傷害%',3],
+    ['critical',shortTrackTimes,[['shortWeapon',5]],'CRI',2],
+    ['accuracy',shortTrackTimes,[['longWeapon',5]],'HIT',10],
+    ['healing',shortTrackTimes,[['powerMagic',5]],'治癒量%',5],
+    ['criticalDamage',advancedTimes,[['critical',5]],'暴擊傷害%',2],
+    ['aspd',advancedTimes,[['accuracy',5]],'ASPD%',2],
+    ['delay',advancedTimes,[['healing',5]],'技能後延遲%',-1],
+    ['cooldown',minutesFromHours([10,20,40,80,160]),[['criticalDamage',5],['aspd',5],['delay',5]],'全技能冷卻秒',-0.02],
+    ...fourthStats.map(([id,stat])=>[id,weaponTimes,[['cooldown',5]],stat,2]),
+    ['traits',shortTrackTimes,fourthStats.map(([id])=>[id,5]),'traits',2],
+    ['specialCrit',advancedTimes,[['traits',5]],'C.RATE',2],
+    ['specialPhysical',advancedTimes,[['traits',5]],'P.ATK',3],
+    ['specialMagic',advancedTimes,[['traits',5]],'S.MATK',3]
+  ].map(([id,times,requirements,stat,amount])=>[
+    id,{times,max:times.length,requirements,combatPerLevel:[stat,amount]}
+  ]));
+  const interval = (length,hours)=>minutesFromHours(Array.from({length},(_,index)=>(index+1)*hours));
+  const ranks = ['D','C','B','A','S'];
+  const rankEffect = (level,describe)=>describe(ranks[Math.floor((level-1)/2)])+' +'+(level%2?1:2)+'%';
+  const permit = '工廠經營許可證';
+  const firstTierFactories = ['coinFactory','gameFactory','refineFactory','cardFactory','gemFactory'];
+  const factoryTimes = interval(10,24);
+  const masteryTimes = minutesFromHours([48,96,192,384,768]);
+  const number = value=>value.toLocaleString('zh-TW');
+  const materialByLevel = (name,quantity,includePermit=false)=>level=>[
+    [name,quantity(level)],
+    ...(includePermit && level===1 ? [[permit,1]] : [])
+  ];
+  const refineMaterials = [1000,2000,5000,7500,10000];
+  const confirmProduction = [
+
+    ['treasure',interval(5,2),[['productivity',1]],{utility:level=>level*2+'% 機率使怪物掉落的老舊寶箱數量 +1'}],
+    ['duration',interval(5,2),[['productivity',1]],{utility:level=>'主城 BUFF 持續時間 +'+level*20+'%'}],
+    ['development',interval(5,12),[['treasure',3],['duration',3]],{speedPerLevel:5}],
+    ['experience',interval(10,6),[['development',3]],{utility:level=>'消滅怪物的經驗值 +'+level*2+'%'}],
+    ['weight',interval(10,6),[['development',3]],{utility:level=>'負重量 +'+level*200}],
+    ['refine',interval(10,12),[['development',3]],{
+      utility:level=>rankEffect(level,rank=>rank+' 階裝備精煉成功率'),description:'滿級時，D 至 S 階裝備精煉成功率各 +2%。'
+    }],
+    ['drop',interval(10,12),[['experience',5]],{utility:level=>'掉寶率 +'+level*2+'%'}],
+    ['cart',interval(10,12),[['weight',5]],{utility:level=>'負重量 +'+level*200}],
+    ['grade',interval(10,24),[['refine',5]],{
+      utility:level=>rankEffect(level,rank=>'評級升至 '+rank+' 階的成功率'),description:'滿級時，評級升至 D 至 S 各階的成功率各 +2%。'
+    }],
+    ['breakthrough',minutesFromHours([24,48,96,192,384]),[['drop',5],['cart',5],['grade',5]],{speedPerLevel:10}],
+    ['idle',factoryTimes,[['breakthrough',3]],{utility:level=>'在主城每 10 分鐘額外獲得掛機點數 × '+level}],
+    ['instance',factoryTimes,[['idle',5]],{utility:level=>'完成副本或掃蕩時獲得的副本點數 +'+level*5+'%'}],
+    ['productionBranch',factoryTimes,[['instance',5]],{utility:level=>'領取道館獎勵時獲得的王者徽章 +'+level*5+'%'}],
+    ['support',factoryTimes,[['productionBranch',5]],{utility:level=>'使用隨身 BUFF 消耗的點數 −'+level*5+'%'}],
+    ['pet',factoryTimes,[['support',5]],{utility:level=>'餵食寵物的親密度提升值 +'+level*10+'%'}],
+    ['adventure',factoryTimes,[['pet',5]],{utility:level=>'寵物冒險獎勵抽取次數 +'+level*5+'%'}],
+    ['specialization',masteryTimes,[['adventure',5],...firstTierFactories.map(id=>[id,3])],{speedPerLevel:15}],
+    ['poringFactory',minutesFromHours([24]),[['breakthrough',5]],{
+      utility:()=> '開放工廠科技研發',
+      materials:()=>[[permit,1]],
+      description:'工廠最多累積 24 小時的道具。'
+    }],
+    ['coinFactory',factoryTimes,[['poringFactory',1]],{
+      utility:level=>'每 60 分鐘獲得 '+number(level*5000000)+' Zeny',
+      materials:materialByLevel('1億元支票',level=>level*10)
+    }],
+    ['gameFactory',factoryTimes,[['poringFactory',1]],{
+      utility:level=>'每 60 分鐘獲得小遊戲彩票 × '+level*3,
+      materials:materialByLevel('小遊戲彩票盒',level=>Math.ceil(level/2))
+    }],
+    ['refineFactory',factoryTimes,[['poringFactory',1]],{
+      utility:level=>'每 60 分鐘獲得精煉工廠代幣 × '+level,
+      materials:level=>[[level%2?'鐵匠的祝福':'鐵匠的神乎其技',refineMaterials[Math.floor((level-1)/2)]]]
+    }],
+    ['cardFactory',factoryTimes,[['poringFactory',1]],{
+      utility:level=>'每 60 分鐘獲得卡片硬幣 × '+level*2,
+      materials:materialByLevel('卡片硬幣',level=>level*500)
+    }],
+    ['gemFactory',factoryTimes,[['poringFactory',1]],{
+      utility:level=>'每 60 分鐘獲得寶石工廠代幣 × '+level,
+      materials:materialByLevel('祝福寶石兌換券',level=>level*10)
+    }],
+    ['pointFactory',masteryTimes,[['coinFactory',5]],{
+      utility:level=>'每 60 分鐘獲得免費點數 × '+level*10,
+      materials:materialByLevel('商城點數',level=>level*4000,true),
+      description:'免費點數可在商城中使用。'
+    }],
+    ['gachaFactory',masteryTimes,[['gameFactory',5]],{
+      utility:level=>'每 60 分鐘獲得隨機商城轉蛋 × '+level,
+      materials:materialByLevel('轉蛋兌換券',level=>level*200,true)
+    }],
+    ['petFactory',masteryTimes,[['refineFactory',5]],{
+      utility:level=>'每 60 分鐘獲得寵物工廠代幣 × '+level,
+      materials:materialByLevel('寵物硬幣',level=>level*1000),
+      materialNote:level=>level===1 ? permit+'數量待確認' : null
+    }],
+    ['cardCarving',masteryTimes,[['cardFactory',5]],{
+      max:10,utility:level=>'卡片工廠產出的卡片硬幣升級為王牌硬幣機率 +'+level+'%',
+      materials:materialByLevel('王牌硬幣',level=>level*100,true)
+    }],
+    ['gemProcessing',masteryTimes,[['gemFactory',5]],{
+      max:10,utility:level=>'寶石工廠產出的代幣升級為 UR 寶石箱子機率 +'+(level*2/100).toFixed(2)+'%',
+      materials:materialByLevel('UR寶石碎片',level=>10*2**(level-1),true)
+    }]
+  ];
+  const confirmedProduction = new Map(confirmProduction.map(([id,times,requirements,extra])=>[
+    id,{times,max:times.length,requirements,nonCombat:true,...extra}
+  ]));
+  const baseRequirements = {enhance:[],productivity:[]};
   const characterLevels = {enhance:250,productivity:250};
   const items = groups.flatMap(([group,,rows])=>rows.map(([id,name,times=[]])=>({
-    id,name,group,times,max:id==='breakthrough'?5:null,
-    requirements:baseRequirements[id]??null,characterLevel:characterLevels[id]??null
+    id,name,group,times,max:null,requirements:baseRequirements[id]??null,
+    characterLevel:characterLevels[id]??null,...confirmedCombat.get(id),...confirmedProduction.get(id)
   })));
   const byId = new Map(items.map(item=>[item.id,item]));
   const nonnegative = value=>Number.isFinite(value) && value>=0 ? value : null;
@@ -42,11 +171,19 @@ const StarroResearchPlanner = (() => {
 
   function levelDetails(item,level,notes={}){
     const change = notes[item.id]?.levels?.[level] || {};
+    const inRange = level>=1 && (item.max===null || level<=item.max);
+    const knownRank = inRange && level<=item.times.length;
+    const hasCustomMaterials = Array.isArray(change.materials);
+    const effect = item.combatPerLevel && inRange
+      ? [[item.combatPerLevel[0],Number((item.combatPerLevel[1]*level).toFixed(2))]] : item.nonCombat ? [] : null;
     return {
       minutes:nonnegative(change.minutes) ?? item.times[level-1] ?? null,
-      materials:Array.isArray(change.materials) ? change.materials : item.id==='breakthrough' ? [] : null,
-      speed:nonnegative(change.speed),
-      combat:Array.isArray(change.combat) ? change.combat : null
+      materials:hasCustomMaterials ? change.materials :
+        knownRank ? item.materials?.(level)??(item.id==='breakthrough'?[]:null) : null,
+      materialNote:!hasCustomMaterials && knownRank ? item.materialNote?.(level)??null : null,
+      speed:nonnegative(change.speed) ?? (knownRank ? item.speedPerLevel??null : null),
+      utility:knownRank ? item.utility?.(level)??null : null,
+      combat:Array.isArray(change.combat) ? change.combat : effect
     };
   }
 
@@ -54,7 +191,14 @@ const StarroResearchPlanner = (() => {
     return notes[item.id]?.requirements ?? item.requirements;
   }
 
-  function plan({current={},target={},notes={},initialSpeed=0,withBreakthrough=false}){
+  function speedAtLevel(item,level,notes={}){
+    const overrides = Object.entries(notes[item.id]?.levels||{}).filter(([rank,data])=>
+      Number(rank)<=level && nonnegative(data.speed)!==null);
+    const perLevel = item.speedPerLevel??0;
+    return overrides.reduce((sum,[,data])=>sum+data.speed-perLevel,level*perLevel);
+  }
+
+  function plan({current={},target={},notes={},initialSpeed=null,withBreakthrough=false}){
     const starting = new Map(items.map(item=>[item.id,levelNumber(current[item.id],item.max)]));
     const targets = new Map();
     const ancestor = new Set();
@@ -103,7 +247,9 @@ const StarroResearchPlanner = (() => {
       }
     };
     let nominal = 0, actual = 0, unknownTime = 0, unknownMaterials = 0;
-    let speed = nonnegative(initialSpeed) ?? 0;
+    const learnedSpeed = items.reduce((total,item)=>total+speedAtLevel(item,starting.get(item.id),notes),0);
+    const startingSpeed = nonnegative(initialSpeed) ?? learnedSpeed;
+    let speed = startingSpeed;
     if(!messages.length){
       for(const [id,goal] of targets){
         const item = byId.get(id);
@@ -130,8 +276,8 @@ const StarroResearchPlanner = (() => {
         const duration = step.minutes===null ? null : step.minutes/(1+speed/100);
         if(duration===null)unknownTime++;
         else{nominal+=step.minutes;actual+=duration;}
-        if(step.materials===null)unknownMaterials++;
-        else for(const [name,quantity] of step.materials){
+        if(step.materials===null || step.materialNote)unknownMaterials++;
+        for(const [name,quantity] of step.materials||[]){
           materialTotals.set(name,(materialTotals.get(name)||0)+quantity);
         }
         steps.push({...step,duration,startingSpeed:speed,cumulative:unknownTime?null:actual});
@@ -140,10 +286,10 @@ const StarroResearchPlanner = (() => {
       }
     }
     return {targets,ancestor,uncertain,messages,requiredCharacterLevel,stepCount,steps,
-      materialTotals,nominal,actual,unknownTime,unknownMaterials};
+      materialTotals,nominal,actual,unknownTime,unknownMaterials,startingSpeed};
   }
 
-  return {groups,items,byId,levelNumber,levelDetails,requirementsFor,plan};
+  return {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;

@@ -11,7 +11,7 @@ const StarroResearchProfile = (() => {
     ...['STR','AGI','VIT','INT','DEX','LUK','POW','STA','WIS','SPL','CON','CRT','ATK','MATK','P.ATK','S.MATK','C.RATE','HIT','CRI','ASPD','MHP','MSP']
       .map(name=>[name,[name,'']]),
     ['all',['全屬性','']],['traits',['全特殊屬性','']],
-    ...['ATK','MATK','MHP','MSP','暴擊傷害','近距離物理傷害','遠距離物理傷害','全屬性魔法傷害','攻擊後延遲','技能後延遲','變動詠唱','固定詠唱']
+    ...['ATK','MATK','MHP','MSP','ASPD','治癒量','暴擊傷害','近距離物理傷害','遠距離物理傷害','全屬性魔法傷害','攻擊後延遲','技能後延遲','變動詠唱','固定詠唱']
       .map(name=>[name+'%',[name,'%']]),
     ['固定詠唱秒',['固定詠唱','秒']],['全技能冷卻秒',['全技能冷卻','秒']]
   ]);
@@ -25,7 +25,8 @@ const StarroResearchProfile = (() => {
   }
 
   function validPlan(plan){
-    if(!isRecord(plan) || ![plan.current,plan.target,plan.notes].every(isRecord))return false;
+    if(!isRecord(plan) || ![plan.current,plan.target,plan.notes].every(isRecord)||
+      !optionalNumber(plan.initialSpeedOverride))return false;
     if(![plan.current,plan.target].every(levels=>Object.values(levels).every(knownLevel)))return false;
     return Object.values(plan.notes).every(note=>isRecord(note) &&
       (note.requirements==null || (Array.isArray(note.requirements) &&

@@ -35,13 +35,49 @@ test('legacy research drafts and their research data survive saves and backups',
 test('combat effects come from the exact current level and preserve unknown levels',()=>{
   const stats = profile.combat(draft);
   assert.equal(stats.learned,2);
-  assert.deepEqual(stats.unknown,['敏捷 Lv.5']);
-  assert.deepEqual(stats.effects.map(({name,value})=>[name,value]),[['INT',20],['MATK',100]]);
+  assert.deepEqual(stats.unknown,[]);
+  assert.deepEqual(stats.effects.map(({name,value})=>[name,value]),[['AGI',10],['INT',20],['MATK',100]]);
+  assert.deepEqual(profile.combat({current:{development:1},notes:{}}).unknown,[]);
+  assert.deepEqual(profile.combat({current:{productivity:1},notes:{}}).unknown,['生產力 Lv.1']);
   const effects = loadout.battleBuffs({researchEffects:stats.effects}).effects;
   const evaluated = loadout.evaluateEffects(effects,{mode:'magic'});
   assert.equal(evaluated.skill.get('INT'),20);
   assert.equal(evaluated.panel.get('matk'),100);
   assert.equal(loadout.buffedAspd({base:192,flat:1,delay:0,potion:0}),193);
+});
+
+test('遊戲科技總加成套用正確傷害乘區、攻速及技能冷卻',()=>{
+  const tech = profile.combat({current:{
+    physical:4,magic:5,shortWeapon:5,longWeapon:10,powerMagic:10,
+    critical:5,accuracy:5,healing:5,criticalDamage:10,aspd:10,delay:5,cooldown:3,
+    pow:5,traits:3,specialCrit:10,specialPhysical:10,specialMagic:10
+  },notes:{}});
+  assert.deepEqual(tech.unknown,[]);
+  const buffs = loadout.battleBuffs({researchEffects:tech.effects});
+  assert.equal(buffs.delay,20);
+  assert.equal(loadout.buffedAspd({base:180,delay:buffs.delay,potion:0}),183);
+  const melee = loadout.evaluateEffects(buffs.effects,{mode:'physical',attackRange:'近距離'});
+  assert.equal(melee.panel.get('atk'),80);
+  assert.equal(melee.panel.get('range'),15);
+  assert.equal(melee.panel.get('crit'),20);
+  assert.equal(melee.panel.get('ASPD%'),20);
+  assert.equal(melee.panel.get('ASPD'),undefined);
+  assert.equal(melee.panel.get('技能後延遲%'),-5);
+  assert.equal(melee.panel.get('全技能冷卻秒'),-0.06);
+  assert.equal(melee.panel.get('HIT'),50);
+  assert.equal(melee.panel.get('CRI'),10);
+  assert.equal(melee.panel.get('治癒量%'),25);
+  assert.equal(melee.panel.get('crate'),20);
+  assert.equal(melee.panel.get('patk'),30);
+  assert.equal(melee.skill.get('POW'),10);
+  assert.equal(melee.skill.get('全特殊屬性'),6);
+  const ranged = loadout.evaluateEffects(buffs.effects,{mode:'physical',attackRange:'遠距離'});
+  assert.equal(ranged.panel.get('range'),30);
+  const magic = loadout.evaluateEffects(buffs.effects,{mode:'magic'});
+  assert.equal(magic.panel.get('matk'),100);
+  assert.equal(magic.panel.get('elementMagic'),30);
+  assert.equal(magic.panel.get('smatk'),30);
+  assert.equal(profile.combat({current:{magic:99},notes:{}}).effects[0].value,100);
 });
 
 test('cloud recovery can replace an unreadable draft without losing its raw backup',()=>{

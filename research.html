@@ -12,9 +12,9 @@
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="research.css?v=tree-stats">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
-  <script defer src="research-planner.js?v=starting-requirements"></script>
-  <script defer src="research-profile.js?v=1"></script>
-  <script defer src="research-page.js?v=starting-requirements"></script>
+  <script defer src="research-planner.js?v=combat-data"></script>
+  <script defer src="research-profile.js?v=combat-data"></script>
+  <script defer src="research-page.js?v=combat-data"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -91,7 +91,7 @@
           <div class="research-table-scroll">
             <table>
               <caption>等級資料</caption>
-              <thead><tr><th scope="col">等級</th><th scope="col">說明時間</th><th scope="col">速度增加</th><th scope="col">材料</th></tr></thead>
+              <thead><tr><th scope="col">等級</th><th scope="col">說明時間</th><th scope="col">該級效果</th><th scope="col">研發速度總加成</th><th scope="col">材料</th></tr></thead>
               <tbody id="researchLevels"></tbody>
             </table>
           </div>
@@ -100,7 +100,7 @@
             <form id="researchLevelForm" class="research-editor-form">
               <label>等級<input type="number" min="1" step="1" id="researchEditLevel" value="1" required></label>
               <label>時間（小時）<input type="number" min="0" step="any" id="researchEditHours"></label>
-              <label>速度增加（%）<input type="number" min="0" step="any" id="researchEditSpeed"></label>
+              <label>本次升級新增研發速度（%）<input type="number" min="0" step="any" id="researchEditSpeed"></label>
               <label>材料<input type="text" id="researchEditMaterials" placeholder="材料 × 2、其他材料 × 3" maxlength="240"></label>
               <button type="submit">儲存這級資料</button>
             </form>
@@ -136,9 +136,10 @@
           <div><span>升級次數</span><strong id="researchTotalSteps">0</strong></div>
         </div>
         <div class="research-options">
-          <label for="researchInitialSpeed">起始研發速度加成（%）</label>
-          <input type="number" min="0" step="any" id="researchInitialSpeed" value="0">
+          <label for="researchInitialSpeed">手填起始研發速度總值（%）</label>
+          <input type="number" min="0" step="any" id="researchInitialSpeed" placeholder="自動" aria-describedby="researchSpeedSummary">
         </div>
+        <p id="researchSpeedSummary" class="research-note"></p>
         <p id="researchPlanStatus" role="status">選擇科技並設定目標等級。</p>
         <h3>研究順序與材料</h3>
         <p class="research-note">一次只能研究一項科技。完成目前升級後，才能開始下一項科技或繼續升同一項。排程會先安排增加研發速度的科技及其前置。完成升級後，速度加成才用於後續研究。</p>
