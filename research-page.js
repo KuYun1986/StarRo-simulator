@@ -269,8 +269,8 @@
       const speed = speedAtLevel(selected,rank,state.notes);
       const knownMaterials = materials?.map(([name,count])=>name+' × '+format.format(count));
       const materialText = materials===null ? '待確認' : [...knownMaterials,...(materialNote?[materialNote]:[])].join('、')||'無';
-      const effectText = utility ?? (combat===null || (selected.utility && rank>selected.times.length)?'待確認':
-        combat.length?combat.map(combatText).join('、'):'—');
+      const effectText = utility ?? (combat?.length ? combat.map(combatText).join('、')
+        : combat===null || (selected.utility && rank>selected.times.length) ? '待確認' : '—');
       appendRow(body,[rank,duration(minutes),effectText,speed?'+'+format.format(speed)+'%':'—',materialText]);
     }
   }
