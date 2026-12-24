@@ -39,26 +39,35 @@
   }
 
   function resolveCritical({requested,forced,full,magicEnabled,mode}){
+    if(requested==='none')return {active:false,formula:'none'};
     const active = Boolean(requested || forced || magicEnabled);
     const formula = requested || (forced ? (full ? 'crit' : 'skill')
       : full && (active || mode==='physical') ? 'crit' : '');
     return {active,formula};
   }
 
-  function magicDefense(mdef,ignorePercent){
+  function hardDefense(defense,ignorePercent,base){
     const ignore = Math.min(100,Math.max(0,ignorePercent));
-    const effective = Math.trunc(Math.max(0,mdef)*(100-ignore)/100);
-    return {ignore,effective,multiplier:(1000+effective)/(1000+10*effective)};
+    const effective = Math.trunc(Math.max(0,defense)*(100-ignore)/100);
+    return {ignore,effective,multiplier:(base+effective)/(base+10*effective)};
+  }
+
+  const magicDefense = (mdef,ignorePercent)=>hardDefense(mdef,ignorePercent,1000);
+  const defaultTargetDefense = 50;
+
+  function damageCriticalFactors(values,base){
+    return values.criticalMode==='none' ? {crit:1,crate:1}
+      : criticalFactors(values.crit,values.crate,values.criticalMode,base);
   }
 
   function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1,
-    mdefMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0}){
+    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
       return null;
     }
     const targetFactor = factor(values.element) * factor(values.rank) * factor(values.race) * factor(values.size);
-    const {crit,crate} = criticalFactors(values.crit,values.crate,values.criticalMode,values.criticalMode?140:100);
+    const {crit,crate} = damageCriticalFactors(values,values.criticalMode?140:100);
     const sharedFactor = crit * crate * factor(values.final);
     const attackFactor = mode === 'magic'
       ? factor(values.matkPercent) * targetFactor * factor(values.elementMagic) * factor(values.smatk)
@@ -66,7 +75,7 @@
         factor(values.range) * factor(values.patk);
     const adjustedAttack = mode==='physical' ? attack-weaponAttack*(1-weaponSizeMultiplier) : attack;
     const before = adjustedAttack * attackFactor * sharedFactor * (skillPercent / 100) * extraMultiplier *
-      (mode==='magic' ? mdefMultiplier : 1);
+      (mode==='magic' ? mdefMultiplier : defMultiplier);
     return Number.isFinite(before) ? {before,after:postReductionHit(before,reduction)} : null;
   }
 
@@ -91,7 +100,7 @@
     ...finalGroups.map(([key,label]) => [key,label+'（%）',0])
   ];
 
-  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,meleeBonus=0,hitMultiplier=1,weaponSizeMultiplier=1}){
+  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,meleeBonus=0,hitMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1}){
     const {BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,allSkill,areaDamage} = inputs;
     if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,
       allSkill,areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
@@ -100,12 +109,12 @@
     const weapon = weaponAtk*(1+STR/200*5*0.05)*weaponSizeMultiplier+refineAtk;
     const back = (weapon+cardAtk)*(factor(values.element)*factor(values.race)*factor(values.rank)*
       factor(values.size)*factor(values.elementAttack)*factor(poison)+values.atkPercent/100);
-    const {crit,crate} = criticalFactors(values.crit,values.crate,values.criticalMode);
+    const {crit,crate} = damageCriticalFactors(values);
     const totalAtk = (front+back)*factor(values.patk)*factor(ranged ? values.range : meleeBonus)*crit;
     const skillDamage = totalAtk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
       factor(areaDamage)*crate;
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
-      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier;
+      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier*defMultiplier;
     return Number.isFinite(before) ? {
       before,after:postReductionHit(before,reduction),stages:[front,weapon,back,totalAtk,skillDamage,before]
     } : null;
@@ -118,7 +127,7 @@
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
     const weapon = weaponMatk+refineMatk;
     const back = weapon+equipmentMatk;
-    const {crit,crate} = criticalFactors(values.crit,values.crate,values.criticalMode,values.criticalMode?140:100);
+    const {crit,crate} = damageCriticalFactors(values,values.criticalMode?140:100);
     const totalMatk = (traitMatk+back)*factor(values.matkPercent)*factor(values.element)*factor(values.race)*
       factor(values.rank)*factor(values.size)*factor(values.elementMagic)*factor(values.smatk)*(critical?crit:1);
     const skillDamage = totalMatk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
@@ -1625,7 +1634,7 @@
     input.inputMode = 'decimal';
     input.value = '0';
     const label = labeledControl($('damagePanelValues'),text,input);
-    if(mode)label.dataset.damageMode = mode;
+    if(mode && !['patk','smatk'].includes(key))label.dataset.damageMode = mode;
   }
   for(const [key,text,initial,mode] of detailedFields){
     const input = persistable(document.createElement('input'),'detail-'+key);
@@ -1683,7 +1692,7 @@
 
   const elementBonusInputs = {physical:{},magic:{}};
   for(const [element,label] of Object.entries(attackElements)){
-    for(const id of ['damageAttackElement','damageConvertedElement','damageTargetElement','damageTrainingElement']){
+    for(const id of ['damageAttackElement','damageConvertedElement','damageTrainingElement']){
       $(id).add(new Option(label+'屬性',element));
     }
     for(const mode of ['physical','magic']){
@@ -1785,7 +1794,8 @@
 
   function setSavedFields(values){
     for(const input of savedFields){
-      const value = values?.[input.id];
+      const legacyElement = values?.damageTargetPreset==='' && Object.hasOwn(attackElements,values.damageTargetElement);
+      const value = input.id==='damageTrainingElement' && legacyElement ? values.damageTargetElement : values?.[input.id];
       const savedValue = input.id==='frontSlot7' && value===lifeCycle.family+'（依職業）' ? lifeCycle.family : value;
       if(input.type === 'checkbox'){
         if(typeof savedValue === 'boolean')input.checked = savedValue;
@@ -2770,17 +2780,6 @@
     const wrongPet = Boolean(equipmentInfo && petData && equipmentInfo.owner.id!==petId);
     $('damagePetNameField').hidden = petId!=='custom';
     $('damagePetVitField').hidden = petId!=='9163' || Boolean(allocated);
-    const morrocGear = frontProfiles.some(row=>frontItemId(row)==='420236' ||
-      (row.name==='鞋子' && !row.cards[0].disabled && resolveFrontCard(row,row.cards[0].value)==='27321'));
-    const capeId = frontItemId(frontProfiles.find(row=>row.name==='披肩'));
-    const badge = frontItemId(frontProfiles.find(row=>row.name==='飾品左'));
-    const armorId = frontItemId(frontProfiles.find(row=>row.name==='鎧甲'));
-    const weaponRow = frontProfiles.find(row=>row.name==='武器');
-    const weaponSizeCard = weaponRow.cards.some(card=>!card.disabled && ['300507','300520'].includes(card.value));
-    $('damageTargetSizeField').hidden = target.training || (!frontReference.families['龍甲'].includes(armorId) && !weaponSizeCard &&
-      !(mode==='physical' && (frontItemId(weaponRow) || comparison?.open && comparisonSlot.value==='武器')) &&
-      !(comparison?.open && comparisonSlot.value==='鎧甲'));
-    $('damageTargetRaceField').hidden = target.training || (petId!=='9185' && !morrocGear && !lifeCycle.capeBadgeSet(capeId,badge));
     $('damagePetInfo').hidden = !petData;
     $('damagePetInfo').textContent = petData ? '編號 '+petId+'・'+petData.description.join('。')+'。' : '';
     if(petData){
@@ -2859,10 +2858,9 @@
     const critical = resolveCritical({
       requested:$('damageCriticalFormula').value,
       forced:stoneCrit==='技能爆擊石'||books.has('UR服飾魔法書(爆擊傷害)'),
-      full:stoneCrit==='爆擊傷害石'||fullFromBook,
-      magicEnabled:mode==='magic' && $('damageMagicCritical').checked,mode
+      full:stoneCrit==='爆擊傷害石'||fullFromBook,mode
     });
-    const requiredDefenses = new Set(mode==='magic' ? ['MDEF'] : []);
+    const requiredDefenses = new Set([mode==='magic' ? 'MDEF' : 'DEF']);
     for(const {el,name,stone,ur2,petIssue} of ur2Selections){
       const {defense,key,stackable} = ur2;
       let note = !applyGear.checked ? '暫停套用' : petIssue;
@@ -2870,7 +2868,7 @@
         if(defense && ur2.mode===mode)requiredDefenses.add(defense);
         const result = ur2StoneEffect(ur2,{
           mode,range,critical:critical.active,
-          defense:defense ? value($('damageTarget'+defense),NaN) : undefined,
+          defense:defense ? value($('damageTarget'+defense),defaultTargetDefense) : undefined,
           stacks:value(el.stacks,NaN)
         });
         note = result.note || (!stackable && seen.has(stone) ? '同名疊加待確認，試算先計一顆' : '');
@@ -2964,7 +2962,7 @@
       else records.push(source+'（請先勾選並套用該收藏）');
     }
     const context = {
-      mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
+      mode,attackRange:range,rank:target.rank,position:$('damageAttackPosition').value,
       area:$('damageAttackArea').value,element:target.element,race:target.race,size:target.size,
       attackElement,critical:critical.active
     };
@@ -3354,28 +3352,27 @@
   }
 
   function damageTarget(){
-    if($('damageTargetPreset').value==='training'){
-      return {training:true,element:$('damageTrainingElement').value,elementLevel:4,race:'formless',size:'medium'};
-    }
-    return {training:false,element:$('damageTargetElement').value,elementLevel:Number($('damageTargetElementLevel').value),
-      race:$('damageTargetRace').value,size:$('damageTargetSize').value};
+    return {element:$('damageTrainingElement').value,elementLevel:4,race:'formless',size:'medium',rank:'normal'};
   }
 
-  function calculateDamage({mode,detailed,allocated,reduction,range,attackElement,matchup,target},gear,stats,skill,front=frontProfiles){
+  function readPanelAttack(inputId){
+    const frontInput = $(inputId);
+    const rearInput = $(inputId+'Rear');
+    const hasRear = rearInput.value!=='' || rearInput.validity.badInput;
+    const hasInput = hasRear || frontInput.value!=='' || frontInput.validity.badInput;
+    const sum = hasInput && frontInput.validity.valid && rearInput.validity.valid
+      ? value(frontInput)+value(rearInput) : NaN;
+    return {hasRear,hasInput,sum};
+  }
+
+  function calculateDamage({mode,detailed,allocated,reduction,range,attackElement,matchup,target,attackPanel},gear,stats,skill,front=frontProfiles){
     const magic = mode==='magic';
     const {active:critical,formula:criticalMode} = gear.critical;
     const derived = allocated ? charPoints.traitPanel(allocated,stats) : null;
     const gearValue = key => gear.panel.get(key)||0;
     const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
-    const attackInputId = magic ? 'damageMatk' : 'damageAtk';
-    const attackInput = $(attackInputId);
-    const rearAttackInput = $(attackInputId+'Rear');
-    const hasRearAttack = rearAttackInput.value!=='' || rearAttackInput.validity.badInput;
-    const hasPanelAttack = hasRearAttack || attackInput.value!=='' || attackInput.validity.badInput;
-    const panelAttack = hasPanelAttack && attackInput.validity.valid && rearAttackInput.validity.valid
-      ? value(attackInput)+value(rearAttackInput) : NaN;
-    const measuredPanel = !detailed && hasRearAttack;
-    const baseAttack = hasPanelAttack ? panelAttack : magic ? matkBase+(gear.weapon.MATK||0) : NaN;
+    const measuredPanel = !detailed && attackPanel.hasRear;
+    const baseAttack = attackPanel.hasInput ? attackPanel.sum : magic ? matkBase+(gear.weapon.MATK||0) : NaN;
     const collection = collectionDamageValues(collectionTotals,mode,range);
     const fields = panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode);
     const values = Object.fromEntries(fields.map(([key]) => [
@@ -3394,8 +3391,10 @@
     }
     values.criticalMode = criticalMode;
     const weaponAtkBonus = gearValue('weaponAtkPercent')/100;
-    const targetMdef = magic ? value($('damageTargetMDEF')) : 0;
+    const targetMdef = magic ? value($('damageTargetMDEF'),defaultTargetDefense) : 0;
     const mdef = magicDefense(targetMdef,gearValue('ignoreMdef'));
+    const targetDef = mode==='physical' ? value($('damageTargetDEF'),defaultTargetDefense) : 0;
+    const def = hardDefense(targetDef,gearValue('無視全種族物理防禦%'),4000);
     const sizeRate = mode==='physical' && gear.weapon.id ? weaponReference.sizeRate(gear.weapon.id,target.size) : 100;
     const weaponSizeIgnored = Boolean(gearValue('ignoreWeaponSize'));
     const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
@@ -3405,7 +3404,7 @@
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+weaponAttackBonus;
     const attack = measuredPanel ? baseAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
-    const finalBonus = key => detailed && magic && !critical && key==='critFinal'
+    const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || detailed && magic)
       ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
     const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
     const extraMultiplier = finalGroupValues
@@ -3436,13 +3435,13 @@
     const detailArgs = {
       inputs:detailInputs,groups:finalGroupValues,
       values,skill,reduction,critical,ranged:range!=='近距離',meleeBonus:gearValue('range'),hitMultiplier:matchup.multiplier,
-      mdefMultiplier:mdef.multiplier,weaponSizeMultiplier
+      mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier
     };
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
       : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
-        mdefMultiplier:mdef.multiplier,weaponSizeMultiplier,
+        mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
         weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack});
     const dex = (allocated?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+stats.DEX;
     const int = (allocated?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+stats.INT;
@@ -3452,9 +3451,9 @@
     const aspd = readBattleAspd(gear.buffs,front);
     const timing = castTiming(gear.panel);
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
-    return {result,attack,attackInputId,attackBonus,baseAttack,hasPanelAttack,panelAttack,measuredPanel,matkBase,derived,collection,fields,values,
+    return {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
-      reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,sizeRate,appliedSizeRate};
+      reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
 
   function renderDamage(){
@@ -3466,9 +3465,9 @@
     for(const field of page.querySelectorAll('[data-damage-mode]')){
       field.hidden = field.dataset.damageMode!==mode || Boolean(allocated && field.hasAttribute('data-stat-plan-field'));
     }
-    $('damageAtkLabel').hidden = mode!=='physical' || detailed;
-    $('damageMatkLabel').hidden = !magic || detailed;
-    $('damagePanelAttackHint').hidden = detailed || !mode;
+    $('damagePanelAttacks').hidden = detailed;
+    $('damagePanelAttackHint').hidden = detailed;
+    $('damageDetailedAttackHint').hidden = !detailed;
     $('damageDetailedFields').hidden = !detailed;
     $('damageDetailedResults').hidden = !detailed;
     const finalLabel = detailed ? (magic ? '法終傷' : '物終傷') : '其他終傷';
@@ -3491,11 +3490,8 @@
     const fireBloom = magic && $('damageFireBloom').checked;
     const matchup = elementMatchup({
       attackElement,target:targetElement,targetLevel:target.elementLevel,
-      stoneActive:gear.elementCounterActive,fireBloom,trainingTarget:target.training
+      stoneActive:gear.elementCounterActive,fireBloom,trainingTarget:true
     });
-    $('damageTargetElementField').hidden = target.training;
-    $('damageTrainingElementField').hidden = $('damageTrainingTargetInfo').hidden = !target.training;
-    $('damageTargetElementLevelField').hidden = target.training || !gear.elementCounterActive || !knownTargetElement || targetElement==='neutral';
     const elementStatus = [attackElement ? '裝備增傷依'+attackElements[attackElement]+'屬性' : '請指定技能／武器屬性'];
     if(gear.elementCounterActive){
       elementStatus.push(!knownTargetElement ? '選擇目標屬性以計算屬剋石命中倍率'
@@ -3508,16 +3504,20 @@
     }
     $('damageElementStatus').textContent = elementStatus.join('。')+'。';
     const {active:critical,formula:criticalMode} = gear.critical;
-    const context = {mode,detailed,allocated,reduction,range,attackElement,matchup,target};
+    const atkPanel = readPanelAttack('damageAtk');
+    const matkPanel = readPanelAttack('damageMatk');
+    const attackPanel = magic ? matkPanel : atkPanel;
+    const context = {mode,detailed,allocated,reduction,range,attackElement,matchup,target,attackPanel};
     const stats = skillBonuses(gear.skill);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
-    const {result,attack,attackInputId,attackBonus,baseAttack,hasPanelAttack,panelAttack,measuredPanel,matkBase,derived,collection,fields,values,
+    const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
-      reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,sizeRate,appliedSizeRate} = calculated;
+      reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate} = calculated;
     renderTraitPanel(stats);
-    $(attackInputId+'Sum').value = Number.isFinite(panelAttack) ? displayNumber.format(panelAttack) : '—';
-    $('damageMatk').placeholder = magic && allocated && !measuredPanel ? '依配點自動計算' : '';
+    $('damageAtkSum').value = Number.isFinite(atkPanel.sum) ? displayNumber.format(atkPanel.sum) : '—';
+    $('damageMatkSum').value = Number.isFinite(matkPanel.sum) ? displayNumber.format(matkPanel.sum) : '—';
+    $('damageMatk').placeholder = allocated && !matkPanel.hasRear ? '依配點自動計算' : '';
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     const effectiveAttack = $('damageEffectiveAttack');
     const attackName = magic ? 'MATK' : 'ATK';
@@ -3531,16 +3531,16 @@
     renderEquipmentStats(mode,gear,scaledCrystals);
     const criticalStatus = $('damageCriticalStatus');
     if(mode){
-      const applies = !detailed || !magic || critical;
+      const applies = criticalMode!=='none' && (!detailed || !magic || critical);
       const criticalBase = detailed && !magic || criticalMode ? 140 : 100;
-      const {crit,crate} = criticalFactors(values.crit,values.crate,criticalMode,criticalBase);
+      const {crit,crate} = damageCriticalFactors(values,criticalBase);
       const label = criticalMode==='skill' ? '技爆版' : criticalMode==='crit' ? '爆傷版' : '依目前公式';
       criticalStatus.textContent = applies && Number.isFinite(crit) && Number.isFinite(crate)
         ? label+'・爆傷 ×'+displayCoefficient.format(crit)+'・C.RATE ×'+displayCoefficient.format(crate)
         : applies ? '請核對爆傷與 C.RATE。' : '本次以未爆擊試算。';
     }else criticalStatus.textContent = '';
     const matkOutput = $('damageMatkEstimate');
-    matkOutput.hidden = !magic || !allocated || (detailed ? Boolean($('detail-traitMatk').value) : hasPanelAttack);
+    matkOutput.hidden = !magic || !allocated || (detailed ? Boolean($('detail-traitMatk').value) : matkPanel.hasInput);
     if(!matkOutput.hidden)matkOutput.textContent = '配點素質 MATK '+displayNumber.format(matkBase+(derived?.MATK||0));
 
     $('damageActiveFormula').textContent = detailed
@@ -3580,10 +3580,15 @@
         appendTotal(totals,'effectiveMdef','有效硬 MDEF',mdef.effective);
         appendTotal(totals,'mdefMultiplier','魔防傷害倍率',mdef.multiplier*100,'%');
       }
+      if(mode==='physical' && (targetDef>0 || def.ignore)){
+        appendTotal(totals,'ignoreDef','無視 DEF',def.ignore,'%');
+        appendTotal(totals,'effectiveDef','有效硬 DEF',def.effective);
+        appendTotal(totals,'defMultiplier','物防傷害倍率',def.multiplier*100,'%');
+      }
       if(!magic && sizeRate!==100){
         appendTotal(totals,'weaponSizeRate','武器體型倍率'+(appliedSizeRate!==sizeRate?'（免除懲罰）':''),appliedSizeRate,'%');
       }
-      if(knownTargetElement && (gear.elementCounterActive || target.training && attackElement)){
+      if(knownTargetElement && (gear.elementCounterActive || attackElement)){
         appendTotal(totals,'hitElementEffectiveness',gear.elementCounterActive ? '屬剋石命中倍率' : '屬性命中倍率',matchup.effectiveness,'%');
       }
       if(matchup.fireBloomApplies)appendTotal(totals,'fireResistance','萬紫千紅火耐性',-100,'%');
@@ -3636,11 +3641,13 @@
     const recastChance = gearValue('recastChance');
     $('damageRecast').hidden = !result || !recastChance;
     $('damageRecastExpected').textContent = result && recastChance ? formatDamage(result.after*factor(recastChance)) : '';
-    $('damageMessage').textContent = result ? (collection.needsRange ? '選擇近／遠距類型以套用對應收藏。' : '')
+    const damageMessage = result ? (collection.needsRange ? '選擇近／遠距類型以套用對應收藏。' : '')
       : !mode ? '請選擇傷害類型。'
       : !Number.isFinite(detailed ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
       : !detailed && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
       : '請核對傷害面板數值。';
+    const gearMessage = applyGear.checked ? '' : '裝備加成與武器附魔目前關閉。';
+    $('damageMessage').textContent = [gearMessage,damageMessage].filter(Boolean).join(' ');
     renderCastComparison();
     renderEquipmentComparison(context,gear,calculated);
   }
@@ -3780,7 +3787,6 @@
       if(event.target.options.length===1)event.target.parentElement.hidden = true;
     }
     if(event.target.stacks)event.target.stacks.value='0';
-    if(event.target.id==='damageTargetPreset' && event.target.value==='training')reductionSelect.value = '99.93';
     if(event.target.checked && event.target.id==='damageSupport-bragi')$('damageSupport-sunset').checked = false;
     if(event.target.checked && event.target.id==='damageSupport-sunset')$('damageSupport-bragi').checked = false;
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
@@ -3788,7 +3794,7 @@
       refreshCollection();
       return;
     }
-    if(['damageAttackRange','damageTargetPreset','damageTrainingElement'].includes(event.target.id))previewRecommendation();
+    if(['damageAttackRange','damageTrainingElement'].includes(event.target.id))previewRecommendation();
     if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist') ||
@@ -3908,6 +3914,16 @@
   initEquipmentSearch();
   initStatScreenshot();
   if(comparison)initEquipmentComparison();
+  const panelLinks = [$('damageManualPanelLink'),$('damageDetailedAttackLink')];
+  for(const link of panelLinks){
+    link.addEventListener('click',()=>{page.querySelector(link.hash).open = true;});
+  }
+  const openPanelFromHash = ()=>{
+    const link = panelLinks.find(link=>link.hash===location.hash);
+    if(link)page.querySelector(link.hash).open = true;
+  };
+  window.addEventListener('hashchange',openPanelFromHash);
+  openPanelFromHash();
   readCharacterPlan();
   syncSkillCooldown();
   refreshCollection();

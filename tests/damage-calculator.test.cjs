@@ -426,6 +426,9 @@ test('an explicit skill critical formula takes precedence and applies each facto
   check(result.before,normal.before*1.4*1.9);
   assert.deepEqual(resolveCritical({forced:true,full:false,mode:'magic'}),{active:true,formula:'skill'});
   assert.deepEqual(resolveCritical({forced:false,full:true,mode:'magic'}),{active:false,formula:''});
+  assert.deepEqual(resolveCritical({requested:'none',forced:true,full:true,mode:'magic'}),{active:false,formula:'none'});
+  const withoutCritical = damageEstimate({...base,mode:'magic',values:{...base.values,crit:60,crate:50,criticalMode:'none'}});
+  check(withoutCritical.before,normal.before);
 });
 
 test('UR2 Lv.3 bonuses follow the stone conditions and verified caps', () => {
