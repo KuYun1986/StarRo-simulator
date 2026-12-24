@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           SITE="https://kuyun1986.github.io/StarRo-simulator/"
           files=(index.html collection.html collection-cloud.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-reference-lookup.js catalog-twro-item-descriptions.js equipment-search.js data/twro-equipment-index.json data/twro-equipment-descriptions.json catalog-exchange-planner.js identify.html cms-definitions.js front-cms.js admin-fullcms.js shadow.html skills.html weapon-skill-energies.js skill-multipliers.js skill-multipliers.css character-stat-points.js character-stat-calculator.js character-stat-calculator.css catalog-simulation.css damage.html damage.css damage-calculator.js damage-talisman-enchants.js damage-shoe-enchants.js damage-recommended-loadouts.js damage-weapon-reference.js damage-loadout-effects.js privacy.html terms.html starro-official-equipment.js front-gear-reference.js shadow-crystal-data.js shadow-enchant-reference.js collection-simulation-core.js rune-monument-data.js auction-needle-data.js huajin-affix-data.js equipment-affix-data.js pet-equipment-affixes.js pet-equipment-identify.js assets/damage-classes.webp assets/damage-fourth-classes.webp CASH.html admin.html admin-enhancements.js starro-config.js starro-polish.css starro-global-navigation.js starro-global-navigation.css monsters.html monsters.js monsters.css data/monsters/re.json data/monsters/pre-re.json)
-          files+=(skill-cooldown-reference.js damage-point-buffs.js)
+          files+=(skill-cooldown-reference.js damage-point-buffs.js research.html research.css research-planner.js research-page.js)
           for file in "${files[@]}"; do
             url="${SITE}${file}"
             if [ "$file" = "index.html" ]; then url="$SITE"; fi
@@ -106,7 +106,7 @@ jobs:
       - name: Test strict LT source matching and official effect data
         run: node --test tests/equipment-enrichment.test.cjs tests/collection-simulation-core.test.cjs tests/collection-export.test.cjs tests/catalog-gacha.test.cjs tests/catalog-exchange-planner.test.cjs
       - name: Run materials regression tests
-        run: node --test tests/service-config-regression.test.cjs tests/damage-calculator.test.cjs tests/pet-equipment-affixes.test.cjs tests/auction-needle.test.cjs
+        run: node --test tests/service-config-regression.test.cjs tests/damage-calculator.test.cjs tests/pet-equipment-affixes.test.cjs tests/auction-needle.test.cjs tests/research-planner.test.cjs
       - name: Run Chromium desktop/mobile acceptance tests
         run: node tests/browser-acceptance.cjs
       - name: Check public Pages deployment (informational)
