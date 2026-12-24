@@ -38,15 +38,15 @@ details.admin-details{margin-top:12px;border:1px solid #28323e;border-radius:11p
 @media(max-width:900px){.cash-price-head{display:none}.cash-price-row{grid-template-columns:1fr 1fr}.cash-price-row .field:first-child{grid-column:1/-1}.cash-price-row .btn{align-self:end}}
 </style>
 <script src="auction-needle-data.js?v=weighted-pools"></script>
-<script src="supabase-config.js"></script><script src="starro-config.js?v=auction-weights"></script><script src="cms-definitions.js?v=20261223-pet-card"></script>
+<script src="supabase-config.js"></script><script src="starro-config.js?v=auction-weights"></script><script src="cms-definitions.js?v=craft-atlas"></script>
 <link rel="stylesheet" href="admin-enhancements.css"><link rel="stylesheet" href="admin-fullcms.css">
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
 <link rel="stylesheet" href="catalog-admin.css?v=20261125">
 <link rel="stylesheet" href="starro-gallery-unified.css?v=20261125-light">
 <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
-<link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
-<script defer src="starro-global-navigation.js?v=test-damage"></script>
-<link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
+<link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
+<script defer src="starro-global-navigation.js?v=craft-atlas"></script>
+<link rel="stylesheet" href="starro-contrast-aa.css?v=craft-atlas">
 </head>
 <body>
 <nav class="starro-global-nav starro-global-nav--admin" data-starro-unified-nav aria-label="全站分區導覽">
@@ -55,12 +55,13 @@ details.admin-details{margin-top:12px;border:1px solid #28323e;border-radius:11p
 <a href="enchant.html">✨ 附魔區</a>
 <a href="identify.html">🔍 洗詞鑑定區</a>
 <a href="collection.html">📚 收藏專區</a>
-<a href="equipment.html">💰 裝備成本區</a>
+<a href="encyclopedia.html">📖 圖鑑區</a>
+<a href="equipment.html">💰 治裝區</a>
+<a href="guyun.html">🔨 古雲代敲</a>
 <a href="CASH.html">💳 現金區</a>
 <a href="shadow.html">💎 影子區</a>
 <a href="damage.html">⚔️ 測傷區</a>
 <a href="skills.html">⚔️ 技能區</a>
-<a href="monsters.html">👹 怪物圖鑑</a>
 <a href="research.html">🔬 科技區</a>
 <a href="admin.html" aria-current="page">🔐 管理後台</a>
 </nav>
@@ -651,7 +652,7 @@ $('#saveAllBtn').onclick=()=>saveAll();$('#historyBtn').onclick=showVersionHisto
 const s=sb();if(s.url&&s.anonKey)$('#cloudSetupWarn').classList.add('hidden');
 try{const saved=JSON.parse(sessionStorage.getItem('starro_admin_session')||'null');if(saved?.access_token&&s.url&&s.anonKey){cloudSession=saved;loadRemoteForAdmin().then(()=>showApp(true)).catch(()=>sessionStorage.removeItem('starro_admin_session'));}}catch(e){}
 </script>
-<script src="admin-enhancements.js?v=20261217-daily"></script><script src="admin-fullcms.js?v=20261223-pet-card"></script><script src="admin-polish.js?v=20261125"></script><script src="catalog-reference-data.js?v=20261125-full"></script>
+<script src="admin-enhancements.js?v=craft-atlas"></script><script src="admin-fullcms.js?v=20261223-pet-card"></script><script src="admin-polish.js?v=20261125"></script><script src="catalog-reference-data.js?v=20261125-full"></script>
 <script src="catalog-reference-lookup.js?v=20261125-full"></script>
-<script src="catalog-admin.js?v=20261125"></script><script src="catalog-equipment-admin.js?v=20261125"></script>
+<script src="catalog-admin.js?v=20261125"></script><script src="catalog-equipment-admin.js?v=craft-atlas"></script>
 </body></html>

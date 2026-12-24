@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
  }catch(e){res.writeHead(500);res.end(String(e));}
 });
 const pages=['index.html','game.html','enchant.html','identify.html','collection.html',
- 'catalog.html','equipment.html','CASH.html','shadow.html','skills.html','damage.html','monsters.html','research.html','admin.html'];
+ 'catalog.html','encyclopedia.html','equipment-atlas.html','equipment.html','guyun.html','CASH.html','shadow.html','skills.html','damage.html','monsters.html','research.html','admin.html'];
 function summarize(out,file,mode,state,axeResult){
  const problems=axeResult.violations.flatMap(v=>v.nodes.map(n=>({
   id:v.id,impact:v.impact,page:file,mode,state,
@@ -107,6 +107,13 @@ async function clickIf(p,selector){
     }else if(file==='identify.html'){
      await p.locator('#petAffixPools details').first().locator('summary').click();
      await runAxe(p,report,file,mode,'pet-affix-pool');
+    }else if(file==='equipment-atlas.html'){
+     await p.locator('#catalogSlotLabel').click();
+     await runAxe(p,report,file,mode,'equipment-filters');
+     await p.locator('#catalogSlotLabel').click();
+     await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
+     await p.locator('button[data-action="equipment"]').first().click();
+     await runAxe(p,report,file,mode,'equipment-detail');
     }else if(file==='monsters.html'){
      await p.locator('#monsterSearch').fill('波利');
      await p.locator('[data-monster-id="1002"]').click();

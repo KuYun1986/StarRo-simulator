@@ -14,11 +14,11 @@
     {key:'enchant', icon:'✨', label:'附魔區', href:'enchant.html', visible:true, note:'龍甲 / 善惡 / 時光靴'},
     {key:'identify', icon:'🔍', label:'洗詞鑑定區', href:'identify.html', visible:true, note:'華金兩種 / 競標針'},
     {key:'collection', icon:'📚', label:'收藏區', href:'collection.html', visible:true, note:'收藏圖鑑'},
-    {key:'equipment', icon:'💰', label:'裝備成本區', href:'equipment.html', visible:true, note:'材料價格 / 成本試算'},
+    {key:'equipment', icon:'💰', label:'治裝區', href:'equipment.html', visible:true, note:'裝備材料價格與製作成本'},
     {key:'cash', icon:'💳', label:'現金區', href:'CASH.html', visible:true, note:'儲值級距 / 紅利'},
     {key:'shadow', icon:'💎', label:'影子區', href:'shadow.html', visible:true, note:'影子結晶 / 試算'}
   ];
-  const DEFAULT_SHADOW = { enabled:true, title:'影子裝備實驗室', desc:'影子結晶、升級素質與原有傷害倍率比較統一成實驗室風格。', side:'影子區適合後續再加更多圖表或職業預設模板，現在先把整體視覺統一成同一套 RO 風。', action1Text:'💰 前往裝備成本區', action1Href:'equipment.html', action2Text:'🔐 管理後台', action2Href:'admin.html' };
+  const DEFAULT_SHADOW = { enabled:true, title:'影子裝備實驗室', desc:'影子結晶、升級素質與原有傷害倍率比較統一成實驗室風格。', side:'影子區適合後續再加更多圖表或職業預設模板，現在先把整體視覺統一成同一套 RO 風。', action1Text:'💰 前往治裝區／古雲代敲', action1Href:'equipment.html', action2Text:'🔐 管理後台', action2Href:'admin.html' };
 
   function esc(s){return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function clone(v){return JSON.parse(JSON.stringify(v));}
@@ -184,14 +184,14 @@
   function renderAdminHome(){
     const panel = ensurePanel('adminHome','prepend'); if(!panel) return;
     panel.innerHTML = `
-      <div class="panel-head"><div><h2>🏠 主頁總覽</h2><div class="muted">後台已依照主頁順序重新整理成一條主流程：主頁 → 遊戲區 → 附魔區 → 洗詞鑑定區 → 收藏區 → 裝備成本區 → 現金區 → 影子區，並額外加入同步中心與前台導覽設定。</div></div><div class="spacer"></div>${panelToolsHtml('adminHome')}</div>
+      <div class="panel-head"><div><h2>🏠 主頁總覽</h2><div class="muted">後台已依照主頁順序重新整理成一條主流程：主頁 → 遊戲區 → 附魔區 → 洗詞鑑定區 → 收藏區 → 治裝區／古雲代敲 → 現金區 → 影子區，並額外加入同步中心與前台導覽設定。</div></div><div class="spacer"></div>${panelToolsHtml('adminHome')}</div>
       <div class="home-grid">
         <div class="home-card"><h3><span class="home-order-badge">1</span> 🧭 主頁導覽設定</h3><p>管理前台上方導覽列名稱、順序、顯示開關。儲存後前台重新整理就會套用。</p><div class="home-actions"><button class="btn primary" data-open="homeConfig">打開主頁導覽設定</button><a class="front-link" href="index.html" target="_blank">開啟前台主頁</a></div></div>
         <div class="home-card"><h3><span class="home-order-badge">2</span> 🎮 遊戲區</h3><p>${esc(featureSummary('game'))}</p><div class="home-actions"><button class="btn blue" data-open="game">打開遊戲區後台</button><a class="front-link" href="game.html" target="_blank">開啟前台頁面</a></div></div>
         <div class="home-card"><h3><span class="home-order-badge">3</span> ✨ 附魔區</h3><p>附魔區底下分成三個實際可編輯功能：龍甲、善惡武器、時光靴。</p><div class="home-sub-actions"><button class="btn" data-open="dragon">🐉 龍甲</button><button class="btn" data-open="evilWeapon">⚔️ 善惡</button><button class="btn" data-open="timeBoot">💎 時光靴</button></div><div class="front-links"><a class="front-link" href="enchant.html" target="_blank">開啟附魔區前台</a></div></div>
         <div class="home-card"><h3><span class="home-order-badge">4</span> 🔍 洗詞鑑定區</h3><p>洗詞鑑定區底下分成華金鎧甲/鞋、華金耳環/飾品、競標針三塊後台編輯。</p><div class="home-sub-actions"><button class="btn" data-open="huajinArmor">🔥 華金鎧甲/鞋</button><button class="btn" data-open="huajinAccessory">💎 華金耳環/飾品</button><button class="btn" data-open="auctionNeedle">🪡 競標針</button></div><div class="front-links"><a class="front-link" href="identify.html" target="_blank">開啟洗詞鑑定前台</a></div></div>
         <div class="home-card"><h3><span class="home-order-badge">5</span> 📚 收藏區</h3><p>${esc(featureSummary('collection'))}</p><div class="home-actions"><button class="btn blue" data-open="collection">打開收藏區後台</button><a class="front-link" href="collection.html" target="_blank">開啟前台頁面</a></div></div>
-        <div class="home-card"><h3><span class="home-order-badge">6</span> 💰 裝備成本區</h3><p>${esc(featureSummary('equipment'))}</p><div class="home-actions"><button class="btn blue" data-open="equipment">打開裝備成本後台</button><a class="front-link" href="equipment.html" target="_blank">開啟前台頁面</a></div></div>
+        <div class="home-card"><h3><span class="home-order-badge">6</span> 💰 治裝區／古雲代敲</h3><p>${esc(featureSummary('equipment'))}</p><div class="home-actions"><button class="btn blue" data-open="equipment">打開裝備成本後台</button><a class="front-link" href="equipment.html" target="_blank">開啟前台頁面</a></div></div>
         <div class="home-card"><h3><span class="home-order-badge">7</span> 💳 現金區</h3><p>${esc(featureSummary('cash'))}</p><div class="home-actions"><button class="btn blue" data-open="cash">打開現金區後台</button><a class="front-link" href="CASH.html" target="_blank">開啟前台頁面</a></div></div>
         <div class="home-card"><h3><span class="home-order-badge">8</span> 💎 影子區</h3><p>現在影子區已經有自己的後台設定頁，可編輯前台標題、說明、GM 提示與快捷按鈕。</p><div class="home-actions"><button class="btn blue" data-open="shadowHub">打開影子區後台</button><a class="front-link" href="shadow.html" target="_blank">開啟前台頁面</a></div></div>
         <div class="home-card"><h3><span class="home-order-badge">9</span> 🔄 同步中心</h3><p>所有物價、機率與設定更新完成後，最後到這裡匯出 JSON，同步給 ChatGPT。</p><div class="home-actions"><button class="btn primary" data-open="syncCenter">打開同步中心</button><a class="front-link" href="admin.html" target="_blank">重新開啟後台</a></div></div>
@@ -329,7 +329,7 @@
       {key:'huajinAccessory', icon:'💎', name:'洗詞鑑定區｜華金耳環/飾品', summary:()=>featureSummary('huajinAccessory'), pill:'洗詞鑑定'},
       {key:'auctionNeedle', icon:'🪡', name:'洗詞鑑定區｜競標針', summary:()=>featureSummary('auctionNeedle'), pill:'洗詞鑑定'},
       {key:'collection', icon:'📚', name:'收藏區', summary:()=>featureSummary('collection'), pill:'前台頁面'},
-      {key:'equipment', icon:'💰', name:'裝備成本區', summary:()=>featureSummary('equipment'), pill:'前台頁面'},
+      {key:'equipment', icon:'💰', name:'治裝區／古雲代敲', summary:()=>featureSummary('equipment'), pill:'前台頁面'},
       {key:'cash', icon:'💳', name:'現金區', summary:()=>featureSummary('cash'), pill:'前台頁面'},
       {key:'shadowHub', icon:'💎', name:'影子區', kind:'custom', summary:'可編輯影子區標題、說明、GM 提示與快捷按鈕。', pill:'前台控制'}
     ]},

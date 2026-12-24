@@ -6,15 +6,24 @@
 <meta name="theme-color" content="#e8eff3">
 <title>繁星收藏專區｜StarRo</title>
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
-<link rel="stylesheet" href="catalog.css?v=collection-usage">
+<link rel="stylesheet" href="catalog.css?v=craft-atlas-aa">
 <script src="supabase-config.js"></script>
 <script src="starro-official-equipment.js?v=20261125-verified3"></script>
 <script src="starro-config.js"></script>
 <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-sources-readability">
-<link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
-<script defer src="starro-global-navigation.js?v=test-damage"></script>
+<link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
+<script defer src="starro-global-navigation.js?v=craft-atlas"></script>
 <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
 <link rel="stylesheet" href="catalog-simulation.css?v=20261210-completion">
+<script>
+  (() => {
+    const url = new URL(location.href);
+    if (url.searchParams.get('tab') === 'equipment') {
+      url.searchParams.delete('tab');
+      location.replace(new URL('equipment-atlas.html'+url.search+url.hash,url));
+    }
+  })();
+</script>
 </head>
 <body>
 <main class="catalog-app">
@@ -27,12 +36,13 @@
 <a href="enchant.html">✨ 附魔區</a>
 <a href="identify.html">🔍 洗詞鑑定區</a>
 <a href="collection.html" aria-current="page">📚 收藏專區</a>
-<a href="equipment.html">💰 裝備成本區</a>
+<a href="encyclopedia.html">📖 圖鑑區</a>
+<a href="equipment.html">💰 治裝區</a>
+<a href="guyun.html">🔨 古雲代敲</a>
 <a href="CASH.html">💳 現金區</a>
 <a href="shadow.html">💎 影子區</a>
 <a href="damage.html">⚔️ 測傷區</a>
 <a href="skills.html">⚔️ 技能區</a>
-<a href="monsters.html">👹 怪物圖鑑</a>
 <a href="research.html">🔬 科技區</a>
 <a href="admin.html">🔐 管理後台</a>
 </nav>
@@ -68,9 +78,7 @@
    <button type="button" id="catalogTabCollection" role="tab" aria-selected="false">📚 收藏</button>
    <button type="button" id="catalogTabSpecial" role="tab" aria-selected="false">💎 特殊收藏</button>
    <button type="button" id="catalogTabGacha" role="tab" aria-selected="false">🎁 轉蛋道具</button>
-   <button type="button" id="catalogTabEquipment" role="tab" aria-selected="false">🧰 裝備百科</button>
   </div>
-  <a class="catalog-monster-entry" href="monsters.html">怪物圖鑑</a>
   <div id="catalogGachaChannel" class="catalog-view-switch" role="group" aria-label="轉蛋類別" hidden>
    <button type="button" data-channel="shop" aria-pressed="true">🥚普通轉蛋</button>
    <button type="button" data-channel="red" aria-pressed="false">🔴紅利轉蛋與XR</button>
@@ -147,12 +155,6 @@
     <div id="catalogSlots" class="catalog-filter-menu__options" role="group" aria-label="勾選裝備分類"></div>
    </details>
   </div>
-  <div id="catalogWeaponSeries" class="catalog-view-switch" role="group" aria-label="武器系列" hidden>
-   <button type="button" data-series="" aria-pressed="true">全部系列</button>
-   <button type="button" data-series="懺悔武器" aria-pressed="false">懺悔武器</button>
-   <button type="button" data-series="神話武器" aria-pressed="false">神話武器</button>
-   <button type="button" data-series="善惡武器" aria-pressed="false">善惡武器</button>
-  </div>
   <div id="catalogSearchSummary" class="catalog-search-summary" aria-live="polite"></div>
   <div class="catalog-network-search"><span>站內找不到？可直接查詢其他 RO 道具資料。</span><a id="catalogOnlineSearch" href="https://www.divine-pride.net/database/item" target="_blank" rel="noopener noreferrer">🌐 搜尋網路裝備資訊</a></div>
   <fieldset id="catalogJroUsage" class="catalog-jro-usage" hidden>
@@ -197,7 +199,7 @@
 <script src="catalog-gacha.js?v=20261223-bonus-order"></script>
 <script src="catalog-exchange-planner.js?v=20261213-pool-art"></script>
 <script src="equipment-search.js?v=20261224"></script>
-<script src="catalog.js?v=collection-usage"></script>
+<script src="catalog.js?v=craft-atlas"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script src="collection-cloud.js?v=research-backup"></script>
 <footer style="max-width:1460px;margin:24px auto;padding:14px 20px;text-align:center;color:#294657;background:#f1f6f8;border:1px solid #c4d5dc;border-radius:12px;font:14px/1.8 system-ui,sans-serif">StarRo 繁星收藏專區｜<a style="color:#174d70" href="privacy.html">隱私權政策</a>｜<a style="color:#174d70" href="terms.html">服務條款</a></footer>

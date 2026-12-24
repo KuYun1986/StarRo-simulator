@@ -213,3 +213,31 @@ body .catalog-app .catalog-exchange__fields :is(input,select,textarea){
 #catalogRankOptions label[hidden]{display:none}
 
 .catalog-monster-entry{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:6px 12px;border:1px solid #9ebbc5;border-radius:8px;color:#174d70;background:#eff6f8;font-weight:750}
+
+.atlas-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+body .catalog-app .atlas-directory-link {
+  display: block;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid #c5d6df;
+  border-radius: 16px;
+  background: #f7fafb;
+  color: #23465c;
+  text-decoration: none;
+}
+body .catalog-app .atlas-directory-link:hover {
+  background: #edf5f7;
+  border-color: #7198ab;
+}
+.atlas-directory-link h2 { margin: 0 0 8px; font-size: 1.35rem; }
+.atlas-directory-link p { margin: 0; line-height: 1.65; }
+.catalog-card--equipment .catalog-notpicked { color: #4d6676; }
+body[data-equipment-atlas] #catalogWeaponSeries button[aria-pressed="true"] {
+  background: #dcebe4 !important;
+  border-color: #799b90 !important;
+  color: #264f44 !important;
+}

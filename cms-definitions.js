@@ -28,7 +28,7 @@
     collection:{file:'collection.html',label:'收藏專區',icon:'📚',title:'⭐ 繁星收藏專區',subtitle:'',blockMode:'selectors',blocks:[
       ['toolbar','收藏工具列','.wrap > .toolbar'],['subcats','子分類','.wrap > .subcats'],['special','自選特定分類','.wrap > .special-box'],['jroMvp','JRO 附魔 × MVP 卡片查詢','#jroMvpBox'],['summary','收藏摘要','.wrap > .summary'],['owned','已選收藏總道具','.wrap > .req-summary-box|0'],['missing','已選收藏所缺道具','.wrap > .req-summary-box|1'],['layout','收藏清單 / 能力 / 計算機','.wrap > .layout']
     ]},
-    equipment:{file:'equipment.html',label:'裝備成本區',icon:'💰',title:'💰 繁星裝備成本區',subtitle:'',blocks:[
+    equipment:{file:'equipment.html',label:'治裝區／古雲代敲',icon:'💰',title:'💰 治裝區／古雲代敲',subtitle:'',blocks:[
       ['craft','🧰 裝備製作模擬'],['servicePrices','💲 代敲材料預設價格 (P)'],['pToRed','🧮 P➡️紅計算機'],['serviceFee','🔨 古雲代敲／代評費用試算']
     ]},
     cash:{file:'CASH.html',label:'現金區',icon:'💳',title:'💳 繁星現金區',subtitle:'比例計算｜儲值 X T ＝ X 紅＋商城點數',blocks:[

@@ -21,7 +21,7 @@ test('Bios default 12 stages and 19 materials are valid',()=>{
 test('High-level +16A -> +20S service totals',()=>{
   const got=sum(keys,[rules.refine['S-BOTH5'],rules.grade.S,rules.refine.S]);
   assert.deepEqual(got,{red:60,checks:44,bless:200,bigGold:30,smallGold:20,taffy:30,dust:270});
-  const src=read('equipment.html');
+  const src=read('guyun.html');
   assert.ok(src.includes('pushS(a,"敲+20","firstS")'));
   assert.ok(src.includes('pushS(a,"敲 S","secondS")'));
 });
