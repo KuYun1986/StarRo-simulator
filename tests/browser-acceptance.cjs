@@ -2856,36 +2856,95 @@ const server=http.createServer((req,res)=>{
         filled=await currentLevels();
         assert.equal(Object.keys(filled).length,59);
         assert.equal(filled.specialization,5);
-        assert.equal(filled.gemProcessing,10);
+        assert.equal(filled.cardCarving,5);
+        assert.equal(filled.gemProcessing,5);
         assert.equal(await tileColor('gemFactory'),'rgb(158, 210, 168)');
         assert.equal(await tileColor('productivity'),'rgb(209, 234, 217)');
         assert.match(await p.locator('#researchBulkStatus').textContent(),/生產力 Lv\. 1/);
         const dailyFactories=p.locator('#researchFactoryOutput tr');
         assert.equal(await dailyFactories.count(),8);
-        assert.match(await dailyFactories.filter({hasText:'鑄幣工廠'}).textContent(),/Zeny × 1,200,000,000/);
-        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*機率待確認/);
-        await p.locator('#researchCatalog [data-research-id="cardCarving"]').click();
-        await p.locator('#researchCurrent').selectOption('5');
-        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*王牌硬幣升級機率 5%.*期望額外 \+24/);
+        const coinRow=dailyFactories.filter({hasText:'鑄幣工廠'});
+        assert.equal(await coinRow.locator('td').last().textContent(),'1億元支票 × 12');
+        const levels=['Lv. 0','Lv. 1','Lv. 2','Lv. 3','Lv. 4','Lv. 5'];
+        for(const id of ['cardCarving','gemProcessing']){
+          await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
+          assert.deepEqual(await p.locator('#researchCurrent option').allTextContents(),levels);
+          assert.deepEqual(await p.locator('#researchTarget option').allTextContents(),levels);
+          assert.equal(await p.locator('#researchLevels tr').count(),5);
+        }
+        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480/);
+        const upgradeFactories=p.locator('#researchFactoryUpgrades tr');
+        assert.deepEqual(await upgradeFactories.locator('td:first-child').allTextContents(),['加工工廠','雕刻工廠']);
+        assert.match(await upgradeFactories.filter({hasText:'雕刻工廠'}).locator('td').last().textContent(),/480 次抽取.*王牌硬幣.*5%.*期望額外 24 個/);
         const carvingChances=p.getByRole('table',{name:'卡片雕刻工藝各級機率及期望值'});
-        assert.equal(await carvingChances.locator('tbody tr').count(),10);
+        assert.equal(await carvingChances.locator('tbody tr').count(),5);
         assert.deepEqual(await carvingChances.locator('tbody tr').first().locator('td').allTextContents(),['Lv. 1','1%','4.8']);
         const gemChances=p.getByRole('table',{name:'寶石加工各級機率及期望值'});
-        assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5','0.1%','0.24']);
-        assert.deepEqual(await gemChances.locator('tbody tr').nth(5).locator('td').allTextContents(),['Lv. 6','待確認','待確認']);
-        await p.locator('#researchCatalog [data-research-id="gemProcessing"]').click();
-        await p.locator('#researchCurrent').selectOption('5');
-        await p.getByRole('spinbutton',{name:'寶石工廠間數',exact:true}).fill('2');
-        await p.getByRole('spinbutton',{name:'鑄幣工廠間數',exact:true}).fill('0');
+        assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5（目前）','0.1%','0.24']);
+        assert.equal(await gemChances.locator('tbody tr').count(),5);
+        const gemCount=p.getByRole('combobox',{name:'寶石工廠間數',exact:true});
+        const coinCount=p.getByRole('combobox',{name:'鑄幣工廠間數',exact:true});
+        const processingCount=p.getByRole('combobox',{name:'加工工廠間數',exact:true});
+        const carvingCount=p.getByRole('combobox',{name:'雕刻工廠間數',exact:true});
+        assert.deepEqual(await gemCount.locator('option').allTextContents(),[
+          '不計入',...Array.from({length:200},(_,index)=>String(index+1))
+        ]);
+        await gemCount.selectOption('200');
+        await processingCount.selectOption('200');
+        assert.deepEqual(await gemChances.locator('tbody tr').last().locator('td').allTextContents(),['Lv. 5（目前）','0.1%','48']);
+        await gemCount.selectOption('10');
+        await processingCount.selectOption('5');
+        assert.equal(await processingCount.locator('option').last().textContent(),'10');
+        assert.match(await dailyFactories.filter({hasText:'寶石工廠'}).textContent(),/寶石工廠代幣 × 2,400/);
+        assert.match(await upgradeFactories.filter({hasText:'加工工廠'}).locator('td').last().textContent(),/1,200 次抽取.*期望額外 1\.2 個/);
+        await gemCount.selectOption('2');
+        await processingCount.selectOption('2');
+        await carvingCount.selectOption('0');
+        assert.match(await upgradeFactories.filter({hasText:'雕刻工廠'}).locator('td').last().textContent(),/0 次抽取.*期望額外 0 個/);
+        await carvingCount.selectOption('1');
         await p.getByRole('button',{name:'領取工廠',exact:true}).click();
         const claim=p.locator('#researchFactoryClaim');
-        assert.match(await claim.locator('#researchFactoryClaimDate').textContent(),/8 間工廠/);
-        assert.match(await claim.locator('#researchFactoryClaimItems').textContent(),/寶石工廠代幣480/);
-        assert.doesNotMatch(await claim.locator('#researchFactoryClaimItems').textContent(),/Zeny/);
-        assert.match(await claim.locator('#researchFactoryClaimBonus').textContent(),/UR\(1\) 寶箱0\.48/);
+        const claimItems=claim.locator('#researchFactoryClaimItems');
+        assert.deepEqual(await claimItems.locator('tr').first().locator('td').allTextContents(),['1億元支票','12']);
+        const gameCount=p.getByRole('combobox',{name:'遊戲工廠間數',exact:true});
+        const refineCount=p.getByRole('combobox',{name:'精煉工廠間數',exact:true});
+        await coinCount.selectOption('10');
+        await gameCount.selectOption('10');
+        await refineCount.selectOption('10');
+        for(const [name,item,count] of [
+          ['點數工廠','免費點數','6,000'],['轉蛋工廠','隨機商城轉蛋','600'],['寵物工廠','寵物工廠代幣','600']
+        ]){
+          const menu=p.getByRole('combobox',{name:name+'間數',exact:true});
+          assert.equal(await menu.locator('option').last().textContent(),'10');
+          await menu.selectOption('5');
+          assert.match(await claimItems.textContent(),new RegExp(item+name+count));
+        }
+        assert.match(await claim.locator('#researchFactoryClaimDate').textContent(),/10 間工廠/);
+        assert.deepEqual(await claimItems.locator('tr').first().locator('td').allTextContents(),['1億元支票','120']);
+        assert.match(await claimItems.textContent(),/小遊戲彩票7,200/);
+        await coinCount.selectOption('1');
+        await gameCount.selectOption('1');
+        await refineCount.selectOption('1');
+        await p.locator('#researchCatalog [data-research-id="coinFactory"]').click();
+        await p.locator('#researchCurrent').selectOption('1');
+        assert.equal(await coinRow.locator('td').last().textContent(),'1億元支票 × 1 ＋ Zeny × 2 千萬');
+        assert.deepEqual(await claimItems.getByRole('row').nth(1).locator('td').allTextContents(),['Zeny','2 千萬']);
+        await coinCount.selectOption('0');
+        assert.match(await claim.locator('#researchFactoryClaimDate').textContent(),/2 間工廠/);
+        assert.match(await claimItems.textContent(),/寶石工廠代幣480/);
+        assert.doesNotMatch(await claimItems.textContent(),/Zeny|支票/);
+        assert.deepEqual(await claim.locator('#researchFactoryClaimBonus tr').filter({hasText:'寶箱'}).locator('td').allTextContents(),[
+          'UR(1) 寶箱加工工廠','1 個','0.48 個'
+        ]);
+        assert.match(await claim.locator('#researchFactoryClaimBonus').textContent(),/王牌硬幣雕刻工廠/);
+        assert.equal(await processingCount.inputValue(),'2');
+        const gemChanceSection=gemChances.locator('..');
+        assert.match(await gemChanceSection.textContent(),/24 小時抽 480 次.*成功額外獲得 UR\(1\) 寶箱 × 1.*24 小時期望取得 0\.48 個/);
         assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5（目前）','0.1%','0.48']);
         await p.reload({waitUntil:'domcontentloaded'});
-        assert.equal(await p.getByRole('spinbutton',{name:'寶石工廠間數',exact:true}).inputValue(),'2');
+        assert.equal(await gemCount.inputValue(),'2');
+        assert.equal(await coinCount.inputValue(),'0');
+        assert.equal(await processingCount.inputValue(),'2');
         await p.locator('#researchResetCurrent').click();
         assert.equal(await dailyFactories.filter({hasText:'未啟用'}).count(),8);
         await p.locator('#researchCatalog [data-research-id="physical"]').click();
@@ -2957,8 +3016,22 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#researchPrerequisites').textContent(),/冒險 Lv\. 5.*寶石工廠 Lv\. 3/);
         assert.match(await p.locator('#researchLevels tr').last().textContent(),/32 天.*\+75%/);
         await p.locator('#researchCatalog [data-research-id="gemProcessing"]').click();
-        assert.match(await p.locator('#researchLevels tr').nth(4).textContent(),/UR寶石碎片 × 160/);
-        assert.match(await p.locator('#researchLevels tr').nth(5).textContent(),/待確認/);
+        assert.match(await p.locator('#researchLevels tr').last().textContent(),/UR寶石碎片 × 160/);
+        const targetMaterials=p.locator('#researchTargetMaterials');
+        await p.locator('#researchTarget').selectOption('2');
+        assert.match(await targetMaterials.textContent(),/UR寶石碎片 × 30/);
+        assert.match(await targetMaterials.textContent(),/祝福寶石兌換券 × 150/);
+        assert.match(await targetMaterials.textContent(),/工廠經營許可證 × 2/);
+        assert.match(await targetMaterials.textContent(),/材料待確認/);
+        await p.locator('#researchCatalog [data-research-id="gemFactory"]').click();
+        await p.locator('#researchCurrent').selectOption('5');
+        await p.locator('#researchCatalog [data-research-id="gemProcessing"]').click();
+        assert.deepEqual((await targetMaterials.locator('li').allTextContents()).sort(),['UR寶石碎片 × 30','工廠經營許可證 × 1']);
+        await p.locator('#researchCurrent').selectOption('2');
+        assert.equal(await targetMaterials.textContent(),'目前等級已達目標。');
+        await p.locator('#researchClearTargets').click();
+        assert.equal(await targetMaterials.isVisible(),false);
+        await p.locator('#researchResetCurrent').click();
         for(const id of ['treasure','duration']){
           await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
           await p.locator('#researchCurrent').selectOption('3');

@@ -2,7 +2,8 @@
   'use strict';
 
   const {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,
-    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction,factoryClaimTotals} = StarroResearchPlanner;
+    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,maxFactoryCount,
+    factoryDailyProduction,factoryClaimTotals} = StarroResearchPlanner;
   const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
@@ -286,7 +287,7 @@
     const body = $('researchLevels');
     body.replaceChildren();
     const goal = result.targets.get(selected.id)||0;
-    const count = Math.min(50,Math.max(selected.max||selected.times.length,goal,Number($('researchEditLevel').value),1));
+    const count = selected.max??Math.min(50,Math.max(selected.times.length,goal,Number($('researchEditLevel').value),1));
     const levels = new Set(Array.from({length:count},(_,index)=>index+1));
     for(const rank of Object.keys(state.notes[selected.id]?.levels||{}).map(Number)){
       if(selected.max===null || rank<=selected.max)levels.add(rank);
@@ -336,9 +337,35 @@
     toggle.textContent = showRecommended ? '返回原規劃順序' : '查看推薦順序';
   }
 
+  function renderMaterials(id,route,emptyMessage){
+    const materials = [...route.materialTotals].map(([name,count])=>name+' × '+format.format(count));
+    if(route.unknownMaterials)materials.push('另有 '+format.format(route.unknownMaterials)+' 步材料待確認。');
+    if(!materials.length)materials.push(route.messages.length ? '目前無法算出完整材料。' :
+      route.steps.length ? '不需要材料。' : emptyMessage);
+    $(id).replaceChildren(...materials.map(text=>{
+      const row = document.createElement('li');
+      row.textContent = text;
+      return row;
+    }));
+  }
+
+  function renderTargetMaterials(){
+    const level = levelNumber(state.target[selected.id],selected.max);
+    $('researchTargetMaterialSummary').hidden = level===0;
+    if(level===0)return;
+    const route = plan({current:state.current,target:{[selected.id]:level},notes:state.notes});
+    const status = route.messages.length ? route.messages.join('。')+'。' : [
+      route.ancestor.size && '已計入尚未完成的前置科技。',
+      route.uncertain.size && '有 '+format.format(route.uncertain.size)+' 項前置條件待確認。'
+    ].filter(Boolean).join(' ');
+    $('researchTargetMaterialStatus').textContent = status;
+    $('researchTargetMaterialStatus').hidden = !status;
+    renderMaterials('researchTargetMaterials',route,'目前等級已達目標。');
+  }
+
   function renderPlan(){
     const visiblePlan = (showRecommended && recommendation?.route) || result;
-    const {messages,steps,stepCount,materialTotals,nominal,actual,unknownTime,unknownMaterials,uncertain,
+    const {messages,steps,stepCount,nominal,actual,unknownTime,uncertain,
       requiredCharacterLevel,startingSpeed} = visiblePlan;
     $('researchSpeedSummary').textContent = '起始研發速度 '+format.format(startingSpeed)+'%'
       +(state.initialSpeedOverride===null ? '（依目前科技）。' : '（手填總值）。');
@@ -353,14 +380,7 @@
       unknownTime && '有 '+format.format(unknownTime)+' 步時間待確認，時間合計僅含已知資料',
       uncertain.size && '有 '+format.format(uncertain.size)+' 項前置條件待確認'
     ].filter(Boolean).join(' · ') : '選擇科技並設定目標等級。';
-    const materials = [...materialTotals].map(([name,count])=>name+' × '+format.format(count));
-    if(unknownMaterials)materials.push('另有 '+format.format(unknownMaterials)+' 步材料待確認。');
-    if(!materials.length)materials.push(steps.length?'不需要材料。':'目前沒有待升級的材料。');
-    $('researchMaterials').replaceChildren(...materials.map(text=>{
-      const row = document.createElement('li');
-      row.textContent = text;
-      return row;
-    }));
+    renderMaterials('researchMaterials',visiblePlan,'目前沒有待升級的材料。');
     const body = $('researchQueue');
     body.replaceChildren();
     if(!steps.length){
@@ -378,7 +398,14 @@
     heading.textContent = factory.upgradeName;
     const subtitle = document.createElement('p');
     subtitle.className = 'research-note';
-    subtitle.textContent = '24 小時抽 '+format.format(factory.amount)+' 次 · 成功額外獲得 '+factory.chances[0].item+' × 1';
+    const current = factory.chances.find(chance=>chance.level===factory.upgradeLevel);
+    subtitle.textContent = (current?'':'習得後每 ')+'24 小時抽 '+format.format(factory.upgradeDraws)+
+      ' 次 · 成功額外獲得 '+factory.chances[0].item+' × 1';
+    const summary = document.createElement('p');
+    summary.className = 'research-note';
+    summary.textContent = current ? '目前 Lv. '+current.level+' · 24 小時期望取得 '+
+      (current.expected===null ? '待確認' : expectedNumber.format(current.expected)+' 個')
+      : '目前未習得 · 24 小時期望取得 0 個';
     const table = document.createElement('table');
     table.setAttribute('aria-label',factory.upgradeName+'各級機率及期望值');
     const header = table.createTHead().insertRow();
@@ -398,8 +425,66 @@
       ]);
       row.classList.toggle('research-factory-current',current);
     }
-    block.append(heading,subtitle,table);
+    block.append(heading,subtitle,summary,table);
     return block;
+  }
+
+  function factoryDisplayItems(item,amount){
+    if(item!=='Zeny')return [[item,format.format(amount)]];
+    const chequeValue = 100_000_000;
+    const cheques = Math.floor(amount/chequeValue);
+    const remainder = amount%chequeValue;
+    const rows = [];
+    if(cheques)rows.push(['1億元支票',format.format(cheques)]);
+    if(remainder)rows.push([item,format.format(remainder/10_000_000)+' 千萬']);
+    return rows;
+  }
+
+  function factoryUpgrades(factories){
+    return ['gemFactory','cardFactory'].map(id=>factories.find(factory=>factory.id===id));
+  }
+
+  function renderFactoryCount(cell,id,name,count,limit=maxFactoryCount){
+    let select = cell.firstElementChild;
+    if(!select){
+      select = document.createElement('select');
+      select.dataset.factoryCount = id;
+      select.setAttribute('aria-label',name+'間數');
+      cell.append(select);
+    }
+    if(select.options.length!==limit+1){
+      select.replaceChildren(new Option('不計入',0),...Array.from({length:limit},(_,index)=>new Option(index+1,index+1)));
+    }
+    select.value = count;
+  }
+
+  function renderFactoryUpgrades(factories){
+    const body = $('researchFactoryUpgrades');
+    for(const factory of factoryUpgrades(factories)){
+      let row = body.querySelector('[data-factory="'+factory.upgradeId+'"]');
+      if(!row){
+        row = appendRow(body,[factory.upgradeFactoryName,'','','']);
+        row.dataset.factory = factory.upgradeId;
+      }
+      const rank = factory.chances.find(chance=>chance.level===factory.upgradeLevel);
+      row.cells[1].textContent = 'Lv. '+factory.upgradeLevel;
+      renderFactoryCount(row.cells[2],factory.upgradeId,factory.upgradeFactoryName,factory.upgradeCount,factory.count);
+      row.lastElementChild.textContent = rank ? format.format(factory.upgradeDraws)+' 次抽取' : '未習得';
+      const amount = document.createElement('small');
+      amount.className = 'research-factory-upgrade';
+      const prize = factory.chances[0].item;
+      const chance = rank?.chance==null ? '' : ' · 升級機率 '+effectNumber.format(rank.chance)+'%';
+      const expected = rank?.expected===null ? '待確認' : expectedNumber.format(rank?.expected??0)+' 個';
+      amount.textContent = prize+chance+' · 期望額外 '+expected;
+      row.lastElementChild.append(amount);
+    }
+  }
+
+  function appendFactorySource(cell,name){
+    const source = document.createElement('small');
+    source.className = 'research-factory-upgrade';
+    source.textContent = name;
+    cell.append(source);
   }
 
   function renderFactoryClaim(factories){
@@ -413,58 +498,51 @@
     body.replaceChildren();
     extra.replaceChildren();
     const today = new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
-    const active = factories.reduce((total,factory)=>total+(factory.amount?factory.count:0),0);
+    const active = factories.reduce((largest,factory)=>factory.amount ? Math.max(largest,factory.count) : largest,0);
     $('researchFactoryClaimDate').textContent = today+' · '+format.format(active)+' 間工廠 · 24 小時領取預估';
-    for(const [item,amount] of items)appendRow(body,[item,format.format(amount)]);
+    for(const [item,amount] of items){
+      const secondary = factories.find(factory=>factory.parent && factory.item===item);
+      for(const row of factoryDisplayItems(item,amount)){
+        const entry = appendRow(body,row);
+        if(secondary)appendFactorySource(entry.firstElementChild,secondary.name);
+      }
+    }
     if(!items.size){
       const row = appendRow(body,['目前未設定可領取的工廠。']);
       row.firstElementChild.colSpan = 2;
     }
-    for(const [item,expected] of bonuses)appendRow(extra,[item,expected===null?'待確認':expectedNumber.format(expected)]);
-    $('researchFactoryClaimBonusArea').hidden = !bonuses.size;
+    for(const factory of factoryUpgrades(factories)){
+      const item = factory.chances[0].item;
+      const expected = bonuses.has(item) ? bonuses.get(item) : 0;
+      const row = appendRow(extra,[item,'1 個',expected===null?'待確認':expectedNumber.format(expected)+' 個']);
+      appendFactorySource(row.firstElementChild,factory.upgradeFactoryName);
+    }
   }
 
   function renderFactoryProduction(){
     const body = $('researchFactoryOutput');
     const factories = factoryDailyProduction(state.current,state.factoryCounts);
-    for(const {id,name,level,count,item,amount,upgrade} of factories){
+    for(const {id,name,level,count,countLimit,item,amount} of factories){
       let row = body.querySelector('[data-factory="'+id+'"]');
       if(!row){
         row = appendRow(body,[name,'','','']);
         row.dataset.factory = id;
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.min = '0';
-        input.step = '1';
-        input.dataset.factoryCount = id;
-        input.setAttribute('aria-label',name+'間數');
-        row.cells[2].append(input);
       }
       row.cells[1].textContent = 'Lv. '+level;
-      row.cells[2].firstElementChild.value = count;
-      row.lastElementChild.textContent = amount?item+' × '+format.format(amount):'未啟用';
-      if(upgrade){
-        const bonus = document.createElement('small');
-        bonus.className = 'research-factory-upgrade';
-        bonus.textContent = upgrade.chance===null ? upgrade.item+'升級機率待確認'
-          : upgrade.item+'升級機率 '+effectNumber.format(upgrade.chance)+'% · 期望額外 +'+expectedNumber.format(upgrade.expected);
-        row.lastElementChild.append(bonus);
-      }
+      renderFactoryCount(row.cells[2],id,name,count,countLimit);
+      row.lastElementChild.textContent = amount ? factoryDisplayItems(item,amount)
+        .map(([name,count])=>name+' × '+count).join(' ＋ ') : '未啟用';
     }
+    renderFactoryUpgrades(factories);
     $('researchFactoryChances').replaceChildren(...factories.filter(factory=>factory.chances.length).map(renderFactoryChances));
     renderFactoryClaim(factories);
   }
 
-  $('researchFactoryOutput').addEventListener('change',event=>{
-    const input = event.target;
-    const id = input.dataset.factoryCount;
-    if(!id)return;
-    const previous = state.factoryCounts[id]??1;
-    const count = input.value==='' ? 0 : input.valueAsNumber;
-    if(!Number.isSafeInteger(count) || count<0){
-      input.value = previous;
-      return;
-    }
+  $('researchFactoryOutput').parentElement.addEventListener('change',event=>{
+    const select = event.target;
+    const id = select.dataset.factoryCount;
+    if(!id || select.selectedIndex<0)return;
+    const count = levelNumber(select.value,maxFactoryCount);
     const savedCounts = state.factoryCounts;
     state.factoryCounts = {...savedCounts,[id]:count};
     if(!save())state.factoryCounts = savedCounts;
@@ -487,6 +565,7 @@
     }
     renderCatalog();
     renderLevelSelectors();
+    renderTargetMaterials();
     renderInspector();
     renderCombatEditor();
     renderRecommendation();

@@ -97,9 +97,12 @@
 .research-level-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 .research-level-controls label { display: block; font-weight: 700; margin-bottom: 4px; }
 .research-level-controls select { min-width: 6rem; }
+.research-target-materials { margin-block: 12px; padding: 10px 12px; border: 1px solid #799ab2; border-radius: 8px; background: #f3f8fc; }
+.research-target-materials h3 { margin-block: 0 6px; }
+.research-target-materials ul { margin-block: 0; padding-inline-start: 1.4em; }
+.research-target-materials p { margin-block: 6px 0; }
 .research-table-scroll { overflow: auto; max-height: 36rem; }
 .research-queue-scroll { max-height: 32rem; }
-.research-factory input[data-factory-count] { width: 3.6rem; }
 .research-factory-claim { margin-block: 12px; padding: 8px 12px; border: 1px solid #799ab2; border-radius: 8px; }
 .research-factory-claim h3 { margin-block: 0 6px; }
 .research-factory-claim table + div { margin-top: 10px; }
