@@ -525,7 +525,7 @@ const server=http.createServer((req,res)=>{
       if(url==='identify.html'){
         const weaponChip=p.locator('#weaponChipCard[data-cms-key="weaponChip"]');
         const petWash=p.locator('#petEquipmentIdentifyCard[data-cms-key="petEquipmentIdentify"]');
-        await weaponChip.getByRole('heading',{name:'💠 武器指定晶片',exact:true}).waitFor();
+        await weaponChip.getByRole('heading',{name:'💠 武器終傷晶片',exact:true}).waitFor();
         await petWash.getByRole('heading',{name:'寵物鑑定',exact:true}).waitFor();
         assert.equal(await p.locator('.grid > .card[data-cms-key]').count(),14);
         const previousConfig=await p.evaluate(()=>{
@@ -544,7 +544,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#weaponIdentifyCard').isHidden());
         assert.ok(await petWash.getByRole('heading',{name:'寵物鑑定',exact:true}).isVisible());
         await p.evaluate(config=>window.StarroConfig.replace(config),previousConfig);
-        await weaponChip.getByRole('heading',{name:'💠 武器指定晶片',exact:true}).waitFor();
+        await weaponChip.getByRole('heading',{name:'💠 武器終傷晶片',exact:true}).waitFor();
         assert.ok(await p.locator('#weaponIdentifyCard').isVisible());
         await p.evaluate(()=>{Math.random=()=>0;});
         await weaponChip.getByRole('button',{name:'指定 1 次',exact:true}).click();
@@ -552,7 +552,7 @@ const server=http.createServer((req,res)=>{
         assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/全技能最終傷害/);
         assert.equal(await petWash.locator('#petAffixResult').textContent(),'尚未洗詞');
         const identifyShortcuts=p.getByRole('navigation',{name:'本頁功能快速導覽'});
-        assert.equal(await identifyShortcuts.getByRole('link',{name:'💠 武器指定晶片',exact:true}).getAttribute('href'),'#weaponChipCard');
+        assert.equal(await identifyShortcuts.getByRole('link',{name:'💠 武器終傷晶片',exact:true}).getAttribute('href'),'#weaponChipCard');
         assert.equal(await p.getByRole('link',{name:'寵物鑑定',exact:true}).count(),1);
         await identifyShortcuts.getByRole('link',{name:'寵物鑑定',exact:true}).click();
         await p.waitForURL('**/identify.html#petEquipmentIdentifyCard');
@@ -2016,10 +2016,16 @@ const server=http.createServer((req,res)=>{
         const weaponDetails=p.locator('#damageFrontSlots details').filter({hasText:'武器詞條'});
         await weaponDetails.locator('summary').click();
         assert.equal(await weaponDetails.getByRole('link',{name:'進階武器鑑定晶片'}).getAttribute('href'),'identify.html#weaponIdentifyCard');
+        assert.equal(await weaponDetails.getByRole('link',{name:'武器終傷晶片'}).getAttribute('href'),'identify.html#weaponChipCard');
         assert.equal(await weaponDetails.locator('select[data-affix-choice]:visible').count(),4);
         const weaponFirst=p.getByLabel('武器第 1 詞',{exact:true});
-        await weaponFirst.selectOption('MATK');
         const weaponMatk=p.getByLabel('武器第 1 詞數值',{exact:true});
+        assert.deepEqual(await weaponDetails.locator('optgroup[label="武器鑑定晶片"]').evaluateAll(
+          groups=>groups.map(group=>group.children.length)
+        ),[6,5,7]);
+        await weaponFirst.selectOption('67310:MATK');
+        assert.deepEqual(await bounds(weaponMatk),['50','200']);
+        await weaponFirst.selectOption('MATK');
         assert.deepEqual(await bounds(weaponMatk),['50','250']);
         const weaponFourth=p.getByLabel('武器第 4 詞',{exact:true});
         const weaponFifth=p.getByLabel('武器第 5 詞數值',{exact:true});
@@ -3626,7 +3632,7 @@ const server=http.createServer((req,res)=>{
     await admin.locator('#sideNav [data-open="fullCms"]').click();
     await admin.locator('[data-cms-page="identify"]').click();
     assert.equal(await admin.locator('[data-block-key="petEquipmentIdentify"] .cms-block-title').inputValue(),'寵物鑑定');
-    assert.equal(await admin.locator('[data-block-key="weaponChip"] .cms-block-title').inputValue(),'💠 武器指定晶片');
+    assert.equal(await admin.locator('[data-block-key="weaponChip"] .cms-block-title').inputValue(),'💠 武器終傷晶片');
     await admin.locator('#sideNav [data-open="auctionNeedle"]').click();
     await admin.locator('#loadAuctionDefaults').click();
     assert.ok(await admin.evaluate(()=>STARRO_AUCTION_NEEDLE.defaults.every((pool,index)=>
