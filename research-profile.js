@@ -108,6 +108,7 @@ const StarroResearchProfile = (() => {
   function combat(profile){
     const effects = [], unknown = [];
     let learned = 0;
+    const supportLevel = planner.levelNumber(profile?.current?.support,planner.byId.get('support').max);
     for(const item of planner.items){
       const level = planner.levelNumber(profile?.current?.[item.id],item.max);
       if(!level)continue;
@@ -124,7 +125,7 @@ const StarroResearchProfile = (() => {
         effects.push({source:'科技・'+source,name,value,unit});
       }
     }
-    return {effects,unknown,learned};
+    return {effects,unknown,learned,buffDiscount:planner.supportBuffDiscount(supportLevel)};
   }
 
   return {draftKey,savedKey,recoveryKey,stats,parse,bundle,validateBundle,addRecovery,addBundleWrites,applyWrites,restorePrevious,combat};

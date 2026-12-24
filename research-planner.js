@@ -77,6 +77,7 @@ const StarroResearchPlanner = (() => {
   const factoryHours = 24;
   const maxFactoryCount = 200;
   const factoryTimes = interval(10,24);
+  const supportBuffDiscount = level=>level*5;
   const masteryTimes = minutesFromHours([48,96,192,384,768]);
   const number = value=>value.toLocaleString('zh-TW');
   const materialByLevel = (name,quantity,includePermit=false)=>level=>[
@@ -103,7 +104,7 @@ const StarroResearchPlanner = (() => {
     ['idle',factoryTimes,[['breakthrough',3]],{utility:level=>'在主城每 10 分鐘額外獲得掛機點數 × '+level}],
     ['instance',factoryTimes,[['idle',5]],{utility:level=>'完成副本或掃蕩時獲得的副本點數 +'+level*5+'%'}],
     ['productionBranch',factoryTimes,[['instance',5]],{utility:level=>'領取道館獎勵時獲得的王者徽章 +'+level*5+'%'}],
-    ['support',factoryTimes,[['productionBranch',5]],{utility:level=>'使用隨身 BUFF 消耗的點數 −'+level*5+'%'}],
+    ['support',factoryTimes,[['productionBranch',5]],{utility:level=>'使用隨身 BUFF 消耗的點數 −'+supportBuffDiscount(level)+'%'}],
     ['pet',factoryTimes,[['support',5]],{utility:level=>'餵食寵物的親密度提升值 +'+level*10+'%'}],
     ['adventure',factoryTimes,[['pet',5]],{utility:level=>'寵物冒險獎勵抽取次數 +'+level*5+'%'}],
     ['specialization',masteryTimes,[['adventure',5],...firstTierFactories.map(id=>[id,3])],{speedPerLevel:15}],
@@ -495,7 +496,7 @@ const StarroResearchPlanner = (() => {
     return {route,minutesSaved:direct.actual-route.actual,extra};
   }
 
-  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,maxFactoryCount,factoryDailyProduction,factoryClaimTotals};
+  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,maxFactoryCount,factoryDailyProduction,factoryClaimTotals,supportBuffDiscount};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;

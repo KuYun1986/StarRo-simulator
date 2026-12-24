@@ -23,22 +23,22 @@
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
   <script defer src="damage-loadout-effects.js?v=research-combat-data"></script>
-  <script defer src="damage-point-buffs.js?v=1"></script>
+  <script defer src="damage-point-buffs.js?v=tech-discount"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
-  <script defer src="front-gear-reference.js?v=cape-roles"></script>
+  <script defer src="front-gear-reference.js?v=conviction-headgear"></script>
   <script defer src="damage-weapon-reference.js?v=penitent-sword-mace"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
   <script defer src="character-stat-points.js?v=recommended-stats"></script>
-  <script defer src="damage-recommended-loadouts.js?v=life-cycle-boots"></script>
+  <script defer src="damage-recommended-loadouts.js?v=conviction-headgear"></script>
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=job-energy"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
-  <script defer src="research-planner.js?v=factory-claim"></script>
-  <script defer src="research-profile.js?v=factory-claim"></script>
+  <script defer src="research-planner.js?v=tech-buffs"></script>
+  <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=comparison-enchants"></script>
+  <script defer src="damage-calculator.js?v=conviction-armor-buffs"></script>
   <script defer src="skill-multipliers.js?v=life-cycle-boots"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -326,6 +326,7 @@
             <label>每次可用積分<input id="damagePointBudget" type="number" min="0" step="1" value="300" inputmode="numeric" data-damage-persist></label>
             <button id="damageApplyPointPreset" type="button">套用表內 7 項</button>
           </div>
+          <label id="damageAutoPointBuffsField" hidden><input id="damageAutoPointBuffs" type="checkbox" checked data-damage-persist> 用剩餘點數自動補傷害 Buff</label>
           <p class="tiny" id="damagePointBuffStatus" role="status"></p>
           <p class="tiny">依已勾選的 VIP 核對資格。消耗待補的技能可填入已確認的積分。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
           <div id="damagePointBuffOptions"></div>

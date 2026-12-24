@@ -200,7 +200,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   };
   const magic2 = {
     ...magic1,
-    '頭上':gear('信念意志頭盔（咒術士範本）','400178',{...s20,
+    '頭上':gear('信念意志頭盔（咒術士範本）','400178',{...s20,family:'信念頭',
       cards:[card('27145','人類型凱美拉卡片')],enchants:['魔力','銳氣','AGI'],alternatives:'毀滅彗星範本用凱美拉，其他情境可選終極青翅巨鳥。'}),
     '頭中':{...magic1['頭中'],cards:[card('65764','愛子 魏格納(簽名)卡片')]},
     '鎧甲':gear('凱薩甲 LT（依職業）','',{...s20, family:'凱薩',
@@ -213,7 +213,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   };
   const physical2 = {
     ...physical1,
-    '頭上':gear('信念意志頭盔（盧恩騎士範本）','400226',{...s20,
+    '頭上':gear('信念意志頭盔（盧恩騎士範本）','400226',{...s20,family:'信念頭',
       cards:[gryphon],enchants:['鬥氣','銳氣','STR'],alternatives:'可按職業改名弓／DEX／LUK，或選女王甲蟲頭盔＋黃金女王甲蟲卡片。'}),
     '鎧甲':gear('凱薩甲 LT（依職業）','',{...s20, family:'凱薩',
       enchants:['4996','310685'],cards:[card('300533','被侵占的燒毀卡片')],

@@ -3,6 +3,26 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const profile = require('../research-profile.js');
 const loadout = require('../damage-loadout-effects.js');
+const pointBuffs = require('../damage-point-buffs.js');
+
+test('saved support research discounts manual buffs and fills the remaining budget with eligible attack buffs',()=>{
+  const {buffDiscount} = profile.combat({current:{support:5},target:{support:10},notes:{}});
+  assert.equal(buffDiscount,25);
+  const selected = new Map([[2,null],[60,null]]);
+  const input = {selected,vip:new Set(['gold']),mode:'magic',element:'neutral',budget:110,discount:buffDiscount,automatic:true};
+  const result = pointBuffs.selection(input);
+  assert.deepEqual(result.active.map(choice=>[choice.name,choice.price,choice.automatic]),[
+    ['加速術',3.75,false],['奧丁的祝福',75,false],['奧丁之神力',26.25,true]
+  ]);
+  assert.equal(result.remaining,5);
+  assert.equal(selected.size,2);
+  assert.equal(pointBuffs.selection({...input,budget:75}).overBudget,true);
+  assert.equal(pointBuffs.selection({...input,automatic:false}).spent,78.75);
+  const withoutGold = pointBuffs.selection({...input,vip:new Set()});
+  assert.deepEqual(withoutGold.active.map(choice=>choice.name),['加速術']);
+  assert.deepEqual(pointBuffs.selection({...input,selected:new Map()}).active.map(choice=>choice.name),
+    ['奧丁的祝福','奧丁之神力']);
+});
 
 function memory(values={}){
   const data = new Map(Object.entries(values));

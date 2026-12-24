@@ -1203,7 +1203,7 @@ const server=http.createServer((req,res)=>{
           return [String(Math.min(...values)),String(Math.max(...values))];
         });
         for(const [slot,choices] of [
-          ['頭上',['信仰頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
+          ['頭上',['信念頭','信仰頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
           ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','龍靴','萬神','墮落','生命循環戰靴']]
         ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
         const bootFamily=p.locator('#frontSlot7');
@@ -1626,9 +1626,10 @@ const server=http.createServer((req,res)=>{
         });
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await armorVariant.inputValue(),'450386');
-        assert.equal(await armorEnchant.inputValue(),'4714');
-        assert.equal(await total.locator('[data-bonus-key="INT"]').textContent(),'5');
-        assert.equal(await armorEnchant.locator('option:checked:disabled').count(),1);
+        assert.equal(await armorEnchant.inputValue(),'');
+        assert.equal(await armorEnchant.locator('option[value="4714"]').count(),0);
+        assert.equal(await total.locator('[data-bonus-key="INT"]').count(),0);
+        assert.equal(await armorNebula.inputValue(),'310735');
         assert.equal(await armorNebula.locator('option:checked:disabled').count(),1);
         await armorNebula.selectOption('');
         assert.deepEqual(await options(armorNebula),['',...clouds]);
@@ -1639,11 +1640,35 @@ const server=http.createServer((req,res)=>{
         assert.equal(await armorEnchant.inputValue(),'');
         assert.equal(await total.locator('[data-bonus-key="INT"]').count(),0);
         await armorVariant.selectOption('450357');
+        for(const [select,label] of [[armorEnchant,'尼夫'],[armorNebula,'星雲'],[armorCluster,'星團']]){
+          const labels=(await select.locator('option').allTextContents()).slice(1);
+          assert.ok(labels.length>0 && labels.every(option=>option.includes(label)),labels.join('、'));
+        }
         for(const id of clouds)assert.equal(await armorNebula.locator('option[value="'+id+'"]').count(),1);
         for(const id of clusters)assert.equal(await armorCluster.locator('option[value="'+id+'"]').count(),1);
         await armor.selectOption('');
 
         const top=p.getByLabel('正面裝 頭上',{exact:true});
+        const topVariant=p.getByLabel('頭上裝備型號',{exact:true});
+        await job.selectOption('禁咒魔導士');
+        await top.selectOption('信念頭');
+        assert.deepEqual(await options(topVariant),['','400178','400179']);
+        assert.deepEqual((await topVariant.locator('option').allTextContents()).slice(1),['I｜靈魂爆炸','II｜毀滅彗星']);
+        await topVariant.selectOption('400179');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await topVariant.inputValue(),'400179');
+        await job.selectOption('盧恩龍爵');
+        assert.equal(await topVariant.inputValue(),'');
+        assert.deepEqual(await options(topVariant),['','400226','400227']);
+        await job.selectOption('天籟頌者');
+        assert.deepEqual(await options(topVariant),['','400228','400229']);
+        await topVariant.selectOption('400229');
+        await job.selectOption('樂之舞靈');
+        assert.equal(await topVariant.inputValue(),'400229');
+        await job.selectOption('阿莉緹亞');
+        assert.deepEqual(await options(topVariant),['']);
+        assert.equal(await topVariant.isDisabled(),true);
+        await job.selectOption('禁咒魔導士');
         await top.selectOption('信仰頭');
         assert.equal(await p.getByLabel('頭上裝備型號',{exact:true}).inputValue(),'400401');
         const faithEnchant4=p.getByLabel('頭上第 4 洞附魔',{exact:true});
@@ -2884,6 +2909,22 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageType').selectOption('magic');
         await p.locator('#damageFormulaMode').selectOption('panel');
         await p.locator('#damageMatk').fill('1000');
+        await p.evaluate(()=>localStorage.setItem('starro_research_saved',JSON.stringify({current:{support:5},target:{},notes:{}})));
+        await p.reload({waitUntil:'domcontentloaded'});
+        const useResearch=p.locator('#damageUseResearch');
+        await useResearch.check();
+        assert.match(await pointsStatus.textContent(),/輔助科技節省 25%.*自動補入 奧丁之神力/);
+        const withExtraBuff=await amount('#damageAfter');
+        await p.locator('#damagePointBuffs').evaluate(details=>details.open=true);
+        await p.locator('#damageAutoPointBuffs').uncheck();
+        assert.match(await pointsStatus.textContent(),/187\.5／300 點/);
+        assert.doesNotMatch(await pointsStatus.textContent(),/自動補入/);
+        assert.ok(withExtraBuff>await amount('#damageAfter'));
+        await p.locator('#damageAutoPointBuffs').check();
+        await useResearch.uncheck();
+        assert.match(await pointsStatus.textContent(),/250／300 點/);
+        await p.evaluate(()=>localStorage.removeItem('starro_research_saved'));
+        await p.reload({waitUntil:'domcontentloaded'});
         await p.locator('#damageUseGear').check();
         const equippedCape=p.locator('#frontSlot6');
         const capeBefore=await equippedCape.inputValue();
