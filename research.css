@@ -91,10 +91,18 @@
 .research-category { margin: 0 0 5px; }
 .research-level-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 .research-level-controls label { display: block; font-weight: 700; margin-bottom: 4px; }
-.research-level-controls > div > div { display: flex; gap: 5px; }
-.research-level-controls input { width: 5rem; }
+.research-level-controls select { min-width: 6rem; }
 .research-table-scroll { overflow: auto; max-height: 36rem; }
 .research-queue-scroll { max-height: 32rem; }
+.research-factory input[data-factory-count] { width: 3.6rem; }
+.research-factory-claim { margin-block: 12px; padding: 8px 12px; border: 1px solid #799ab2; border-radius: 8px; }
+.research-factory-claim h3 { margin-block: 0 6px; }
+.research-factory-claim table + div { margin-top: 10px; }
+.research-factory-upgrade { display: block; color: #435d6c; }
+.research-factory-chances { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 12px; }
+.research-factory-chances h4 { margin-block: 8px 4px; }
+.research-factory-chances p { margin-block: 0 8px; }
+.research-factory-current td { background: #e2edf7; font-weight: 700; }
 .research-page table { width: 100%; border-collapse: collapse; text-align: start; }
 .research-page caption { text-align: start; font-weight: 700; margin-block: 9px 3px; }
 .research-page th, .research-page td { padding: 6px 8px; border-bottom: 1px solid #c5d5dc; text-align: start; }

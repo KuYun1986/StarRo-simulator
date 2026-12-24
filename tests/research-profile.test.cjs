@@ -30,6 +30,9 @@ test('legacy research drafts and their research data survive saves and backups',
   profile.restorePrevious(source);
   assert.deepEqual(profile.bundle(source),{version:1,draft,saved:draft});
   assert.throws(()=>profile.addBundleWrites(source,new Map(),{version:1,draft:{}}),/格式/);
+  const factoryDraft = {...draft,factoryCounts:{coinFactory:0,gemFactory:2}};
+  assert.deepEqual(profile.parse(JSON.stringify(factoryDraft)),factoryDraft);
+  assert.throws(()=>profile.parse(JSON.stringify({...draft,factoryCounts:{gemFactory:-1}})),/格式/);
 });
 
 test('combat effects come from the exact current level and preserve unknown levels',()=>{

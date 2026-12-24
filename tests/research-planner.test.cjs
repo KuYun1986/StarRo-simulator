@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {items,levelDetails,byId,speedAtLevel,plan,recommendAcceleration} = require('../research-planner.js');
+const {items,levelDetails,byId,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,availableLevels,recordCurrentLevels,factoryDailyProduction,factoryClaimTotals} = require('../research-planner.js');
 
 test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',()=>{
   for(const id of ['enhance','productivity']){
@@ -15,6 +15,48 @@ test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',(
   assert.deepEqual(result.steps.map(({duration,cumulative})=>[duration,cumulative]),[[5,5],[5,10]]);
   assert.equal(result.actual,10);
   assert.equal(plan({current:{enhance:1},target:{enhance:1}}).requiredCharacterLevel,0);
+});
+
+test('記錄特殊屬性目前 Lv.1 會補齊多層必要前置且保留較高等級',()=>{
+  const before = {pow:8,magic:5,development:2};
+  const {current,raised} = recordCurrentLevels(before,{traits:1});
+  assert.deepEqual(before,{pow:8,magic:5,development:2});
+  for(const id of ['sta','wis','spl','con','crt','cooldown','criticalDamage','aspd','delay','all',
+    'shortWeapon','longWeapon','powerMagic','strength','agility','vitality','intelligence','dexterity','luck']){
+    assert.equal(current[id],5,id);
+  }
+  assert.equal(current.enhance,1);
+  assert.equal(current.physical,3);
+  assert.equal(current.traits,1);
+  assert.equal(current.pow,8);
+  assert.equal(current.magic,5);
+  assert.equal(current.development,2);
+  assert.ok(raised.has('cooldown'));
+  assert.equal(raised.has('traits'),false);
+  assert.deepEqual(recordCurrentLevels(current,{traits:0}).current,{...current,traits:0});
+});
+
+test('目前等級自動完成可跨分類，遇到循環或超上限則停止',()=>{
+  const current = recordCurrentLevels({}, {specialization:1}).current;
+  assert.equal(current.adventure,5);
+  assert.equal(current.poringFactory,1);
+  assert.equal(current.breakthrough,5);
+  assert.equal(current.development,3);
+  assert.equal(current.productivity,1);
+  for(const id of ['coinFactory','gameFactory','refineFactory','cardFactory','gemFactory']){
+    assert.equal(current[id],3,id);
+  }
+  assert.throws(()=>recordCurrentLevels({}, {physical:1},{
+    physical:{requirements:[['magic',1]]},magic:{requirements:[['physical',1]]}
+  }),/循環/);
+  assert.throws(()=>recordCurrentLevels({}, {physical:1},{physical:{requirements:[['magic',7]]}}),/超過已知上限/);
+});
+
+test('等級選單依最高等級，未知上限保留既有與自填級數',()=>{
+  assert.deepEqual(availableLevels(byId.get('traits')),[0,1,2,3,4,5]);
+  assert.deepEqual(availableLevels(byId.get('enhance'),{enhance:12},{enhance:5},{
+    enhance:{levels:{3:{minutes:10},12:{minutes:30}}}
+  }),[0,1,3,5,12]);
 });
 
 test('突破合併完整前置，已完成的等級不再排程',()=>{
@@ -34,6 +76,23 @@ test('突破合併完整前置，已完成的等級不再排程',()=>{
   assert.equal(completed.unknownMaterials,0);
   assert.deepEqual(completed.steps.map(step=>step.startingSpeed),[25,35,45,55,65]);
   assert.deepEqual(completed.messages,[]);
+});
+
+test('單選研發階段會依序完成所選及更前面的滿級目標',()=>{
+  assert.deepEqual([...speedPlanTargets('development')],[['development',5]]);
+  assert.deepEqual([...speedPlanTargets('breakthrough')],[['development',5],['breakthrough',5]]);
+  assert.deepEqual([...speedPlanTargets('specialization')],[['development',5],['breakthrough',5],['specialization',5]]);
+  const current = {development:4,breakthrough:4,treasure:3,duration:3,drop:5,cart:5,grade:5,
+    adventure:5,coinFactory:3,gameFactory:3,refineFactory:3,cardFactory:3,gemFactory:3};
+  // Even with a shorter custom breakthrough time, planned stages retain their order.
+  const notes = {breakthrough:{levels:{5:{minutes:1}}}};
+  const result=plan({current,notes,speedPlan:'specialization'});
+  assert.deepEqual(result.steps.slice(0,3).map(({id,level})=>[id,level]),[
+    ['development',5],['breakthrough',5],['specialization',1]
+  ]);
+  assert.equal(result.steps.at(-1).level,5);
+  assert.equal(current.development,4);
+  assert.equal(plan({speedPlan:''}).stepCount,0);
 });
 
 test('三種研發速度合計目前加成，升級只在完成後增加一級的差額',()=>{
@@ -74,6 +133,42 @@ test('工廠分階前置、材料與未確認的等級分別保存',()=>{
   assert.equal(partial.unknownMaterials,1);
   assert.equal(partial.materialTotals.get('寵物硬幣'),1000);
   assert.match(partial.steps[0].materialNote,/工廠經營許可證數量待確認/);
+});
+
+test('每日工廠清單使用目前等級與每小時產量，另列升級機率',()=>{
+  assert.ok(factoryDailyProduction({}).every(factory=>factory.level===0 && factory.amount===0));
+  const outputs = factoryDailyProduction({
+    coinFactory:10,gameFactory:10,refineFactory:10,cardFactory:10,gemFactory:10,
+    pointFactory:5,gachaFactory:5,petFactory:5,cardCarving:5,gemProcessing:6
+  });
+  assert.deepEqual(outputs.map(({id,amount})=>[id,amount]),[
+    ['coinFactory',1200000000],['gameFactory',720],['refineFactory',240],['cardFactory',480],
+    ['gemFactory',240],['pointFactory',1200],['gachaFactory',120],['petFactory',120]
+  ]);
+  const carving=outputs.find(output=>output.id==='cardFactory');
+  assert.deepEqual(carving.upgrade,{level:5,item:'王牌硬幣',chance:5,expected:24});
+  assert.equal(carving.chances.length,10);
+  assert.equal(carving.chances[5].expected,null);
+  const gems=outputs.find(output=>output.id==='gemFactory');
+  assert.equal(gems.amount,240);
+  assert.deepEqual(gems.upgrade,{level:6,item:'UR(1) 寶箱',chance:null,expected:null});
+  assert.equal(gems.chances[0].expected,0.048);
+  assert.equal(gems.chances[4].expected,0.24);
+  assert.equal(factoryDailyProduction({}).find(output=>output.id==='gemFactory').chances[4].expected,0);
+  assert.equal(levelDetails(byId.get('cardFactory'),10).utility,'每 60 分鐘獲得卡片硬幣 × 20');
+  assert.equal(factoryDailyProduction({coinFactory:1})[0].amount,120000000);
+});
+
+test('領取預估合計多座工廠的基本產量及額外獎品期望值',()=>{
+  const current={coinFactory:10,cardFactory:10,cardCarving:5,gemFactory:10,gemProcessing:5,petFactory:5};
+  const factories = factoryDailyProduction(current,{coinFactory:0,cardFactory:3,gemFactory:2,petFactory:2});
+  const totals = factoryClaimTotals(factories);
+  assert.deepEqual([...totals.items],[['卡片硬幣',1440],['寶石工廠代幣',480],['寵物工廠代幣',240]]);
+  assert.deepEqual([...totals.bonuses],[['王牌硬幣',72],['UR(1) 寶箱',0.48]]);
+  assert.equal(factoryDailyProduction(current).find(factory=>factory.id==='coinFactory').count,1);
+  const unknown = factoryClaimTotals(factoryDailyProduction({...current,gemProcessing:6},{gemFactory:2}));
+  assert.equal(unknown.items.get('寶石工廠代幣'),480);
+  assert.equal(unknown.bonuses.get('UR(1) 寶箱'),null);
 });
 
 test('速度升級完成後才加快後續步驟，材料可累計',()=>{

@@ -73,6 +73,8 @@ const StarroResearchPlanner = (() => {
   const rankEffect = (level,describe)=>describe(ranks[Math.floor((level-1)/2)])+' +'+(level%2?1:2)+'%';
   const permit = '工廠經營許可證';
   const firstTierFactories = ['coinFactory','gameFactory','refineFactory','cardFactory','gemFactory'];
+  const secondTierFactories = ['pointFactory','gachaFactory','petFactory'];
+  const factoryHours = 24;
   const factoryTimes = interval(10,24);
   const masteryTimes = minutesFromHours([48,96,192,384,768]);
   const number = value=>value.toLocaleString('zh-TW');
@@ -110,45 +112,45 @@ const StarroResearchPlanner = (() => {
       description:'工廠最多累積 24 小時的道具。'
     }],
     ['coinFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得 '+number(level*5000000)+' Zeny',
+      production:{item:'Zeny',perLevel:5000000},
       materials:materialByLevel('1億元支票',level=>level*10)
     }],
     ['gameFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得小遊戲彩票 × '+level*3,
+      production:{item:'小遊戲彩票',perLevel:3},
       materials:materialByLevel('小遊戲彩票盒',level=>Math.ceil(level/2))
     }],
     ['refineFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得精煉工廠代幣 × '+level,
+      production:{item:'精煉工廠代幣',perLevel:1},
       materials:level=>[[level%2?'鐵匠的祝福':'鐵匠的神乎其技',refineMaterials[Math.floor((level-1)/2)]]]
     }],
     ['cardFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得卡片硬幣 × '+level*2,
+      production:{item:'卡片硬幣',perLevel:2,upgrade:'cardCarving'},
       materials:materialByLevel('卡片硬幣',level=>level*500)
     }],
     ['gemFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得寶石工廠代幣 × '+level,
+      production:{item:'寶石工廠代幣',perLevel:1,upgrade:'gemProcessing'},
       materials:materialByLevel('祝福寶石兌換券',level=>level*10)
     }],
     ['pointFactory',masteryTimes,[['coinFactory',5]],{
-      utility:level=>'每 60 分鐘獲得免費點數 × '+level*10,
+      production:{item:'免費點數',perLevel:10},
       materials:materialByLevel('商城點數',level=>level*4000,true),
       description:'免費點數可在商城中使用。'
     }],
     ['gachaFactory',masteryTimes,[['gameFactory',5]],{
-      utility:level=>'每 60 分鐘獲得隨機商城轉蛋 × '+level,
+      production:{item:'隨機商城轉蛋',perLevel:1},
       materials:materialByLevel('轉蛋兌換券',level=>level*200,true)
     }],
     ['petFactory',masteryTimes,[['refineFactory',5]],{
-      utility:level=>'每 60 分鐘獲得寵物工廠代幣 × '+level,
+      production:{item:'寵物工廠代幣',perLevel:1},
       materials:materialByLevel('寵物硬幣',level=>level*1000),
       materialNote:level=>level===1 ? permit+'數量待確認' : null
     }],
     ['cardCarving',masteryTimes,[['cardFactory',5]],{
-      max:10,utility:level=>'卡片工廠產出的卡片硬幣升級為王牌硬幣機率 +'+level+'%',
+      max:10,productionUpgrade:{item:'王牌硬幣',chancePerLevel:1},
       materials:materialByLevel('王牌硬幣',level=>level*100,true)
     }],
     ['gemProcessing',masteryTimes,[['gemFactory',5]],{
-      max:10,utility:level=>'寶石工廠產出的代幣升級為 UR 寶石箱子機率 +'+(level*2/100).toFixed(2)+'%',
+      max:10,productionUpgrade:{item:'UR(1) 寶箱',chancePerLevel:0.02},
       materials:materialByLevel('UR寶石碎片',level=>10*2**(level-1),true)
     }]
   ];
@@ -163,12 +165,108 @@ const StarroResearchPlanner = (() => {
   })));
   const byId = new Map(items.map(item=>[item.id,item]));
   const stepLimit = 5000;
+  const accelerationIds = ['development','breakthrough','specialization'];
   const nonnegative = value=>Number.isFinite(value) && value>=0 ? value : null;
   const levelNumber = (value,max=null)=>{
     const number = Number(value);
     if(!Number.isSafeInteger(number) || number<0)return 0;
     return max===null ? number : Math.min(number,max);
   };
+
+  function availableLevels(item,current={},target={},notes={}){
+    const lastKnown = item.max??item.times.length;
+    const levels = Array.from({length:lastKnown+1},(_,level)=>level);
+    if(item.max!==null)return levels;
+    const saved = [current[item.id],target[item.id],...Object.keys(notes[item.id]?.levels||{})]
+      .map(Number).filter(level=>Number.isSafeInteger(level)&&level>lastKnown);
+    return [...levels,...[...new Set(saved)].sort((a,b)=>a-b)];
+  }
+
+  function recordCurrentLevels(current,updates,notes={}){
+    const completed = {...current};
+    const raised = new Set();
+    const visiting = new Set();
+    const checked = new Set();
+    for(const [id,level] of Object.entries(updates)){
+      completed[id] = levelNumber(level,byId.get(id).max);
+    }
+
+    function completeRequirements(id){
+      const item = byId.get(id);
+      if(visiting.has(id))throw new Error('前置條件形成循環，無法補齊 '+item.name+' 的目前等級。');
+      if(checked.has(id))return;
+      visiting.add(id);
+      for(const [required,level] of requirementsFor(item,notes)||[]){
+        if(level<=0)continue;
+        const prerequisite = byId.get(required);
+        if(level>levelNumber(level,prerequisite.max)){
+          throw new Error(prerequisite.name+' 的前置等級超過已知上限。');
+        }
+        if(levelNumber(completed[required],prerequisite.max)<level){
+          completed[required] = level;
+          if(!Object.hasOwn(updates,required))raised.add(required);
+        }
+        completeRequirements(required);
+      }
+      visiting.delete(id);
+      checked.add(id);
+    }
+
+    for(const id of Object.keys(updates)){
+      if(completed[id]>0)completeRequirements(id);
+    }
+    return {current:completed,raised};
+  }
+
+  function factoryUpgrade(item,level){
+    const chance = level<=item.times.length
+      ? Number((item.productionUpgrade.chancePerLevel*level).toFixed(2)) : null;
+    return {item:item.productionUpgrade.item,chance};
+  }
+
+  function factoryDailyProduction(current={},counts={}){
+    return [...firstTierFactories,...secondTierFactories].map(id=>{
+      const factory = byId.get(id);
+      const level = levelNumber(current[id],factory.max);
+      const count = levelNumber(counts[id]??1);
+      const product = factory.production;
+      const upgrade = product.upgrade ? byId.get(product.upgrade) : null;
+      const upgradeLevel = upgrade ? levelNumber(current[upgrade.id],upgrade.max) : 0;
+      const amount = level*product.perLevel*factoryHours*count;
+      const chances = upgrade ? Array.from({length:upgrade.max},(_,index)=>{
+        const rank = index+1;
+        const reward = factoryUpgrade(upgrade,rank);
+        return {level:rank,...reward,expected:reward.chance===null ? null : amount*reward.chance/100};
+      }) : [];
+      return {id,name:factory.name,level,count,item:product.item,amount,
+        upgradeName:upgrade?.name,upgradeLevel,chances,upgrade:amount && upgradeLevel ? chances[upgradeLevel-1] : null};
+    });
+  }
+
+  function factoryClaimTotals(factories){
+    const items = new Map();
+    const bonuses = new Map();
+    for(const {item,amount,upgrade} of factories){
+      if(!amount)continue;
+      items.set(item,(items.get(item)||0)+amount);
+      if(!upgrade)continue;
+      const previous = bonuses.get(upgrade.item);
+      const known = upgrade.expected!==null && previous!==null;
+      bonuses.set(upgrade.item,known?(previous||0)+upgrade.expected:null);
+    }
+    return {items,bonuses};
+  }
+
+  function levelUtility(item,level){
+    if(item.production){
+      return '每 60 分鐘獲得'+item.production.item+' × '+number(level*item.production.perLevel);
+    }
+    if(item.productionUpgrade){
+      const {item:product,chance} = factoryUpgrade(item,level);
+      return product+'升級機率 +'+chance+'%';
+    }
+    return item.utility?.(level)??null;
+  }
 
   function levelDetails(item,level,notes={}){
     const change = notes[item.id]?.levels?.[level] || {};
@@ -183,7 +281,7 @@ const StarroResearchPlanner = (() => {
         knownRank ? item.materials?.(level)??(item.id==='breakthrough'?[]:null) : null,
       materialNote:!hasCustomMaterials && knownRank ? item.materialNote?.(level)??null : null,
       speed:nonnegative(change.speed) ?? (knownRank ? item.speedPerLevel??null : null),
-      utility:knownRank ? item.utility?.(level)??null : null,
+      utility:knownRank ? levelUtility(item,level) : null,
       combat:Array.isArray(change.combat) ? change.combat : effect
     };
   }
@@ -199,7 +297,25 @@ const StarroResearchPlanner = (() => {
     return overrides.reduce((sum,[,data])=>sum+data.speed-perLevel,level*perLevel);
   }
 
-  function plan({current={},target={},notes={},initialSpeed=null,withBreakthrough=false}){
+  function speedPlanTargets(selection){
+    const end = accelerationIds.indexOf(selection)+1;
+    return new Map(accelerationIds.slice(0,end).map(id=>[id,byId.get(id).max]));
+  }
+
+  function previousSpeedTier(id,planned){
+    return planned.has(id) ? accelerationIds[accelerationIds.indexOf(id)-1] : undefined;
+  }
+
+  function plan({current={},target={},notes={},initialSpeed=null,speedPlan='',withBreakthrough=false}){
+    const planned = speedPlanTargets(speedPlan);
+    const getRequirements = item=>{
+      const actual = requirementsFor(item,notes);
+      const previous = previousSpeedTier(item.id,planned);
+      if(!previous)return actual;
+      const merged = new Map(actual||[]);
+      merged.set(previous,Math.max(merged.get(previous)||0,planned.get(previous)));
+      return [...merged];
+    };
     const starting = new Map(items.map(item=>[item.id,levelNumber(current[item.id],item.max)]));
     const targets = new Map();
     const ancestor = new Set();
@@ -218,7 +334,7 @@ const StarroResearchPlanner = (() => {
       if(goal<=(targets.get(id)||0))return;
       targets.set(id,goal);
       requiredCharacterLevel = Math.max(requiredCharacterLevel,item.characterLevel??0);
-      const requirements = requirementsFor(item,notes);
+      const requirements = getRequirements(item);
       if(requirements===null)uncertain.add(id);
       const nextPath = new Set([...path,id]);
       for(const [key,minimum] of requirements||[]){
@@ -233,7 +349,8 @@ const StarroResearchPlanner = (() => {
       }
     }
     for(const item of items)include(item.id,target[item.id]);
-    if(withBreakthrough)include('breakthrough',5);
+    for(const [id,level] of planned)include(id,level);
+    if(!planned.size && withBreakthrough)include('breakthrough',5);
 
     const stepCount = [...targets].reduce((sum,[id,level])=>sum+level-starting.get(id),0);
     if(stepCount>stepLimit)messages.push('單次最多可列出 5,000 步。請縮小目標等級差。');
@@ -243,7 +360,7 @@ const StarroResearchPlanner = (() => {
     const markSpeedPath = item=>{
       if(speedPath.has(item.id) || !targets.has(item.id))return;
       speedPath.add(item.id);
-      for(const [key] of requirementsFor(item,notes)||[]){
+      for(const [key] of getRequirements(item)||[]){
         if(byId.has(key))markSpeedPath(byId.get(key));
       }
     };
@@ -262,7 +379,7 @@ const StarroResearchPlanner = (() => {
       while(steps.length<stepCount){
         const ready = [...targets].flatMap(([id,goal])=>{
           const item = byId.get(id);
-          if(done.get(id)>=goal || (requirementsFor(item,notes)||[]).some(([key,min])=>done.get(key)<min))return [];
+          if(done.get(id)>=goal || (getRequirements(item)||[]).some(([key,min])=>done.get(key)<min))return [];
           const level = done.get(id)+1;
           return [{id,name:item.name,level,...levelDetails(item,level,notes)}];
         });
@@ -290,7 +407,6 @@ const StarroResearchPlanner = (() => {
       materialTotals,nominal,actual,unknownTime,unknownMaterials,startingSpeed};
   }
 
-  const accelerationIds = ['development','breakthrough','specialization'];
   const complete = route=>!route.messages.length && !route.unknownTime && !route.uncertain.size;
 
   function joinRoutes(routes){
@@ -322,6 +438,7 @@ const StarroResearchPlanner = (() => {
     };
     const rank = (state,id)=>levelNumber(state.current[id],byId.get(id).max);
     const keyFor = state=>accelerationIds.map(id=>rank(state,id)).join('/');
+    const planned = speedPlanTargets(options.speedPlan);
     const first = keyFor(initial);
     const states = new Map([[first,initial]]);
     const pending = [first];
@@ -343,8 +460,9 @@ const StarroResearchPlanner = (() => {
       for(const id of accelerationIds){
         const item = byId.get(id);
         const next = rank(state,id)+1;
-        if(next>item.max)continue;
-        const phase = plan({...phaseOptions,target:{[id]:next},withBreakthrough:false});
+        const priorTier = previousSpeedTier(id,planned);
+        if(next>item.max || (priorTier && rank(state,priorTier)<planned.get(priorTier)))continue;
+        const phase = plan({...phaseOptions,target:{[id]:next},speedPlan:'',withBreakthrough:false});
         // Try prerequisite speed upgrades through their own edges so each legal
         // ordering can be compared before applying the next speed bonus.
         if(!complete(phase) || phase.steps.some(step=>step.id!==id && accelerationIds.includes(step.id)))continue;
@@ -370,7 +488,7 @@ const StarroResearchPlanner = (() => {
     return {route,minutesSaved:direct.actual-route.actual,extra};
   }
 
-  return {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan,recommendAcceleration};
+  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction,factoryClaimTotals};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;

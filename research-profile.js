@@ -26,7 +26,9 @@ const StarroResearchProfile = (() => {
 
   function validPlan(plan){
     if(!isRecord(plan) || ![plan.current,plan.target,plan.notes].every(isRecord)||
-      !optionalNumber(plan.initialSpeedOverride))return false;
+      !optionalNumber(plan.initialSpeedOverride) ||
+      (plan.factoryCounts!=null && (!isRecord(plan.factoryCounts) ||
+        !Object.values(plan.factoryCounts).every(knownLevel))))return false;
     if(![plan.current,plan.target].every(levels=>Object.values(levels).every(knownLevel)))return false;
     return Object.values(plan.notes).every(note=>isRecord(note) &&
       (note.requirements==null || (Array.isArray(note.requirements) &&

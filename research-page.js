@@ -1,11 +1,13 @@
 (() => {
   'use strict';
 
-  const {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan,recommendAcceleration} = StarroResearchPlanner;
+  const {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,
+    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction,factoryClaimTotals} = StarroResearchPlanner;
   const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
   const effectNumber = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
+  const expectedNumber = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:4});
   const branches = [
     ['. enhance .','physical . magic','strength agility vitality','intelligence dexterity luck','. all .',
       'shortWeapon longWeapon powerMagic','critical accuracy healing','criticalDamage aspd delay','. cooldown .',
@@ -32,14 +34,15 @@
   }
   const saved = load();
   const state = {
-    current:saved.current||{},target:saved.target||{},notes:saved.notes||{},
-    withBreakthrough:Boolean(saved.withBreakthrough),
+    current:saved.current||{},target:saved.target||{},notes:saved.notes||{},factoryCounts:saved.factoryCounts||{},
+    speedPlan:Object.hasOwn(saved,'speedPlan') ? saved.speedPlan : saved.withBreakthrough ? 'breakthrough' : '',
     initialSpeedOverride:Object.hasOwn(saved,'initialSpeedOverride') ? saved.initialSpeedOverride
       : Number(saved.initialSpeed)>0 ? Number(saved.initialSpeed) : null
   };
   let selected = byId.get(saved.selected) || byId.get('breakthrough');
   let result, recommendation, lastPlanKey;
   let showRecommended = false;
+  let showFactoryClaim = false;
 
   function snapshot(){
     return {...state,selected:selected.id};
@@ -94,6 +97,7 @@
   }
 
   function choose(item){
+    levelStatus('researchCurrentStatus','');
     selected = item;
     $('researchEditLevel').value = '1';
     $('researchCombatLevel').value = Math.max(1,levelNumber(state.current[item.id],item.max));
@@ -107,6 +111,7 @@
   function renderCatalog(){
     const preview = showRecommended ? recommendation?.route : null;
     const visiblePlan = preview || result;
+    const speedGoals = speedPlanTargets(state.speedPlan);
     const query = $('researchSearch').value.trim();
     const groupFilter = $('researchGroup').value;
     let seen = 0;
@@ -133,7 +138,7 @@
         const target = visiblePlan.targets.get(item.id) ?? current;
         const needed = visiblePlan.ancestor.has(item.id);
         const goal = (state.target[item.id]||0)>current ||
-          (item.id==='breakthrough' && state.withBreakthrough && target>current) ||
+          (speedGoals.has(item.id) && target>current) ||
           Boolean(preview && recommendation.extra.some(extra=>extra.id===item.id));
         button.classList.toggle('research-needed',needed);
         button.classList.toggle('research-target-node',goal);
@@ -166,13 +171,18 @@
     $('researchTreeCount').textContent = seen+' 項';
   }
 
-  function syncInspector(){
+  function renderLevelSelectors(){
+    const levels = availableLevels(selected,state.current,state.target,state.notes);
     for(const [key,id] of [['current','researchCurrent'],['target','researchTarget']]){
       const input = $(id);
+      if(input.options.length!==levels.length || levels.some((level,index)=>Number(input.options[index].value)!==level)){
+        input.replaceChildren(...levels.map(level=>new Option('Lv. '+level,level)));
+      }
       input.value = levelNumber(state[key][selected.id],selected.max);
-      if(selected.max===null)input.removeAttribute('max');
-      else input.max = selected.max;
     }
+  }
+
+  function syncInspector(){
     for(const id of ['researchEditLevel','researchCombatLevel']){
       if(selected.max===null)$(id).removeAttribute('max');
       else $(id).max = selected.max;
@@ -231,7 +241,7 @@
     $('researchName').textContent = selected.name;
     $('researchCategory').textContent = groups.find(([id])=>id===selected.group)[1];
     $('researchLevelNote').textContent = [
-      selected.max===null ? '最高等級待確認。' : '最高 Lv. '+selected.max,
+      selected.max===null ? '上限待確認，選單列出已知與手填等級。' : '最高 Lv. '+selected.max,
       selected.description,
       selected.speedPerLevel && '會增加整體研發速度。'
     ].filter(Boolean).join(' ');
@@ -350,9 +360,112 @@
     }
   }
 
+  function renderFactoryChances(factory){
+    const block = document.createElement('section');
+    const heading = document.createElement('h4');
+    heading.textContent = factory.upgradeName;
+    const subtitle = document.createElement('p');
+    subtitle.className = 'research-note';
+    subtitle.textContent = '24 小時抽 '+format.format(factory.amount)+' 次 · 成功額外獲得 '+factory.chances[0].item+' × 1';
+    const table = document.createElement('table');
+    table.setAttribute('aria-label',factory.upgradeName+'各級機率及期望值');
+    const header = table.createTHead().insertRow();
+    for(const column of ['等級','單次機率','期望中獎數']){
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = column;
+      header.append(cell);
+    }
+    const rows = table.createTBody();
+    for(const {level,chance,expected} of factory.chances){
+      const current = level===factory.upgradeLevel;
+      const row = appendRow(rows,[
+        'Lv. '+level+(current?'（目前）':''),
+        chance===null?'待確認':effectNumber.format(chance)+'%',
+        expected===null?'待確認':expectedNumber.format(expected)
+      ]);
+      row.classList.toggle('research-factory-current',current);
+    }
+    block.append(heading,subtitle,table);
+    return block;
+  }
+
+  function renderFactoryClaim(factories){
+    const section = $('researchFactoryClaim');
+    section.hidden = !showFactoryClaim;
+    $('researchCollectFactories').setAttribute('aria-expanded',String(showFactoryClaim));
+    if(!showFactoryClaim)return;
+    const {items,bonuses} = factoryClaimTotals(factories);
+    const body = $('researchFactoryClaimItems');
+    const extra = $('researchFactoryClaimBonus');
+    body.replaceChildren();
+    extra.replaceChildren();
+    const today = new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
+    const active = factories.reduce((total,factory)=>total+(factory.amount?factory.count:0),0);
+    $('researchFactoryClaimDate').textContent = today+' · '+format.format(active)+' 間工廠 · 24 小時領取預估';
+    for(const [item,amount] of items)appendRow(body,[item,format.format(amount)]);
+    if(!items.size){
+      const row = appendRow(body,['目前未設定可領取的工廠。']);
+      row.firstElementChild.colSpan = 2;
+    }
+    for(const [item,expected] of bonuses)appendRow(extra,[item,expected===null?'待確認':expectedNumber.format(expected)]);
+    $('researchFactoryClaimBonusArea').hidden = !bonuses.size;
+  }
+
+  function renderFactoryProduction(){
+    const body = $('researchFactoryOutput');
+    const factories = factoryDailyProduction(state.current,state.factoryCounts);
+    for(const {id,name,level,count,item,amount,upgrade} of factories){
+      let row = body.querySelector('[data-factory="'+id+'"]');
+      if(!row){
+        row = appendRow(body,[name,'','','']);
+        row.dataset.factory = id;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.step = '1';
+        input.dataset.factoryCount = id;
+        input.setAttribute('aria-label',name+'間數');
+        row.cells[2].append(input);
+      }
+      row.cells[1].textContent = 'Lv. '+level;
+      row.cells[2].firstElementChild.value = count;
+      row.lastElementChild.textContent = amount?item+' × '+format.format(amount):'未啟用';
+      if(upgrade){
+        const bonus = document.createElement('small');
+        bonus.className = 'research-factory-upgrade';
+        bonus.textContent = upgrade.chance===null ? upgrade.item+'升級機率待確認'
+          : upgrade.item+'升級機率 '+effectNumber.format(upgrade.chance)+'% · 期望額外 +'+expectedNumber.format(upgrade.expected);
+        row.lastElementChild.append(bonus);
+      }
+    }
+    $('researchFactoryChances').replaceChildren(...factories.filter(factory=>factory.chances.length).map(renderFactoryChances));
+    renderFactoryClaim(factories);
+  }
+
+  $('researchFactoryOutput').addEventListener('change',event=>{
+    const input = event.target;
+    const id = input.dataset.factoryCount;
+    if(!id)return;
+    const previous = state.factoryCounts[id]??1;
+    const count = input.value==='' ? 0 : input.valueAsNumber;
+    if(!Number.isSafeInteger(count) || count<0){
+      input.value = previous;
+      return;
+    }
+    const savedCounts = state.factoryCounts;
+    state.factoryCounts = {...savedCounts,[id]:count};
+    if(!save())state.factoryCounts = savedCounts;
+    renderFactoryProduction();
+  });
+  $('researchCollectFactories').addEventListener('click',()=>{
+    showFactoryClaim = true;
+    renderFactoryClaim(factoryDailyProduction(state.current,state.factoryCounts));
+  });
+
   function render(){
-    const {current,target,notes,withBreakthrough,initialSpeedOverride:initialSpeed} = state;
-    const input = {current,target,notes,withBreakthrough,initialSpeed};
+    const {current,target,notes,speedPlan,initialSpeedOverride:initialSpeed} = state;
+    const input = {current,target,notes,speedPlan,initialSpeed};
     const key = JSON.stringify(input);
     if(key!==lastPlanKey){
       lastPlanKey = key;
@@ -361,10 +474,12 @@
       if(!recommendation?.route)showRecommended = false;
     }
     renderCatalog();
+    renderLevelSelectors();
     renderInspector();
     renderCombatEditor();
     renderRecommendation();
     renderPlan();
+    renderFactoryProduction();
   }
 
   $('researchToggleRecommendation').addEventListener('click',()=>{
@@ -372,9 +487,26 @@
     render();
   });
 
-  function setLevel(key,raw){
-    state[key][selected.id] = levelNumber(raw,selected.max);
-    save();
+  function levelStatus(id,message){
+    $(id).textContent = message;
+    $(id).hidden = !message;
+  }
+
+  function updateCurrentLevels(levels,statusId,summary=''){
+    const previous = state.current;
+    try{
+      const update = recordCurrentLevels(previous,levels,state.notes);
+      state.current = update.current;
+      if(save()){
+        const filled = update.raised.size ? '已補齊 '+update.raised.size+' 項前置科技。' : '';
+        levelStatus(statusId,[summary,filled].filter(Boolean).join(' '));
+      }else{
+        state.current = previous;
+        levelStatus(statusId,'目前等級未儲存，請檢查科技存檔狀態。');
+      }
+    }catch(error){
+      levelStatus(statusId,error.message);
+    }
     render();
   }
 
@@ -410,23 +542,39 @@
     if(id)saveRequirements(requirementsFor(selected,state.notes).filter(([key])=>key!==id));
   });
   $('researchEditor').addEventListener('toggle',renderInspector);
-  for(const [key,id] of [['current','researchCurrent'],['target','researchTarget']]){
-    $(id).addEventListener('input',event=>setLevel(key,event.target.value));
-    $(id).addEventListener('change',event=>{event.target.value = levelNumber(state[key][selected.id],selected.max);});
-  }
-  for(const button of document.querySelectorAll('[data-research-level]')){
+  $('researchCurrent').addEventListener('change',event=>{
+    levelStatus('researchBulkStatus','');
+    updateCurrentLevels({[selected.id]:Number(event.target.value)},'researchCurrentStatus');
+  });
+  $('researchTarget').addEventListener('change',event=>{
+    state.target[selected.id] = Number(event.target.value);
+    save();
+    render();
+  });
+  for(const button of document.querySelectorAll('[data-fill-current]')){
     button.addEventListener('click',()=>{
-      const {researchLevel:key,step} = button.dataset;
-      setLevel(key,(state[key][selected.id]||0)+Number(step));
-      $(key==='current'?'researchCurrent':'researchTarget').value = state[key][selected.id];
+      const group = button.dataset.fillCurrent;
+      const members = items.filter(item=>item.group===group);
+      const levels = Object.fromEntries(members.map(item=>[
+        item.id,item.max??availableLevels(item,state.current,{},state.notes).at(-1)
+      ]));
+      const unknown = members.filter(item=>item.max===null).map(item=>item.name+' Lv. '+levels[item.id]);
+      const label = group==='combat' ? '戰鬥' : '生產';
+      const summary = '已填入'+label+'科技的目前等級。'
+        +(unknown.length ? ' 上限待確認，'+unknown.join('、')+'依已知等級填入。' : '');
+      levelStatus('researchCurrentStatus','');
+      updateCurrentLevels(levels,'researchBulkStatus',summary);
     });
   }
   for(const [id,key] of [['researchResetCurrent','current'],['researchClearTargets','target']]){
     $(id).addEventListener('click',()=>{
       state[key] = {};
       if(key==='target'){
-        state.withBreakthrough = false;
-        $('researchAutoBreakthrough').checked = false;
+        state.speedPlan = '';
+        $('researchSpeedPlan').value = '';
+      }else{
+        levelStatus('researchBulkStatus','');
+        levelStatus('researchCurrentStatus','');
       }
       syncInspector();
       save();
@@ -440,9 +588,9 @@
     save();
     render();
   });
-  $('researchAutoBreakthrough').checked = state.withBreakthrough;
-  $('researchAutoBreakthrough').addEventListener('input',event=>{
-    state.withBreakthrough = event.target.checked;
+  $('researchSpeedPlan').value = state.speedPlan;
+  $('researchSpeedPlan').addEventListener('change',event=>{
+    state.speedPlan = event.target.value;
     save();
     render();
   });

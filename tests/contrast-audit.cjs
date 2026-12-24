@@ -134,14 +134,17 @@ async function clickIf(p,selector){
      await clickIf(p,'#subcatMenu>summary');await clickIf(p,'#specialMenu>summary');
      await runAxe(p,report,file,mode,'expanded-filter-choices');
     }else if(file==='research.html'){
-     await p.locator('#researchAutoBreakthrough').check();
+     await p.locator('#researchSpeedPlan').selectOption('breakthrough');
      await p.locator('#researchEditor > summary').click();
      await runAxe(p,report,file,mode,'research-expanded');
      await p.locator('#researchClearTargets').click();
      await p.locator('#researchCatalog [data-research-id="cooldown"]').click();
-     await p.locator('#researchTarget').fill('5');
+     await p.locator('#researchTarget').selectOption('5');
      await p.locator('#researchToggleRecommendation').click();
      await runAxe(p,report,file,mode,'research-recommendation');
+     await p.getByRole('button',{name:'生產全滿',exact:true}).click();
+     await p.getByRole('button',{name:'領取工廠',exact:true}).click();
+     await runAxe(p,report,file,mode,'research-factory-claim');
     }else if(file==='enchant.html'){
      await runAxe(p,report,file,mode,'jro-mvp-table');
     }else if(file==='admin.html'){
