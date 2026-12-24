@@ -2263,7 +2263,9 @@ const server=http.createServer((req,res)=>{
         await olympusThird.selectOption('68993');
         await olympusFourth.selectOption('69002');
         assert.equal(await damageBonus('H.PLUS'),15);
-        assert.equal(await damageBonus('全屬性傷害抗性%'),20);
+        // The armor/card set contributes −20% alongside the mantle enchant's +20%.
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/粗暴者龍影鎧甲-LT・全屬性傷害抗性 -20%（已套用）/);
+        assert.equal(await damageBonus('全屬性傷害抗性%'),0);
         assert.equal(await damageBonus('受到的全屬性傷害%'),-28);
         assert.equal(await damageBonus('受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率%'),15);
         const olympusEffects=(await p.locator('#damageLoadoutEffects li').filter({hasText:'披肩第'}).allTextContents()).join(' ');
