@@ -1373,6 +1373,52 @@
     $('damageVipOptions').append(label);
     return {key,toggle};
   });
+  const pointBuffs = STARRO_POINT_BUFFS;
+  const presetPointBuffs = new Set(pointBuffs.preset);
+  const pointBuffGroups = [
+    ['表內推薦',entry=>presetPointBuffs.has(entry.name)],
+    ...Object.entries({'':'一般技能',...pointBuffs.tierNames}).map(([tier,name])=>[name,entry=>
+      entry.tier===tier && !presetPointBuffs.has(entry.name)])
+  ];
+  const pointBuffControls = pointBuffGroups.flatMap(([group,matches],index)=>{
+    const details = document.createElement('details');
+    details.open = index===0;
+    const summary = document.createElement('summary');
+    summary.textContent = group;
+    details.append(summary);
+    $('damagePointBuffOptions').append(details);
+    return pointBuffs.entries.filter(matches).map(entry=>{
+      const row = document.createElement('div');
+      row.className = 'damage-point-buff';
+      const toggle = persistable(document.createElement('input'),'damagePointBuff-'+entry.id);
+      toggle.type = 'checkbox';
+      const label = document.createElement('label');
+      label.append(toggle,document.createTextNode(entry.name));
+      const description = document.createElement('p');
+      description.className = 'tiny';
+      const cost = entry.cost===null ? '消耗待補' : entry.cost+' 點';
+      description.textContent = [pointBuffs.tierNames[entry.tier],cost,entry.description||'效果待確認']
+        .filter(Boolean).join(' · ');
+      const status = document.createElement('p');
+      status.className = 'tiny';
+      status.hidden = true;
+      row.append(label,description,status);
+      let custom;
+      if(entry.cost===null){
+        custom = persistable(document.createElement('input'),toggle.id+'Cost');
+        Object.assign(custom,{type:'number',min:0,step:1,inputMode:'numeric'});
+        custom.setAttribute('aria-label',entry.name+'消耗積分');
+        labeledControl(row,'消耗積分',custom).hidden = true;
+      }
+      details.append(row);
+      return {entry,toggle,custom,status};
+    });
+  });
+  $('damageApplyPointPreset').addEventListener('click',()=>{
+    for(const {entry,toggle} of pointBuffControls)toggle.checked = presetPointBuffs.has(entry.name);
+    saveLoadout();
+    renderDamage();
+  });
   const savedFields = [...page.querySelectorAll('[data-damage-persist]')];
   const petRefineMenu = $('damagePetRefine');
   const petVitMenu = $('damagePetVit');
@@ -1745,20 +1791,29 @@
     const mayBerserk = baseLevel>=85 && berserkJobs.has(selectedSkill.job);
     const speedPotion = desired==='auto' ? (mayBerserk ? 'berserk' : mayAwaken ? 'awakening' : 'concentration')
       : (desired==='berserk' && !mayBerserk) || (desired==='awakening' && !mayAwaken) ? '' : desired;
-    const skills = Object.fromEntries(supportControls.map(({key,toggle,level})=>[key,toggle.checked ? value(level)||0 : 0]));
-    const vip = StarroDamageLoadout.vipBenefits(new Set(vipControls.filter(({toggle})=>toggle.checked).map(({key})=>key)));
+    const selectedVip = new Set(vipControls.filter(({toggle})=>toggle.checked).map(({key})=>key));
+    const vip = StarroDamageLoadout.vipBenefits(selectedVip);
+    const enteredBudget = value($('damagePointBudget'),pointBuffs.defaultBudget);
+    const points = pointBuffs.selection({
+      budget:Number.isFinite(enteredBudget)?enteredBudget:pointBuffs.defaultBudget,vip:selectedVip,
+      selected:new Map(pointBuffControls.filter(({toggle})=>toggle.checked)
+        .map(({entry,custom})=>[entry.id,custom?value(custom,null):null]))
+    });
+    const skills = Object.fromEntries(supportControls.map(({key,toggle,level})=>[
+      key,Math.max(toggle.checked ? value(level)||0 : 0,points.levels[key]||0)
+    ]));
     const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
     const stats = {DEX:(plan?.DEX ?? dex)+getStat('DEX'),AGI:agi ?? (plan ? plan.AGI+getStat('AGI') : null)};
     const buffs = StarroDamageLoadout.battleBuffs({
       ...Object.fromEntries(Object.entries(consumables).map(([name,id])=>[name,proposed?.[id] ?? $(id).checked])),
-      feastStats:value($('damageFeastStats'),6),speedPotion,skills,stats,vipEffects:vip.effects
+      feastStats:value($('damageFeastStats'),6),speedPotion,skills,stats,vipEffects:vip.effects,pointEffects:points.effects
     });
     const evaluated = StarroDamageLoadout.evaluateEffects(buffs.effects,context);
     for(const key of ['skill','panel']){
       for(const [name,amount] of evaluated[key])gear[key].set(name,(gear[key].get(name)||0)+amount);
     }
     gear.results.push(...evaluated.results);
-    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip};
+    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip,points};
   }
 
   function readBaseCooldown(){
@@ -2423,8 +2478,9 @@
   }
 
   function renderBattleBuffs(buffs){
-    const {stats,desired,speedPotion,panel,vip} = buffs;
+    const {stats,desired,speedPotion,panel,vip,points} = buffs;
     renderVipBenefits(vip);
+    renderPointBuffs(points);
     $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
       : desired ? '目前職業或等級無法使用這瓶攻速藥水。' : '';
     $('damageSupportStatus').textContent = [['固定詠唱%','固定詠唱'],['變動詠唱%','變動詠唱'],['技能後延遲%','共同延遲']]
@@ -2442,6 +2498,32 @@
         (difference<=0 ? ' · 已達 193' : ' · 距 193 還差 '+displayNumber.format(difference))+
         (source==='估算' && !Number.isFinite(stats.AGI) ? ' · 可補填 AGI 以納入素質效果' : '');
     return aspd;
+  }
+
+  function renderPointBuffs({budget,spent,overBudget,choices}){
+    let missing = 0;
+    let locked = 0;
+    const byId = new Map(choices.map(choice=>[choice.id,choice]));
+    for(const {entry,custom,status} of pointBuffControls){
+      const choice = byId.get(entry.id);
+      status.hidden = !choice;
+      if(custom)custom.parentElement.hidden = !choice?.eligible || choice.diamondService;
+      if(!choice)continue;
+      if(!choice.eligible){
+        locked++;
+        status.textContent = '未達使用條件';
+      }else if(!Number.isFinite(choice.price)){
+        missing++;
+        status.textContent = '消耗待補，尚未納入試算';
+      }else{
+        status.textContent = choice.diamondService ? '使用 VIP 鑽卡隨身服務' : '已知消耗 '+choice.price+' 點';
+      }
+    }
+    $('damagePointBuffStatus').textContent = [
+      '已知消耗 '+spent+'／'+budget+' 點',
+      overBudget ? '超出 '+(spent-budget)+' 點，所選右上角 Buff 暫停套用' : '剩餘 '+(budget-spent)+' 點',
+      missing && missing+' 項消耗待補', locked && locked+' 項未達使用條件'
+    ].filter(Boolean).join(' · ');
   }
 
   function castTiming(panel){

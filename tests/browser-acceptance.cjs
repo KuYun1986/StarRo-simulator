@@ -2731,6 +2731,30 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await p.locator('#damageVip-copper').isChecked(),true);
         assert.equal(await p.locator('#damageVip-diamond').isChecked(),false);
+        await p.locator('#damagePointBuffs > summary').click();
+        const pointsStatus=p.locator('#damagePointBuffStatus');
+        const budget=p.locator('#damagePointBudget');
+        assert.equal(await p.locator('#damagePointBuffOptions input[type="checkbox"]').count(),59);
+        assert.match(await pointsStatus.textContent(),/0／300 點 · 剩餘 300 點/);
+        const damageWithoutPoints=await amount('#damageAfter');
+        await p.locator('#damageApplyPointPreset').click();
+        assert.match(await pointsStatus.textContent(),/225／300 點 · 剩餘 75 點/);
+        assert.ok(await amount('#damageAfter')>damageWithoutPoints);
+        await budget.fill('224');
+        assert.match(await pointsStatus.textContent(),/超出 1 點/);
+        assert.equal(await amount('#damageAfter'),damageWithoutPoints);
+        await budget.fill('300');
+        await p.locator('#damageVip > summary').click();
+        await p.locator('#damageVip-copper').uncheck();
+        assert.match(await pointsStatus.textContent(),/195／300 點.*2 項未達使用條件/);
+        await p.locator('#damageVip-copper').check();
+        await p.locator('#damagePointBuffOptions summary').filter({hasText:'一般技能'}).click();
+        await p.getByLabel('鮪魚派對',{exact:true}).check();
+        assert.match(await pointsStatus.textContent(),/225／300 點.*1 項消耗待補/);
+        await p.getByLabel('鮪魚派對消耗積分',{exact:true}).fill('25');
+        assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');
