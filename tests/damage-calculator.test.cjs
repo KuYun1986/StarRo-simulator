@@ -22,8 +22,10 @@ const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `$
 
 test('magic weapon maximum uses only weapon MATK and confirmed refinement bonuses',()=>{
   const staff = {'武器等級':5,baseMatkForRoll:290,refine:'20',grade:'SS'};
-  assert.equal(renewalWeaponMatkUpperBonus(staff),225);
-  assert.equal(renewalWeaponMatkUpperBonus({...staff,grade:'A'}),305);
+  assert.equal(renewalWeaponMatkUpperBonus({...staff,grade:''}),225);
+  for(const grade of ['A','S','SS','SSS']){
+    assert.equal(renewalWeaponMatkUpperBonus({...staff,grade}),305);
+  }
   assert.equal(renewalWeaponMatkUpperBonus(staff,{baseMatk:300,refineMatk:160}),230);
   assert.equal(renewalWeaponMatkUpperBonus({'武器等級':4,MATK:300,refine:'20'}),423);
   assert.equal(renewalWeaponMatkUpperBonus({'武器等級':5}),null);

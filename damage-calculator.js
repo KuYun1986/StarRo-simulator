@@ -57,7 +57,8 @@
 
   // Renewal weapon refinement: per level through +15, from +16, safe limit, random MATK per extra level.
   const weaponRefineRates = [null,[2,3,7,3],[3,5,6,5],[5,7,5,8],[7,10,4,14],[8,8,20,0]];
-  const renewalGradeRefine = {D:10,C:30,B:50,A:100};
+  // StarRo 的 S、SS、SSS 承接 A 級的精煉 MATK 加成。
+  const weaponRefineGradePercent = {D:10,C:30,B:50,A:100,S:100,SS:100,SSS:100};
 
   function renewalWeaponMatkUpperBonus(weapon,{baseMatk,refineMatk}={}){
     const level = weapon['武器等級'];
@@ -67,7 +68,7 @@
     const [early,late,safe,randomPerLevel] = rates;
     const refine = Math.min(20,Number(weapon.refine)||0);
     const normalRefine = refine*(refine<=15 ? early : late);
-    const gradeBonus = level===5 ? Math.floor(normalRefine*(renewalGradeRefine[weapon.grade]||0)/100) : 0;
+    const gradeBonus = level===5 ? Math.floor(normalRefine*(weaponRefineGradePercent[weapon.grade]||0)/100) : 0;
     const weaponMatk = base+(refineMatk ?? normalRefine+gradeBonus);
     const maxRandomRefine = Math.max(0,(refine-safe)*randomPerLevel-1);
     return Math.floor(weaponMatk*level/10)+maxRandomRefine;
@@ -3551,9 +3552,7 @@
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
     }
     $('damageMagicAwakeningSettings').hidden = !awakened;
-    const customGrade = gear.weapon.grade && !Object.hasOwn(renewalGradeRefine,gear.weapon.grade);
-    const customRefine = Number(gear.weapon.refine)>20;
-    const publicEstimate = customGrade || customRefine ? '。繁星評級及高精煉的追加量待核對' : '（Renewal 參考）';
+    const publicEstimate = Number(gear.weapon.refine)>20 ? '（+21 起先按 +20 估算）' : '（武器資料與評級估算）';
     $('damageMagicAwakeningStatus').textContent = !awakened ? ''
       : maxMatkBonus===null ? '請選擇已有基礎 MATK 資料的武器，或填入武器上限增加量。'
       : !Number.isFinite(maxMatkBonus) ? '武器上限追加 MATK 請填 0 以上的整數。'
