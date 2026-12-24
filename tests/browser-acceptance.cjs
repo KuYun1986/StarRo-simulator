@@ -23,13 +23,13 @@ const server=http.createServer((req,res)=>{
   const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true});
   const failures=[],details=[];
-  const pages=['skills.html','damage.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html','monsters.html'];
+  const pages=['skills.html','damage.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html','monsters.html','research.html'];
   const expectedNav=[
     ['index.html','🏠 主頁'],['game.html','🎮 遊戲區'],
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
     ['collection.html','📚 收藏專區'],
     ['equipment.html','💰 裝備成本區'],['CASH.html','💳 現金區'],
-    ['shadow.html','💎 影子區'],['damage.html','⚔️ 傷害區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],
+    ['shadow.html','💎 影子區'],['damage.html','⚔️ 傷害區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],['research.html','🔬 科技區'],
     ['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
@@ -41,7 +41,7 @@ const server=http.createServer((req,res)=>{
       label:link.textContent.trim(),
       current:link.getAttribute('aria-current')
     })));
-    assert.equal(actual.length,expectedNav.length,url+' unified navigation should contain twelve entrances');
+    assert.equal(actual.length,expectedNav.length,url+' unified navigation entrance count is wrong');
     assert.deepEqual(actual.map(link=>[link.href,link.label]).sort(),expectedNav.slice().sort(),url+' navigation labels or order differ');
     assert.deepEqual(actual.filter(link=>link.current==='page').map(link=>link.href),[canonical],url+' current-page marker is wrong');
     const skillIndex=actual.findIndex(link=>link.href==='skills.html');
@@ -2755,6 +2755,39 @@ const server=http.createServer((req,res)=>{
         assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
+      }
+      if(url==='research.html'){
+        const tree=p.locator('#researchCatalog [data-research-id]');
+        assert.equal(await tree.count(),59);
+        await p.locator('#researchSearch').fill('研發');
+        assert.equal(await tree.count(),3);
+        await p.locator('#researchSearch').clear();
+        assert.equal(await p.locator('#researchName').textContent(),'研發突破');
+        assert.equal(await p.locator('#researchLevels tr').count(),5);
+        await p.locator('#researchAutoBreakthrough').check();
+        assert.equal(await p.locator('#researchTotalSteps').textContent(),'20');
+        assert.match(await p.locator('#researchPlanStatus').textContent(),/15 步時間待確認/);
+        for(const id of ['drop','cart','grade']){
+          await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
+          await p.locator('#researchCurrent').fill('5');
+        }
+        assert.equal(await p.locator('#researchActual').textContent(),'31 天');
+        await p.locator('#researchInitialSpeed').fill('25');
+        assert.equal(await p.locator('#researchActual').textContent(),'24.8 天');
+        await p.locator('#researchClearTargets').click();
+        assert.equal(await p.locator('#researchTotalSteps').textContent(),'0');
+        await p.locator('#researchCatalog [data-research-id="development"]').click();
+        await p.getByRole('button',{name:'目標等級加一',exact:true}).click();
+        await p.locator('#researchEditor > summary').click();
+        await p.locator('#researchEditHours').fill('1');
+        await p.locator('#researchEditSpeed').fill('20');
+        await p.locator('#researchEditMaterials').fill('驗收材料 × 2');
+        await p.getByRole('button',{name:'儲存這級資料',exact:true}).click();
+        assert.match(await p.locator('#researchMaterials').textContent(),/驗收材料 × 2/);
+        assert.equal(await p.locator('#researchActual').textContent(),'48 分鐘');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#researchTarget').inputValue(),'1');
+        assert.equal(await p.locator('#researchActual').textContent(),'48 分鐘');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

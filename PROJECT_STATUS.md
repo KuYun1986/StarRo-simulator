@@ -3,6 +3,7 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
+- 科技區可搜尋戰鬥與生產探索科技，設定目前和目標等級，依已核對的前置安排研究。研發突破 Lv.1～5 的畫面時間為 24／48／96／192／384 小時，需掉寶、手推車、評級各 Lv.5。未提供的資料可手填並保存在本機，計畫摘要標示尚缺的時間與前置。
 - 傷害區右上角 Buff 收錄玩家試算表的 59 項技能。每次可用積分預設 300，七項內容可一鍵套用，滿足表內 VIP 條件時合計 225 點。空白消耗顯示待補並可手填，超額或未達使用條件時按狀態暫停對應試算。五行符只作用於水、風、地、火及無屬性敵人。已核對的效果與同名輔助技能一併納入五階與傷害。
 - 傷害區的 VIP 銅、銀、金、鑽石可複選並保存。四種合計全基本素質 +10、MaxHP／MaxSP 各 +10%、ATK／MATK 各 +5%、精煉成功率 +1%。戰鬥能力納入傷害、ASPD 及五階配裝門檻，精煉與其他服務權益顯示在 VIP 區。經驗與掉寶不疊加，狩獵與收集任務次數取最高。隨身 Buff 依實際施放設定。
 - 傷害區加入極限藥水、頂級滿漢全席、真萬能年糕、攻速增加濃縮汁、爪哇糖與三款攻速藥水。推薦配裝預設食用道具，可取消勾選。滿漢全席依台版 +6 預設，支援本服覆寫。輔助技能按技能等級或主教 Job 套用至素質、詠唱、共同延遲及 ASPD。 [台版道具資料](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua) · [台版技能描述](https://github.com/Landgris/ROCalculator/blob/b70700e2f44511e4e706db5311c4cf9095f78cf4/data/grf/standard/skilldescript.lua) · [Renewal ASPD](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/status.cpp)
@@ -10,7 +11,7 @@
 - 技能選用時自動帶入公開 Renewal 的基礎冷卻，支援技能等級與本服手動覆寫。阿莉緹亞的雷霆召喚及大地尖刺待確認。古雲一至五階顯示套上配裝後的素質無詠與零冷卻差額。門檻推薦可重配超出的素質，或把多餘冷卻石換成階段傷害石，沿用競標詞條、冷卻書與已勾選收藏。 [Renewal 技能庫](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/skill_db.yml)
 - 傷害區顯示減傷後單下與每秒傷害。素質達 2 × DEX ＋ INT ≥ 530 時，按每秒最高 7 次與已知剩餘冷卻試算。冷卻石、已核對全技能冷卻、競標與寵物冷卻詞及 UR 冷卻書計入縮減。 [Renewal 素質門檻](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54)
 - 古雲一至五階可預覽、套用和復原推薦配點。依等級點數上限優先配置 DEX、INT，再按物理近距、遠距或法系分配。
-- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、monsters、admin 共用十二個入口（starro-global-navigation.*），以現行頁面標題為準。
+- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、monsters、research、admin 共用十三個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 競標服裝鑑定針依遊戲截圖提供 23／30／24 種詞條。第 2 詞出現率 50%，第 2 詞出現後再以 10% 判定第 3 詞。任一特殊詞單抽機率約 0.01984%，理論期望 5,040 抽。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。

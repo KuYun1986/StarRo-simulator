@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
  }catch(e){res.writeHead(500);res.end(String(e));}
 });
 const pages=['index.html','game.html','enchant.html','identify.html','collection.html',
- 'catalog.html','equipment.html','CASH.html','shadow.html','skills.html','damage.html','monsters.html','admin.html'];
+ 'catalog.html','equipment.html','CASH.html','shadow.html','skills.html','damage.html','monsters.html','research.html','admin.html'];
 function summarize(out,file,mode,state,axeResult){
  const problems=axeResult.violations.flatMap(v=>v.nodes.map(n=>({
   id:v.id,impact:v.impact,page:file,mode,state,
@@ -126,6 +126,10 @@ async function clickIf(p,selector){
     }else if(file==='collection-advanced.html'){
      await clickIf(p,'#subcatMenu>summary');await clickIf(p,'#specialMenu>summary');
      await runAxe(p,report,file,mode,'expanded-filter-choices');
+    }else if(file==='research.html'){
+     await p.locator('#researchAutoBreakthrough').check();
+     await p.locator('#researchEditor > summary').click();
+     await runAxe(p,report,file,mode,'research-expanded');
     }else if(file==='enchant.html'){
      await runAxe(p,report,file,mode,'jro-mvp-table');
     }else if(file==='admin.html'){
