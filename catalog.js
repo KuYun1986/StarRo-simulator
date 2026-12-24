@@ -36,15 +36,20 @@ const imageHtml=(src,icon='🎁',loading='lazy')=>{
 };
 const equipmentAtlas=document.body.hasAttribute('data-equipment-atlas');
 const collectionLink=equipmentAtlas?'collection.html':'';
-const state={tab:equipmentAtlas?'equipment':'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',usage:'',distance:''};
+const state={tab:equipmentAtlas?'equipment':'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',usage:'',distance:'',commonEffect:''};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const collectionSimulation=window.StarroCollectionSimulation;
-const {normalizeSavedKey,keyOf,progressKey,loadSelection,collectionUsageTags,collectionUsageLabels}=collectionSimulation;
+const {normalizeSavedKey,keyOf,progressKey,loadSelection,collectionUsageTags,collectionUsageLabels,collectionCommonEffects,commonEffectLabels}=collectionSimulation;
 const usageCache=new WeakMap();
+const commonEffectCache=new WeakMap();
 const distanceLabels={melee:'近距物理',ranged:'遠距物理'};
 function usageFor(item){
   if(!usageCache.has(item))usageCache.set(item,collectionUsageTags(item));
   return usageCache.get(item);
+}
+function commonEffectsFor(item){
+  if(!commonEffectCache.has(item))commonEffectCache.set(item,collectionCommonEffects(item));
+  return commonEffectCache.get(item);
 }
 let selected=loadSelection();
 let cachedCollections;
@@ -279,6 +284,7 @@ function activeUsage(){
 function collectionFilters(item){
   if(!matchesCollectionTab(item))return false;
   if(editionUsageActive()&&state.usage&&!usageFor(item).has(activeUsage()))return false;
+  if(editionUsageActive()&&state.usage==='common'&&state.commonEffect&&!commonEffectsFor(item).has(state.commonEffect))return false;
   if(state.tab==='all'&&state.groups.length&&!state.groups.includes(item.group))return false;
   const chosen=selected.has(keyOf(item));
   if(state.progress==='saved'&&!chosen)return false;
@@ -684,6 +690,31 @@ function renderCollectionUsage(collections){
   $('catalogCollectionUsageTitle').textContent=state.tab==='special'?'JRO 收藏用途':'普通收藏用途';
   const filter=$('catalogJroUsageFilter');
   const distance=$('catalogPhysicalDistance');
+  const commonFilter=$('catalogCommonEffect');
+  const clearCommon=$('catalogClearCommon');
+  const commonSelected=state.usage==='common';
+  const commonScope=commonSelected?bulkScope(collections).items:null;
+  const commonLabel=commonEffectLabels?.[state.commonEffect]||'通用';
+  if(commonFilter){
+    commonFilter.parentElement.hidden=!commonSelected;
+    if(commonSelected){
+      const commonItems=usageItems(collections,'common',false);
+      const counts=new Map();
+      for(const item of commonItems){
+        for(const effect of commonEffectsFor(item))counts.set(effect,(counts.get(effect)||0)+1);
+      }
+      commonFilter.replaceChildren(new Option('全部通用效果（'+commonItems.length.toLocaleString('zh-TW')+'）',''),
+        ...Object.entries(commonEffectLabels).map(([key,label])=>
+          new Option(label+'（'+(counts.get(key)||0).toLocaleString('zh-TW')+'）',key)));
+      commonFilter.value=state.commonEffect;
+    }
+  }
+  if(clearCommon){
+    const picked=(commonScope||[]).filter(item=>selected.has(keyOf(item))).length;
+    clearCommon.hidden=!commonSelected;
+    clearCommon.disabled=!picked;
+    clearCommon.textContent='取消勾選'+commonLabel+'（'+picked.toLocaleString('zh-TW')+'）';
+  }
   distance.parentElement.hidden=state.usage!=='physical';
   distance.value=state.distance;
   for(const [key,label] of Object.entries(distanceLabels)){
@@ -697,13 +728,16 @@ function renderCollectionUsage(collections){
     filter.querySelector('option[value="'+usage+'"]').textContent=label+'（'+total.toLocaleString('zh-TW')+'）';
     const scope=usage==='physical'&&state.usage==='physical' ? activeUsage() : usage;
     const withCommon=includeCommon&&['physical','magic'].includes(usage);
-    const remaining=usageItems(collections,scope,withCommon).filter(item=>!selected.has(keyOf(item))).length;
+    const scoped=usage==='common'&&commonScope ? commonScope : usageItems(collections,scope,withCommon);
+    const remaining=scoped.filter(item=>!selected.has(keyOf(item))).length;
     const action=controls.querySelector('button[data-usage-pick="'+usage+'"]');
     action.disabled=!remaining;
-    action.textContent='勾選全部'+(distanceLabels[scope]||label)+'（'+remaining.toLocaleString('zh-TW')+'）';
+    const actionLabel=usage==='common'&&commonSelected ? commonLabel : distanceLabels[scope]||label;
+    action.textContent='勾選全部'+actionLabel+'（'+remaining.toLocaleString('zh-TW')+'）';
   }
   filter.value=state.usage;
-  $('catalogJroUsageHint').textContent='冷卻依技能冷卻縮短分類，物理共用加成列入近距與遠距。複合效果可同時出現在多類。'+
+  $('catalogJroUsageHint').textContent=(commonSelected ? '可依通用效果查看收藏。複合收藏可出現在多個效果類別，勾選與取消會套用目前篩選的所有分頁。' :
+    '冷卻依技能冷卻縮短分類，物理共用加成列入近距與遠距。複合效果可同時出現在多類。')+
     (missing?'另有 '+missing.toLocaleString('zh-TW')+' 項效果待補。':'');
 }
 function saveBulkSelection(next,message){
@@ -719,9 +753,13 @@ function selectCollectionUsage(usage){
   if(!editionUsageActive()||!Object.hasOwn(collectionUsageLabels,usage))return;
   const scope=usage==='physical'&&state.usage==='physical' ? activeUsage() : usage;
   const includeCommon=$('catalogJroIncludeCommon').checked&&['physical','magic'].includes(usage);
-  const keys=usageItems(allCollections(),scope,includeCommon).map(keyOf).filter(key=>!selected.has(key));
+  const commonSelected=usage==='common'&&state.usage==='common';
+  const collections=allCollections();
+  const scoped=commonSelected ? bulkScope(collections).items : usageItems(collections,scope,includeCommon);
+  const keys=scoped.map(keyOf).filter(key=>!selected.has(key));
   if(!keys.length)return;
-  const description=(distanceLabels[scope]||collectionUsageLabels[usage])+(includeCommon?'與通用':'');
+  const label=commonSelected ? commonEffectLabels?.[state.commonEffect]||'通用' : distanceLabels[scope]||collectionUsageLabels[usage];
+  const description=label+(includeCommon?'與通用':'');
   saveBulkSelection(new Set([...selected,...keys]),'已勾選 '+keys.length.toLocaleString('zh-TW')+' 項'+description+'收藏。');
 }
 function bulkSelect(all,filteredClear=false){
@@ -1072,6 +1110,8 @@ function init(){
   $('simClearAll').onclick=()=>bulkSelect(false);
   $('catalogJroUsageFilter').onchange=event=>{state.usage=event.target.value;state.page=1;render();};
   $('catalogPhysicalDistance').onchange=event=>{state.distance=event.target.value;state.page=1;render();};
+  $('catalogCommonEffect')?.addEventListener('change',event=>{state.commonEffect=event.target.value;state.page=1;render();});
+  $('catalogClearCommon')?.addEventListener('click',()=>bulkSelect(false,true));
   $('catalogJroIncludeCommon').onchange=()=>renderCollectionUsage(allCollections());
   $('catalogJroUsage').addEventListener('click',event=>{
     const action=event.target.closest('button[data-usage-pick]');
@@ -1158,7 +1198,7 @@ function init(){
     $(id).onchange=e=>{state[key]=e.target.value;state.page=1;render()};
   }
   $('catalogReset').onclick=()=>{
-    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],series:'',page:1,usage:'',distance:''});
+    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],series:'',page:1,usage:'',distance:'',commonEffect:''});
     ['catalogSearch'].forEach(id=>$(id).value='');
     ['catalogProgress'].forEach(id=>$(id).value='all');
     document.querySelectorAll('#catalogSlots input,#catalogGroups input,#catalogRankOptions input').forEach(x=>x.checked=false);
@@ -1177,6 +1217,7 @@ function init(){
   if(params.get('tab')==='all')state.tab='all';
   if(params.get('tab')==='collection')state.tab='collection';
   if(params.get('tab')==='special')state.tab='special';
+  if(Object.hasOwn(collectionUsageLabels,params.get('usage')))state.usage=params.get('usage');
   if(params.get('tab')==='gacha'){
     state.tab='gacha';
     if(['red','bonus','xr'].includes(params.get('channel')))state.gachaChannel=params.get('channel');

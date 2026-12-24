@@ -107,6 +107,23 @@ function statBonus(key,map){
   return total;
 }
 const collectionUsageLabels=Object.freeze({cooldown:"冷卻",physical:"物理",magic:"法系",common:"通用"});
+const commonEffectLabels=Object.freeze({
+ generalDamage:"通用增傷",allStats:"全屬性增加",allTraits:"全特殊屬性",criticalDamage:"爆傷／爆擊終傷",
+ criticalRate:"爆擊率／C.RATE",skillDamage:"指定技能增傷",otherStats:"其他面板素質",
+ timing:"冷卻／詠唱／延遲",recovery:"HP／SP／治療",defense:"防禦／抗性",other:"功能及其他"
+});
+const commonEffectPatterns={
+ generalDamage:/(?:物理\s*[/與和或及]\s*魔法|魔法\s*[/與和或及]\s*物理)(?:的)?(?:攻擊力?|(?:攻擊)?傷害|(?:攻擊)?最終傷害|(?:攻擊)?終傷)\s*(?:\+|增加|提高|提升)|(?:全技能|所有技能|技能)(?:的)?(?:最終傷害|終傷|傷害)\s*(?:\+|增加|提高|提升)|對[^，,、。；;]*(?:魔物|敵人|怪物|對象)(?:的)?最終傷害\s*(?:\+|增加|提高|提升)/,
+ allStats:/(?:\bALL(?:\s*STATES?)?\b|全屬性|全能力|所有素質|全部素質|全基本素質|全素質)\s*(?:\+|增加|提高|提升)/i,
+ allTraits:/(?:全|所有|四轉)?(?:特殊屬性|特性素質|特質點素質)(?:\s*ALL)?\s*(?:\+|增加|提高|提升)/i,
+ criticalDamage:/(?:(?:爆擊|暴擊)(?:最終傷害|終傷|傷害)|爆傷|暴傷)\s*(?:\+|增加|提高|提升)/,
+ criticalRate:/(?:\bCRI\b|\bC\.?RATE\b|爆擊率|暴擊率|爆擊值|暴擊值)/i,
+ skillDamage:/(?:「[^」]+」|『[^』]+』|\[[^\]]+\])(?:的)?(?:傷害|終傷|最終傷害)\s*(?:\+|增加|提高|提升)/,
+ otherStats:/\b(?:P\.?ATK|S\.?MATK|ATK|MATK|STR|AGI|VIT|INT|DEX|LUK|POW|STA|WIS|SPL|CON|CRT|ASPD|HIT|FLEE)\b\s*(?=[+/-])|完全迴避|攻擊後延遲/i,
+ timing:/技能冷卻|冷卻時間|詠唱|(?:技能後|共通|共同)延遲/,
+ recovery:/\b(?:MHP|MSP|Max\s*HP|Max\s*SP|HP|SP)\b|回復|恢復|治癒|治療|治愈/i,
+ defense:/\b(?:DEF|MDEF|RES|MRES)\b|抗性|耐性|受到|承受|減傷|反射傷害/i
+};
 const reviewedJroUsage=new Map([
   ...[
     "6|傳奇榮光","8|奴隸的反撲","30|星座之印的力量","32|星座之印的集中","37|魔幻宇宙的秘密",
@@ -160,12 +177,31 @@ function physicalDistance(text){
  return {melee:both||/(?:近距|近戰)/.test(text),ranged:both||/(?:遠距|遠程)/.test(text)};
 }
 
-function collectionUsageTags(item){
- const tags=new Set();
- const effect=String(item.effect||'').normalize('NFKC').trim()
+function normalizeUsageEffect(effect){
+ return String(effect||'').normalize('NFKC').trim()
   .replace(/[﹑､]/g,'、').replace(/[−－]/g,'-')
   .replace(/(近|遠)[、，,](遠|近)(?=距)/g,'$1/$2')
   .replace(/(物理|魔法)[、，,](魔法|物理)(?=攻擊|傷害|終傷|最終傷害)/g,'$1/$2');
+}
+
+function collectionCommonEffects(item){
+ const tags=new Set();
+ for(const fragment of normalizeUsageEffect(item.effect).split(/[。，,、；;]/)){
+  const timing=fragment.search(/時(?!間|空|光|裝)/);
+  const reward=fragment.slice(timing+1).trim();
+  for(const [key,pattern] of Object.entries(commonEffectPatterns)){
+   if(key==='allStats'&&commonEffectPatterns.allTraits.test(reward))continue;
+   if((key==='generalDamage'||key==='criticalDamage')&&/^(?:受到|承受|所受)/.test(reward))continue;
+   if(pattern.test(reward))tags.add(key);
+  }
+ }
+ if(!tags.size)tags.add('other');
+ return tags;
+}
+
+function collectionUsageTags(item){
+ const tags=new Set();
+ const effect=normalizeUsageEffect(item.effect);
  if(!effect || /^(?:內容暫無|尚無效果說明|待確認|效果待補)[。.]?$/.test(effect))return tags;
  const support=/\b(?:AGI|VIT|DEX|LUK|STA|WIS|MHP|MSP|MAXHP|MAXSP|DEF|MDEF|RES|MRES|ASPD|CRI|C\.RATE)\s*\+|(?:治癒|爆擊|暴擊)|詠唱|後延遲|消耗量|偷竊|擊退|抗性|耐性|受到|承受|反射傷害/i;
  const cooldown=/冷卻(?:時間)?\s*(?:-\s*\d|減少|縮短)|(?:縮短|減少)[^，。、；;]*冷卻/;
@@ -227,7 +263,8 @@ function calculate(items,selected){
  return {count:picked.length,total:items.length,normal,special,saved,entries,conditions};
 }
 root.StarroCollectionSimulation=Object.freeze({
-  calculate,parseDirect,slotItemKey,keyOf,progressKey,normalizeSavedKey,loadSelection,collectionItems,statBonus,collectionUsageTags,collectionUsageLabels
+  calculate,parseDirect,slotItemKey,keyOf,progressKey,normalizeSavedKey,loadSelection,collectionItems,statBonus,
+  collectionUsageTags,collectionUsageLabels,collectionCommonEffects,commonEffectLabels
 });
 if(typeof module!=='undefined'&&module.exports)module.exports=root.StarroCollectionSimulation;
 })(typeof window==='undefined'?globalThis:window);
