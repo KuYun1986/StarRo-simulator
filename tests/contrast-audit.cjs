@@ -73,6 +73,11 @@ async function clickIf(p,selector){
      await clickIf(p,'.catalog-source-line button');
      if(await p.locator('#catalogDialog[open]').count())await runAxe(p,report,file,mode,'detail-dialog');
      await clickIf(p,'#catalogDialogClose');
+     await p.locator('#catalogTabCollection').click();
+     await p.locator('#catalogJroUsageFilter').selectOption('common');
+     await p.locator('#catalogCommonEffect').selectOption('allStats');
+     await p.locator('.catalog-card input[data-pick-key]').first().check();
+     await runAxe(p,report,file,mode,'common-collection-effects');
      await p.locator('#catalogTabGacha').click();
      await p.locator('#catalogSearch').fill('62435');
      await p.getByRole('button',{name:'查看獎品',exact:true}).click();

@@ -1132,6 +1132,38 @@ const server=http.createServer((req,res)=>{
         const additions=(await readSelection()).filter(key=>!picked.includes(key));
         assert.ok(additions.some(key=>key.endsWith('|浪潮幽魅套裝')));
         assert.ok(additions.every(key=>key.startsWith('普通收藏|')));
+
+        await p.locator('#catalogSearch').clear();
+        await usage.selectOption('common');
+        const commonEffect=p.getByLabel('通用效果',{exact:true});
+        assert.equal(await usage.locator('option:checked').textContent(),'通用（774）');
+        await commonEffect.selectOption('allStats');
+        assert.match(await p.locator('#catalogResults').textContent(),/湖水龍影收藏/);
+        await commonEffect.selectOption('criticalDamage');
+        assert.match(await p.locator('#catalogResults').textContent(),/進階斗篷-LT組合/);
+        await commonEffect.selectOption('generalDamage');
+        const beforeCommon=await readSelection();
+        const eligible=await p.evaluate(()=>{
+          const sim=window.StarroCollectionSimulation;
+          return ITEMS.filter(item=>item.group==='普通收藏'&&sim.collectionUsageTags(item).has('common')&&
+            sim.collectionCommonEffects(item).has('generalDamage')).map(sim.keyOf);
+        });
+        assert.ok(eligible.length>36);
+        await p.getByRole('button',{name:/勾選全部通用增傷/}).click();
+        const selectedCommon=new Set(await readSelection());
+        assert.ok(eligible.every(key=>selectedCommon.has(key)));
+        assert.ok(beforeCommon.every(key=>selectedCommon.has(key)));
+        await p.locator('#catalogSearch').fill('翡翠LT收藏組合');
+        const jade=eligible.find(key=>key.endsWith('|翡翠LT收藏組合'));
+        p.once('dialog',dialog=>dialog.accept());
+        await p.locator('#catalogClearCommon').click();
+        const afterJade=new Set(await readSelection());
+        assert.ok(!afterJade.has(jade));
+        assert.ok(eligible.filter(key=>key!==jade).every(key=>afterJade.has(key)));
+        await p.locator('#catalogSearch').clear();
+        p.once('dialog',dialog=>dialog.accept());
+        await p.locator('#catalogClearCommon').click();
+        assert.deepEqual(await readSelection(),beforeCommon.filter(key=>!eligible.includes(key)));
       }
       if(url==='damage.html'){
         const skill=p.getByLabel('技能',{exact:true});
