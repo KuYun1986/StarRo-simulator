@@ -1486,8 +1486,7 @@ const server=http.createServer((req,res)=>{
         await petName.fill('隔離測試寵物');
         const total=p.locator('#damageTotalValues');
         await petSelection.selectOption('9185');
-        await p.getByLabel('目標屬性',{exact:true}).selectOption('dark');
-        await p.getByLabel('目標種族',{exact:true}).selectOption('formless');
+        await p.getByLabel('測試用魔物屬性',{exact:true}).selectOption('dark');
         assert.equal(await total.locator('[data-bonus-key="element"]').textContent(),'10%');
         assert.equal(await total.locator('[data-bonus-key="race"]').textContent(),'10%');
         assert.match(await p.locator('#damagePetInfo').textContent(),/編號 9185.*聖母之祈福 Lv.5/);
@@ -1587,6 +1586,8 @@ const server=http.createServer((req,res)=>{
 
         await p.getByLabel('面板 MATK 前段',{exact:true}).fill('1000');
         const reduction=p.getByLabel('目標減傷係數',{exact:true});
+        await reduction.selectOption('0');
+        await p.locator('#damageTargetMDEF').fill('0');
         assert.match(await p.locator('#damageActiveFormula').textContent(),/魔法傷害＝MATK/);
         assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),'1%');
         assert.equal(await total.locator('[data-bonus-key="sizeFinal"]').textContent(),'25%');
@@ -2316,6 +2317,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'69594');
 
         const finalMultipliers=()=>p.locator('.damage-final-multipliers dd').allTextContents();
+        await p.locator('#damageCriticalFormula').selectOption('skill');
         for(const type of ['physical','magic']){
           await presetType.selectOption(type);
           for(const stage of ['1','2','3','4','5']){
@@ -2398,7 +2400,7 @@ const server=http.createServer((req,res)=>{
               await criticalStacks.fill('60');
               await skillStacks.fill('80');
               assert.equal(await damageBonus('comboDamage'),140);
-              assert.deepEqual(await finalMultipliers(),['×1.00','×2.40','×2.40']);
+              assert.deepEqual(await finalMultipliers(),['×1.24','×2.40','×2.976']);
             }
             assert.equal(await p.locator('#damageRefine0').inputValue(),stage==='1'?'14':stage==='5'?'30':'20');
             assert.equal(await p.locator('#damageRefine0 option[value="15"]').count(),0);
@@ -2558,6 +2560,14 @@ const server=http.createServer((req,res)=>{
         const matkRear=p.getByLabel('面板 MATK 後段',{exact:true});
         const attackTotal=total.locator('[data-bonus-key="attack"]');
         const readHit=async()=>Number((await p.locator('#damageBefore').textContent()).replaceAll(',',''));
+        const inactiveAtk=p.getByLabel('面板 ATK 前段',{exact:true});
+        const inactiveAtkRear=p.getByLabel('面板 ATK 後段',{exact:true});
+        await inactiveAtk.fill('300');
+        await inactiveAtkRear.fill('450');
+        assert.equal(await p.locator('#damageAtkSum').textContent(),'750');
+        assert.equal(await attackTotal.textContent(),'1,240');
+        await inactiveAtk.clear();
+        await inactiveAtkRear.clear();
         await matkRear.fill('0');
         assert.equal(await attackTotal.textContent(),'1,000');
         const singlePartHit=await readHit();
@@ -2572,6 +2582,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 MATK +240');
         const gearToggle=p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true});
         await gearToggle.uncheck();
+        assert.match(await p.locator('#damageMessage').textContent(),/裝備加成與武器附魔目前關閉/);
         assert.ok(await p.locator('#damageAppliedGearSection').isHidden());
         assert.ok(await p.locator('#damagePlanEffective-SPL').getAttribute('hidden')!==null);
         await gearToggle.check();
@@ -2594,6 +2605,29 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damagePlan-SPL').fill('50');
         await applyPlan.check();
         await mode.selectOption('magic');
+        const manualPanel=p.locator('#damageManualPanel');
+        const manualPanelWasOpen=await manualPanel.evaluate(details=>details.open);
+        await manualPanel.evaluate(details=>details.open=false);
+        await p.getByRole('link',{name:'前往手填傷害加成'}).click();
+        assert.equal(new URL(p.url()).hash,'#damageManualPanel');
+        for(const term of ['patk','smatk','crate'])assert.ok(await p.locator('#panel-'+term).isVisible());
+        await manualPanel.evaluate((details,open)=>{
+          details.open=open;
+          history.replaceState(null,'',location.pathname+location.search);
+        },manualPanelWasOpen);
+        const detailedFields=p.locator('#damageDetailedFields');
+        const detailedFieldsWereOpen=await detailedFields.evaluate(details=>details.open);
+        await formulaMode.selectOption('detailed');
+        assert.ok(await p.locator('#damagePanelAttacks').isHidden());
+        await detailedFields.evaluate(details=>details.open=false);
+        await p.getByRole('link',{name:'前往六段輸入'}).click();
+        assert.equal(new URL(p.url()).hash,'#damageDetailedFields');
+        assert.ok(await p.locator('#detail-weaponMatk').isVisible());
+        await detailedFields.evaluate((details,open)=>{
+          details.open=open;
+          history.replaceState(null,'',location.pathname+location.search);
+        },detailedFieldsWereOpen);
+        await formulaMode.selectOption('panel');
         await armorNebula.selectOption('67446');
         await armorCluster.selectOption('67459');
         const cloudEffects=await p.locator('#damageLoadoutEffects li').filter({hasText:'魔力星雲Lv.5・'}).allTextContents();
@@ -2625,6 +2659,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 ATK +150');
         const atk=p.getByLabel('面板 ATK 前段',{exact:true});
         const atkRear=p.getByLabel('面板 ATK 後段',{exact:true});
+        assert.ok(await matk.isVisible());
+        assert.ok(await matkRear.isVisible());
         await atk.fill('800');
         await atkRear.fill('500');
         assert.equal(await p.locator('#damageAtkSum').textContent(),'1,300');
@@ -2758,7 +2794,7 @@ const server=http.createServer((req,res)=>{
         await skill.selectOption('毀滅彗星');
         await p.locator('#damageDetailedFields').evaluate(details=>details.open=true);
         await p.locator('#detail-traitMatk').fill('1000');
-        const targetElement=p.locator('#damageTargetElement');
+        const targetElement=p.locator('#damageTrainingElement');
         const attackConversion=p.locator('#damageConvertedElement');
         await p.evaluate(()=>{
           const bonuses=document.querySelector('#damageElementBonuses');
@@ -2775,12 +2811,11 @@ const server=http.createServer((req,res)=>{
           assert.ok(neutralDamage>0);
           assert.equal(await bonusValue('elementMagic').textContent(),'100%');
           await targetElement.selectOption('earth');
-          await p.locator('#damageTargetElementLevel').selectOption('1');
-          assert.ok(Math.abs(await amount('#damageAfter')-neutralDamage*1.5)<0.03);
-          assert.equal(await bonusValue('hitElementEffectiveness').textContent(),'150%');
+          assert.ok(Math.abs(await amount('#damageAfter')-neutralDamage*2)<0.03);
+          assert.equal(await bonusValue('hitElementEffectiveness').textContent(),'200%');
           await attackConversion.selectOption('fire');
           assert.equal(await bonusValue('elementMagic').textContent(),'500%');
-          assert.ok(Math.abs(await amount('#damageAfter')-neutralDamage*4.5)<0.07);
+          assert.ok(Math.abs(await amount('#damageAfter')-neutralDamage*6)<0.07);
           assert.match(await p.locator('#damageElementStatus').textContent(),/地屬性目標不套用萬紫千紅/);
           await attackConversion.selectOption('');
         }
@@ -2798,7 +2833,7 @@ const server=http.createServer((req,res)=>{
           assert.ok(neutralDamage>0);
           await targetElement.selectOption('dark');
           const darkDamage=await amount('#damageAfter');
-          assert.ok(Math.abs(darkDamage-neutralDamage*1.25)<0.03);
+          assert.ok(Math.abs(darkDamage-neutralDamage*2)<0.03);
           const front= formula==='detailed' ? await amount('#damageDetailedResults [data-bonus-key="stage1"]') : 0;
           const back= formula==='detailed' ? await amount('#damageDetailedResults [data-bonus-key="stage3"]') : 1;
           await attackConversion.selectOption('holy');
@@ -2883,16 +2918,10 @@ const server=http.createServer((req,res)=>{
         assert.equal(await armorVariant.inputValue(),'450357');
         assert.equal(await p.locator('#frontCatalogId3').inputValue(),'');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/粗暴者龍影鎧甲-LT・MHP \+15%（角色素質）/);
-        const targetSize=p.locator('#damageTargetSize');
         const armorRefine=p.getByLabel('鎧甲精煉',{exact:true});
         await armorRefine.evaluate(select=>select.closest('details').open=true);
         await armorRefine.selectOption('20');
-        await targetSize.selectOption('small');
-        const smallDamage=await amount('#damageAfter');
-        await targetSize.selectOption('medium');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/對中、大型對象的魔法傷害 \+30%（已套用）/);
-        assert.ok(await amount('#damageAfter')>smallDamage);
-        await targetSize.selectOption('');
         await armorVariant.selectOption('');
         assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/粗暴者龍影鎧甲-LT/);
         await p.getByLabel('裝備名稱或編號',{exact:true}).fill('2301');
@@ -3294,18 +3323,18 @@ const server=http.createServer((req,res)=>{
         await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
         assert.equal(await p.locator('#damageRecommendationTitle').textContent(),'古雲攻略配裝');
         await applyCollection.uncheck();
-        await p.locator('#damageReduction').selectOption('0');
         await mode.selectOption('magic');
-        const targetPreset=p.getByLabel('測傷目標',{exact:true});
-        const trainingElement=p.getByLabel('測試用魔物屬性',{exact:true});
-        await targetElement.selectOption('water');
-        await petSelection.selectOption('9185');
-        await p.getByLabel('目標種族',{exact:true}).selectOption('human');
-        await targetPreset.selectOption('training');
-        assert.match(await p.locator('#damageTrainingTargetInfo').textContent(),/Lv.100・中型・無形種族・屬性 Lv.4/);
+        const trainingElement=targetElement;
+        assert.match(await p.locator('#damageTrainingTargetInfo').textContent(),/Lv.100・中型・無形種族・一般魔物・屬性 Lv.4/);
         assert.equal(await p.locator('#damageReduction').inputValue(),'99.93');
-        assert.ok(await targetElement.isHidden());
+        assert.equal(await p.locator('#damageAttackPosition').inputValue(),'front');
+        assert.equal(await p.locator('#damageAttackArea').inputValue(),'area');
+        assert.equal(await formulaMode.inputValue(),'panel');
+        assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'none');
+        assert.equal(await p.locator('#damageTargetMDEF').inputValue(),'50');
+        assert.equal(await bonusValue('mdefMultiplier').textContent(),'70%');
         assert.equal(await trainingElement.locator('option').count(),10);
+        await petSelection.selectOption('9185');
         assert.equal(await bonusValue('race').textContent(),'10%');
         await p.locator('#damageMatk').fill('1000');
         await attackConversion.evaluate(select=>select.closest('details').open=true);
@@ -3328,14 +3357,21 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusValue('race').textContent(),'10%');
         assert.equal(await bonusValue('size').textContent(),'70%');
         assert.equal(await bonusValue('smatk').textContent(),'5');
+        await targetElement.selectOption('neutral');
+        await attackConversion.selectOption('');
+        await skill.selectOption('毀滅彗星');
+        await fourthWeaponEnchant.selectOption('server:善惡能量(神秘幻滅)');
+        const unmatchedComet=await amount('#damageBefore');
+        assert.ok(unmatchedComet>0);
+        await fourthWeaponEnchant.selectOption('server:善惡能量(毀滅彗星)');
+        assert.ok(Math.abs(await amount('#damageBefore')-unmatchedComet*11.99)<.08);
+        assert.equal(await bonusValue('specificSkill').textContent(),'120%');
+        await fourthWeaponEnchant.selectOption('');
         await p.locator('#frontCard4Second').selectOption('');
         await p.locator('#damageRefine4').selectOption('');
         await p.locator('#damageGrade4').selectOption('');
-        await targetPreset.selectOption('');
         await p.locator('#damageReduction').selectOption('0');
-        assert.equal(await targetElement.inputValue(),'water');
-        assert.equal(await p.locator('#damageTargetRace').inputValue(),'human');
-        await targetElement.selectOption('');
+        await trainingElement.selectOption('neutral');
         await attackConversion.selectOption('');
         await front.selectOption('懺悔');
         await weaponModels.selectOption('640014');
@@ -3356,6 +3392,8 @@ const server=http.createServer((req,res)=>{
         await job.selectOption('深淵追跡者');
         await skill.selectOption('靈巧刺擊');
         await mode.selectOption('physical');
+        assert.equal(await p.locator('#damageTargetDEF').inputValue(),'50');
+        assert.equal(await bonusValue('effectiveDef').textContent(),'50');
         await formulaMode.selectOption('panel');
         await weaponModels.selectOption('510028');
         await p.locator('#frontCard4').selectOption('');
@@ -3364,22 +3402,13 @@ const server=http.createServer((req,res)=>{
         const sizeAffix=p.getByLabel('武器第 3 詞',{exact:true});
         for(const formula of ['panel','detailed']){
           await formulaMode.selectOption(formula);
-          await targetSize.selectOption('small');
-          const full=await amount('#damageAfter');
-          await targetSize.selectOption('large');
-          assert.equal(await bonusValue('weaponSizeRate').textContent(),'50%');
-          assert.ok(await amount('#damageAfter')<full);
+          const adjusted=await amount('#damageAfter');
+          assert.equal(await bonusValue('weaponSizeRate').textContent(),'75%');
           await sizeAffix.selectOption('67310:刪除對武器大小的懲罰');
           assert.equal(await bonusValue('weaponSizeRate').textContent(),'100%');
-          assert.equal(await amount('#damageAfter'),full);
+          assert.ok(await amount('#damageAfter')>adjusted);
           await sizeAffix.selectOption('');
         }
-        await targetPreset.selectOption('training');
-        await trainingElement.selectOption('neutral');
-        assert.equal(await bonusValue('weaponSizeRate').textContent(),'75%');
-        await targetPreset.selectOption('');
-        await p.locator('#damageReduction').selectOption('0');
-        assert.equal(await bonusValue('weaponSizeRate').textContent(),'50%');
 
         await p.locator('.skill-multiplier-advanced > summary').click();
         await planLevel.fill('270');
@@ -3436,8 +3465,7 @@ const server=http.createServer((req,res)=>{
         await hole(4).selectOption('jro:calamity');
         await hole(3).selectOption('jro:INT5');
         await hole(2).selectOption('jro:delay15');
-        await p.locator('#damageTargetRank').selectOption('boss');
-        assert.match(await effects.textContent(),/肩上小黑貓・對首領類魔物的魔法攻擊增加 \+10%（已套用）/);
+        assert.doesNotMatch(await effects.textContent(),/肩上小黑貓・對首領類魔物的魔法攻擊增加 \+10%（已套用）/);
         assert.match(await effects.textContent(),/頭中第 2 洞 \(JRO\)技能後延遲-15%・技能後延遲 -15%（已套用）/);
 
         await mid.selectOption('410323');

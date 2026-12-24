@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=panel-attack-parts">
+  <link rel="stylesheet" href="damage.css?v=panel-controls">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=test-monster"></script>
+  <script defer src="damage-calculator.js?v=panel-controls"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -127,7 +127,7 @@
         </fieldset>
         <div class="damage-collections">
           <label><input id="damageUseStatPlan" type="checkbox" data-damage-persist aria-describedby="damageStatPlanStatus"> 套用角色配點</label>
-          <p class="tiny" id="damageStatPlanPanelHint" hidden>手填的 P.ATK、S.MATK、C.RATE 與加成前的 ATK、MATK 請填未含四轉換算的值。</p>
+          <p class="tiny" id="damageStatPlanPanelHint" hidden>P.ATK、S.MATK、C.RATE 及只填前段的 ATK、MATK，請填未含四轉換算的值。 <a href="#damageManualPanel" id="damageManualPanelLink">前往手填傷害加成</a></p>
           <p id="damageStatPlanStatus" class="tiny" role="status"></p>
           <details id="damageTraitPanel" hidden>
             <summary>四轉衍生面板</summary>
@@ -268,27 +268,30 @@
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
         <div id="damagePortrait" class="damage-portrait" role="img" aria-label="禁咒魔導士" data-portrait="arch-mage"></div>
         <h2 id="damageJob">禁咒魔導士</h2>
-        <fieldset id="damageAtkLabel" class="damage-panel-attack" data-damage-mode="physical" aria-describedby="damagePanelAttackHint" hidden>
-          <legend>面板 ATK</legend>
-          <div class="damage-panel-attack-parts">
-            <label>前段<input id="damageAtk" aria-label="面板 ATK 前段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
-            <span aria-hidden="true">＋</span>
-            <label>後段<input id="damageAtkRear" aria-label="面板 ATK 後段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
-            <span aria-hidden="true">＝</span>
-            <div class="damage-panel-attack-total">合計<output id="damageAtkSum" for="damageAtk damageAtkRear" aria-label="面板 ATK 合計">—</output></div>
-          </div>
-        </fieldset>
-        <fieldset id="damageMatkLabel" class="damage-panel-attack" data-damage-mode="magic" aria-describedby="damagePanelAttackHint">
-          <legend>面板 MATK</legend>
-          <div class="damage-panel-attack-parts">
-            <label>前段<input id="damageMatk" aria-label="面板 MATK 前段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
-            <span aria-hidden="true">＋</span>
-            <label>後段<input id="damageMatkRear" aria-label="面板 MATK 後段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
-            <span aria-hidden="true">＝</span>
-            <div class="damage-panel-attack-total">合計<output id="damageMatkSum" for="damageMatk damageMatkRear" aria-label="面板 MATK 合計">—</output></div>
-          </div>
-        </fieldset>
-        <p id="damagePanelAttackHint" class="tiny">照遊戲面板填前段與後段，合計直接帶入測傷。後段為零請填 0，留空時以前段作為加成前的基礎值。</p>
+        <div id="damagePanelAttacks" class="damage-panel-attacks">
+          <fieldset id="damageAtkLabel" class="damage-panel-attack" aria-describedby="damagePanelAttackHint">
+            <legend>面板 ATK</legend>
+            <div class="damage-panel-attack-parts">
+              <label>前段<input id="damageAtk" aria-label="面板 ATK 前段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+              <span aria-hidden="true">＋</span>
+              <label>後段<input id="damageAtkRear" aria-label="面板 ATK 後段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+              <span aria-hidden="true">＝</span>
+              <div class="damage-panel-attack-total">合計<output id="damageAtkSum" for="damageAtk damageAtkRear" aria-label="面板 ATK 合計">—</output></div>
+            </div>
+          </fieldset>
+          <fieldset id="damageMatkLabel" class="damage-panel-attack" aria-describedby="damagePanelAttackHint">
+            <legend>面板 MATK</legend>
+            <div class="damage-panel-attack-parts">
+              <label>前段<input id="damageMatk" aria-label="面板 MATK 前段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+              <span aria-hidden="true">＋</span>
+              <label>後段<input id="damageMatkRear" aria-label="面板 MATK 後段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+              <span aria-hidden="true">＝</span>
+              <div class="damage-panel-attack-total">合計<output id="damageMatkSum" for="damageMatk damageMatkRear" aria-label="面板 MATK 合計">—</output></div>
+            </div>
+          </fieldset>
+        </div>
+        <p id="damagePanelAttackHint" class="tiny">照遊戲面板填前段與後段，依傷害類型採用對應的合計。後段為零請填 0，留空時以前段作為加成前的基礎值。</p>
+        <p id="damageDetailedAttackHint" class="tiny" hidden>六段公式會分別計算素質、武器與卡裝。 <a href="#damageDetailedFields" id="damageDetailedAttackLink">前往六段輸入</a></p>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
         <p class="tiny damage-effective-stat" id="damageEffectiveAttack" hidden></p>
         <label><span id="damageReductionLabel">目標減傷係數</span>
@@ -298,7 +301,7 @@
             <option value="99">-99%</option>
             <option value="99.9">-99.9%</option>
             <option value="99.99">-99.99%</option>
-            <option value="99.93">-99.93%［地獄副本］</option>
+            <option value="99.93" selected>-99.93%［地獄副本］</option>
             <option value="99.999">-99.999%</option>
             <option value="99.9999">-99.9999%</option>
             <option value="99.9999999">-99.9999999%</option>
@@ -465,24 +468,6 @@
 
     <section class="card damage-section" aria-labelledby="damageStatsTitle">
       <h2 id="damageStatsTitle">傷害面板</h2>
-      <section class="damage-collections" aria-label="收藏套用">
-        <label><input id="damageUseCollection" type="checkbox" checked data-damage-persist> 套用已勾選收藏</label>
-        <p class="tiny">開啟時，請填尚未計入收藏的素質與加成前面板。輸入前、後段的 ATK 或 MATK 直接採用合計。</p>
-        <details>
-          <summary id="damageCollectionSummary">收藏能力</summary>
-          <dl id="damageCollectionEffects"></dl>
-          <p id="damageCollectionNotes" class="tiny"></p>
-        </details>
-      </section>
-      <details class="damage-modifiers">
-        <summary>傷害加成</summary>
-        <p class="tiny" id="damageModifierHint">選用的技能倍率已包含繁星平衡和「全技能最終傷害」。下方「其他終傷」可填其餘加成。</p>
-        <div class="damage-fields" id="damagePanelValues"></div>
-      </details>
-    </section>
-
-    <section class="card damage-section" id="damageTotalBonus" aria-labelledby="damageTotalTitle">
-      <h2 id="damageTotalTitle">總加成</h2>
       <div class="damage-fields">
         <label>傷害類型
           <select id="damageType" aria-label="傷害類型" data-damage-persist>
@@ -498,72 +483,46 @@
             <option value="遠距離">遠距離</option>
           </select>
         </label>
-        <label>測傷目標
-          <select id="damageTargetPreset" aria-label="測傷目標" data-damage-persist>
-            <option value="">自訂魔物</option>
-            <option value="training">測試用魔物</option>
-          </select>
-        </label>
-        <label>目標階級
-          <select id="damageTargetRank" aria-label="目標階級" data-damage-persist>
-            <option value="">請選擇</option>
-            <option value="normal">一般魔物</option>
-            <option value="boss">首領類魔物</option>
-          </select>
-        </label>
-        <label hidden>目標 DEF
-          <input id="damageTargetDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
+      </div>
+      <section class="damage-collections" aria-label="收藏套用">
+        <label><input id="damageUseCollection" type="checkbox" checked data-damage-persist> 套用已勾選收藏</label>
+        <p class="tiny">開啟時，請填尚未計入收藏的素質與加成前面板。輸入前、後段的 ATK 或 MATK 直接採用合計。</p>
+        <details>
+          <summary id="damageCollectionSummary">收藏能力</summary>
+          <dl id="damageCollectionEffects"></dl>
+          <p id="damageCollectionNotes" class="tiny"></p>
+        </details>
+      </section>
+      <details id="damageManualPanel" class="damage-modifiers">
+        <summary>傷害加成</summary>
+        <p class="tiny" id="damageModifierHint">選用的技能倍率已包含繁星平衡和「全技能最終傷害」。下方「其他終傷」可填其餘加成。</p>
+        <div class="damage-fields" id="damagePanelValues"></div>
+      </details>
+    </section>
+
+    <section class="card damage-section" id="damageTotalBonus" aria-labelledby="damageTotalTitle">
+      <h2 id="damageTotalTitle">總加成</h2>
+      <p id="damageTrainingTargetInfo" class="tiny">測試用魔物 Lv.100・中型・無形種族・一般魔物・屬性 Lv.4</p>
+      <div class="damage-fields">
+        <label hidden>目標硬 DEF
+          <input id="damageTargetDEF" type="number" min="0" step="1" inputmode="numeric" value="50" placeholder="50" data-damage-persist>
         </label>
         <label hidden>目標硬 MDEF
-          <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" placeholder="未填以 0 計" data-damage-persist>
+          <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" value="50" placeholder="50" data-damage-persist>
         </label>
-        <label id="damageTargetElementField">目標屬性
-          <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>
-            <option value="">未指定</option>
-            <option value="other">其他屬性</option>
-          </select>
-        </label>
-        <label id="damageTrainingElementField" hidden>測試用魔物屬性
+        <label>測試用魔物屬性
           <select id="damageTrainingElement" aria-label="測試用魔物屬性" aria-describedby="damageTrainingTargetInfo" data-damage-persist></select>
-        </label>
-        <label id="damageTargetElementLevelField" hidden>目標屬性等級
-          <select id="damageTargetElementLevel" aria-label="目標屬性等級" data-damage-persist>
-            <option value="1">Lv.1</option>
-            <option value="2">Lv.2</option>
-            <option value="3">Lv.3</option>
-            <option value="4">Lv.4</option>
-          </select>
-        </label>
-        <label id="damageTargetRaceField" hidden>目標種族
-          <select id="damageTargetRace" aria-label="目標種族" data-damage-persist>
-            <option value="">請選擇</option>
-            <option value="formless">無形</option>
-            <option value="human">人類型</option>
-            <option value="player">玩家人類型</option>
-            <option value="angel">天使型</option>
-            <option value="other">其他種族</option>
-          </select>
-        </label>
-        <label id="damageTargetSizeField" hidden>目標體型
-          <select id="damageTargetSize" data-damage-persist>
-            <option value="">請選擇</option>
-            <option value="small">小型</option>
-            <option value="medium">中型</option>
-            <option value="large">大型</option>
-          </select>
         </label>
         <label>攻擊位置
           <select id="damageAttackPosition" aria-label="攻擊位置" data-damage-persist>
-            <option value="">請選擇</option>
             <option value="front">正面</option>
             <option value="back">背面</option>
           </select>
         </label>
         <label>技能範圍
           <select id="damageAttackArea" aria-label="技能範圍" data-damage-persist>
-            <option value="">請選擇</option>
             <option value="single">單體</option>
-            <option value="area">範圍</option>
+            <option value="area" selected>範圍</option>
           </select>
         </label>
         <label>試算公式
@@ -574,13 +533,12 @@
         </label>
         <label>爆擊公式
           <select id="damageCriticalFormula" aria-label="爆擊公式" aria-describedby="damageCriticalStatus" data-damage-persist>
-            <option value="">依目前試算公式</option>
-            <option value="crit">爆傷版</option>
-            <option value="skill">技爆版</option>
+            <option value="none">無</option>
+            <option value="crit">爆傷</option>
+            <option value="skill">技爆</option>
           </select>
         </label>
       </div>
-      <p id="damageTrainingTargetInfo" class="tiny" hidden>測試用魔物 Lv.100・中型・無形種族・屬性 Lv.4。選用時帶入 99.93% 減傷，可再調整。</p>
       <p id="damageCriticalStatus" class="tiny"></p>
       <details class="damage-modifiers">
         <summary>攻擊屬性與屬性克制</summary>
@@ -618,10 +576,6 @@
         <summary>六段公式的武器、素質與增傷</summary>
         <p class="tiny">請填未含已選裝備加成的原始值。技能原始倍率及平衡加成沿用上方技能設定。</p>
         <div class="damage-fields" id="damageDetailedInputs"></div>
-        <div class="damage-collections" data-damage-mode="magic">
-          <label><input type="checkbox" id="damageMagicCritical" data-damage-persist> 套用魔法爆擊</label>
-          <p class="tiny">依所選技能和裝備是否能暴擊啟用，爆傷及 C.RATE 使用面板輸入。</p>
-        </div>
         <details data-damage-mode="physical">
           <summary>查看物理六段公式</summary>
           <p class="tiny">正服公式參考。繁星與正服的差異待實測。 <a href="https://forum.gamer.com.tw/C.php?bsn=4212&amp;snA=436396" target="_blank" rel="noopener">正服公式文章</a></p>
