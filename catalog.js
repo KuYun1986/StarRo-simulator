@@ -152,7 +152,9 @@ function equipmentFilters(item){
   const meta=equipmentInfo(item);
   if((series&&series!==meta.series)||!inSlot([item.name,meta.type,...(item.twro?.slots||[])].join(' ')))return false;
   if(state.tab==='equipment' && /^\d+$/.test(q))return String(meta.itemId)===q;
-  return !q||normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
+  const boot=window.STARRO_LIFE_CYCLE.boots[meta.itemId];
+  return !q||normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,
+    boot?.skill,boot?.version,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
 }
 function equipmentInfo(item){
   const info=equipDetail(item.name);
@@ -202,9 +204,25 @@ function renderDialogContent(html){
     body.textContent=text||'目前沒有台灣版道具說明。';
   }).catch(()=>{body.textContent='台灣版道具說明暫時無法讀取。';});
 }
+function lifeBootDetailHtml(boot){
+  const life=window.STARRO_LIFE_CYCLE;
+  const sets=life.bootSets(boot);
+  const gearLink=id=>'<a href="equipment-atlas.html?q='+encodeURIComponent(id)+'#catalogSearch">'+
+    esc(life.gear[id]?.[0] || (id===boot.capeId ? boot.cape : id))+'</a>';
+  const badgeSet=life.capeBadgeSet(boot.capeId,boot.badgeId);
+  return '<div class="catalog-detail-section"><h3>生命循環搭配效果</h3>'+
+    '<ul class="catalog-detail-list">'+sets.map(set=>'<li>'+set.items.map(gearLink).join(' ＋ ')+'　'+esc(set.text)+'</li>').join('')+
+    '<li>'+gearLink(boot.capeId)+' ＋ '+gearLink(boot.badgeId)+'　'+esc(badgeSet.text)+'</li></ul></div>'+
+    '<div class="catalog-detail-section"><h3>星魂等級與效果</h3><dl class="catalog-equipment-meta">'+
+    life.starSoul.map((tier,index)=>'<div><dt>Lv. '+(index+1)+'</dt><dd>'+esc(life.starSoulText(tier))+'</dd></div>').join('')+
+    '</dl><p><a href="'+esc(life.notice)+'" target="_blank" rel="noopener noreferrer">星魂官方公告</a> ・ '+
+    '<a href="'+esc(life.starSoulReference)+'" target="_blank" rel="noopener noreferrer">星魂道具資料</a></p></div>';
+}
 function equipmentDetailHtml(item){
   const info=equipmentInfo(item),src=imageFor(item.name,info.image||item.sources[0]?.image);
+  const boot=window.STARRO_LIFE_CYCLE.boots[info.itemId];
   const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供']];
+  if(boot)rows.push(['裝備版本',boot.version],['適用職業',boot.job.replace('&','、')],['對應技能',boot.skill]);
   if(info.series)rows.push(['裝備系列',info.series]);
   if(!info.twroOnly || info.description || info.effect || info.stats){
     rows.push(['裝備描述',info.description||'尚未登錄裝備描述'],
@@ -219,7 +237,8 @@ function equipmentDetailHtml(item){
     (info.itemId ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">在測傷區選用這件裝備</a></p>' : '')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
-    rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+twroItemDescription(info)+online+
+    rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+
+    (boot ? lifeBootDetailHtml(boot) : '')+twroItemDescription(info)+online+
     confirmedExchangeLink(info.itemId)+
     '<div class="catalog-detail-section"><h3>被哪些收藏需要？（'+item.collections.length+'）</h3>'+relatedCollectionHtml(item.collections)+'</div>'+
     detailSection('已登錄取得來源',sources.length?sources:['尚未登錄取得方式或轉蛋來源，不代表沒有其他取得途徑'],registeredSourceHtml);

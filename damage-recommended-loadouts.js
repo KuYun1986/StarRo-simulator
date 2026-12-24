@@ -207,7 +207,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
       enchants:['29002','310688'],cards:[card('300472','究極拉斯甘德卡片')]}),
     '武器':{...stage2Weapon,cards:[pierien,pierien],alternatives:'地獄副本搭配兩張無限皮里恩。也可選同職業的神話武器。'},
     '披肩':{...lifeMagic,alternatives:'過渡可選魔法屏障披肩＋解放、真理、智慧。'+lifeMagic.alternatives},
-    '鞋子':gear('生命循環戰靴（依職業）','',{...graded(20,'A'),enchants:['星魂 Lv.4 以上'],cards:[fallen]}),
+    '鞋子':gear('生命循環戰靴（依職業）','',{...graded(20,'A'),family:'生命循環戰靴',enchants:['星魂 Lv.4 以上'],cards:[fallen]}),
     '飾品右':gear('循環徽章（秋）','490485',{enchants:['咒術的印鑑 Lv.3'],cards:[card('65789','叛亂者艾絲特(簽名)卡片')]}),
     '飾品左':gear('星際徽章','',{enchants:['魔力','魔力','智力星團'],cards:[beelzebub]})
   };
@@ -220,7 +220,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
       alternatives:'星團也可按職業改威力／專注。'}),
     '武器':{...stage2Weapon,cards:[pierien]},
     '披肩':{...lifePhysical,alternatives:'過渡可選吉芬披肩＋解放、霸氣、致命。'+lifePhysical.alternatives},
-    '鞋子':gear('生命循環戰靴（依職業）','',{...graded(20,'A'),enchants:['星魂 Lv.4 以上'],cards:[morroc]}),
+    '鞋子':gear('生命循環戰靴（依職業）','',{...graded(20,'A'),family:'生命循環戰靴',enchants:['星魂 Lv.4 以上'],cards:[morroc]}),
     '飾品右':gear('循環徽章（冬）','490486',{enchants:['創造的印鑑 Lv.3'],cards:[physicAccessoryCards[0]]}),
     '飾品左':gear('星際徽章','',{enchants:['鬥志','尖銳','堅毅的星團'],cards:[physicAccessoryCards[1]]})
   };
