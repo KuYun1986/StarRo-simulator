@@ -14,7 +14,7 @@ const StarroResearchPlanner = (() => {
       ['traits','特殊屬性'],['specialCrit','特殊爆傷'],['specialPhysical','特殊物理'],['specialMagic','特殊魔法']
     ]],
     ['production','生產與探索',[
-      ['productivity','生產力',[5]],['treasure','尋寶'],['duration','延時'],['development','研發'],
+      ['productivity','生產力',[5]],['treasure','尋寶'],['duration','延時'],['development','研發科技'],
       ['experience','經驗'],['weight','負重'],['refine','精煉'],
       ['drop','掉寶'],['cart','手推車'],['grade','評級'],
       ['breakthrough','研發突破'],
@@ -162,6 +162,7 @@ const StarroResearchPlanner = (() => {
     characterLevel:characterLevels[id]??null,...confirmedCombat.get(id),...confirmedProduction.get(id)
   })));
   const byId = new Map(items.map(item=>[item.id,item]));
+  const stepLimit = 5000;
   const nonnegative = value=>Number.isFinite(value) && value>=0 ? value : null;
   const levelNumber = (value,max=null)=>{
     const number = Number(value);
@@ -235,7 +236,7 @@ const StarroResearchPlanner = (() => {
     if(withBreakthrough)include('breakthrough',5);
 
     const stepCount = [...targets].reduce((sum,[id,level])=>sum+level-starting.get(id),0);
-    if(stepCount>5000)messages.push('單次最多可列出 5,000 步。請縮小目標等級差。');
+    if(stepCount>stepLimit)messages.push('單次最多可列出 5,000 步。請縮小目標等級差。');
     const steps = [];
     const materialTotals = new Map();
     const speedPath = new Set();
@@ -289,7 +290,87 @@ const StarroResearchPlanner = (() => {
       materialTotals,nominal,actual,unknownTime,unknownMaterials,startingSpeed};
   }
 
-  return {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan};
+  const accelerationIds = ['development','breakthrough','specialization'];
+  const complete = route=>!route.messages.length && !route.unknownTime && !route.uncertain.size;
+
+  function joinRoutes(routes){
+    const first = routes[0];
+    const combined = {
+      ...first,steps:[],targets:new Map(),ancestor:new Set(),materialTotals:new Map(),
+      stepCount:0,nominal:0,actual:0,unknownMaterials:0,requiredCharacterLevel:0
+    };
+    for(const route of routes){
+      for(const step of route.steps)combined.steps.push({...step,cumulative:combined.actual+step.cumulative});
+      for(const [id,level] of route.targets)combined.targets.set(id,Math.max(level,combined.targets.get(id)||0));
+      for(const id of route.ancestor)combined.ancestor.add(id);
+      for(const [item,amount] of route.materialTotals){
+        combined.materialTotals.set(item,(combined.materialTotals.get(item)||0)+amount);
+      }
+      combined.stepCount += route.stepCount;
+      combined.nominal += route.nominal;
+      combined.actual += route.actual;
+      combined.unknownMaterials += route.unknownMaterials;
+      combined.requiredCharacterLevel = Math.max(combined.requiredCharacterLevel,route.requiredCharacterLevel);
+    }
+    return combined;
+  }
+
+  function recommendAcceleration(options,direct=plan(options)){
+    if(!direct.stepCount || !complete(direct))return null;
+    const initial = {
+      current:options.current||{},speed:direct.startingSpeed,elapsed:0,stepCount:0,phases:[]
+    };
+    const rank = (state,id)=>levelNumber(state.current[id],byId.get(id).max);
+    const keyFor = state=>accelerationIds.map(id=>rank(state,id)).join('/');
+    const first = keyFor(initial);
+    const states = new Map([[first,initial]]);
+    const pending = [first];
+    let best = {elapsed:direct.actual,phases:null};
+    // Compare the next single speed upgrade, plus its prerequisites, or finishing
+    // the original targets. For a given set of speed ranks the prerequisite work
+    // paid so far is the same, so only keep its quickest order.
+    for(let index=0;index<pending.length;index++){
+      const state = states.get(pending[index]);
+      if(state.elapsed>=best.elapsed)continue;
+      const phaseOptions = {...options,current:state.current,initialSpeed:state.speed};
+      if(state.phases.length){
+        const finish = plan(phaseOptions);
+        const elapsed = state.elapsed+finish.actual;
+        if(complete(finish) && state.stepCount+finish.stepCount<=stepLimit && elapsed<best.elapsed-1e-7){
+          best = {elapsed,phases:[...state.phases,finish]};
+        }
+      }
+      for(const id of accelerationIds){
+        const item = byId.get(id);
+        const next = rank(state,id)+1;
+        if(next>item.max)continue;
+        const phase = plan({...phaseOptions,target:{[id]:next},withBreakthrough:false});
+        // Try prerequisite speed upgrades through their own edges so each legal
+        // ordering can be compared before applying the next speed bonus.
+        if(!complete(phase) || phase.steps.some(step=>step.id!==id && accelerationIds.includes(step.id)))continue;
+        const elapsed = state.elapsed+phase.actual;
+        const stepCount = state.stepCount+phase.stepCount;
+        if(elapsed>=best.elapsed || stepCount>stepLimit)continue;
+        const current = {...state.current,...Object.fromEntries(phase.targets)};
+        const key = keyFor({current});
+        const previous = states.get(key);
+        if(previous && previous.elapsed<=elapsed)continue;
+        if(!previous)pending.push(key);
+        states.set(key,{current,elapsed,stepCount,phases:[...state.phases,phase],
+          speed:state.speed+phase.steps.reduce((total,step)=>total+(step.speed||0),0)});
+      }
+    }
+    if(!best.phases)return {route:null,minutesSaved:0,extra:[]};
+    const route = joinRoutes(best.phases);
+    const extra = accelerationIds.flatMap(id=>{
+      const level = route.targets.get(id)||0;
+      const baseline = direct.targets.get(id)||rank(initial,id);
+      return level>baseline ? [{id,name:byId.get(id).name,level}] : [];
+    });
+    return {route,minutesSaved:direct.actual-route.actual,extra};
+  }
+
+  return {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan,recommendAcceleration};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;
