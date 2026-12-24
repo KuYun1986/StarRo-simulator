@@ -3303,7 +3303,8 @@ const server=http.createServer((req,res)=>{
         await presetType.selectOption('magic');
         await presetStage.selectOption('3');
         await applyPreset.click();
-        assert.equal(await bonusValue('ignoreMdef').textContent(),'50%');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/攻略附魔・無視 MDEF \+50%（已套用）/);
+        assert.equal(await bonusValue('ignoreMdef').textContent(),'100%');
         await presetStage.selectOption('4');
         await applyPreset.click();
         await p.reload({waitUntil:'domcontentloaded'});
