@@ -1077,6 +1077,7 @@ const server=http.createServer((req,res)=>{
             ctx.fill();
           }
           const name=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card').name;
+          window.collectionFixtureText=name+'\n'+name;
           window.Tesseract={
             PSM:{SINGLE_BLOCK:'6'},
             async createWorker(){
@@ -1084,7 +1085,7 @@ const server=http.createServer((req,res)=>{
                 async setParameters(){},
                 async recognize(image){
                   if(image.height!==2*74+16)throw Error('Only green rows may be sent to OCR');
-                  return {data:{text:name+'\n'+name}};
+                  return {data:{text:window.collectionFixtureText}};
                 },
                 async terminate(){}
               };
@@ -1100,11 +1101,38 @@ const server=http.createServer((req,res)=>{
         ]);
         await p.locator('#captureStatus').filter({hasText:'可加入 2 組'}).waitFor();
         assert.equal(await p.locator('#simSelected').textContent(),'1','preview must leave progress unchanged');
+
+        await p.locator('#catalogTabCollection').click();
+        assert.ok(await p.locator('#catalogScreenshotImport').isVisible());
+        assert.match(await p.locator('#captureInstructions').textContent(),/普通收藏/);
+        assert.equal(await p.locator('#captureMatches input').count(),0,'special preview must not appear in ordinary collections');
+        const ordinaryTarget=await p.evaluate(({existing,data})=>{
+          const {keyOf}=window.StarroCollectionSimulation;
+          const item=ITEMS.find(item=>item.group==='普通收藏'&&keyOf(item)!==existing);
+          const foreign=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card');
+          window.collectionFixtureText=item.name+'\n'+foreign.name;
+          const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));
+          const clipboardData=new DataTransfer();
+          clipboardData.items.add(new File([bytes],'preview.png',{type:'image/png'}));
+          document.querySelector('.catalog-capture__paste').dispatchEvent(new ClipboardEvent('paste',{
+            bubbles:true,cancelable:true,clipboardData
+          }));
+          return keyOf(item);
+        },{existing:ordinary,data:screenshot});
+        await p.locator('#captureStatus').filter({hasText:'可加入 1 組'}).waitFor();
+        assert.deepEqual(await p.locator('#captureMatches input:checked').evaluateAll(nodes=>nodes.map(node=>node.value)),[ordinaryTarget]);
+        assert.equal(await p.locator('#simSelected').textContent(),'1');
+        await p.locator('#captureApply').click();
+        assert.match(await p.locator('#captureStatus').textContent(),/已加入 1 組普通收藏/);
+        assert.equal(await p.locator('#simSelected').textContent(),'2');
+
+        await p.locator('#catalogTabSpecial').click();
+        assert.equal(await p.locator('#captureMatches input:checked').count(),2,'special preview must survive switching tabs');
         await p.locator('#captureApply').click();
         assert.equal(await p.locator('[data-special-kind="all"] span').textContent(),'2/192');
         assert.equal(await p.locator('[data-special-kind="equipment"] span').textContent(),'1/100');
         assert.equal(await p.locator('[data-special-kind="card"] span').textContent(),'1/92');
-        assert.equal(await p.locator('#simSelected').textContent(),'3');
+        assert.equal(await p.locator('#simSelected').textContent(),'4');
         p.once('dialog',d=>d.accept());
         await p.locator('#simClearFiltered').click();
         await p.locator('#catalogScreenshotImport summary').click();
@@ -1112,12 +1140,13 @@ const server=http.createServer((req,res)=>{
         await p.locator('#simSelectAll').click();
         const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected')));
         assert.ok(saved.includes(ordinary),'existing ordinary selection must be preserved');
+        assert.ok(saved.includes(ordinaryTarget),'ordinary screenshot import must be preserved');
         assert.ok(expected.every(k=>saved.includes(k)),'special selection must include all pages');
-        assert.ok(saved.every(k=>k===ordinary||k.startsWith('特殊收藏|')),'selection must not affect unrelated collections');
+        assert.ok(saved.every(k=>[ordinary,ordinaryTarget].includes(k)||k.startsWith('特殊收藏|')),'selection must not affect unrelated collections');
         assert.ok(await p.locator('#simSelectAll').isDisabled());
         p.once('dialog',d=>d.accept());
         await p.locator('#simClearFiltered').click();
-        assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected'))),[ordinary]);
+        assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected'))),[ordinary,ordinaryTarget]);
         assert.ok(await p.locator('#simClearFiltered').isDisabled());
         p.once('dialog',d=>d.accept());
         await p.locator('#simClearAll').click();

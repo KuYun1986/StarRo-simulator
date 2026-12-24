@@ -41,7 +41,7 @@
 - 裝備圖鑑及測傷區共用 10,373 筆可核對的台灣版裝備與卡片索引，詳細說明按需載入，原有繁星資料優先。傷害區可按部位搜尋名稱或編號，加入正面及影子欄位。 [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
 - 收藏專區轉蛋道具的紅利 1～63 號與 XR 1～36 號分系列按期數升序，合併清單先列紅利。5 換 1 的相關獎池沿用系列及期數順序。
 - 特殊收藏按遊戲編號分為 100 組裝備及 92 組卡片。7 項額外 XR 收藏效果待補，可在全部結果找到。已知效果可疊合物理、法系與通用標籤，物理及法系可選擇包含通用。
-- 特殊收藏截圖處理由 `collection-screenshot-import.js` 負責。按綠色狀態欄擷取名稱，首次辨識時載入固定版本的 Tesseract.js 與繁體中文資料。多圖及匯入清單可批次確認，並合併到目前瀏覽器的收藏勾選。
+- 普通及特殊收藏使用 `collection-screenshot-import.js` 處理截圖。按綠色完成狀態擷取名稱，首次辨識時載入固定版本的 Tesseract.js 與繁體中文資料。兩類各自比對資料並保留多圖預覽，確認後合併到目前瀏覽器的收藏勾選。特殊收藏也接受既有的 JSON 匯入清單。
 - 圖鑑區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
 - 怪物圖鑑入口位於圖鑑區。結果縮圖延後載入，詳情按怪物編號顯示原來源圖片。 [Divine Pride](https://www.divine-pride.net/)
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。

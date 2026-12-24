@@ -75,7 +75,7 @@
   <p class="catalog-save-note">收藏進度會保存在這台裝置，也可以使用頁首的 Google 登入同步。</p>
   <div class="catalog-tabs" role="tablist" aria-label="查詢模式">
    <button type="button" class="active" id="catalogTabAll" role="tab" aria-selected="true">🔎 全部結果</button>
-   <button type="button" id="catalogTabCollection" role="tab" aria-selected="false">📚 收藏</button>
+   <button type="button" id="catalogTabCollection" role="tab" aria-selected="false">📚 普通收藏</button>
    <button type="button" id="catalogTabSpecial" role="tab" aria-selected="false">💎 特殊收藏</button>
    <button type="button" id="catalogTabGacha" role="tab" aria-selected="false">🎁 轉蛋道具</button>
   </div>
@@ -86,10 +86,10 @@
   </div>
   <details id="catalogScreenshotImport" class="catalog-jro-usage catalog-capture" hidden>
    <summary>從截圖加入收藏</summary>
-   <p id="captureInstructions">可一次選擇多張有綠點的遊戲截圖或特殊收藏匯入檔，核對清單後批次加入。截圖在瀏覽器辨識。</p>
+   <p id="captureInstructions">截取遊戲內的收藏清單，保留綠色完成狀態與完整收藏名稱。</p>
    <label for="captureFiles">選擇檔案</label>
    <input id="captureFiles" type="file" accept="image/png,image/jpeg,image/webp,application/json,.json" multiple aria-describedby="captureInstructions">
-   <div class="catalog-capture__paste" tabindex="0">也可點此貼上剪貼簿截圖</div>
+   <div class="catalog-capture__paste" tabindex="0">也可點此貼上截圖（Ctrl+V／⌘+V）</div>
    <p id="captureStatus" role="status" aria-live="polite"></p>
    <p id="captureUnknown"></p>
    <div id="captureMatches" class="catalog-capture__matches"></div>
@@ -224,7 +224,7 @@
 <script src="equipment-search.js?v=damage-head-options"></script>
 <script src="life-cycle-equipment.js?v=life-cycle-boots"></script>
 <script src="collection-screenshot-import.js?v=1"></script>
-<script src="catalog.js?v=special-capture"></script>
+<script src="catalog.js?v=collection-capture"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script src="collection-cloud.js?v=research-backup"></script>
 <footer style="max-width:1460px;margin:24px auto;padding:14px 20px;text-align:center;color:#294657;background:#f1f6f8;border:1px solid #c4d5dc;border-radius:12px;font:14px/1.8 system-ui,sans-serif">StarRo 繁星收藏專區｜<a style="color:#174d70" href="privacy.html">隱私權政策</a>｜<a style="color:#174d70" href="terms.html">服務條款</a></footer>
