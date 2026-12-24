@@ -75,6 +75,7 @@ const StarroResearchPlanner = (() => {
   const firstTierFactories = ['coinFactory','gameFactory','refineFactory','cardFactory','gemFactory'];
   const secondTierFactories = ['pointFactory','gachaFactory','petFactory'];
   const factoryHours = 24;
+  const maxFactoryCount = 200;
   const factoryTimes = interval(10,24);
   const masteryTimes = minutesFromHours([48,96,192,384,768]);
   const number = value=>value.toLocaleString('zh-TW');
@@ -146,11 +147,11 @@ const StarroResearchPlanner = (() => {
       materialNote:level=>level===1 ? permit+'數量待確認' : null
     }],
     ['cardCarving',masteryTimes,[['cardFactory',5]],{
-      max:10,productionUpgrade:{item:'王牌硬幣',chancePerLevel:1},
+      productionUpgrade:{item:'王牌硬幣',chancePerLevel:1},
       materials:materialByLevel('王牌硬幣',level=>level*100,true)
     }],
     ['gemProcessing',masteryTimes,[['gemFactory',5]],{
-      max:10,productionUpgrade:{item:'UR(1) 寶箱',chancePerLevel:0.02},
+      productionUpgrade:{item:'UR(1) 寶箱',chancePerLevel:0.02},
       materials:materialByLevel('UR寶石碎片',level=>10*2**(level-1),true)
     }]
   ];
@@ -228,7 +229,7 @@ const StarroResearchPlanner = (() => {
     return [...firstTierFactories,...secondTierFactories].map(id=>{
       const factory = byId.get(id);
       const level = levelNumber(current[id],factory.max);
-      const count = levelNumber(counts[id]??1);
+      const count = levelNumber(counts[id]??1,maxFactoryCount);
       const product = factory.production;
       const upgrade = product.upgrade ? byId.get(product.upgrade) : null;
       const upgradeLevel = upgrade ? levelNumber(current[upgrade.id],upgrade.max) : 0;
@@ -488,7 +489,7 @@ const StarroResearchPlanner = (() => {
     return {route,minutesSaved:direct.actual-route.actual,extra};
   }
 
-  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction,factoryClaimTotals};
+  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,maxFactoryCount,factoryDailyProduction,factoryClaimTotals};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;
