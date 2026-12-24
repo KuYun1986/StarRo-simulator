@@ -33,6 +33,21 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-cast-comparison caption { font-weight: 700; text-align: start; margin-bottom: 4px; }
 .damage-cast-comparison th, .damage-cast-comparison td { border-bottom: 1px solid #b5ced1; padding: 6px 4px; text-align: start; }
 .damage-cast-comparison [aria-current="true"] { background: #e2eeed; }
+.damage-equipment-comparison > summary { color: #224951; font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+.damage-equipment-comparison[open] > summary { margin-bottom: 12px; }
+.damage-compare-slots { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: 10px; margin-top: 10px; }
+.damage-compare-slots fieldset { min-width: 0; margin: 0; padding: 8px 12px 12px; border: 1px solid #b5ced1; border-radius: 8px; }
+.damage-compare-slots legend { color: #224951; font-weight: 700; }
+.damage-compare-slots label { display: grid; gap: 4px; }
+.damage-compare-slots .damage-fields { margin-top: 8px; }
+.damage-compare-table :is(th,td) { overflow-wrap: anywhere; }
+.damage-compare-table :is(th,td):not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
+.damage-compare-table [data-direction="up"] { color: #176041; font-weight: 700; }
+.damage-compare-table [data-direction="down"] { color: #a02d32; font-weight: 700; }
+#damageCompareDamage td:last-child { white-space: nowrap; }
+@media (max-width: 540px) {
+  .damage-compare-table { font-size: .8rem; }
+}
 #damagePresetStatus:empty { display: none; }
 .damage-applied-stats {
   margin-block: 10px;

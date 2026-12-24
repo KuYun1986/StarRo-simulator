@@ -2801,6 +2801,35 @@ const server=http.createServer((req,res)=>{
         assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
+
+        await p.locator('#damageType').selectOption('magic');
+        await p.locator('#damageFormulaMode').selectOption('panel');
+        await p.locator('#damageMatk').fill('1000');
+        await p.locator('#damageUseGear').check();
+        const equippedCape=p.locator('#frontSlot6');
+        const capeBefore=await equippedCape.inputValue();
+        const savedGear=()=>p.evaluate(()=>localStorage.getItem('starro_damage_loadout'));
+        const saveBefore=await savedGear();
+        await p.locator('#damageEquipmentComparison > summary').click();
+        await p.getByRole('button',{name:'比較生命披與吉芬披',exact:true}).click();
+        assert.equal(await p.locator('#damageCompareItemA').inputValue(),'480066');
+        assert.equal(await p.locator('#damageCompareItemB').inputValue(),'480351');
+        for(const side of ['A','B']){
+          await p.locator('#damageCompareRefine'+side).selectOption('20');
+          await p.locator('#damageCompareGrade'+side).selectOption('A');
+        }
+        const equipDamage=p.locator('#damageCompareDamage tr').first();
+        const [geffen,life,change]=await equipDamage.locator('td').allTextContents();
+        assert.ok(Number(life.replaceAll(',',''))>Number(geffen.replaceAll(',','')));
+        assert.match(change,/^\+.*%$/);
+        assert.match(await p.locator('#damageCompareStats').textContent(),/S\.MATK|MATK|魔法傷害/);
+        assert.equal(await equippedCape.inputValue(),capeBefore);
+        assert.equal(await savedGear(),saveBefore);
+        await p.locator('#damageCompareItemB').selectOption('480066');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),[geffen,geffen,'0%']);
+        await p.locator('#damageCompareItemA').selectOption('current');
+        assert.equal(await equipDamage.locator('td').first().textContent(),await p.locator('#damageAfter').textContent());
+        assert.equal(await p.locator('#damageCompareDamage tr').nth(1).locator('td').first().textContent(),await p.locator('#damageDps').textContent());
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');

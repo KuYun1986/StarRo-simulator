@@ -104,6 +104,9 @@ async function clickIf(p,selector){
      await p.getByLabel('試算公式',{exact:true}).selectOption('detailed');
      await p.locator('#damageDetailedFields summary').first().click();
      await runAxe(p,report,file,mode,'damage-modifiers');
+     await p.locator('#damageEquipmentComparison > summary').click();
+     await p.getByRole('button',{name:'比較生命披與吉芬披',exact:true}).click();
+     await runAxe(p,report,file,mode,'damage-equipment-comparison');
     }else if(file==='identify.html'){
      await p.locator('#petAffixPools details').first().locator('summary').click();
      await runAxe(p,report,file,mode,'pet-affix-pool');

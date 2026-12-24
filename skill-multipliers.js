@@ -346,30 +346,35 @@
   let values = parameterValues.general;
   let calculatedOriginal = '';
 
-  function renderResult(){
-    const skillFinal = extra.valueAsNumber + (root.additionalBonuses?.['技能終傷%'] || 0);
-    const equipped = equipmentMode ? root.weaponSkillEnergy : energy.value;
+  function skillResult(raw,bonuses,equipped){
+    const skillFinal = extra.valueAsNumber + (bonuses?.['技能終傷%'] || 0);
     const matches = STARRO_WEAPON_ENERGIES.matches(equipped,skill.value);
     const balance = matches || (!equipmentMode && !job.value) ? bonus.valueAsNumber : 0;
-    const totalBonus = balance + skillFinal;
-    const adjusted = original.disabled ? null : finalMultiplier(original.valueAsNumber, totalBonus);
+    const originalValue = original.disabled ? NaN : raw;
+    return {
+      job:job.value,skill:skill.value,percent:finalMultiplier(originalValue,balance+skillFinal),original:originalValue,
+      balance,skillFinal,level:activeFormula?.fields.includes('SLV') ? values.SLV
+        : activeFormula?.fields.includes('ABYSS_LV') ? values.ABYSS_LV : undefined
+    };
+  }
+
+  function renderResult(){
+    const equipped = equipmentMode ? root.weaponSkillEnergy : energy.value;
+    const result = skillResult(original.valueAsNumber,root.additionalBonuses,equipped);
+    const {balance,skillFinal,percent:adjusted} = result;
     percent.textContent = adjusted===null ? '—' : format.format(adjusted)+'%';
-    times.textContent = adjusted===null ? '—' : '×'+format.format(1+totalBonus/100);
+    times.textContent = adjusted===null ? '—' : '×'+format.format(1+(balance+skillFinal)/100);
     energyStatus.hidden = !skill.value || original.disabled;
-    energyStatus.textContent = matches
+    energyStatus.textContent = STARRO_WEAPON_ENERGIES.matches(equipped,skill.value)
       ? equipped+'已啟用繁星技能平衡 '+statFormat.format(balance)+'%。'
       : equipped ? equipped+'適用其他技能。繁星技能平衡 +0%。'
         : '選擇對應的武器第 4 洞能量可啟用繁星技能平衡。目前 +0%。';
-    root.dispatchEvent(new CustomEvent('starro-skill-change', {detail:{
-      job:job.value,skill:skill.value,percent:adjusted,original:original.disabled ? NaN : original.valueAsNumber,
-      balance,skillFinal,level:activeFormula?.fields.includes('SLV') ? values.SLV
-        : activeFormula?.fields.includes('ABYSS_LV') ? values.ABYSS_LV : undefined
-    }}));
+    root.dispatchEvent(new CustomEvent('starro-skill-change',{detail:result}));
   }
 
-  function statWithBonuses(key,base){
-    const add = root.additionalBonuses?.[key] || 0;
-    const rate = root.additionalBonuses?.[key+'%'] || 0;
+  function statWithBonuses(key,base,bonuses=root.additionalBonuses){
+    const add = bonuses?.[key] || 0;
+    const rate = bonuses?.[key+'%'] || 0;
     return (base+add)*(1+rate/100);
   }
 
@@ -382,16 +387,21 @@
     if(!note.hidden)note.textContent = '含加成 '+statFormat.format(effective);
   }
 
-  function updateOriginal(preserveOriginal = false){
+  function originalFormula(allocated,bonuses){
     const inputs = [...stats.elements, ...params.querySelectorAll('input[type="number"]')];
     const valid = inputs.every(input=>!activeFormula.fields.includes(input.name) || (input.value!=='' && input.validity.valid));
-    const effectiveValues = {...values,...root.allocatedStats};
+    const effectiveValues = {...values,...allocated};
     for(const key of bonusStats){
       if(activeFormula.fields.includes(key)){
-        effectiveValues[key] = statWithBonuses(key,effectiveValues[key]);
+        effectiveValues[key] = statWithBonuses(key,effectiveValues[key],bonuses);
       }
     }
     const base = valid ? activeFormula.evaluate(effectiveValues) : null;
+    return {base,effectiveValues};
+  }
+
+  function updateOriginal(preserveOriginal = false){
+    const {base,effectiveValues} = originalFormula(root.allocatedStats,root.additionalBonuses);
     if(!preserveOriginal){
       original.value = !activeFormula.baseOnly && Number.isFinite(base) ? Number(base.toFixed(8)) : '';
       calculatedOriginal = original.value;
@@ -407,6 +417,17 @@
       }
     }
     renderResult();
+  }
+
+  if(equipmentMode){
+    root.projectSkill = (allocated,bonuses,equipped)=>{
+      let raw = original.valueAsNumber;
+      if(activeFormula && !activeFormula.baseOnly && original.value===calculatedOriginal){
+        const {base} = originalFormula(allocated,bonuses);
+        raw = Number.isFinite(base) ? Number(base.toFixed(8)) : NaN;
+      }
+      return skillResult(raw,bonuses,equipped);
+    };
   }
 
   function makeParameter(key, name){
