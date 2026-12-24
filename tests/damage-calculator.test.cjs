@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
 const pointBuffs = require('../damage-point-buffs.js');
-const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
+const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
 const collectionSimulation = require('../collection-simulation-core.js');
@@ -19,6 +19,15 @@ const base = {
   }
 };
 const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `${actual} should be ${expected}`);
+
+test('magic weapon maximum uses only weapon MATK and confirmed refinement bonuses',()=>{
+  const staff = {'武器等級':5,baseMatkForRoll:290,refine:'20',grade:'SS'};
+  assert.equal(renewalWeaponMatkUpperBonus(staff),225);
+  assert.equal(renewalWeaponMatkUpperBonus({...staff,grade:'A'}),305);
+  assert.equal(renewalWeaponMatkUpperBonus(staff,{baseMatk:300,refineMatk:160}),230);
+  assert.equal(renewalWeaponMatkUpperBonus({'武器等級':4,MATK:300,refine:'20'}),423);
+  assert.equal(renewalWeaponMatkUpperBonus({'武器等級':5}),null);
+});
 
 test('JRO combo text applies explicit bonuses and retains chance-based effects as notes',()=>{
   assert.deepEqual(jroComboEffects('MaxHP／MaxSP +20%；BaseLv 每上升2，追加Matk +1；魔法攻擊給予的傷害 +10%；一定機率施放自動念咒',285),{

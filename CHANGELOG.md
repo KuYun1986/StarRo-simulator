@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-25｜測傷魔法醒悟
+
+- 新增魔法醒悟開關，面板式與六段式只加上武器擲到上限的 MATK。預設依公開資料試算，提供手填追加量供繁星武器校正。 [Renewal MATK 取值](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/status.cpp#L6294) · [精煉參考](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/refine.yml)
+
 ## 2026-12-25｜武器自動開啟繁星技能平衡
 
 - 選擇神話、懺悔或善惡武器及專屬附魔時，自動開啟繁星技能平衡並展開武器附魔。開關更名並標示裝備、附魔、寵物及符文的套用範圍。 [PR #97](https://github.com/KuYun1986/StarRo-simulator/pull/97)
