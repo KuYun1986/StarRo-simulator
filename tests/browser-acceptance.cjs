@@ -2814,6 +2814,17 @@ const server=http.createServer((req,res)=>{
         await p.locator('#researchSearch').clear();
         assert.equal(await p.locator('#researchName').textContent(),'研發突破');
         assert.equal(await p.locator('#researchLevels tr').count(),5);
+        for(const [id,label] of [
+          ['physical','ATK'],['magic','MATK'],['accuracy','HIT'],
+          ['specialCrit','CRATE'],['specialPhysical','PATK'],['specialMagic','SMATK']
+        ])assert.equal(await p.locator('[data-research-id="'+id+'"] .research-node-glyph').textContent(),label);
+        assert.equal(await p.locator('[data-research-id="shortWeapon"] .research-node-name').textContent(),'近距離');
+        assert.equal(await p.locator('[data-research-id="longWeapon"] .research-node-name').textContent(),'遠距離');
+        await p.locator('#researchSearch').fill('smatk');
+        assert.deepEqual(await tree.locator('.research-node-glyph').allTextContents(),['SMATK']);
+        await p.locator('#researchSearch').clear();
+        await p.locator('[data-research-id="shortWeapon"]').click();
+        assert.equal(await p.locator('#researchName').textContent(),'短兵器');
         const currentLevels=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('starro_research_plan')).current);
         await p.locator('#researchCatalog [data-research-id="traits"]').click();
         assert.deepEqual(await p.locator('#researchCurrent option').allTextContents(),[

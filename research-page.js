@@ -18,8 +18,11 @@
   ];
   const cells = new Map(branches.flatMap(rows=>rows.flatMap((row,index)=>
     row.split(' ').map((id,column)=>[id,[index+1,column+1]]))));
-  const glyphs = {strength:'STR',agility:'AGI',vitality:'VIT',intelligence:'INT',dexterity:'DEX',luck:'LUK',
-    pow:'POW',sta:'STA',wis:'WIS',spl:'SPL',con:'CON',crt:'CRT',all:'ALL',aspd:'SPD',cooldown:'CD',critical:'CRI'};
+  const glyphs = {physical:'ATK',magic:'MATK',strength:'STR',agility:'AGI',vitality:'VIT',
+    intelligence:'INT',dexterity:'DEX',luck:'LUK',pow:'POW',sta:'STA',wis:'WIS',spl:'SPL',con:'CON',crt:'CRT',
+    all:'ALL',accuracy:'HIT',aspd:'SPD',cooldown:'CD',critical:'CRI',
+    specialCrit:'CRATE',specialPhysical:'PATK',specialMagic:'SMATK'};
+  const tileLabels = {shortWeapon:'近距離',longWeapon:'遠距離'};
   let loadedDraft = null;
   let invalidDraft = false;
   function load(){
@@ -113,10 +116,13 @@
     const visiblePlan = preview || result;
     const speedGoals = speedPlanTargets(state.speedPlan);
     const query = $('researchSearch').value.trim();
+    const abbreviation = query.toUpperCase();
     const groupFilter = $('researchGroup').value;
     let seen = 0;
     const sections = groups.filter(([id])=>!groupFilter || id===groupFilter).flatMap(([id,title])=>{
-      const shown = items.filter(item=>item.group===id && item.name.includes(query));
+      const shown = items.filter(item=>item.group===id && (
+        item.name.includes(query) || tileLabels[item.id]?.includes(query) || glyphs[item.id]===abbreviation
+      ));
       if(!shown.length)return [];
       seen += shown.length;
       const section = document.createElement('section');
@@ -130,6 +136,7 @@
           li.style.gridRow = row;
           li.style.gridColumn = column;
         }
+        const label = tileLabels[item.id] || item.name;
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.researchId = item.id;
@@ -146,16 +153,17 @@
         button.classList.toggle('research-maxed',maxed);
         button.classList.toggle('research-needed',needed);
         button.classList.toggle('research-target-node',goal);
-        button.setAttribute('aria-label',item.name+'，目前等級 '+current+
+        const accessibleName = label===item.name ? label : label+'（'+item.name+'）';
+        button.setAttribute('aria-label',accessibleName+'，目前等級 '+current+
           (maxed?'，已滿級':'')+(target>current?'，目標等級 '+target:'')+(needed?'，必要前置':''));
         button.title = button.getAttribute('aria-label');
         const icon = document.createElement('span');
         icon.className = 'research-node-glyph';
         icon.setAttribute('aria-hidden','true');
-        icon.textContent = glyphs[item.id] || item.name.slice(0,1);
+        icon.textContent = glyphs[item.id] || label.slice(0,1);
         const name = document.createElement('span');
         name.className = 'research-node-name';
-        name.textContent = item.name;
+        name.textContent = label;
         button.append(icon,name);
         for(const [className,level,shown] of [['research-node-current',current,current>0],['research-node-target',target,target>current]]){
           if(!shown)continue;

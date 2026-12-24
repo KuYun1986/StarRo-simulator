@@ -72,7 +72,7 @@
 #researchCatalog button.research-needed { background-color: var(--research-required); border-color: #4e7d9d; }
 #researchCatalog button.research-target-node { background-color: var(--research-target); border-color: #8b5a1a; }
 #researchCatalog button[aria-pressed=true] { outline: 2px solid #2e6077; outline-offset: 1px; }
-.research-node-glyph { display: grid; place-items: center; min-width: 25px; height: 22px; padding-inline: 2px; border-radius: 4px; background: #284957; color: #fff; font-weight: 700; font-size: .73rem; }
+.research-node-glyph { display: grid; place-items: center; min-width: 25px; height: 22px; padding-inline: 2px; border-radius: 4px; background: #284957; color: #fff; font-weight: 700; font-size: clamp(.63rem, 2.9vw, .73rem); }
 .research-node-name { font-size: .77rem; line-height: 1.14; overflow-wrap: anywhere; }
 #researchCatalog .research-node-target, #researchCatalog .research-node-current {
   position: absolute;
