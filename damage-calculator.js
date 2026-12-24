@@ -12,6 +12,11 @@
     return Math.round((100 - reduction) * scale) / (100 * scale);
   }
 
+  function postReductionHit(before,reduction){
+    const after = before * remainingFactor(reduction);
+    return after<0 ? 1 : Math.max(0,after);
+  }
+
   // Renewal vcast_stat_scale and the requested no-cast rate.
   const castStatThreshold = 530;
   function castRequirements(dex,int,baseCooldown,adjustment){
@@ -53,7 +58,7 @@
       : (targetFactor * factor(values.elementAttack) + values.atkPercent / 100) *
         factor(values.range) * factor(values.patk);
     const before = attack * attackFactor * sharedFactor * (skillPercent / 100) * extraMultiplier;
-    return Number.isFinite(before) && before >= 0 ? {before, after:before * remainingFactor(reduction)} : null;
+    return Number.isFinite(before) ? {before,after:postReductionHit(before,reduction)} : null;
   }
 
   const finalGroups = [
@@ -92,8 +97,8 @@
       factor(areaDamage)*crate;
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
       groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier;
-    return Number.isFinite(before) && before >= 0 ? {
-      before,after:before*remainingFactor(reduction),stages:[front,weapon,back,totalAtk,skillDamage,before]
+    return Number.isFinite(before) ? {
+      before,after:postReductionHit(before,reduction),stages:[front,weapon,back,totalAtk,skillDamage,before]
     } : null;
   }
 
@@ -111,8 +116,8 @@
       factor(areaDamage)*(critical?crate:1);
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
       groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier;
-    return Number.isFinite(before) && before >= 0 ? {
-      before,after:before*remainingFactor(reduction),stages:[traitMatk,weapon,back,totalMatk,skillDamage,before]
+    return Number.isFinite(before) ? {
+      before,after:postReductionHit(before,reduction),stages:[traitMatk,weapon,back,totalMatk,skillDamage,before]
     } : null;
   }
 
@@ -367,7 +372,7 @@
   const comparison = $('damageEquipmentComparison');
   const comparisonSlot = $('damageCompareSlot');
   const comparisonSides = ['A','B'].map(side=>({item:$('damageCompareItem'+side),
-    refine:$('damageCompareRefine'+side),grade:$('damageCompareGrade'+side)}));
+    refine:$('damageCompareRefine'+side),grade:$('damageCompareGrade'+side),usage:$('damageCompareUsage'+side)}));
   const frontGrades = ['D','C','B','A','S','SS','SSS'];
   const frontRefineMinimum = 20;
   const frontRefineMaximum = 30;
@@ -407,9 +412,19 @@
     return select;
   }
 
-  function frontOptions(select,placeholder,ids,reference,selected=''){
-    select.replaceChildren(new Option(placeholder,''),...ids.map(id => new Option(reference[id][0]+'（'+id+'）',id)));
+  function frontOptions(select,placeholder,ids,reference,selected='',usage={}){
+    select.replaceChildren(new Option(placeholder,''),...ids.map(id=>{
+      const role = usage[id]?.label;
+      const label = reference[id][0]+'（'+id+'）'+(role?'｜'+role:'');
+      return new Option(label,id);
+    }));
     select.value = ids.includes(selected) ? selected : '';
+  }
+
+  function capeUsageText(id){
+    const usage = frontReference.capeUsage?.[id];
+    if(!usage)return '';
+    return '適合'+usage.label+(usage.examples?' · '+usage.examples:'');
   }
 
   function addShadowEquipmentFields(row,parent){
@@ -806,7 +821,7 @@
     const {family,ids,job,chosen,weapon} = frontModel(name,equipment.value,preserve[variant?.id]);
     if(variant){
       const placeholder = weapon ? (ids.length ? '選擇'+job+'的武器' : '目前職業無已核對武器') : '選擇裝備型號';
-      frontOptions(variant,placeholder,ids,frontReference.gear,chosen);
+      frontOptions(variant,placeholder,ids,frontReference.gear,chosen,frontReference.capeUsage);
       variant.parentElement.hidden = !ids.length && !weapon;
       variant.disabled = weapon && !ids.length;
       const item = frontItem(row);
@@ -822,7 +837,11 @@
         const sourceOptions = frontEnchantOptions(itemId,hole);
         const faithOptions = variant.value==='400401' ? frontReference.faithHeadEnchantCaps[hole] : undefined;
         const options = faithOptions ?? sourceOptions;
-        const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
+        const weaponEnergies = name==='武器' && hole===4 ? STARRO_WEAPON_ENERGIES.labels[family] : null;
+        let levels = item ? serverEnchantLevels[family]?.[hole] || [] : [];
+        if(levels.length && weaponEnergies && selectedSkill.job && skillCalculator.jobSkillNames){
+          levels = STARRO_WEAPON_ENERGIES.forJob(family,selectedSkill.job,skillCalculator.jobSkillNames(selectedSkill.job));
+        }
         frontOptions(select,'未附魔',options,frontReference.enchants);
         if(family==='善惡' && hole===3){
           for(const option of select.options){
@@ -830,20 +849,24 @@
           }
         }
         for(const level of levels){
-          const energy = name==='武器' && hole===4 && STARRO_WEAPON_ENERGIES.labels[family]?.includes(level);
-          select.add(new Option(level+(energy?'':'（繁星效果待確認）'),'server:'+level));
+          select.add(new Option(level+(weaponEnergies?'':'（繁星效果待確認）'),'server:'+level));
         }
         const previous = preserve[select.id] || (pending ? takeRecommendedEnchant(itemId,hole,pending) : '');
-        const hasLegacy = previous && !options.includes(previous) &&
+        const legacyEnergy = item && previous.startsWith('server:') && weaponEnergies?.includes(previous.slice(7)) && !levels.includes(previous.slice(7));
+        const legacyEnchant = previous && !options.includes(previous) &&
           (faithOptions ? sourceOptions : frontEnchantOptions(itemId,hole,true)).includes(previous);
-        if(hasLegacy){
-          const legacy = new Option(frontReference.enchants[previous][0]+'（原有設定）',previous);
+        if(legacyEnergy || legacyEnchant){
+          const label = legacyEnergy ? previous.slice(7) : frontReference.enchants[previous][0];
+          const legacy = new Option(label+'（原有設定）',previous);
           legacy.disabled = true;
           legacy.dataset.legacyFrontEnchant = '';
           select.add(legacy);
         }
         select.value = [...select.options].some(option => option.value===previous) ? previous : '';
-        select.parentElement.hidden = !options.length && !levels.length && !hasLegacy;
+        const noKnownEnergy = Boolean(item && weaponEnergies && select.options.length===1);
+        if(noKnownEnergy)select.options[0].textContent = '此職業尚無已核對的能量';
+        select.disabled = noKnownEnergy;
+        select.parentElement.hidden = !noKnownEnergy && select.options.length===1;
       }
       if(pending)guideEnchants.value = [...pending].join('、');
     }
@@ -854,6 +877,8 @@
     info.hidden = !lookup;
     info.replaceChildren();
     if(lookup)info.append(equipmentCatalogLink(lookup));
+    const usage = capeUsageText(frontItemId(row));
+    if(usage)info.append(' ・ '+usage);
     if(lookup && item && !item[5].length && !enchants.some(({select})=>!select.parentElement.hidden)){
       info.append(' ・ 專屬附魔待補');
     }
@@ -2598,11 +2623,11 @@
     const ids = comparisonItems(row);
     const currentLabel = '目前裝備｜'+(frontItem(row)?.[0] || row.equipment.value || '未裝備');
     const choices = ['', 'current', ...ids];
-    for(const [index,{item,refine,grade}] of comparisonSides.entries()){
+    for(const [index,{item,refine,grade,usage}] of comparisonSides.entries()){
       if(item.options.length!==choices.length || choices.some((id,n)=>item.options[n].value!==id) ||
         item.options[1].textContent!==currentLabel){
         const previous = item.value || (index===0 ? 'current' : '');
-        frontOptions(item,'選擇裝備',ids,frontReference.gear);
+        frontOptions(item,'選擇裝備',ids,frontReference.gear,'',frontReference.capeUsage);
         item.add(new Option(currentLabel,'current'),1);
         item.value = choices.includes(previous) ? previous : '';
       }
@@ -2611,6 +2636,10 @@
       if(item.value==='current'){
         refine.value = frontSpec(row.index,'Refine') || '0';
         grade.value = frontSpec(row.index,'Grade');
+      }
+      if(usage){
+        usage.textContent = capeUsageText(item.value==='current' ? frontItemId(row) : item.value);
+        usage.hidden = !usage.textContent;
       }
     }
   }
@@ -2718,6 +2747,14 @@
     });
     comparison.addEventListener('toggle',()=>{if(comparison.open)renderDamage();});
     comparison.addEventListener('change',renderDamage);
+    for(const link of page.querySelectorAll('a[href="#damageEquipmentComparison"]')){
+      link.addEventListener('click',()=>{comparison.open=true;});
+    }
+    const openFromHash = ()=>{
+      if(location.hash==='#damageEquipmentComparison')comparison.open = true;
+    };
+    window.addEventListener('hashchange',openFromHash);
+    openFromHash();
     $('damageCompareCapeExample').addEventListener('click',()=>{
       comparisonSlot.value = '披肩';
       const row = frontProfiles.find(profile=>profile.name==='披肩');

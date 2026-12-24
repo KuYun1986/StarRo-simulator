@@ -37,8 +37,20 @@ const headgearPairs = {
   "魔神使徒阿哈特卡片（飾品）": {slot:"飾品",cards:["27322"]},
   "魔神使徒許乃任卡片（飾品）": {slot:"飾品",cards:["27323"]}
 };
+const capeRoles = {
+  melee:{label:"近物",examples:"盧恩龍爵、十字影武的近戰配裝"},
+  ranged:{label:"遠物",examples:"風鷹狩獵者、夜行使的遠程配裝"},
+  magic:{label:"法系",examples:"禁咒魔導士、元素支配者的法系配裝"},
+  magicHealing:{label:"法系／治療",examples:"禁咒魔導士、元素支配者、治療型樞機主教"},
+  tank:{label:"坦型／物魔通用",examples:"帝國聖衛軍等重視 HP 和防禦的配裝"},
+  critical:{label:"爆擊通用"}
+};
 const STARRO_FRONT_REFERENCE = {
   geffenArmors,headgearPairs,
+  capeUsage:{
+    "480065":capeRoles.melee,"480066":capeRoles.magicHealing,"480067":capeRoles.ranged,"480068":capeRoles.tank,
+    "480349":capeRoles.melee,"480350":capeRoles.ranged,"480351":capeRoles.magic,"480352":capeRoles.critical
+  },
   // 天地樹的信仰。第三洞採繁星試算指定的 Lv.10，第四洞採台版附魔表各分支的最高等。
   "faithHeadEnchantCaps": {
     "3": ["29715","29100","29110","29080","29120","29070","29090"],

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=equipment-comparison">
+  <link rel="stylesheet" href="damage.css?v=cape-comparison">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -26,19 +26,19 @@
   <script defer src="damage-point-buffs.js?v=1"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
-  <script defer src="front-gear-reference.js?v=headgear-sets"></script>
+  <script defer src="front-gear-reference.js?v=cape-roles"></script>
   <script defer src="damage-weapon-reference.js?v=penitent-sword-mace"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
   <script defer src="character-stat-points.js?v=recommended-stats"></script>
   <script defer src="damage-recommended-loadouts.js?v=recommended-stats"></script>
   <script defer src="equipment-search.js?v=20261224"></script>
-  <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
+  <script defer src="weapon-skill-energies.js?v=job-energy"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
   <script defer src="research-planner.js?v=factory-claim"></script>
   <script defer src="research-profile.js?v=factory-claim"></script>
-  <script defer src="damage-calculator.js?v=equipment-comparison"></script>
-  <script defer src="skill-multipliers.js?v=equipment-comparison"></script>
+  <script defer src="damage-calculator.js?v=job-energy"></script>
+  <script defer src="skill-multipliers.js?v=job-energy"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -69,6 +69,7 @@
       <a href="admin.html">🔐 管理後台</a>
     </nav>
     <p id="collectionCloudStatus" class="tiny" role="status">登入 Google 後可備份裝備、素質、科技與收藏。</p>
+    <a class="damage-compare-link" id="damageCompareTopLink" href="#damageEquipmentComparison">裝備比較</a>
 
     <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle"
       data-compact data-default-job="禁咒魔導士" data-default-skill="毀滅彗星">
@@ -153,7 +154,8 @@
       <div class="damage-compare-slots">
         <fieldset>
           <legend>A｜基準裝備</legend>
-          <label>裝備 A<select id="damageCompareItemA"></select></label>
+          <label>裝備 A<select id="damageCompareItemA" aria-describedby="damageCompareUsageA"></select></label>
+          <p class="tiny damage-gear-usage" id="damageCompareUsageA" hidden></p>
           <div class="damage-fields">
             <label>精煉 A<select id="damageCompareRefineA" disabled></select></label>
             <label>評級 A<select id="damageCompareGradeA" disabled></select></label>
@@ -161,7 +163,8 @@
         </fieldset>
         <fieldset>
           <legend>B｜比較裝備</legend>
-          <label>裝備 B<select id="damageCompareItemB"></select></label>
+          <label>裝備 B<select id="damageCompareItemB" aria-describedby="damageCompareUsageB"></select></label>
+          <p class="tiny damage-gear-usage" id="damageCompareUsageB" hidden></p>
           <div class="damage-fields">
             <label>精煉 B<select id="damageCompareRefineB" disabled></select></label>
             <label>評級 B<select id="damageCompareGradeB" disabled></select></label>
@@ -345,6 +348,7 @@
         </div>
         <p class="tiny" id="damageRecast" hidden>含再次施放的平均傷害 <strong id="damageRecastExpected"></strong><br>以追加一次相同傷害估算。</p>
         <p id="damageMessage">填入面板數值以計算傷害。</p>
+        <a class="damage-compare-link" href="#damageEquipmentComparison">裝備比較</a>
       </section>
 
       <section class="card damage-section damage-equipment" aria-labelledby="damageBackTitle">

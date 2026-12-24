@@ -24,6 +24,14 @@ const STARRO_WEAPON_ENERGIES = (() => {
 
   const labels = {'善惡':moral,'神話':mythic,'懺悔':penitent};
   const compact = name=>name.normalize('NFKC').replace(/[\s：:]/g,'');
+  // Additional energy names with a known job that have no entry in the damage calculator's skill menu.
+  const extraJobSkills = new Map([
+    ['盧恩龍爵',['神龍貫刺']],['帝國聖衛軍',['光輝刺擊']],
+    ['機甲神匠',['爆發橫掃','能量轟炸','ABR']],['生命締造者',['星塵炸裂']],
+    ['風鷹狩獵者',['高階陷阱','狼鳥']],['聖裁者',['烈焰爆彈']],
+    ['天籟頌者',['節奏戰波']],['樂之舞靈',['節奏戰波']],
+    ['樞機主教',['聖光打擊-自詠','神聖花雨']],['元素支配者',['心靈波流']]
+  ]);
   const aliases = new Map([
     ['深淵墳場',['深淵墜落']],
     ['第三擊：懲治',['第三擊 癒治']],
@@ -46,7 +54,12 @@ const STARRO_WEAPON_ENERGIES = (() => {
   function available(skill){
     return [...skillsByLabel.keys()].filter(label=>matches(label,skill));
   }
-  return {labels,matches,available};
+  function forJob(family,job,skillNames=[]){
+    if(!Object.hasOwn(labels,family))return [];
+    const skills = new Set([...skillNames,...(extraJobSkills.get(job)||[])].map(compact));
+    return labels[family].filter(label=>skillsByLabel.get(label).some(skill=>skills.has(skill)));
+  }
+  return {labels,matches,available,forJob};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = STARRO_WEAPON_ENERGIES;

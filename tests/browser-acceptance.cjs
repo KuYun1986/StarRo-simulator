@@ -1973,12 +1973,13 @@ const server=http.createServer((req,res)=>{
         await weaponModels.selectOption('640037');
         const thirdWeaponEnchant=p.getByLabel('武器第 3 洞附魔',{exact:true});
         const fourthWeaponEnchant=p.getByLabel('武器第 4 洞附魔',{exact:true});
+        const energyOptions=()=>fourthWeaponEnchant.locator('option[value^="server:"]:not(:disabled)').allTextContents();
         assert.equal(await thirdWeaponEnchant.inputValue(),'68107');
         let weaponEffects=await p.locator('#damageLoadoutEffects').textContent();
         assert.match(weaponEffects,/惡意之石 Lv\.5・MATK \+125/);
         assert.match(weaponEffects,/惡意之石 Lv\.5 B 級・S\.MATK \+25/);
         assert.match(weaponEffects,/惡意之石 Lv\.5 SS 級・魔法終傷 \+5%（已套用）/);
-        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),81);
+        assert.deepEqual(await energyOptions(),['善惡能量(冰刃斬)','善惡能量(豔紅魔矢)','善惡能量(毀滅彗星)','善惡能量(神秘幻滅)']);
         await fourthWeaponEnchant.selectOption('server:善惡能量(冰刃斬)');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/善惡能量\(冰刃斬\)（已啟用對應技能平衡|目前技能不符）/);
         await job.selectOption('風鷹狩獵者');
@@ -2506,7 +2507,7 @@ const server=http.createServer((req,res)=>{
         mythicEffects=await p.locator('#damageLoadoutEffects').textContent();
         assert.match(mythicEffects,/魔法能量 5Lv C 級・S\.MATK \+28/);
         assert.match(mythicEffects,/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
-        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),45);
+        assert.deepEqual(await energyOptions(),['生體能量(神秘幻滅)','生體能量(毀滅彗星)']);
         await fourthWeaponEnchant.selectOption('server:生體能量(神秘幻滅)');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/生體能量\(神秘幻滅\)（目前技能不符）/);
         await p.locator('#frontSlot4').selectOption('懺悔');
@@ -2514,12 +2515,14 @@ const server=http.createServer((req,res)=>{
         assert.ok(await thirdWeaponEnchant.locator('option[value="66593"]').count());
         await thirdWeaponEnchant.selectOption('66598');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
-        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),46);
+        assert.deepEqual(await energyOptions(),['悔恨能量(豔紅魔矢)','悔恨能量(冰刃斬)']);
         await fourthWeaponEnchant.selectOption('server:悔恨能量(冰刃斬)');
         await skill.selectOption('冰刃斬');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/悔恨能量\(冰刃斬\)（已啟用對應技能平衡）/);
         await job.selectOption('阿莉緹亞');
         assert.equal(await weaponModels.inputValue(),'590103');
+        assert.deepEqual(await energyOptions(),[]);
+        assert.match(await fourthWeaponEnchant.textContent(),/此職業尚無已核對的能量/);
         await skill.selectOption('大地尖刺');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/懺悔覺醒鐵錘 B 級・雷霆召喚、大地尖刺 \+12%（已套用）/);
         await job.selectOption('深淵追跡者');
@@ -2537,6 +2540,8 @@ const server=http.createServer((req,res)=>{
         ]){
           await p.locator('#frontSlot4').selectOption(family);
           await weaponModels.selectOption(id);
+          assert.ok((await energyOptions()).includes(label+'(聖光打擊)'));
+          assert.ok(!(await energyOptions()).some(name=>name.includes('冰刃斬')));
           assert.match(await energyStatus.textContent(),/目前 \+0%/);
           const before=await amount('#damageAfter');
           assert.ok(before>0);
@@ -2810,7 +2815,17 @@ const server=http.createServer((req,res)=>{
         const capeBefore=await equippedCape.inputValue();
         const savedGear=()=>p.evaluate(()=>localStorage.getItem('starro_damage_loadout'));
         const saveBefore=await savedGear();
-        await p.locator('#damageEquipmentComparison > summary').click();
+        const comparisonPanel=p.locator('#damageEquipmentComparison');
+        await p.locator('#damageCompareTopLink').click();
+        assert.equal(new URL(p.url()).hash,'#damageEquipmentComparison');
+        assert.equal(await comparisonPanel.evaluate(panel=>panel.open),true);
+        const comparisonItemB=p.locator('#damageCompareItemB');
+        for(const [id,role] of [
+          ['480065','近物'],['480066','法系／治療'],['480067','遠物'],['480068','坦型／物魔通用'],
+          ['480349','近物'],['480350','遠物'],['480351','法系'],['480352','爆擊通用']
+        ])assert.ok((await comparisonItemB.locator('option[value="'+id+'"]').textContent()).endsWith('｜'+role));
+        await comparisonItemB.selectOption('480352');
+        assert.equal(await p.locator('#damageCompareUsageB').textContent(),'適合爆擊通用');
         await p.getByRole('button',{name:'比較生命披與吉芬披',exact:true}).click();
         assert.equal(await p.locator('#damageCompareItemA').inputValue(),'480066');
         assert.equal(await p.locator('#damageCompareItemB').inputValue(),'480351');
@@ -2830,6 +2845,19 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageCompareItemA').selectOption('current');
         assert.equal(await equipDamage.locator('td').first().textContent(),await p.locator('#damageAfter').textContent());
         assert.equal(await p.locator('#damageCompareDamage tr').nth(1).locator('td').first().textContent(),await p.locator('#damageDps').textContent());
+        const finalDamage=p.locator('#panel-final');
+        const priorFinal=await finalDamage.inputValue();
+        const priorReduction=await reduction.inputValue();
+        await finalDamage.evaluate(input=>{input.closest('details').open=true;});
+        await reduction.selectOption('99.93');
+        await finalDamage.fill('-100000');
+        assert.ok(await amount('#damageBefore')<0);
+        assert.equal(await p.locator('#damageAfter').textContent(),'1');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),['1','1','0%']);
+        await finalDamage.fill(priorFinal);
+        await reduction.selectOption(priorReduction);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await comparisonPanel.evaluate(panel=>panel.open),true);
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');

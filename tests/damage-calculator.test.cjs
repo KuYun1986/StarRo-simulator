@@ -181,6 +181,18 @@ test('weapon energies are matched by the selected skill across the three weapon 
   assert.equal(weaponEnergies.matches('','冰刃斬'),false);
 });
 
+test('weapon energy options follow the job roster without broadening skill balance matches',()=>{
+  assert.deepEqual(weaponEnergies.forJob('善惡','禁咒魔導士',['冰刃斬','毀滅彗星']),[
+    '善惡能量(冰刃斬)','善惡能量(毀滅彗星)'
+  ]);
+  assert.deepEqual(weaponEnergies.forJob('善惡','樞機主教',['聖光打擊(錘)','聖光打擊(書)']),[
+    '善惡能量(聖光打擊-自詠)','善惡能量(聖光打擊)','善惡能量(神聖花雨)'
+  ]);
+  assert.deepEqual(weaponEnergies.forJob('樞機主教','樞機主教',['聖光打擊(錘)']),[]);
+  assert.deepEqual(weaponEnergies.forJob('懺悔','阿莉緹亞',['雷霆召喚','大地尖刺']),[]);
+  assert.equal(weaponEnergies.matches('善惡能量(聖光打擊-自詠)','聖光打擊(錘)'),false);
+});
+
 test('Huajin pieces accumulate their verified refinement bonuses', () => {
   const values = (id,refine) => huajinEquipmentEffects(id,refine).effects.map(({name,unit,value})=>[name+unit,value]);
   assert.deepEqual(values('1270017',6),[['MHP',1200]]);
@@ -247,6 +259,17 @@ test('invalid skill or reduction stays unresolved and full reduction produces ze
   assert.equal(damageEstimate({...base,mode:'magic',reduction:100}).after,0);
 });
 
+test('negative damage becomes one after mitigation in either panel formula', () => {
+  const values = {...base.values,final:-200};
+  for(const mode of ['physical','magic']){
+    const estimate = damageEstimate({...base,mode,values});
+    assert.ok(estimate.before<0);
+    assert.equal(estimate.after,1);
+    assert.equal(damageEstimate({...base,mode,values,reduction:100}).after,0);
+    assert.equal(damageEstimate({...base,mode,values:{...values,final:-100}}).after,0);
+  }
+});
+
 test('hell instance and extreme mitigation preserve small remaining damage', () => {
   assert.equal(remainingFactor(99.93),0.0007);
   assert.equal(remainingFactor(99.9999999),1e-9);
@@ -277,18 +300,20 @@ test('collection bonuses match the attack mode and selected range', () => {
 });
 
 test('the six-stage physical formula keeps weapon ATK, skill balance and final categories separate', () => {
-  const result = detailedPhysicalDamage({
+  const scenario = {
     inputs:{BLV:120,STR:100,DEX:50,LUK:30,POW:20,weaponAtk:1000,refineAtk:50,cardAtk:100,
       poison:20,specificSkill:10,allSkill:20,areaDamage:20},
     values:{element:20,race:30,rank:10,size:40,elementAttack:25,atkPercent:15,
       patk:20,range:20,crit:30,crate:10,final:25},
     skill:{original:200,balance:10,skillFinal:15},
     groups:[50,10],reduction:99.93,ranged:true
-  });
+  };
+  const result = detailedPhysicalDamage(scenario);
   [502,1175,4785.84,9898.83648,50959.21019904,120868.876690848].forEach((expected,index)=>
     check(result.stages[index],expected)
   );
   check(result.after,84.6082136835936);
+  assert.equal(detailedPhysicalDamage({...scenario,groups:[-200]}).after,1);
 });
 
 test('magic breakdown uses entered MATK components and optional critical factors', () => {
@@ -300,6 +325,7 @@ test('magic breakdown uses entered MATK components and optional critical factors
   const normal = detailedMagicDamage({...scenario,critical:false});
   assert.deepEqual(normal.stages.slice(0,4),[300,650,700,1100]);
   check(normal.before,4192.65);
+  assert.equal(detailedMagicDamage({...scenario,groups:[-200]}).after,1);
   const critical = detailedMagicDamage({...scenario,critical:true});
   check(critical.before,normal.before*1.2*1.1);
   const fullCritical = detailedMagicDamage({...scenario,values:{...scenario.values,criticalMode:'crit'},critical:true});
