@@ -133,7 +133,7 @@ const extendedJobCapeCard = (id,damageTypes,jobEffects) => ({
 const verifiedCapeCards = {
   "升級闇●咒術士 凱特莉娜卡片": {id:"300571",baseMin:175,stats:[["全屬性",15,""]],effects:[
     ["全體型魔法傷害",4,"%",{step:3}],
-    ["全種族魔法傷害",15,"%",{job:"咒術士"}],["MHP",15,"%",{job:"咒術士"}],["MATK",15,"%",{job:"咒術士"}],
+    ["全種族魔法傷害",15,"%"],["MHP",15,"%"],["MATK",15,"%"],
     ["MATK",200,"",{pair:"闇●超魔導師變身"}]
   ],notes:["搭配真●咒術士卡片時，魔法攻擊有 6% 機率變身為闇●超魔導師，持續 12 秒。"]},
   "升級的禁咒魔導士卡片": {id:"300912",baseMin:200,stats:fourthJobCapeStats,effects:[
@@ -161,6 +161,49 @@ const verifiedCapeCards = {
     ["全體型物理傷害",5,"%",{step:3}],["全體型魔法傷害",5,"%",{step:3}]
   ]}
 };
+// 職業由披肩選單與 cardFits 限定。物魔雙修卡分開記錄兩個傷害欄位。
+const capeTypes = {物:["物理"],魔:["魔法"],雙:["物理","魔法"]};
+for(const [id,job,kind] of [
+  [300913,"元素支配者","魔"],[300914,"機甲神匠","物"],[300915,"生命締造者","物"],
+  [300918,"樞機主教","雙"],[300919,"聖裁者","物"],[300920,"十字影武","物"],
+  [300921,"深淵追跡者","雙"],[300922,"風鷹狩獵者","物"],[300923,"樂之舞靈","物"],
+  [300924,"契靈士","魔"],[300925,"疾風忍者","魔"],[300926,"流浪忍者","物"],
+  [300927,"夜行使","物"],[300928,"終極初學者","雙"],[300929,"魂靈師","雙"],
+  [315411,"天帝","物"],[69792,"阿莉緹亞","雙"]
+]){
+  verifiedCapeCards["升級的"+job+"卡片"] = {
+    id:String(id),baseMin:200,stats:fourthJobCapeStats,effects:[
+      ["MHP",20,"%"],...capeTypes[kind].flatMap(type=>[
+        [(kind==="魔"?"全屬性":"全體型")+type+"傷害",5,"%",{step:3}],
+        ["全階級"+type+"傷害",20,"%"],[type==="魔法"?"MATK":"ATK",100,""]
+      ])
+    ]
+  };
+}
+const capeHp = ["MHP",15,"%"], capeCrit = ["CRI",20,""], capeRange = ["遠距離物理傷害",15,"%"];
+const capeMagic = [capeHp,["MATK",15,"%"]];
+for(const [id,job,kind,form,extras] of [
+  [300567,"盧恩龍爵","物","騎士領主",[capeCrit,capeHp]],
+  [300568,"帝國聖衛軍","物","聖殿十字軍",[capeHp,["DEF",350,""]]],
+  [300569,"樞機主教","魔","神官",capeMagic],
+  [300570,"聖裁者","物","武術宗師",[capeRange,capeHp]],
+  [300572,"元素支配者","魔","智者",capeMagic],
+  [300573,"機甲神匠","物","神工匠",[capeRange,capeHp]],
+  [300574,"生命締造者","物","創造者",[capeRange,capeHp]],
+  [300575,"十字影武","物","十字刺客",[capeCrit,capeRange]],
+  [300576,"深淵追跡者","雙","神行太保",[capeHp]],
+  [300577,"風鷹狩獵者","物","神射手",[capeCrit,["ATK",15,"%",{pair:"使用弓"}]]],
+  [300578,"天籟頌者","魔","搞笑藝人",capeMagic],
+  [300579,"樂之舞靈","物","冷豔舞姬",[capeHp,["MSP",15,"%"]]]
+]){
+  const name = upgradedCapeSeries[job][0];
+  const magic = kind==="魔";
+  const card = extendedJobCapeCard(String(id),capeTypes[kind],extras);
+  if(id===300578)card.effects[0][0]="全屬性魔法傷害";
+  card.effects.push([magic?"MATK":"ATK",200,"",{pair:"闇●"+form+"變身"}]);
+  card.notes = ["搭配真●"+name.split(" ")[0].split("●")[1]+"卡片時，"+(magic?"魔法":"物理")+"攻擊有 6% 機率變身為闇●"+form+"，持續 12 秒。"];
+  verifiedCapeCards[name] = card;
+}
 const upgradedCapeCards = {};
 const upgradedCapeJobs = {"27062":"禁咒魔導士"};
 const upgradedCapeGear = {};
@@ -183,6 +226,8 @@ for(const [job,cards] of Object.entries(upgradedCapeSeries)){
     return key;
   });
 }
+upgradedCapeCards["樂之舞靈"].push("300578");
+upgradedCapeCards["天籟頌者"].push("300579","300923");
 upgradedCapeCards["禁咒魔導士"].unshift("27062");
 const verifiedCardsBySlot = {
   "頭飾":["300680","300756","27128","65694","300138","4372"],
