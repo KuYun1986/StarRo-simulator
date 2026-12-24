@@ -21,6 +21,7 @@
 
   function effectKey(value) {
     return (value || '').normalize('NFKC').toUpperCase()
+      .replace(/\s+/g, '')
       .replace(/習得二刀連擊時/g, '').replace(/暴擊/g, '爆擊')
       .replace(/(增加|傷害\+|機率\+)(\d{1,2})96(?=[火風水地暗聖念毒無全、,;。]|$)/g, '$1$2%')
       .replace(/[^\p{Script=Han}A-Z0-9.+%\-]/gu, '').replace(/\.(?!\d)/g, '');
