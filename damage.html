@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=recognized-spell-refinement"></script>
+  <script defer src="damage-calculator.js?v=direct-damage-panel"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -127,7 +127,7 @@
         </fieldset>
         <div class="damage-collections">
           <label><input id="damageUseStatPlan" type="checkbox" data-damage-persist aria-describedby="damageStatPlanStatus"> 套用角色配點</label>
-          <p class="tiny" id="damageStatPlanPanelHint" hidden>P.ATK、S.MATK、C.RATE 及只填前段的 ATK、MATK，請填未含四轉換算的值。 <a href="#damageManualPanel" id="damageManualPanelLink">前往手填傷害加成</a></p>
+          <p class="tiny" id="damageStatPlanPanelHint" hidden>用面板公式可直接抄遊戲的數值。只填 ATK／MATK 前段時，請填未含四轉換算的值。 <a href="#damageManualPanel" id="damageManualPanelLink">前往手填傷害加成</a></p>
           <p id="damageStatPlanStatus" class="tiny" role="status"></p>
           <details id="damageTraitPanel" hidden>
             <summary>四轉衍生面板</summary>
@@ -268,6 +268,12 @@
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
         <div id="damagePortrait" class="damage-portrait" role="img" aria-label="禁咒魔導士" data-portrait="arch-mage"></div>
         <h2 id="damageJob">禁咒魔導士</h2>
+        <label>試算公式
+          <select id="damageFormulaMode" aria-label="試算公式" data-damage-persist>
+            <option value="panel">面板公式（抄遊戲面板）</option>
+            <option value="detailed">六段公式（進階拆項）</option>
+          </select>
+        </label>
         <div id="damagePanelAttacks" class="damage-panel-attacks">
           <fieldset id="damageAtkLabel" class="damage-panel-attack" aria-describedby="damagePanelAttackHint">
             <legend>面板 ATK</legend>
@@ -290,8 +296,22 @@
             </div>
           </fieldset>
         </div>
-        <p id="damagePanelAttackHint" class="tiny">照遊戲面板填前段與後段，依傷害類型採用對應的合計。後段為零請填 0，留空時以前段作為加成前的基礎值。</p>
-        <p id="damageDetailedAttackHint" class="tiny" hidden>六段公式會分別計算素質、武器與卡裝。 <a href="#damageDetailedFields" id="damageDetailedAttackLink">前往六段輸入</a></p>
+        <p id="damagePanelAttackHint" class="tiny">照遊戲填前後段，後段為零請填 0。六段會沿用填好的合計。只填前段時，面板公式會把它當作加成前的基礎值。</p>
+        <div id="damageMeasuredPoints" hidden>
+          <div class="damage-fields">
+            <label data-damage-mode="physical" hidden>面板 P.ATK
+              <input id="damageMeasured-patk" type="number" min="0" step="any" inputmode="decimal" data-damage-persist aria-describedby="damageMeasuredPointsHint">
+            </label>
+            <label data-damage-mode="magic" hidden>面板 S.MATK
+              <input id="damageMeasured-smatk" type="number" min="0" step="any" inputmode="decimal" data-damage-persist aria-describedby="damageMeasuredPointsHint">
+            </label>
+            <label hidden>面板 C.RATE
+              <input id="damageMeasured-crate" type="number" min="0" step="any" inputmode="decimal" data-damage-persist aria-describedby="damageMeasuredPointsHint">
+            </label>
+          </div>
+          <p id="damageMeasuredPointsHint" class="tiny">直接填遊戲面板總值。留空時依配點與加成試算。</p>
+        </div>
+        <p id="damageDetailedAttackHint" class="tiny" hidden><span id="damageDetailedAttackNote">六段公式會分別計算素質、武器與卡裝。</span> <a href="#damageDetailedFields" id="damageDetailedAttackLink">前往六段輸入</a></p>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
         <p class="tiny damage-effective-stat" id="damageEffectiveAttack" hidden></p>
         <div class="damage-plan-group" data-damage-mode="magic" hidden>
@@ -505,6 +525,7 @@
       </section>
       <details id="damageManualPanel" class="damage-modifiers">
         <summary>傷害加成</summary>
+        <p class="tiny">這裡的 P.ATK、S.MATK、C.RATE 是手填的額外加成。面板公式有填遊戲總值時，該欄以總值為準。</p>
         <p class="tiny" id="damageModifierHint">選用的技能倍率已包含繁星平衡和「全技能最終傷害」。下方「其他終傷」可填其餘加成。</p>
         <div class="damage-fields" id="damagePanelValues"></div>
       </details>
@@ -533,12 +554,6 @@
           <select id="damageAttackArea" aria-label="技能範圍" data-damage-persist>
             <option value="single">單體</option>
             <option value="area" selected>範圍</option>
-          </select>
-        </label>
-        <label>試算公式
-          <select id="damageFormulaMode" aria-label="試算公式" data-damage-persist>
-            <option value="panel">面板公式</option>
-            <option value="detailed">六段公式</option>
           </select>
         </label>
         <label>爆擊公式
@@ -583,35 +598,43 @@
         <div class="damage-fields" id="damageCrystalSettings"></div>
       </details>
       <details id="damageDetailedFields" hidden>
-        <summary>六段公式的武器、素質與增傷</summary>
-        <p class="tiny">請填未含已選裝備加成的原始值。技能原始倍率及平衡加成沿用上方技能設定。</p>
-        <div class="damage-fields" id="damageDetailedInputs"></div>
-        <details data-damage-mode="physical">
-          <summary>查看物理六段公式</summary>
-          <p class="tiny">正服公式參考。繁星與正服的差異待實測。 <a href="https://forum.gamer.com.tw/C.php?bsn=4212&amp;snA=436396" target="_blank" rel="noopener">正服公式文章</a></p>
-          <ol class="damage-formula-steps">
-            <li>前段總 ATK＝（1 ＋ Base Lv. ÷ 4 ＋ STR ＋ DEX ÷ 5 ＋ LUK ÷ 3 ＋ POW × 5）× 2</li>
-            <li>武器總 ATK＝武器基礎 ATK ×（1 ＋ STR ÷ 200 × 5 × 0.05）＋ 精煉 ATK</li>
-            <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）＋ ATK%］</li>
-            <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK 面板 ÷ 100］×（1 ＋ 遠傷%）× 爆傷係數</li>
-            <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1.4 ＋ CRATE 面板 ÷ 100］</li>
-            <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 背刺終傷%）×（1 ＋ 反逆終傷%）×（1 ＋ 滲透終傷%）×（1 ＋ 物終傷%）×（1 ＋ 遠終傷%）×（1 ＋ 爆終傷%）×（1 ＋ 屬性終傷%）×（1 ＋ 種族終傷%）×（1 ＋ 階級終傷%）×（1 ＋ 體型終傷%）</li>
-          </ol>
-          <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。</p>
-        </details>
-        <details data-damage-mode="magic">
-          <summary>查看魔法六段公式</summary>
-          <p class="tiny">依目前的魔法傷害式拆段。素質 MATK 與武器、精煉及卡裝 MATK 請填已知值。</p>
-          <ol class="damage-formula-steps">
-            <li>前段 MATK＝素質 MATK</li>
-            <li>武器總 MATK＝武器基礎 MATK ＋ 精煉 MATK</li>
-            <li>後段 MATK＝武器總 MATK ＋ 卡裝 MATK（含詞條、符文與收藏的固定 MATK）</li>
-            <li>全段 MATK＝（前段 MATK ＋ 後段 MATK）×（1 ＋ MATK%）×（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬法傷%）×［1 ＋ SMATK 面板 ÷ 100］× 爆傷係數</li>
-            <li>技能傷害＝全段 MATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 魔法範圍增傷%）× C.RATE 係數</li>
-            <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 法終傷%）× 各適用的終傷係數</li>
-          </ol>
-          <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。選「技爆版」時採半爆傷，C.RATE 使用已換算的面板值。</p>
-        </details>
+        <summary id="damageDetailedSummary">六段公式的武器、素質與增傷</summary>
+        <div class="damage-fields" id="damageDetailedAdjustment" hidden>
+          <label>額外增減傷（%）
+            <input id="damageDetailedExtraPercent" type="number" min="-100" step="any" inputmode="decimal" placeholder="0" data-damage-persist aria-describedby="damageDetailedAdjustmentHint">
+          </label>
+          <p class="tiny" id="damageDetailedAdjustmentHint">只影響六段結果。填 10 會增加 10%，填 -10 會減少 10%。</p>
+        </div>
+        <div id="damageDetailedSplits">
+          <p class="tiny">請填未含已選裝備加成的原始值。技能原始倍率及平衡加成沿用上方技能設定。</p>
+          <div class="damage-fields" id="damageDetailedInputs"></div>
+          <details data-damage-mode="physical">
+            <summary>查看物理六段公式</summary>
+            <p class="tiny">正服公式參考。繁星與正服的差異待實測。 <a href="https://forum.gamer.com.tw/C.php?bsn=4212&amp;snA=436396" target="_blank" rel="noopener">正服公式文章</a></p>
+            <ol class="damage-formula-steps">
+              <li>前段總 ATK＝（1 ＋ Base Lv. ÷ 4 ＋ STR ＋ DEX ÷ 5 ＋ LUK ÷ 3 ＋ POW × 5）× 2</li>
+              <li>武器總 ATK＝武器基礎 ATK ×（1 ＋ STR ÷ 200 × 5 × 0.05）＋ 精煉 ATK</li>
+              <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）＋ ATK%］</li>
+              <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK 面板 ÷ 100］×（1 ＋ 遠傷%）× 爆傷係數</li>
+              <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1.4 ＋ CRATE 面板 ÷ 100］</li>
+              <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 背刺終傷%）×（1 ＋ 反逆終傷%）×（1 ＋ 滲透終傷%）×（1 ＋ 物終傷%）×（1 ＋ 遠終傷%）×（1 ＋ 爆終傷%）×（1 ＋ 屬性終傷%）×（1 ＋ 種族終傷%）×（1 ＋ 階級終傷%）×（1 ＋ 體型終傷%）</li>
+            </ol>
+            <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。</p>
+          </details>
+          <details data-damage-mode="magic">
+            <summary>查看魔法六段公式</summary>
+            <p class="tiny">依目前的魔法傷害式拆段。素質 MATK 與武器、精煉及卡裝 MATK 請填已知值。</p>
+            <ol class="damage-formula-steps">
+              <li>前段 MATK＝素質 MATK</li>
+              <li>武器總 MATK＝武器基礎 MATK ＋ 精煉 MATK</li>
+              <li>後段 MATK＝武器總 MATK ＋ 卡裝 MATK（含詞條、符文與收藏的固定 MATK）</li>
+              <li>全段 MATK＝（前段 MATK ＋ 後段 MATK）×（1 ＋ MATK%）×（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬法傷%）×［1 ＋ SMATK 面板 ÷ 100］× 爆傷係數</li>
+              <li>技能傷害＝全段 MATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 魔法範圍增傷%）× C.RATE 係數</li>
+              <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 法終傷%）× 各適用的終傷係數</li>
+            </ol>
+            <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。選「技爆版」時採半爆傷，C.RATE 使用已換算的面板值。</p>
+          </details>
+        </div>
       </details>
       <div class="damage-collections">
         <label><input type="checkbox" id="damageUseGear" checked data-damage-persist aria-describedby="damageGearScope"> 繁星技能平衡</label>
