@@ -176,8 +176,17 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 
 /* Collection prize pool filters and exchange calculator. */
 .catalog-view-switch{flex-wrap:wrap}
-#catalogViewSwitch[hidden],#catalogGachaChannel[hidden],#catalogRedFilter[hidden],#catalogBrowseControls[hidden],#catalogExchange[hidden],
+#catalogViewSwitch[hidden],#catalogSpecialKinds[hidden],#catalogGachaChannel[hidden],#catalogRedFilter[hidden],#catalogBrowseControls[hidden],#catalogExchange[hidden],
 #exchangeCustomField[hidden],#catalogResults[hidden],#catalogPagination[hidden]{display:none}
+.catalog-capture summary{font-weight:750;cursor:pointer;padding:8px 0;color:#274253}
+.catalog-capture p{margin:8px 0;color:#274253;overflow-wrap:anywhere}
+.catalog-capture p:empty{display:none}
+.catalog-capture input[type="file"]{max-width:100%;color:#274253}
+.catalog-capture__paste{border:1px dashed #829fab;border-radius:8px;padding:9px 12px;margin:4px 0 8px;color:#274253}
+.catalog-capture__matches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:3px 10px}
+.catalog-capture .catalog-capture__matches label{margin:0;overflow-wrap:anywhere}
+.catalog-capture .catalog-capture__matches input{flex:none}
+.catalog-capture small{display:block;color:#455c6a}
 .catalog-exchange{margin-top:14px;padding:clamp(14px,3vw,24px);border:1px solid #c4d5dc;border-radius:14px;background:#f4f8f9;color:#294657}
 .catalog-exchange h2{margin:0;font-size:1.2rem;color:#203d52}
 .catalog-exchange p{line-height:1.55}

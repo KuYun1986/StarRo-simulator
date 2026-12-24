@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#e8eff3">
 <title>繁星收藏專區｜StarRo</title>
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
-<link rel="stylesheet" href="catalog.css?v=craft-atlas-aa">
+<link rel="stylesheet" href="catalog.css?v=special-capture">
 <script src="supabase-config.js"></script>
 <script src="starro-official-equipment.js?v=20261125-verified3"></script>
 <script src="starro-config.js"></script>
@@ -79,6 +79,25 @@
    <button type="button" id="catalogTabSpecial" role="tab" aria-selected="false">💎 特殊收藏</button>
    <button type="button" id="catalogTabGacha" role="tab" aria-selected="false">🎁 轉蛋道具</button>
   </div>
+  <div id="catalogSpecialKinds" class="catalog-view-switch" role="group" aria-label="特殊收藏分類" hidden>
+   <button type="button" data-special-kind="all" aria-pressed="true">所有組合 <span></span></button>
+   <button type="button" data-special-kind="equipment" aria-pressed="false">特殊裝備組合 <span></span></button>
+   <button type="button" data-special-kind="card" aria-pressed="false">特殊卡片組合 <span></span></button>
+  </div>
+  <details id="catalogScreenshotImport" class="catalog-jro-usage catalog-capture" hidden>
+   <summary>從截圖加入收藏</summary>
+   <p id="captureInstructions">可一次選擇多張有綠點的遊戲截圖或特殊收藏匯入檔，核對清單後批次加入。截圖在瀏覽器辨識。</p>
+   <label for="captureFiles">選擇檔案</label>
+   <input id="captureFiles" type="file" accept="image/png,image/jpeg,image/webp,application/json,.json" multiple aria-describedby="captureInstructions">
+   <div class="catalog-capture__paste" tabindex="0">也可點此貼上剪貼簿截圖</div>
+   <p id="captureStatus" role="status" aria-live="polite"></p>
+   <p id="captureUnknown"></p>
+   <div id="captureMatches" class="catalog-capture__matches"></div>
+   <div class="catalog-view-switch">
+    <button id="captureApply" type="button" disabled>加入收藏</button>
+    <button id="captureClear" type="button" hidden>清空匯入清單</button>
+   </div>
+  </details>
   <div id="catalogGachaChannel" class="catalog-view-switch" role="group" aria-label="轉蛋類別" hidden>
    <button type="button" data-channel="shop" aria-pressed="true">🥚普通轉蛋</button>
    <button type="button" data-channel="red" aria-pressed="false">🔴紅利轉蛋與XR</button>
@@ -204,7 +223,8 @@
 <script src="catalog-exchange-planner.js?v=20261213-pool-art"></script>
 <script src="equipment-search.js?v=damage-head-options"></script>
 <script src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-<script src="catalog.js?v=damage-head-options"></script>
+<script src="collection-screenshot-import.js?v=1"></script>
+<script src="catalog.js?v=special-capture"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script src="collection-cloud.js?v=research-backup"></script>
 <footer style="max-width:1460px;margin:24px auto;padding:14px 20px;text-align:center;color:#294657;background:#f1f6f8;border:1px solid #c4d5dc;border-radius:12px;font:14px/1.8 system-ui,sans-serif">StarRo 繁星收藏專區｜<a style="color:#174d70" href="privacy.html">隱私權政策</a>｜<a style="color:#174d70" href="terms.html">服務條款</a></footer>

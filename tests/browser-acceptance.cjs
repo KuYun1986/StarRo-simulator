@@ -1054,7 +1054,60 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogResults input[data-pick-key]').first().click();
         assert.equal(await p.locator('#simSelected').textContent(),'1');
         await p.locator('#catalogTabSpecial').click();
-        const expected=await p.evaluate(()=>ITEMS.filter(x=>x.group==='特殊收藏').map(x=>x.group+'|'+x.row+'|'+x.name));
+        const expected=await p.evaluate(()=>ITEMS.filter(StarroCollectionCapture.category).map(x=>x.group+'|'+x.row+'|'+x.name));
+        assert.equal(await p.locator('[data-special-kind="all"] span').textContent(),'0/192');
+        await p.locator('[data-special-kind="equipment"]').click();
+        assert.equal(await p.locator('[data-special-kind="equipment"] span').textContent(),'0/100');
+        assert.ok((await p.locator('#catalogResults input[data-pick-key]').evaluateAll(
+          nodes=>nodes.map(node=>node.dataset.pickKey)
+        )).every(key=>expected.slice(0,100).includes(key)));
+        await p.locator('[data-special-kind="card"]').click();
+        assert.equal(await p.locator('[data-special-kind="card"] span').textContent(),'0/92');
+        await p.locator('[data-special-kind="all"]').click();
+        await p.locator('#catalogScreenshotImport summary').click();
+        const screenshot=await p.evaluate(()=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=320;
+          canvas.height=90;
+          const ctx=canvas.getContext('2d');
+          for(const [y,color] of [[15,'#a8d46e'],[40,'#db6565'],[65,'#a8d46e']]){
+            ctx.beginPath();
+            ctx.fillStyle=color;
+            ctx.arc(24,y,5,0,2*Math.PI);
+            ctx.fill();
+          }
+          const name=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card').name;
+          window.Tesseract={
+            PSM:{SINGLE_BLOCK:'6'},
+            async createWorker(){
+              return {
+                async setParameters(){},
+                async recognize(image){
+                  if(image.height!==2*74+16)throw Error('Only green rows may be sent to OCR');
+                  return {data:{text:name+'\n'+name}};
+                },
+                async terminate(){}
+              };
+            }
+          };
+          return canvas.toDataURL().split(',')[1];
+        });
+        await p.locator('#captureFiles').setInputFiles([
+          {name:'preview.png',mimeType:'image/png',buffer:Buffer.from(screenshot,'base64')},
+          {name:'preview.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+            type:'starro-special-collection-capture',version:1,selected:[expected[0],expected[0]]
+          }))}
+        ]);
+        await p.locator('#captureStatus').filter({hasText:'可加入 2 組'}).waitFor();
+        assert.equal(await p.locator('#simSelected').textContent(),'1','preview must leave progress unchanged');
+        await p.locator('#captureApply').click();
+        assert.equal(await p.locator('[data-special-kind="all"] span').textContent(),'2/192');
+        assert.equal(await p.locator('[data-special-kind="equipment"] span').textContent(),'1/100');
+        assert.equal(await p.locator('[data-special-kind="card"] span').textContent(),'1/92');
+        assert.equal(await p.locator('#simSelected').textContent(),'3');
+        p.once('dialog',d=>d.accept());
+        await p.locator('#simClearFiltered').click();
+        await p.locator('#catalogScreenshotImport summary').click();
         p.once('dialog',d=>d.accept());
         await p.locator('#simSelectAll').click();
         const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected')));
@@ -1104,7 +1157,7 @@ const server=http.createServer((req,res)=>{
         const distance=p.getByLabel('物理距離',{exact:true});
         assert.deepEqual(await usage.locator('option').evaluateAll(options=>options.map(option=>option.value)),
           ['','cooldown','physical','magic','common']);
-        assert.equal(await p.locator('#catalogCollectionUsageTitle').textContent(),'JRO 收藏用途');
+        assert.equal(await p.locator('#catalogCollectionUsageTitle').textContent(),'特殊收藏用途');
         await usage.selectOption('physical');
         await p.locator('#catalogSearch').fill('傳奇榮光');
         await distance.selectOption('melee');
