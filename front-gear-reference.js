@@ -117,23 +117,36 @@ const upgradedCapeSeries = {
   "契靈士":["升級的獵靈士卡片","升級的契靈士卡片"],
   "阿莉緹亞":["升級的阿莉緹亞卡片"]
 };
-// 玩家提供的 thRO 四轉職業卡說明。Base Lv. 與精煉的素質加成各自判定。
+// 玩家提供的 thRO 職業卡說明。Base Lv. 與精煉的素質加成各自判定。
+const fourthJobCapeStats = [["全屬性",20,""],["全特殊屬性",5,""]];
+const extendedJobCapeCard = (id,damageTypes,jobEffects) => ({
+  id,baseMin:175,stats:[["全屬性",15,""]],effects:[
+    ...damageTypes.flatMap(type=>[["全體型"+type+"傷害",4,"%",{step:3}],["全種族"+type+"傷害",15,"%"]]),
+    ...jobEffects
+  ]
+});
 const verifiedCapeCards = {
-  "升級的盧恩龍爵卡片": {id:"300757",baseMin:200,effects:[
+  "升級的超級初學者等級突破卡片": extendedJobCapeCard("300673",["物理","魔法"],[["MHP",15,"%"]]),
+  "升級的召喚師卡片": extendedJobCapeCard("300674",["物理","魔法"],[["MHP",15,"%"]]),
+  "升級的叛亂者卡片": extendedJobCapeCard("300675",["物理"],[["CRI",20,""],["遠距離物理傷害",15,"%"]]),
+  "升級的日影忍者卡片": extendedJobCapeCard("300676",["物理"],[["MHP",15,"%"],["遠距離物理傷害",15,"%"]]),
+  "升級的月影忍者卡片": extendedJobCapeCard("300677",["魔法"],[["MHP",15,"%"],["MATK",15,"%"]]),
+  "升級的拳皇卡片": extendedJobCapeCard("300678",["物理"],[["CRI",20,""],["近距離物理傷害",15,"%"]]),
+  "升級的獵靈士卡片": extendedJobCapeCard("300679",["魔法"],[["MHP",20,"%"],["MATK",15,"%"]]),
+  "升級的盧恩龍爵卡片": {id:"300757",baseMin:200,stats:fourthJobCapeStats,effects:[
     ["全階級物理傷害",20,"%"],["MHP",20,"%"],["ATK",100,""],
     ["全體型物理傷害",5,"%",{step:3}]
   ]},
-  "升級的天籟頌者卡片": {id:"300758",baseMin:175,effects:[
+  "升級的天籟頌者卡片": {id:"300758",baseMin:175,stats:fourthJobCapeStats,effects:[
     ["全種族魔法傷害",20,"%"],["MHP",20,"%"],["MATK",100,""],
     ["全屬性魔法傷害",5,"%",{step:3}]
   ]},
-  "升級的帝國聖衛軍卡片": {id:"300759",baseMin:175,effects:[
+  "升級的帝國聖衛軍卡片": {id:"300759",baseMin:175,stats:fourthJobCapeStats,effects:[
     ["全階級物理傷害",20,"%"],["全階級魔法傷害",20,"%"],["MHP",20,"%"],
     ["ATK",100,""],["MATK",100,""],
     ["全體型物理傷害",5,"%",{step:3}],["全體型魔法傷害",5,"%",{step:3}]
   ]}
 };
-const fourthJobCapeStats = condition => [["全屬性",20,"",condition],["全特殊屬性",5,"",condition]];
 const upgradedCapeCards = {};
 const upgradedCapeJobs = {};
 const upgradedCapeGear = {};
@@ -144,7 +157,8 @@ for(const [job,cards] of Object.entries(upgradedCapeSeries)){
     const verified = verifiedCapeCards[name];
     const key = verified?.id || legacyKey;
     const effects = verified ? [
-      ...fourthJobCapeStats({baseMin:verified.baseMin}),...verified.effects,...fourthJobCapeStats({min:10})
+      ...verified.stats.map(row=>[...row,{baseMin:verified.baseMin}]),...verified.effects,
+      ...verified.stats.map(row=>[...row,{min:10}])
     ] : [];
     if(verified)legacyCapeCardIds[legacyKey] = key;
     upgradedCapeJobs[key] = job;
