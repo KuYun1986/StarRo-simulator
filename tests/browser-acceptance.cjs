@@ -2872,7 +2872,10 @@ const server=http.createServer((req,res)=>{
           assert.deepEqual(await p.locator('#researchTarget option').allTextContents(),levels);
           assert.equal(await p.locator('#researchLevels tr').count(),5);
         }
-        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*王牌硬幣升級機率 5%.*期望額外 \+24/);
+        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480/);
+        const upgradeFactories=p.locator('#researchFactoryUpgrades tr');
+        assert.deepEqual(await upgradeFactories.locator('td:first-child').allTextContents(),['加工工廠','雕刻工廠']);
+        assert.match(await upgradeFactories.filter({hasText:'雕刻工廠'}).locator('td').last().textContent(),/480 次抽取.*王牌硬幣.*5%.*期望額外 24 個/);
         const carvingChances=p.getByRole('table',{name:'卡片雕刻工藝各級機率及期望值'});
         assert.equal(await carvingChances.locator('tbody tr').count(),5);
         assert.deepEqual(await carvingChances.locator('tbody tr').first().locator('td').allTextContents(),['Lv. 1','1%','4.8']);
@@ -2881,12 +2884,24 @@ const server=http.createServer((req,res)=>{
         assert.equal(await gemChances.locator('tbody tr').count(),5);
         const gemCount=p.getByRole('combobox',{name:'寶石工廠間數',exact:true});
         const coinCount=p.getByRole('combobox',{name:'鑄幣工廠間數',exact:true});
+        const processingCount=p.getByRole('combobox',{name:'加工工廠間數',exact:true});
+        const carvingCount=p.getByRole('combobox',{name:'雕刻工廠間數',exact:true});
         assert.deepEqual(await gemCount.locator('option').allTextContents(),[
           '不計入',...Array.from({length:200},(_,index)=>String(index+1))
         ]);
         await gemCount.selectOption('200');
+        await processingCount.selectOption('200');
         assert.deepEqual(await gemChances.locator('tbody tr').last().locator('td').allTextContents(),['Lv. 5（目前）','0.1%','48']);
+        await gemCount.selectOption('10');
+        await processingCount.selectOption('5');
+        assert.equal(await processingCount.locator('option').last().textContent(),'10');
+        assert.match(await dailyFactories.filter({hasText:'寶石工廠'}).textContent(),/寶石工廠代幣 × 2,400/);
+        assert.match(await upgradeFactories.filter({hasText:'加工工廠'}).locator('td').last().textContent(),/1,200 次抽取.*期望額外 1\.2 個/);
         await gemCount.selectOption('2');
+        await processingCount.selectOption('2');
+        await carvingCount.selectOption('0');
+        assert.match(await upgradeFactories.filter({hasText:'雕刻工廠'}).locator('td').last().textContent(),/0 次抽取.*期望額外 0 個/);
+        await carvingCount.selectOption('1');
         await p.getByRole('button',{name:'領取工廠',exact:true}).click();
         const claim=p.locator('#researchFactoryClaim');
         const claimItems=claim.locator('#researchFactoryClaimItems');
@@ -2908,14 +2923,17 @@ const server=http.createServer((req,res)=>{
         assert.match(await claimItems.textContent(),/寶石工廠代幣480/);
         assert.doesNotMatch(await claimItems.textContent(),/Zeny|支票/);
         assert.deepEqual(await claim.locator('#researchFactoryClaimBonus tr').filter({hasText:'寶箱'}).locator('td').allTextContents(),[
-          'UR(1) 寶箱','1 個','0.48 個'
+          'UR(1) 寶箱加工工廠','1 個','0.48 個'
         ]);
+        assert.match(await claim.locator('#researchFactoryClaimBonus').textContent(),/王牌硬幣雕刻工廠/);
+        assert.equal(await processingCount.inputValue(),'2');
         const gemChanceSection=gemChances.locator('..');
         assert.match(await gemChanceSection.textContent(),/24 小時抽 480 次.*成功額外獲得 UR\(1\) 寶箱 × 1.*24 小時期望取得 0\.48 個/);
         assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5（目前）','0.1%','0.48']);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await gemCount.inputValue(),'2');
         assert.equal(await coinCount.inputValue(),'0');
+        assert.equal(await processingCount.inputValue(),'2');
         await p.locator('#researchResetCurrent').click();
         assert.equal(await dailyFactories.filter({hasText:'未啟用'}).count(),8);
         await p.locator('#researchCatalog [data-research-id="physical"]').click();

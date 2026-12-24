@@ -147,11 +147,11 @@ const StarroResearchPlanner = (() => {
       materialNote:level=>level===1 ? permit+'數量待確認' : null
     }],
     ['cardCarving',masteryTimes,[['cardFactory',5]],{
-      productionUpgrade:{item:'王牌硬幣',chancePerLevel:1},
+      productionUpgrade:{factoryName:'雕刻工廠',item:'王牌硬幣',chancePerLevel:1},
       materials:materialByLevel('王牌硬幣',level=>level*100,true)
     }],
     ['gemProcessing',masteryTimes,[['gemFactory',5]],{
-      productionUpgrade:{item:'UR(1) 寶箱',chancePerLevel:0.02},
+      productionUpgrade:{factoryName:'加工工廠',item:'UR(1) 寶箱',chancePerLevel:0.02},
       materials:materialByLevel('UR寶石碎片',level=>10*2**(level-1),true)
     }]
   ];
@@ -233,14 +233,18 @@ const StarroResearchPlanner = (() => {
       const product = factory.production;
       const upgrade = product.upgrade ? byId.get(product.upgrade) : null;
       const upgradeLevel = upgrade ? levelNumber(current[upgrade.id],upgrade.max) : 0;
-      const amount = level*product.perLevel*factoryHours*count;
+      const upgradeCount = upgrade ? levelNumber(counts[upgrade.id]??1,count) : 0;
+      const perFactory = level*product.perLevel*factoryHours;
+      const amount = perFactory*count;
+      const upgradeDraws = perFactory*upgradeCount;
       const chances = upgrade ? Array.from({length:upgrade.max},(_,index)=>{
         const rank = index+1;
         const reward = factoryUpgrade(upgrade,rank);
-        return {level:rank,...reward,expected:reward.chance===null ? null : amount*reward.chance/100};
+        return {level:rank,...reward,expected:reward.chance===null ? null : upgradeDraws*reward.chance/100};
       }) : [];
       return {id,name:factory.name,level,count,item:product.item,amount,
-        upgradeName:upgrade?.name,upgradeLevel,chances,upgrade:amount && upgradeLevel ? chances[upgradeLevel-1] : null};
+        upgradeId:upgrade?.id,upgradeName:upgrade?.name,upgradeFactoryName:upgrade?.productionUpgrade.factoryName,
+        upgradeLevel,upgradeCount,upgradeDraws,chances,upgrade:upgradeDraws && upgradeLevel ? chances[upgradeLevel-1] : null};
     });
   }
 

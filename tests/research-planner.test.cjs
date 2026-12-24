@@ -164,16 +164,23 @@ test('每日工廠清單使用目前等級與每小時產量，另列升級機�
 
 test('領取預估合計多座工廠的基本產量及額外獎品期望值',()=>{
   const current={coinFactory:10,cardFactory:10,cardCarving:5,gemFactory:10,gemProcessing:5,petFactory:5};
-  const factories = factoryDailyProduction(current,{coinFactory:0,cardFactory:3,gemFactory:2,petFactory:2});
+  const factories = factoryDailyProduction(current,{coinFactory:0,cardFactory:3,cardCarving:2,gemFactory:10,gemProcessing:5,petFactory:2});
   const totals = factoryClaimTotals(factories);
-  assert.deepEqual([...totals.items],[['卡片硬幣',1440],['寶石工廠代幣',480],['寵物工廠代幣',240]]);
-  assert.deepEqual([...totals.bonuses],[['王牌硬幣',72],['UR(1) 寶箱',0.48]]);
+  assert.deepEqual([...totals.items],[['卡片硬幣',1440],['寶石工廠代幣',2400],['寵物工廠代幣',240]]);
+  assert.deepEqual([...totals.bonuses],[['王牌硬幣',48],['UR(1) 寶箱',1.2]]);
+  const excluded = factoryClaimTotals(factoryDailyProduction(current,{gemFactory:10,gemProcessing:0}));
+  assert.equal(excluded.items.get('寶石工廠代幣'),2400);
+  assert.equal(excluded.bonuses.has('UR(1) 寶箱'),false);
   assert.equal(factoryDailyProduction(current).find(factory=>factory.id==='coinFactory').count,1);
-  const legacy = factoryDailyProduction({...current,gemProcessing:6},{gemFactory:201})
+  const legacy = factoryDailyProduction({...current,gemProcessing:6},{gemFactory:201,gemProcessing:201})
     .find(factory=>factory.id==='gemFactory');
   assert.equal(legacy.count,200);
+  assert.equal(legacy.upgradeCount,200);
   assert.equal(legacy.amount,48000);
   assert.equal(legacy.upgrade.expected,48);
+  const gem = factoryDailyProduction(current,{gemFactory:3,gemProcessing:5}).find(factory=>factory.id==='gemFactory');
+  assert.equal(gem.upgradeCount,3);
+  assert.equal(gem.upgradeDraws,720);
 });
 
 test('速度升級完成後才加快後續步驟，材料可累計',()=>{
