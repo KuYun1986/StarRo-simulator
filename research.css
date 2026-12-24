@@ -1,5 +1,7 @@
 .research-page {
   --research-available: #f5f6f7;
+  --research-learned: #d1ead9;
+  --research-maxed: #9ed2a8;
   --research-required: #badcf1;
   --research-target: #ffda8c;
   color: #213746;
@@ -65,6 +67,8 @@
   color: #213746;
   background-color: var(--research-available);
 }
+#researchCatalog button.research-learned { background-color: var(--research-learned); border-color: #5c9069; }
+#researchCatalog button.research-maxed { background-color: var(--research-maxed); border-color: #3c8050; }
 #researchCatalog button.research-needed { background-color: var(--research-required); border-color: #4e7d9d; }
 #researchCatalog button.research-target-node { background-color: var(--research-target); border-color: #8b5a1a; }
 #researchCatalog button[aria-pressed=true] { outline: 2px solid #2e6077; outline-offset: 1px; }
@@ -78,15 +82,16 @@
   font-variant-numeric: tabular-nums;
 }
 #researchCatalog .research-node-target { right: 3px; color: #66401a; }
-#researchCatalog .research-node-current { left: 3px; color: #21615b; }
+#researchCatalog .research-node-current { left: 3px; color: #174a34; }
 .research-legend { display: flex; gap: 8px 14px; flex-wrap: wrap; margin-top: 10px; font-size: .8rem; }
 .research-legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-inline-end: 4px; border: 1px solid currentColor; vertical-align: 1px; }
 .research-legend-target { color: #66401a; }
 .research-legend-required { color: #355a66; }
-.research-legend-current { color: #21615b; }
+.research-legend-learned, .research-legend-maxed { color: #174a34; }
 .research-legend-target::before { background: var(--research-target); }
 .research-legend-required::before { background: var(--research-required); }
-.research-legend-current::before { background: #dbefea; }
+.research-legend-learned::before { background: var(--research-learned); }
+.research-legend-maxed::before { background: var(--research-maxed); }
 .research-catalog small, .research-note, .research-category { color: #435d6c; }
 .research-category { margin: 0 0 5px; }
 .research-level-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; }

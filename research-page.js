@@ -137,13 +137,17 @@
         const current = levelNumber(state.current[item.id],item.max);
         const target = visiblePlan.targets.get(item.id) ?? current;
         const needed = visiblePlan.ancestor.has(item.id);
-        const goal = (state.target[item.id]||0)>current ||
-          (speedGoals.has(item.id) && target>current) ||
-          Boolean(preview && recommendation.extra.some(extra=>extra.id===item.id));
+        const goal = target>current && (
+          (state.target[item.id]||0)>current || speedGoals.has(item.id) ||
+          Boolean(preview && recommendation.extra.some(extra=>extra.id===item.id))
+        );
+        const maxed = item.max!==null && current===item.max;
+        button.classList.toggle('research-learned',current>0 && !maxed);
+        button.classList.toggle('research-maxed',maxed);
         button.classList.toggle('research-needed',needed);
         button.classList.toggle('research-target-node',goal);
         button.setAttribute('aria-label',item.name+'，目前等級 '+current+
-          (target>current?'，目標等級 '+target:'')+(needed?'，必要前置':''));
+          (maxed?'，已滿級':'')+(target>current?'，目標等級 '+target:'')+(needed?'，必要前置':''));
         button.title = button.getAttribute('aria-label');
         const icon = document.createElement('span');
         icon.className = 'research-node-glyph';

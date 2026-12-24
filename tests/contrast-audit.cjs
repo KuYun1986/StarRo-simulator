@@ -142,7 +142,9 @@ async function clickIf(p,selector){
      await p.locator('#researchTarget').selectOption('5');
      await p.locator('#researchToggleRecommendation').click();
      await runAxe(p,report,file,mode,'research-recommendation');
+     await p.getByRole('button',{name:'戰鬥全滿',exact:true}).click();
      await p.getByRole('button',{name:'生產全滿',exact:true}).click();
+     await runAxe(p,report,file,mode,'research-maxed');
      await p.getByRole('button',{name:'領取工廠',exact:true}).click();
      await runAxe(p,report,file,mode,'research-factory-claim');
     }else if(file==='enchant.html'){
