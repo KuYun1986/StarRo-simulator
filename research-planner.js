@@ -26,9 +26,11 @@ const StarroResearchPlanner = (() => {
       ['adventure','冒險'],['gemFactory','寶石工廠'],['gemProcessing','寶石加工'],['specialization','研發專精']
     ]]
   ];
-  const baseRequirements = {breakthrough:[['drop',5],['cart',5],['grade',5]]};
+  const baseRequirements = {enhance:[],productivity:[],breakthrough:[['drop',5],['cart',5],['grade',5]]};
+  const characterLevels = {enhance:250,productivity:250};
   const items = groups.flatMap(([group,,rows])=>rows.map(([id,name,times=[]])=>({
-    id,name,group,times,max:id==='breakthrough'?5:null,requirements:baseRequirements[id]??null
+    id,name,group,times,max:id==='breakthrough'?5:null,
+    requirements:baseRequirements[id]??null,characterLevel:characterLevels[id]??null
   })));
   const byId = new Map(items.map(item=>[item.id,item]));
   const nonnegative = value=>Number.isFinite(value) && value>=0 ? value : null;
@@ -58,6 +60,7 @@ const StarroResearchPlanner = (() => {
     const ancestor = new Set();
     const uncertain = new Set();
     const messages = [];
+    let requiredCharacterLevel = 0;
     function include(id,level,path=new Set()){
       const item = byId.get(id);
       if(!item)return;
@@ -69,6 +72,7 @@ const StarroResearchPlanner = (() => {
       }
       if(goal<=(targets.get(id)||0))return;
       targets.set(id,goal);
+      requiredCharacterLevel = Math.max(requiredCharacterLevel,item.characterLevel??0);
       const requirements = requirementsFor(item,notes);
       if(requirements===null)uncertain.add(id);
       const nextPath = new Set([...path,id]);
@@ -135,7 +139,8 @@ const StarroResearchPlanner = (() => {
         speed += step.speed||0;
       }
     }
-    return {targets,ancestor,uncertain,messages,stepCount,steps,materialTotals,nominal,actual,unknownTime,unknownMaterials};
+    return {targets,ancestor,uncertain,messages,requiredCharacterLevel,stepCount,steps,
+      materialTotals,nominal,actual,unknownTime,unknownMaterials};
   }
 
   return {groups,items,byId,levelNumber,levelDetails,requirementsFor,plan};

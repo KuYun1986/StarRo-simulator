@@ -3,6 +3,20 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {items,levelDetails,byId,plan} = require('../research-planner.js');
 
+test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',()=>{
+  for(const id of ['enhance','productivity']){
+    const item = byId.get(id);
+    assert.equal(item.characterLevel,250);
+    assert.equal(levelDetails(item,1).minutes,5);
+  }
+  const result = plan({target:{enhance:1,productivity:1}});
+  assert.equal(result.requiredCharacterLevel,250);
+  assert.equal(result.uncertain.size,0);
+  assert.deepEqual(result.steps.map(({duration,cumulative})=>[duration,cumulative]),[[5,5],[5,10]]);
+  assert.equal(result.actual,10);
+  assert.equal(plan({current:{enhance:1},target:{enhance:1}}).requiredCharacterLevel,0);
+});
+
 test('突破合併必要前置，已完成的等級不再排程',()=>{
   assert.equal(items.length,59);
   const missing = plan({withBreakthrough:true});
