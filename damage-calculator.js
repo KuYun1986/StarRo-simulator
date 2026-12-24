@@ -45,7 +45,14 @@
     return {active,formula};
   }
 
-  function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1}){
+  function magicDefense(mdef,ignorePercent){
+    const ignore = Math.min(100,Math.max(0,ignorePercent));
+    const effective = Math.trunc(Math.max(0,mdef)*(100-ignore)/100);
+    return {ignore,effective,multiplier:(1000+effective)/(1000+10*effective)};
+  }
+
+  function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1,
+    mdefMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
       return null;
@@ -57,7 +64,9 @@
       ? factor(values.matkPercent) * targetFactor * factor(values.elementMagic) * factor(values.smatk)
       : (targetFactor * factor(values.elementAttack) + values.atkPercent / 100) *
         factor(values.range) * factor(values.patk);
-    const before = attack * attackFactor * sharedFactor * (skillPercent / 100) * extraMultiplier;
+    const adjustedAttack = mode==='physical' ? attack-weaponAttack*(1-weaponSizeMultiplier) : attack;
+    const before = adjustedAttack * attackFactor * sharedFactor * (skillPercent / 100) * extraMultiplier *
+      (mode==='magic' ? mdefMultiplier : 1);
     return Number.isFinite(before) ? {before,after:postReductionHit(before,reduction)} : null;
   }
 
@@ -82,13 +91,13 @@
     ...finalGroups.map(([key,label]) => [key,label+'（%）',0])
   ];
 
-  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,meleeBonus=0,hitMultiplier=1}){
+  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,meleeBonus=0,hitMultiplier=1,weaponSizeMultiplier=1}){
     const {BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,allSkill,areaDamage} = inputs;
     if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,
       allSkill,areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
     const front = (1+BLV/4+STR+DEX/5+LUK/3+POW*5)*2;
-    const weapon = weaponAtk*(1+STR/200*5*0.05)+refineAtk;
+    const weapon = weaponAtk*(1+STR/200*5*0.05)*weaponSizeMultiplier+refineAtk;
     const back = (weapon+cardAtk)*(factor(values.element)*factor(values.race)*factor(values.rank)*
       factor(values.size)*factor(values.elementAttack)*factor(poison)+values.atkPercent/100);
     const {crit,crate} = criticalFactors(values.crit,values.crate,values.criticalMode);
@@ -102,7 +111,7 @@
     } : null;
   }
 
-  function detailedMagicDamage({inputs,values,skill,groups,reduction,critical,hitMultiplier=1}){
+  function detailedMagicDamage({inputs,values,skill,groups,reduction,critical,hitMultiplier=1,mdefMultiplier=1}){
     const {traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,areaDamage} = inputs;
     if(![traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,
       areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
@@ -115,7 +124,7 @@
     const skillDamage = totalMatk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
       factor(areaDamage)*(critical?crate:1);
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
-      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier;
+      groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier*mdefMultiplier;
     return Number.isFinite(before) ? {
       before,after:postReductionHit(before,reduction),stages:[traitMatk,weapon,back,totalMatk,skillDamage,before]
     } : null;
@@ -167,7 +176,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -1150,7 +1159,7 @@
       if(item){
         const source = name+' '+label;
         add(source,item[3],item[4]);
-        if(name==='武器')Object.assign(weapon,item[2]);
+        if(name==='武器')Object.assign(weapon,item[2],{id:frontItemId(row)});
       }
       if(name==='鞋子' && validBoot){
         add('鞋子 星魂 Lv.'+starSoulLevel,lifeCycle.starSoulEffects(starSoulLevel),[]);
@@ -1217,7 +1226,13 @@
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
         add(source,enchant[1],enchant[2]);
       }
-      if(guideEnchants.value.trim())records.push(name+'附魔 '+guideEnchants.value.trim()+'（洞位或效果待確認）');
+      const pendingEnchants = [];
+      for(const enchant of new Set(guideEnchants.value.split('、').map(label=>label.trim()).filter(Boolean))){
+        if(equipment.value && enchant==='無視 MDEF 50%'){
+          add(name+'攻略附魔',[['無視 MDEF',50,'%']],[]);
+        }else pendingEnchants.push(enchant);
+      }
+      if(pendingEnchants.length)records.push(name+'附魔 '+pendingEnchants.join('、')+'（洞位或效果待確認）');
       for(const card of cards){
         const guide = guideCards.get(card.value);
         const resolved = resolveFrontCard(row,card.value);
@@ -1833,6 +1848,7 @@
   const presetStage = $('damagePresetStage');
   const presetStatus = $('damagePresetStatus');
   const undoPreset = $('damageUndoPreset');
+  const guideStatsBefore = $('damageGuideStatsBefore');
   const applyPresetStats = $('damageApplyPresetStats');
   const applyTunedPreset = $('damageApplyTunedPreset');
   const baseCooldown = $('damageBaseCooldown');
@@ -2332,6 +2348,9 @@
   });
 
   function finishRecommendation(values,message,stats,preferCooldown=false){
+    for(const key of Object.keys(legacyCostumeNames)){
+      if(Object.hasOwn(values,key))legacyCostumeNames[key] = values[key];
+    }
     restoreEquipment(values);
     if(stats){
       charPoints.save(stats,{reset:true});
@@ -2357,12 +2376,19 @@
     previewRecommendation();
     renderCastComparison();
   });
-  function applyRecommendation(values,stats,tuned=false){
-    if(stats)values.damageUseStatPlan = true;
+  function rememberPresetChange(values,stats){
     previousEquipment = {
-      values:Object.fromEntries(Object.keys(values).map(id => [id,fieldValue($(id))])),
+      values:Object.fromEntries(Object.keys(values).map(id => [id,$(id) ? fieldValue($(id)) : legacyCostumeNames[id]])),
       stats:stats ? charPoints.load() : null
     };
+  }
+  function applyRecommendation(values,stats,tuned=false){
+    if(stats){
+      values.damageUseStatPlan = true;
+      values[guideStatsBefore.id] = guideStatsBefore.value ||
+        JSON.stringify({stats:charPoints.load(),active:applyStatPlan.checked});
+    }
+    rememberPresetChange(values,stats);
     finishRecommendation(values,'已套用'+presetLabel()+(tuned?'門檻推薦':'')+(stats?'及 Lv.'+stats.level+' 推薦配點。':'。')+
       '武器型號依上方所選職業顯示。',stats,!tuned && skillCooldownOverride()!==undefined);
   }
@@ -2373,10 +2399,35 @@
     const {values,stats} = stageCastRecommendation(Number(presetStage.value));
     applyRecommendation(values,stats,true);
   });
+  $('damageClearPresetStats').addEventListener('click',()=>{
+    let baseline;
+    try{baseline = JSON.parse(guideStatsBefore.value);}catch{}
+    const hadGuideStats = baseline?.stats && typeof baseline.active==='boolean';
+    const stats = hadGuideStats ? baseline.stats : {level:statPlanInputs.get('level').value};
+    const values = {[guideStatsBefore.id]:'',damageUseStatPlan:hadGuideStats ? baseline.active : false};
+    rememberPresetChange(values,true);
+    finishRecommendation(values,hadGuideStats ? '已回復套用攻略前的角色素質。' : '已將角色素質回歸初始值，保留 Base Lv.。',stats);
+  });
+  $('damageClearEquipment').addEventListener('click',()=>{
+    const values = Object.fromEntries(Object.keys(legacyCostumeNames).map(key=>[key,'']));
+    for(const input of savedFields){
+      if(!input.closest('#damageLoadout .damage-equipment'))continue;
+      values[input.id] = input.type==='checkbox' ? false : '';
+    }
+    Object.assign(values,{damagePetLevel:'10',damagePetIntimacy:'close',damageLifeStarSoul:'0',damageStarSealProc:''});
+    for(const {id} of crystalScalingGear)values[id] = '';
+    for(const {crystalType,crystalLevel} of backSlots){
+      values[crystalType.id] = '無';
+      values[crystalLevel.id] = '1';
+    }
+    for(const {levelSelect} of runeRows)values[levelSelect.id] = levelSelect.options[0].value;
+    rememberPresetChange(values,false);
+    finishRecommendation(values,'已清空正面與反面的裝備選擇。',null);
+  });
   undoPreset.addEventListener('click',() => {
     const {values,stats} = previousEquipment;
     previousEquipment = null;
-    finishRecommendation(values,'已復原套用前的裝備與設定。',stats);
+    finishRecommendation(values,'已復原上一次的配裝或素質變更。',stats);
     $('damageApplyPreset').focus();
   });
   previewRecommendation();
@@ -2516,9 +2567,10 @@
     const capeId = frontItemId(frontProfiles.find(row=>row.name==='披肩'));
     const badge = frontItemId(frontProfiles.find(row=>row.name==='飾品左'));
     const armorId = frontItemId(frontProfiles.find(row=>row.name==='鎧甲'));
-    const weaponSizeCard = frontProfiles.find(row=>row.name==='武器').cards
-      .some(card=>!card.disabled && ['300507','300520'].includes(card.value));
+    const weaponRow = frontProfiles.find(row=>row.name==='武器');
+    const weaponSizeCard = weaponRow.cards.some(card=>!card.disabled && ['300507','300520'].includes(card.value));
     $('damageTargetSizeField').hidden = !frontReference.families['龍甲'].includes(armorId) && !weaponSizeCard &&
+      !(mode==='physical' && (frontItemId(weaponRow) || comparison?.open && comparisonSlot.value==='武器')) &&
       !(comparison?.open && comparisonSlot.value==='鎧甲');
     $('damageTargetRaceField').hidden = petId!=='9185' && !morrocGear && !lifeCycle.capeBadgeSet(capeId,badge);
     $('damagePetInfo').hidden = !petData;
@@ -2602,7 +2654,7 @@
       full:stoneCrit==='爆擊傷害石'||fullFromBook,
       magicEnabled:mode==='magic' && $('damageMagicCritical').checked,mode
     });
-    const requiredDefenses = new Set();
+    const requiredDefenses = new Set(mode==='magic' ? ['MDEF'] : []);
     for(const {el,name,stone,ur2,petIssue} of ur2Selections){
       const {defense,key,stackable} = ur2;
       let note = !applyGear.checked ? '暫停套用' : petIssue;
@@ -3116,8 +3168,15 @@
     }
     values.criticalMode = criticalMode;
     const weaponAtkBonus = gearValue('weaponAtkPercent')/100;
-    const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+
-      (detailed ? 0 : (gear.weapon.ATK||0)*weaponAtkBonus);
+    const targetMdef = magic ? value($('damageTargetMDEF')) : 0;
+    const mdef = magicDefense(targetMdef,gearValue('ignoreMdef'));
+    const targetSize = $('damageTargetSize').value;
+    const sizeRate = mode==='physical' && gear.weapon.id ? weaponReference.sizeRate(gear.weapon.id,targetSize) : 100;
+    const weaponSizeIgnored = Boolean(gearValue('ignoreWeaponSize'));
+    const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
+    const weaponSizeMultiplier = appliedSizeRate/100;
+    const weaponAttackBonus = detailed ? 0 : (gear.weapon.ATK||0)*weaponAtkBonus;
+    const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+weaponAttackBonus;
     const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const finalBonus = key => detailed && magic && !critical && key==='critFinal'
@@ -3150,10 +3209,14 @@
     }
     const detailArgs = {
       inputs:detailInputs,groups:finalGroupValues,
-      values,skill,reduction,critical,ranged:range!=='近距離',meleeBonus:gearValue('range'),hitMultiplier:matchup.multiplier
+      values,skill,reduction,critical,ranged:range!=='近距離',meleeBonus:gearValue('range'),hitMultiplier:matchup.multiplier,
+      mdefMultiplier:mdef.multiplier,weaponSizeMultiplier
     };
+    const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
+      ? Math.min(baseAttack,gear.weapon.ATK||0)+weaponAttackBonus : 0;
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
-      : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier});
+      : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
+        mdefMultiplier:mdef.multiplier,weaponSizeMultiplier,weaponAttack});
     const dex = (allocated?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+stats.DEX;
     const int = (allocated?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+stats.INT;
     const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
@@ -3164,7 +3227,7 @@
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
     return {result,attack,attackInput,attackBonus,baseAttack,matkBase,derived,collection,fields,values,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
-      reductionSeconds,timing,aspd,score,rate,dps};
+      reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,sizeRate,appliedSizeRate};
   }
 
   function renderDamage(){
@@ -3220,7 +3283,7 @@
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     const {result,attack,attackInput,attackBonus,baseAttack,matkBase,derived,collection,fields,values,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
-      reductionSeconds,timing,aspd,score,rate,dps} = calculated;
+      reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,sizeRate,appliedSizeRate} = calculated;
     renderTraitPanel(stats);
     $('damageMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
@@ -3249,12 +3312,12 @@
     if(!matkOutput.hidden)matkOutput.textContent = '配點素質 MATK '+displayNumber.format(matkBase+(derived?.MATK||0));
 
     $('damageActiveFormula').textContent = detailed
-      ? magic ? '魔法六段公式是面板魔法式的拆段試算，各類終傷分別乘算。'
-        : '物理六段公式採正服參考。武器段採 STR ÷ 200 × 5 × 0.05，繁星差異待實測。'
+      ? magic ? '魔法六段公式以有效硬 MDEF 計算魔防倍率，各類終傷分別乘算。'
+        : '物理六段公式採正服參考。武器基礎 ATK 先乘體型倍率，再加精煉 ATK。'
       : mode==='physical'
-        ? '物理傷害＝ATK ×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊% ＋ ATK%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類'
+        ? '物理傷害＝ATK（武器基礎 ATK 先乘體型倍率）×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊% ＋ ATK%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類'
         : mode==='magic'
-          ? '魔法傷害＝MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類'
+          ? '魔法傷害＝MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類 × 魔防倍率'
           : '選擇物理或魔法以顯示公式。';
     const totals = $('damageTotalValues');
     totals.replaceChildren();
@@ -3280,6 +3343,14 @@
         if(bonus)appendTotal(totals,key,name,bonus,unit);
       }
       if(gearValue('recastChance'))appendTotal(totals,'recastChance','再次施放機率',gearValue('recastChance'),'%');
+      if(magic && (targetMdef>0 || mdef.ignore)){
+        appendTotal(totals,'ignoreMdef','無視 MDEF',mdef.ignore,'%');
+        appendTotal(totals,'effectiveMdef','有效硬 MDEF',mdef.effective);
+        appendTotal(totals,'mdefMultiplier','魔防傷害倍率',mdef.multiplier*100,'%');
+      }
+      if(!magic && sizeRate!==100){
+        appendTotal(totals,'weaponSizeRate','武器體型倍率'+(appliedSizeRate!==sizeRate?'（免除懲罰）':''),appliedSizeRate,'%');
+      }
       if(gear.elementCounterActive && knownTargetElement){
         appendTotal(totals,'hitElementEffectiveness','屬剋石命中倍率',matchup.effectiveness,'%');
       }

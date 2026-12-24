@@ -1076,16 +1076,22 @@ const server=http.createServer((req,res)=>{
             ctx.arc(24,y,5,0,2*Math.PI);
             ctx.fill();
           }
-          const name=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card').name;
-          window.collectionFixtureText=name+'\n'+name;
+          const item=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card');
+          window.collectionFixtureRows=[item,item];
           window.Tesseract={
-            PSM:{SINGLE_BLOCK:'6'},
+            PSM:{SPARSE_TEXT:'11'},
             async createWorker(){
               return {
                 async setParameters(){},
-                async recognize(image){
-                  if(image.height!==2*74+16)throw Error('Only green rows may be sent to OCR');
-                  return {data:{text:window.collectionFixtureText}};
+                async recognize(image,options,output){
+                  const band=2*74+16;
+                  if(image.height!==2*band||!output.blocks)throw Error('Only the two completed rows in each column may be sent to OCR');
+                  const lines=window.collectionFixtureRows.flatMap(({name,effect},i)=>
+                    [[name,0],[effect,band]].map(([text,offset])=>{
+                      const y0=offset+i*74+10;
+                      return {text,bbox:{y0,y1:y0+35}};
+                    }));
+                  return {data:{blocks:[{paragraphs:[{lines}]}]}};
                 },
                 async terminate(){}
               };
@@ -1108,9 +1114,9 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#captureMatches input').count(),0,'special preview must not appear in ordinary collections');
         const ordinaryTarget=await p.evaluate(({existing,data})=>{
           const {keyOf}=window.StarroCollectionSimulation;
-          const item=ITEMS.find(item=>item.group==='普通收藏'&&keyOf(item)!==existing);
+          const item=ITEMS.find(item=>item.group==='普通收藏'&&item.name==='王冠組合'&&keyOf(item)!==existing);
           const foreign=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card');
-          window.collectionFixtureText=item.name+'\n'+foreign.name;
+          window.collectionFixtureRows=[{name:'王寇組合',effect:item.effect},foreign];
           const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));
           const clipboardData=new DataTransfer();
           clipboardData.items.add(new File([bytes],'preview.png',{type:'image/png'}));
@@ -3237,6 +3243,93 @@ const server=http.createServer((req,res)=>{
         await starSoulA.selectOption('7');
         assert.deepEqual(await equipDamage.locator('td').allTextContents(),[withStarSoul,withStarSoul,'0%']);
         assert.equal(await savedGear(),bootsSave);
+
+        await p.evaluate(()=>{
+          localStorage.removeItem('starro_damage_loadout');
+          localStorage.removeItem(window.StarroCharacterStats.storageKey);
+        });
+        await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#damageRecommendationTitle').textContent(),'古雲攻略配裝');
+        await applyCollection.uncheck();
+        await p.locator('#damageReduction').selectOption('0');
+        await mode.selectOption('magic');
+        await front.selectOption('懺悔');
+        await weaponModels.selectOption('640014');
+        await p.locator('#frontCard4').selectOption('300668');
+        await p.locator('#damageMatk').fill('1000');
+        await p.locator('#damageTargetMDEF').fill('200');
+        const worldRoot=p.getByLabel('已搭配 (JRO)世界根源',{exact:true});
+        for(const formula of ['panel','detailed']){
+          await formulaMode.selectOption(formula);
+          const mitigated=await amount('#damageAfter');
+          assert.ok(mitigated>0);
+          assert.equal(await bonusValue('effectiveMdef').textContent(),'200');
+          await worldRoot.check();
+          assert.equal(await bonusValue('effectiveMdef').textContent(),'100');
+          assert.ok(Math.abs(await amount('#damageAfter')-mitigated*.55/.4)<.04);
+          await worldRoot.uncheck();
+        }
+        await job.selectOption('深淵追跡者');
+        await skill.selectOption('靈巧刺擊');
+        await mode.selectOption('physical');
+        await formulaMode.selectOption('panel');
+        await weaponModels.selectOption('510028');
+        await p.locator('#frontCard4').selectOption('');
+        await p.locator('#damageAtk').fill('1000');
+        await p.locator('#damageFrontSlots details').filter({hasText:'武器詞條'}).evaluate(details=>details.open=true);
+        const sizeAffix=p.getByLabel('武器第 3 詞',{exact:true});
+        for(const formula of ['panel','detailed']){
+          await formulaMode.selectOption(formula);
+          await targetSize.selectOption('small');
+          const full=await amount('#damageAfter');
+          await targetSize.selectOption('large');
+          assert.equal(await bonusValue('weaponSizeRate').textContent(),'50%');
+          assert.ok(await amount('#damageAfter')<full);
+          await sizeAffix.selectOption('67310:刪除對武器大小的懲罰');
+          assert.equal(await bonusValue('weaponSizeRate').textContent(),'100%');
+          assert.equal(await amount('#damageAfter'),full);
+          await sizeAffix.selectOption('');
+        }
+
+        await p.locator('.skill-multiplier-advanced > summary').click();
+        await planLevel.fill('270');
+        const personalInt=p.locator('#damagePlan-INT');
+        await personalInt.fill('77');
+        await applyPlan.check();
+        await p.locator('#damageRecommendConsumables').uncheck();
+        await p.locator('#damageSupportSkills > summary').click();
+        await p.locator('#damageUseNpcBuffs').check();
+        await job.selectOption('禁咒魔導士');
+        await presetType.selectOption('magic');
+        await presetStage.selectOption('3');
+        await applyPreset.click();
+        assert.equal(await bonusValue('ignoreMdef').textContent(),'50%');
+        await presetStage.selectOption('4');
+        await applyPreset.click();
+        await p.reload({waitUntil:'domcontentloaded'});
+        const appliedWeapon=await front.inputValue();
+        const appliedShadow=await back.inputValue();
+        assert.ok(appliedWeapon && appliedShadow);
+        assert.notEqual(await personalInt.inputValue(),'77');
+        await p.getByRole('button',{name:'取消素質',exact:true}).click();
+        assert.equal(await personalInt.inputValue(),'77');
+        assert.equal(await planLevel.inputValue(),'270');
+        assert.equal(await applyPlan.isChecked(),true);
+        assert.equal(await front.inputValue(),appliedWeapon);
+        assert.equal(await back.inputValue(),appliedShadow);
+        await p.getByRole('button',{name:'取消裝備',exact:true}).click();
+        const cleared=['#frontSlot4','#frontVariant4','#frontCard4','#damageRefine4','#frontEnchant4-4',
+          '#backSlot5','#backSlot5Grade','#damageCostume0UrStone'];
+        for(const selector of cleared)assert.equal(await p.locator(selector).inputValue(),'');
+        assert.equal(await personalInt.inputValue(),'77');
+        assert.equal(await p.locator('#damageUseNpcBuffs').isChecked(),true);
+        await undoPreset.click();
+        assert.equal(await front.inputValue(),appliedWeapon);
+        assert.equal(await back.inputValue(),appliedShadow);
+        await p.getByRole('button',{name:'取消裝備',exact:true}).click();
+        await p.reload({waitUntil:'domcontentloaded'});
+        for(const selector of cleared)assert.equal(await p.locator(selector).inputValue(),'');
+        assert.equal(await personalInt.inputValue(),'77');
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');

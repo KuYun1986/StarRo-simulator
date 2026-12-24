@@ -20,7 +20,7 @@ test('basic stat costs, per-stat caps and separate budgets control plan validity
   assert.equal(summarize({POW:110,SPL:110,CON:110,CRT:1}).valid,false);
   assert.equal(summarize({STR:130,AGI:130,VIT:130}).valid,false);
   assert.equal(summarize({level:199,SPL:1}).valid,false);
-  for(const profile of [{level:286},{level:0},{POW:111},{STR:0},{INT:2.5}])assert.equal(summarize(profile).validFields,false);
+  for(const profile of [{level:286},{level:0},{POW:121},{STR:0},{INT:2.5}])assert.equal(summarize(profile).validFields,false);
 });
 
 test('derived traits apply floors after adding equipment or collection stats',()=>{

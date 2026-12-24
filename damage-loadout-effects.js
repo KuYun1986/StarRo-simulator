@@ -35,6 +35,9 @@ const StarroDamageLoadout = (() => {
   register(['近距離物理傷害增加%','近距離物理傷害%','近距離物理攻擊%','UR服飾魔法書(近攻)%'],'range','physical','近距離');
   register(['近/遠距離物理傷害%'],'range','physical');
   register(['武器攻擊力%'],'weaponAtkPercent','physical');
+  register(['無視全種族魔法防禦%','無視所有種族的魔法防禦%','無視全階級的魔法防禦%','無視 MDEF%'],'ignoreMdef','magic');
+  register(['無視一般怪物的魔法防禦%'],'ignoreMdef','magic','一般魔物');
+  register(['無視武器體型懲罰','刪除對武器大小的懲罰'],'ignoreWeaponSize','physical');
   register(['全屬性魔法傷害增加%','全屬性魔法攻擊力%','全屬性魔法傷害%','全屬性魔法攻擊%','UR服飾魔法書(元素魔法)%'],'elementMagic','magic');
   register(['屬性魔物物理%'],'element','physical');
   register(['屬性魔物魔法%'],'element','magic');
@@ -57,7 +60,7 @@ const StarroDamageLoadout = (() => {
     ['全體型傷害抗性','%'],['全階級傷害抗性','%'],['全種族傷害抗性','%'],['全屬性傷害抗性','%'],
     ['受到的全屬性傷害','%'],['受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率','%'],
     ['受物理／魔法攻擊時解除 Lv.5 觸發機率','%'],
-    ['無視全種族物理防禦','%'],['無視全種族魔法防禦','%'],['必中攻擊','%'],
+    ['無視全種族物理防禦','%'],['必中攻擊','%'],
     ['抗性上限','%'],['ASPD 上限',''],['完全迴避','']
   ];
   for(const [name,unit] of supportBonuses)register([effectKey(name,unit)],name+unit);
@@ -141,6 +144,7 @@ const StarroDamageLoadout = (() => {
     const conditions = {
       '近距離':attackRange==='近距離','遠距離':attackRange==='遠距離','首領':rank==='boss',
       '一般或首領魔物':(rank==='normal'||rank==='boss')&&race!=='player',
+      '一般魔物':rank==='normal'&&race!=='player',
       '背面':position==='back','範圍':area==='area','單體':area==='single','中型或大型目標':size==='medium'||size==='large','小型目標':size==='small',
       '闇屬性':element==='dark','無形':race==='formless','爆擊':critical,
       '人類型／玩家人類型／天使型':['human','player','angel'].includes(race),
@@ -150,23 +154,23 @@ const StarroDamageLoadout = (() => {
     const results = effects.map(effect => {
       const {name,value,unit='',blocked} = effect;
       if(blocked)return {...effect,note:blocked};
-      if(!Number.isFinite(value))return {...effect,note:'效果記錄'};
+      const nameWithUnit = effectKey(effect.ruleName||name,unit);
+      const rule = rules.get(nameWithUnit);
+      if(!Number.isFinite(value) && rule?.key!=='ignoreWeaponSize')return {...effect,note:'效果記錄'};
       if((name==='技能冷卻時間減少' || name==='UR服飾魔法書(冷卻)') && (unit==='秒' || unit==='ms')){
         const key = '全技能冷卻秒';
         panel.set(key,(panel.get(key)||0)-value/(unit==='ms'?1000:1));
         return {...effect,note:'已套用'};
       }
-      const nameWithUnit = effectKey(effect.ruleName||name,unit);
       const stat = skillStats.get(nameWithUnit);
       if(stat){
         skill.set(stat,(skill.get(stat)||0)+value);
         return {...effect,note:stat==='技能終傷%'?'已套用':'角色素質'};
       }
-      const rule = rules.get(nameWithUnit);
       if(!rule)return {...effect,note:'效果記錄'};
       if(rule.mode && rule.mode!==mode)return {...effect,note:rule.mode==='physical'?'適用物理':'適用法系'};
       if(rule.condition && !conditions[rule.condition])return {...effect,note:'適用條件：'+rule.condition};
-      panel.set(rule.key,(panel.get(rule.key)||0)+value);
+      panel.set(rule.key,rule.key==='ignoreWeaponSize' ? 1 : (panel.get(rule.key)||0)+value);
       return {...effect,note:'已套用'};
     });
     return {panel,skill,results};

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=cape-comparison">
+  <link rel="stylesheet" href="damage.css?v=defense-guide">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -22,12 +22,12 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=weapon-card-effects"></script>
+  <script defer src="damage-loadout-effects.js?v=defense-guide"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=weapon-card-effects"></script>
-  <script defer src="damage-weapon-reference.js?v=weapon-card-effects"></script>
+  <script defer src="front-gear-reference.js?v=defense-guide"></script>
+  <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
   <script defer src="character-stat-points.js?v=trait120"></script>
@@ -38,7 +38,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=weapon-card-effects"></script>
+  <script defer src="damage-calculator.js?v=defense-guide"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -105,7 +105,7 @@
     </section>
 
     <section class="card damage-section" id="damageRecommendations" aria-labelledby="damageRecommendationTitle">
-      <h2 id="damageRecommendationTitle">古雲推薦配裝</h2>
+      <h2 id="damageRecommendationTitle">古雲攻略配裝</h2>
       <div class="damage-preset-controls">
         <label><span id="damagePresetTypeLabel">配裝類型</span>
           <select id="damagePresetType" aria-labelledby="damagePresetTypeLabel">
@@ -124,8 +124,11 @@
         </label>
         <button id="damageApplyPreset" type="button">套用推薦配裝</button>
         <button id="damageApplyTunedPreset" type="button" disabled>套用門檻推薦</button>
+        <button id="damageClearPresetStats" type="button">取消素質</button>
+        <button id="damageClearEquipment" type="button">取消裝備</button>
         <button id="damageUndoPreset" type="button" hidden>復原套用</button>
       </div>
+      <input id="damageGuideStatsBefore" type="hidden" data-damage-persist>
       <label><input id="damageApplyPresetStats" type="checkbox" checked data-damage-persist> 同時套用推薦配點</label>
       <label><input id="damageRecommendConsumables" type="checkbox" checked data-damage-persist> 同時食用推薦輔助道具</label>
       <p class="tiny">五階以目前技能、等級、VIP、輔助效果、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
@@ -336,7 +339,7 @@
         <div class="damage-result" role="status">
           <span>減傷後單下傷害</span>
           <output id="damageAfter">—</output>
-          <small>減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
+          <small>最終減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
           <div class="damage-dps">
             <span id="damageDpsLabel">每秒傷害（DPS）</span>
             <output id="damageDps" aria-labelledby="damageDpsLabel">—</output>
@@ -454,8 +457,8 @@
         <label hidden>目標 DEF
           <input id="damageTargetDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
         </label>
-        <label hidden>目標 MDEF
-          <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
+        <label hidden>目標硬 MDEF
+          <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" placeholder="未填以 0 計" data-damage-persist>
         </label>
         <label>目標屬性
           <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>
