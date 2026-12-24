@@ -2891,15 +2891,27 @@ const server=http.createServer((req,res)=>{
         const claim=p.locator('#researchFactoryClaim');
         const claimItems=claim.locator('#researchFactoryClaimItems');
         assert.deepEqual(await claimItems.locator('tr').first().locator('td').allTextContents(),['1億元支票','12']);
+        const gameCount=p.getByRole('combobox',{name:'遊戲工廠間數',exact:true});
+        await coinCount.selectOption('10');
+        await gameCount.selectOption('10');
+        assert.match(await claim.locator('#researchFactoryClaimDate').textContent(),/10 間工廠/);
+        assert.deepEqual(await claimItems.locator('tr').first().locator('td').allTextContents(),['1億元支票','120']);
+        assert.match(await claimItems.textContent(),/小遊戲彩票7,200/);
+        await coinCount.selectOption('1');
+        await gameCount.selectOption('1');
         await p.locator('#researchCatalog [data-research-id="coinFactory"]').click();
         await p.locator('#researchCurrent').selectOption('1');
         assert.equal(await coinRow.locator('td').last().textContent(),'1億元支票 × 1 ＋ Zeny × 2 千萬');
         assert.deepEqual(await claimItems.getByRole('row').nth(1).locator('td').allTextContents(),['Zeny','2 千萬']);
         await coinCount.selectOption('0');
-        assert.match(await claim.locator('#researchFactoryClaimDate').textContent(),/8 間工廠/);
+        assert.match(await claim.locator('#researchFactoryClaimDate').textContent(),/2 間工廠/);
         assert.match(await claimItems.textContent(),/寶石工廠代幣480/);
         assert.doesNotMatch(await claimItems.textContent(),/Zeny|支票/);
-        assert.match(await claim.locator('#researchFactoryClaimBonus').textContent(),/UR\(1\) 寶箱0\.48/);
+        assert.deepEqual(await claim.locator('#researchFactoryClaimBonus tr').filter({hasText:'寶箱'}).locator('td').allTextContents(),[
+          'UR(1) 寶箱','1 個','0.48 個'
+        ]);
+        const gemChanceSection=gemChances.locator('..');
+        assert.match(await gemChanceSection.textContent(),/24 小時抽 480 次.*成功額外獲得 UR\(1\) 寶箱 × 1.*24 小時期望取得 0\.48 個/);
         assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5（目前）','0.1%','0.48']);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await gemCount.inputValue(),'2');

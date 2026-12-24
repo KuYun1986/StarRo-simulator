@@ -14,7 +14,7 @@
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="research-planner.js?v=factory-levels"></script>
   <script defer src="research-profile.js?v=factory-claim"></script>
-  <script defer src="research-page.js?v=factory-levels"></script>
+  <script defer src="research-page.js?v=factory-claim-summary"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -175,7 +175,7 @@
           <h2 id="researchFactoryTitle">每日工廠產量</h2>
           <button type="button" id="researchCollectFactories" aria-controls="researchFactoryClaim" aria-expanded="false">領取工廠</button>
         </header>
-        <p class="research-note">同類工廠依目前科技等級和間數計算 24 小時產量。選「不計入」可排除該類工廠。</p>
+        <p class="research-note">各項依目前科技等級和間數計算 24 小時產量。選「不計入」可排除該項。同一間工廠可領取多項產出，摘要以有產出的最大間數為準。</p>
         <table aria-labelledby="researchFactoryTitle">
           <thead><tr><th scope="col">工廠</th><th scope="col">目前等級</th><th scope="col">間數</th><th scope="col">24 小時產量</th></tr></thead>
           <tbody id="researchFactoryOutput"></tbody>
@@ -189,7 +189,7 @@
           </table>
           <div id="researchFactoryClaimBonusArea" hidden>
             <table aria-label="額外獎品期望值">
-              <thead><tr><th scope="col">額外獎品</th><th scope="col">期望數量</th></tr></thead>
+              <thead><tr><th scope="col">額外獎品</th><th scope="col">每次成功取得</th><th scope="col">24 小時期望數量</th></tr></thead>
               <tbody id="researchFactoryClaimBonus"></tbody>
             </table>
           </div>

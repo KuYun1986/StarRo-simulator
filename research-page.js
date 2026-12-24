@@ -399,6 +399,12 @@
     const subtitle = document.createElement('p');
     subtitle.className = 'research-note';
     subtitle.textContent = '24 小時抽 '+format.format(factory.amount)+' 次 · 成功額外獲得 '+factory.chances[0].item+' × 1';
+    const current = factory.chances.find(chance=>chance.level===factory.upgradeLevel);
+    const summary = document.createElement('p');
+    summary.className = 'research-note';
+    summary.textContent = current ? '目前 Lv. '+current.level+' · 24 小時期望取得 '+
+      (current.expected===null ? '待確認' : expectedNumber.format(current.expected)+' 個')
+      : '目前未習得 · 24 小時期望取得 0 個';
     const table = document.createElement('table');
     table.setAttribute('aria-label',factory.upgradeName+'各級機率及期望值');
     const header = table.createTHead().insertRow();
@@ -418,7 +424,7 @@
       ]);
       row.classList.toggle('research-factory-current',current);
     }
-    block.append(heading,subtitle,table);
+    block.append(heading,subtitle,summary,table);
     return block;
   }
 
@@ -444,7 +450,7 @@
     body.replaceChildren();
     extra.replaceChildren();
     const today = new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
-    const active = factories.reduce((total,factory)=>total+(factory.amount?factory.count:0),0);
+    const active = factories.reduce((largest,factory)=>factory.amount ? Math.max(largest,factory.count) : largest,0);
     $('researchFactoryClaimDate').textContent = today+' · '+format.format(active)+' 間工廠 · 24 小時領取預估';
     for(const [item,amount] of items){
       for(const row of factoryDisplayItems(item,amount))appendRow(body,row);
@@ -453,7 +459,7 @@
       const row = appendRow(body,['目前未設定可領取的工廠。']);
       row.firstElementChild.colSpan = 2;
     }
-    for(const [item,expected] of bonuses)appendRow(extra,[item,expected===null?'待確認':expectedNumber.format(expected)]);
+    for(const [item,expected] of bonuses)appendRow(extra,[item,'1 個',expected===null?'待確認':expectedNumber.format(expected)+' 個']);
     $('researchFactoryClaimBonusArea').hidden = !bonuses.size;
   }
 
@@ -479,7 +485,7 @@
         const bonus = document.createElement('small');
         bonus.className = 'research-factory-upgrade';
         bonus.textContent = upgrade.chance===null ? upgrade.item+'升級機率待確認'
-          : upgrade.item+'升級機率 '+effectNumber.format(upgrade.chance)+'% · 期望額外 +'+expectedNumber.format(upgrade.expected);
+          : upgrade.item+'升級機率 '+effectNumber.format(upgrade.chance)+'% · 期望額外 +'+expectedNumber.format(upgrade.expected)+' 個';
         row.lastElementChild.append(bonus);
       }
     }
