@@ -38,7 +38,7 @@
   <script defer src="research-planner.js?v=factory-claim"></script>
   <script defer src="research-profile.js?v=factory-claim"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=life-cycle-boots"></script>
+  <script defer src="damage-calculator.js?v=comparison-enchants"></script>
   <script defer src="skill-multipliers.js?v=life-cycle-boots"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -150,7 +150,6 @@
       <summary>裝備比較</summary>
       <div class="damage-preset-controls">
         <label>比較部位<select id="damageCompareSlot"></select></label>
-        <button type="button" id="damageCompareCapeExample">比較生命披與吉芬披</button>
       </div>
       <div class="damage-compare-slots">
         <fieldset>
@@ -161,6 +160,7 @@
             <label>精煉 A<select id="damageCompareRefineA" disabled></select></label>
             <label>評級 A<select id="damageCompareGradeA" disabled></select></label>
           </div>
+          <div class="damage-fields" id="damageCompareEnchantsA" hidden></div>
         </fieldset>
         <fieldset>
           <legend>B｜比較裝備</legend>
@@ -170,9 +170,10 @@
             <label>精煉 B<select id="damageCompareRefineB" disabled></select></label>
             <label>評級 B<select id="damageCompareGradeB" disabled></select></label>
           </div>
+          <div class="damage-fields" id="damageCompareEnchantsB" hidden></div>
         </fieldset>
       </div>
-      <p class="tiny">兩邊沿用目前的技能、目標及其他部位。新選裝備計入本體、精煉及評級，選「目前裝備」會套用該部位已設定的卡片和附魔。</p>
+      <p class="tiny">兩邊沿用目前的技能、目標及其他部位。可分別設定精煉、評級及附魔。「目前裝備」沿用該部位已設定的配裝。</p>
       <p id="damageCompareStatus" class="tiny" role="status"></p>
       <div id="damageCompareResults" hidden>
         <table class="damage-cast-comparison damage-compare-table">

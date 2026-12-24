@@ -2893,16 +2893,22 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageCompareTopLink').click();
         assert.equal(new URL(p.url()).hash,'#damageEquipmentComparison');
         assert.equal(await comparisonPanel.evaluate(panel=>panel.open),true);
+        const comparisonSlot=p.locator('#damageCompareSlot');
+        const comparisonItemA=p.locator('#damageCompareItemA');
         const comparisonItemB=p.locator('#damageCompareItemB');
+        assert.equal(await comparisonSlot.inputValue(),'');
+        assert.equal(await p.getByRole('button',{name:'比較生命披與吉芬披',exact:true}).count(),0);
+        assert.equal(await p.locator('#damageCompareResults').isHidden(),true);
+        await comparisonSlot.selectOption('披肩');
+        assert.deepEqual(await Promise.all([comparisonItemA.inputValue(),comparisonItemB.inputValue()]),['','']);
         for(const [id,role] of [
           ['480065','近物'],['480066','法系／治療'],['480067','遠物'],['480068','坦型／物魔通用'],
           ['480349','近物'],['480350','遠物'],['480351','法系'],['480352','爆擊通用']
         ])assert.ok((await comparisonItemB.locator('option[value="'+id+'"]').textContent()).endsWith('｜'+role));
         await comparisonItemB.selectOption('480352');
         assert.equal(await p.locator('#damageCompareUsageB').textContent(),'適合爆擊通用');
-        await p.getByRole('button',{name:'比較生命披與吉芬披',exact:true}).click();
-        assert.equal(await p.locator('#damageCompareItemA').inputValue(),'480066');
-        assert.equal(await p.locator('#damageCompareItemB').inputValue(),'480351');
+        await comparisonItemA.selectOption('480066');
+        await comparisonItemB.selectOption('480351');
         for(const side of ['A','B']){
           await p.locator('#damageCompareRefine'+side).selectOption('20');
           await p.locator('#damageCompareGrade'+side).selectOption('A');
@@ -2912,11 +2918,30 @@ const server=http.createServer((req,res)=>{
         assert.ok(Number(life.replaceAll(',',''))>Number(geffen.replaceAll(',','')));
         assert.match(change,/^\+.*%$/);
         assert.match(await p.locator('#damageCompareStats').textContent(),/S\.MATK|MATK|魔法傷害/);
+        const lifeSeason=p.locator('#damageCompareEnchantsB-2');
+        assert.match(await lifeSeason.locator('option[value="312618"]').textContent(),/秋天的生命/);
+        await lifeSeason.selectOption('312618');
+        await p.locator('#damageCompareEnchantsB-3').selectOption('68000');
+        await p.locator('#damageCompareEnchantsB-4').selectOption('67995');
+        assert.ok(Number((await equipDamage.locator('td').nth(1).textContent()).replaceAll(',',''))>Number(life.replaceAll(',','')));
+        await comparisonItemB.selectOption('480066');
+        assert.equal(await p.locator('#damageCompareEnchantsB-2').inputValue(),'');
+        assert.equal(await p.locator('#damageCompareEnchantsB-3').inputValue(),'');
+        assert.equal(await p.locator('#damageCompareEnchantsB-4').inputValue(),'');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),[geffen,geffen,'0%']);
+        const enchantA=p.locator('#damageCompareEnchantsA-2');
+        const enchantB=p.locator('#damageCompareEnchantsB-2');
+        await enchantB.selectOption('67124');
+        const [unenchanted,enchanted]=await equipDamage.locator('td').allTextContents();
+        assert.equal(unenchanted,geffen);
+        assert.ok(Number(enchanted.replaceAll(',',''))>Number(unenchanted.replaceAll(',','')));
+        assert.match(await p.locator('#damageCompareStats').textContent(),/全屬性魔法傷害/);
+        await enchantA.selectOption('67124');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),[enchanted,enchanted,'0%']);
         assert.equal(await equippedCape.inputValue(),capeBefore);
         assert.equal(await savedGear(),saveBefore);
-        await p.locator('#damageCompareItemB').selectOption('480066');
-        assert.deepEqual(await equipDamage.locator('td').allTextContents(),[geffen,geffen,'0%']);
-        await p.locator('#damageCompareItemA').selectOption('current');
+        await comparisonItemA.selectOption('current');
+        assert.equal(await p.locator('#damageCompareEnchantsA').isHidden(),true);
         assert.equal(await equipDamage.locator('td').first().textContent(),await p.locator('#damageAfter').textContent());
         assert.equal(await p.locator('#damageCompareDamage tr').nth(1).locator('td').first().textContent(),await p.locator('#damageDps').textContent());
         const finalDamage=p.locator('#panel-final');
@@ -2932,6 +2957,39 @@ const server=http.createServer((req,res)=>{
         await reduction.selectOption(priorReduction);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await comparisonPanel.evaluate(panel=>panel.open),true);
+        assert.equal(await comparisonSlot.inputValue(),'');
+        assert.equal(await p.locator('#damageCompareResults').isHidden(),true);
+
+        await job.selectOption('禁咒魔導士');
+        await skill.selectOption('毀滅彗星');
+        await comparisonSlot.selectOption('武器');
+        await comparisonItemA.selectOption('640011');
+        await comparisonItemB.selectOption('640011');
+        const weaponEnergy=p.locator('#damageCompareEnchantsB-4');
+        assert.deepEqual(await weaponEnergy.locator('option[value^="server:"]').allTextContents(),[
+          '生體能量(神秘幻滅)','生體能量(毀滅彗星)'
+        ]);
+        await weaponEnergy.selectOption('server:生體能量(毀滅彗星)');
+        const [withoutEnergy,withEnergy]=await equipDamage.locator('td').allTextContents();
+        assert.ok(Number(withEnergy.replaceAll(',',''))>Number(withoutEnergy.replaceAll(',','')));
+
+        await comparisonSlot.selectOption('鞋子');
+        assert.deepEqual(await Promise.all([comparisonItemA.inputValue(),comparisonItemB.inputValue()]),['','']);
+        await comparisonItemB.selectOption('470183');
+        assert.match(await p.locator('#damageCompareEnchantsB-4 option[value="69436"]').textContent(),/國王施密特的魔力/);
+        assert.match(await p.locator('#damageCompareEnchantsB-3 option[value="69442"]').textContent(),/覺醒暴走魔法/);
+        await comparisonItemA.selectOption('470405');
+        await comparisonItemB.selectOption('470405');
+        const starSoulA=p.locator('#damageCompareEnchantsA-StarSoul');
+        const starSoulB=p.locator('#damageCompareEnchantsB-StarSoul');
+        const bootsSave=await savedGear();
+        assert.deepEqual(await Promise.all([starSoulA.inputValue(),starSoulB.inputValue()]),['0','0']);
+        await starSoulB.selectOption('7');
+        const [withoutStarSoul,withStarSoul]=await equipDamage.locator('td').allTextContents();
+        assert.ok(Number(withStarSoul.replaceAll(',',''))>Number(withoutStarSoul.replaceAll(',','')));
+        await starSoulA.selectOption('7');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),[withStarSoul,withStarSoul,'0%']);
+        assert.equal(await savedGear(),bootsSave);
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');
