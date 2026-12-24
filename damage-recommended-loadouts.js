@@ -118,7 +118,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const physicMorrocCards = [card('300730', '超越獸人英雄卡片'), card('65787', '秘密之翼雷基(簽名)卡片'),
     card('300775', '霜凍摩爾班卡片（遠距）')];
   const pierien = card('4649', '無限皮里恩卡片');
-  const deadTime = card('300620', '升級時間死靈卡片');
+  const deadTime = card('300620', '升級死靈卡片');
   const timeLord = card('300621', '升級時間支配者卡片');
   const tiara = card('65856', '提亞拉卡片');
   const fire = gear('火焰符文鎧甲', '450200');

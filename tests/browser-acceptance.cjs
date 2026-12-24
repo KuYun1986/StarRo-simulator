@@ -1203,7 +1203,7 @@ const server=http.createServer((req,res)=>{
           return [String(Math.min(...values)),String(Math.max(...values))];
         });
         for(const [slot,choices] of [
-          ['頭上',['信念頭','信仰頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
+          ['頭上',['信念頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
           ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','龍靴','萬神','墮落','生命循環戰靴']]
         ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
         const bootFamily=p.locator('#frontSlot7');
@@ -1218,6 +1218,13 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageLifeStarSoulEffect').textContent(),/各 \+100.*15%/);
         await p.locator('#frontSlot6').selectOption('生命');
         await p.locator('#frontVariant6').selectOption('480351');
+        const capeCard=p.getByLabel('披肩卡片',{exact:true});
+        const upgradedCapeLabels=()=>capeCard.locator('option[value^="cape-card:"]').allTextContents();
+        assert.deepEqual(await upgradedCapeLabels(),[
+          '升級闇●咒術士 凱特莉娜卡片（效果待確認）','升級的禁咒魔導士卡片（效果待確認）'
+        ]);
+        await capeCard.selectOption('cape-card:升級的禁咒魔導士卡片');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/披肩卡片 升級的禁咒魔導士卡片（效果待確認）/);
         await p.locator('#frontSlot8').fill('循環徽章:秋');
         await p.locator('#frontSlot9').fill('星際咒術徽章');
         assert.match(await bootSets.textContent(),/已搭配｜生命循環：秋 ＋ 循環徽章：秋 ＋ 星際咒術徽章.*30%/);
@@ -1228,6 +1235,10 @@ const server=http.createServer((req,res)=>{
         await skill.selectOption('神秘幻滅');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/神秘幻滅、靈魂連擊 \+15%（已套用）/);
         await job.selectOption('元素支配者');
+        assert.equal(await capeCard.inputValue(),'');
+        assert.deepEqual(await upgradedCapeLabels(),[
+          '升級闇●妖術師 西里亞卡片（效果待確認）','升級的元素支配者卡片（效果待確認）'
+        ]);
         assert.equal(await bootVariant.inputValue(),'');
         assert.deepEqual(await bootVariant.locator('option').evaluateAll(options=>options.map(option=>option.value)),['','470407','470408']);
         await bootFamily.selectOption('');
@@ -1458,7 +1469,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await after.textContent(),'119.7');
         await reduction.selectOption('99.9999999999');
         assert.equal(await p.locator('#damageCoefficient').textContent(),'×0.000000000001');
-        assert.equal(await after.textContent(),'1.7100e-7');
+        assert.equal(await after.textContent(),'1');
         await reduction.selectOption('0');
 
         await p.evaluate(()=>window.StarroConfig.replace({features:{catalog:{items:[{
@@ -1669,89 +1680,25 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await options(topVariant),['']);
         assert.equal(await topVariant.isDisabled(),true);
         await job.selectOption('禁咒魔導士');
-        await top.selectOption('信仰頭');
-        assert.equal(await p.getByLabel('頭上裝備型號',{exact:true}).inputValue(),'400401');
-        const faithEnchant4=p.getByLabel('頭上第 4 洞附魔',{exact:true});
-        const faithEnchant3=p.getByLabel('頭上第 3 洞附魔',{exact:true});
-        assert.ok(await faithEnchant4.isVisible());
-        assert.deepEqual(await faithEnchant4.locator('option').evaluateAll(options=>options.map(option=>option.value)),
-          ['','4844','311394','311399','311404','4900','4950','311393','311388','4836']);
-        assert.deepEqual(await faithEnchant3.locator('option').allTextContents(),[
-          '未附魔','不屈Lv.10（29715）','精弓Lv.10（29100）','金剛Lv.10（29110）',
-          '魔精Lv.10（29080）','博愛Lv.10（29120）','霸氣Lv.10（29070）','銳氣Lv.10（29090）'
-        ]);
-        const faithEffects=p.locator('#damageLoadoutEffects li').filter({hasText:'頭上第 3 洞'});
-        const damageBonus=async key=>Number.parseFloat(
-          (await total.locator('[data-bonus-key="'+key+'"]').allTextContents())[0] ?? '0'
-        );
-        const baseFaithMatk=await damageBonus('matkPercent');
-        const baseFaithCrit=await damageBonus('crit');
-        for(const [id,bonuses] of [
-          ['29715',['近距離物理傷害 +44%','誘導攻擊機率 +10%']],
-          ['29100',['遠距離物理傷害 +44%','攻擊後延遲 -10%']],
-          ['29110',['MHP +55%','DEF +500','MDEF +200']],
-          ['29080',['MATK +44%','固定詠唱 -1秒']],
-          ['29120',['治癒量 +55%','MSP +30%']],
-          ['29070',['ATK +44%','HIT +100']],
-          ['29090',['爆擊傷害 +170%','CRI +30']]
-        ]){
-          await faithEnchant3.selectOption(id);
-          const effects=(await faithEffects.allTextContents()).join(' ');
-          for(const bonus of bonuses)assert.ok(effects.includes(bonus),effects);
-          if(id==='29080')assert.equal(await damageBonus('matkPercent'),baseFaithMatk+44);
-          if(id==='29090')assert.equal(await damageBonus('crit'),baseFaithCrit+170);
-        }
-        await p.reload({waitUntil:'domcontentloaded'});
-        assert.equal(await faithEnchant3.inputValue(),'29090');
         await p.evaluate(()=>{
           const key='starro_damage_loadout';
           const equipped=JSON.parse(localStorage.getItem(key));
-          equipped['frontEnchant0-3']='29072';
-          equipped['frontEnchant0-4']='4816';
+          Object.assign(equipped,{frontSlot0:'信仰頭',frontVariant0:'400401',frontCatalogId0:'400401',
+            'frontEnchant0-3':'29080','frontEnchant0-4':'4844'});
           localStorage.setItem(key,JSON.stringify(equipped));
         });
         await p.reload({waitUntil:'domcontentloaded'});
-        assert.equal(await faithEnchant3.locator('option:checked:disabled').textContent(),'魔精Lv.2（原有設定）');
-        assert.equal(await faithEnchant4.locator('option:checked:disabled').textContent(),'尖銳Lv.3（原有設定）');
-        assert.equal(await damageBonus('matkPercent'),baseFaithMatk+8);
-        await faithEnchant3.selectOption('');
-        assert.equal(await faithEnchant3.locator('option[value="29072"]').count(),0);
-        assert.equal(await damageBonus('matkPercent'),baseFaithMatk);
-        const fourthEffects=[
-          ['4844',{CRI:15,HIT:6}],['311394',{ASPD:1,'攻擊後延遲%':-10}],['311399',{HIT:25,'誘導攻擊機率%':15}],
-          ['311404',{'變動詠唱%':-10}],['4900',{'MHP%':5}],['4950',{'技能後延遲%':-6}],['311393',{elementMagic:10}]
-        ];
-        await faithEnchant4.selectOption('');
-        assert.equal(await faithEnchant4.locator('option[value="4816"]').count(),0);
-        const fourthBaseline=new Map();
-        for(const [,effects] of fourthEffects)for(const key of Object.keys(effects)){
-          if(!fourthBaseline.has(key))fourthBaseline.set(key,await damageBonus(key));
-        }
-        for(const [id,effects] of fourthEffects){
-          await faithEnchant4.selectOption(id);
-          for(const [key,amount] of Object.entries(effects))assert.equal(await damageBonus(key),fourthBaseline.get(key)+amount);
-        }
+        assert.equal(await top.inputValue(),'信念頭');
+        assert.equal(await topVariant.inputValue(),'');
+        assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'');
+        assert.equal(await p.locator('#frontEnchant0-4').inputValue(),'');
+        assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/天地樹的信仰|魔精Lv\.10/);
+        const damageBonus=async key=>Number.parseFloat(
+          (await total.locator('[data-bonus-key="'+key+'"]').allTextContents())[0] ?? '0'
+        );
         const previousMode=await mode.inputValue();
         const rangeField=p.locator('#damageAttackRange');
         const previousRange=await rangeField.inputValue();
-        await mode.selectOption('physical');
-        for(const [id,range] of [['311388','近距離'],['4836','遠距離']]){
-          await rangeField.selectOption(range);
-          await faithEnchant4.selectOption('');
-          const baseRange=await damageBonus('range');
-          await faithEnchant4.selectOption(id);
-          assert.equal(await damageBonus('range'),baseRange+10);
-        }
-        await rangeField.selectOption(previousRange);
-        await mode.selectOption(previousMode);
-        await p.reload({waitUntil:'domcontentloaded'});
-        assert.equal(await faithEnchant4.inputValue(),'4836');
-        await faithEnchant4.selectOption('');
-        const topCard=p.getByLabel('頭上卡片',{exact:true});
-        await topCard.selectOption('4556');
-        const topProfile=p.locator('.damage-front-profile').filter({has:topCard});
-        assert.match(await topProfile.locator('.damage-card-info').textContent(),/潘利爾卡片.*MATK \+50/);
-        await topCard.selectOption('');
         await top.selectOption('伊斯頭');
         const isgard=p.getByLabel('頭上裝備型號',{exact:true});
         assert.deepEqual(await isgard.locator('option').allTextContents(),[
@@ -2085,9 +2032,14 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await weaponIds(),['700065','510091']);
         assert.equal(await weaponModels.inputValue(),'');
         await job.selectOption('禁咒魔導士');
-        assert.equal(await p.locator('#frontCard4').inputValue(),'guide:300621');
-        assert.equal(await p.locator('#frontCard4Second').inputValue(),'guide:300621');
-        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/升級時間支配者卡片（卡片效果或適用部位待確認）/);
+        assert.equal(await p.locator('#frontCard4').inputValue(),'300621');
+        assert.equal(await p.locator('#frontCard4Second').inputValue(),'300621');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/升級時間支配者卡片（需先選擇有卡槽的裝備）/);
+        await weaponModels.selectOption('640037');
+        const timeCardEffects=await p.locator('#damageLoadoutEffects li')
+          .filter({hasText:'武器卡片 升級時間支配者卡片・全體型魔法傷害'}).allTextContents();
+        assert.equal(timeCardEffects.filter(line=>line.includes('+15%（已套用）')).length,4);
+        assert.equal(timeCardEffects.filter(line=>line.includes('+10%（已套用）')).length,2);
         assert.equal(await total.locator('[data-bonus-key="weaponFinal4"]').textContent(),'20%');
         assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'20%');
         assert.equal(await p.locator('#damageShadowGradeTotal').textContent(),'30');
@@ -2250,7 +2202,7 @@ const server=http.createServer((req,res)=>{
         await armorStar.selectOption('310688');
         assert.equal(await damageBonus('size'),noStarSize+100);
         await armorStar.selectOption('');
-        assert.equal(await p.locator('#frontCard4Second').inputValue(),'guide:300621');
+        assert.equal(await p.locator('#frontCard4Second').inputValue(),'300621');
         assert.equal(await total.locator('[data-bonus-key="weaponFinal5"]').textContent(),'20%');
         const olympusThird=p.locator('#frontEnchant6-3');
         const olympusFourth=p.locator('#frontEnchant6-4');
@@ -2961,6 +2913,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await comparisonSlot.inputValue(),'');
         assert.equal(await p.getByRole('button',{name:'比較生命披與吉芬披',exact:true}).count(),0);
         assert.equal(await p.locator('#damageCompareResults').isHidden(),true);
+        await comparisonSlot.selectOption('頭上');
+        assert.equal(await comparisonItemB.locator('option[value="400401"]').count(),0);
         await comparisonSlot.selectOption('披肩');
         assert.deepEqual(await Promise.all([comparisonItemA.inputValue(),comparisonItemB.inputValue()]),['','']);
         for(const [id,role] of [
@@ -3009,6 +2963,9 @@ const server=http.createServer((req,res)=>{
         const finalDamage=p.locator('#panel-final');
         const priorFinal=await finalDamage.inputValue();
         const priorReduction=await reduction.inputValue();
+        await reduction.selectOption('99.9999999999');
+        assert.equal(await p.locator('#damageAfter').textContent(),'1');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),['1','1','0%']);
         await finalDamage.evaluate(input=>{input.closest('details').open=true;});
         await reduction.selectOption('99.93');
         await finalDamage.fill('-100000');

@@ -270,13 +270,14 @@ test('negative damage becomes one after mitigation in either panel formula', () 
   }
 });
 
-test('hell instance and extreme mitigation preserve small remaining damage', () => {
+test('mitigation preserves the coefficient and gives nonzero hits a minimum of one', () => {
   assert.equal(remainingFactor(99.93),0.0007);
   assert.equal(remainingFactor(99.9999999),1e-9);
   assert.equal(remainingFactor(99.9999999999),1e-12);
   const result = damageEstimate({...base,mode:'magic',reduction:99.9999999999});
-  assert.equal(result.after,result.before*1e-12);
-  assert.ok(result.after > 0);
+  assert.ok(result.before>0 && result.before*1e-12<1);
+  assert.equal(result.after,1);
+  assert.equal(damageEstimate({...base,attack:0,mode:'magic',reduction:99.9999999999}).after,0);
 });
 
 test('collection bonuses match the attack mode and selected range', () => {
@@ -313,6 +314,7 @@ test('the six-stage physical formula keeps weapon ATK, skill balance and final c
     check(result.stages[index],expected)
   );
   check(result.after,84.6082136835936);
+  assert.equal(detailedPhysicalDamage({...scenario,reduction:99.9999999999}).after,1);
   assert.equal(detailedPhysicalDamage({...scenario,groups:[-200]}).after,1);
 });
 
@@ -325,6 +327,7 @@ test('magic breakdown uses entered MATK components and optional critical factors
   const normal = detailedMagicDamage({...scenario,critical:false});
   assert.deepEqual(normal.stages.slice(0,4),[300,650,700,1100]);
   check(normal.before,4192.65);
+  assert.equal(detailedMagicDamage({...scenario,reduction:99.9999999999}).after,1);
   assert.equal(detailedMagicDamage({...scenario,groups:[-200]}).after,1);
   const critical = detailedMagicDamage({...scenario,critical:true});
   check(critical.before,normal.before*1.2*1.1);
@@ -332,6 +335,15 @@ test('magic breakdown uses entered MATK components and optional critical factors
   const skillCritical = detailedMagicDamage({...scenario,values:{...scenario.values,criticalMode:'skill'},critical:true});
   check(fullCritical.before,normal.before*1.2*1.5);
   check(skillCritical.before,normal.before*1.1*1.5);
+});
+
+test('rank damage from the upgraded Kiel card applies to normal and boss monsters',()=>{
+  const effects=[{name:'對一般和首領階級的魔法傷害',value:20,unit:'%'}];
+  for(const rank of ['normal','boss']){
+    assert.equal(evaluateEffects(effects,{mode:'magic',rank}).panel.get('rank'),20);
+    assert.equal(evaluateEffects(effects,{mode:'magic',rank,race:'player'}).panel.has('rank'),false);
+  }
+  assert.equal(evaluateEffects(effects,{mode:'magic',rank:''}).panel.has('rank'),false);
 });
 
 test('crystal points scale the crystal contribution and both critical settings keep the same CRATE multiplier', () => {

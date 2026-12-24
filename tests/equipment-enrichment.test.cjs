@@ -41,6 +41,23 @@ test('damage equipment IDs, card slots and enchant pools resolve against their i
   assert.ok(gear[id],id+' job weapon');
  }
 });
+
+test('upgraded cape cards use the matching job and the documented special cards keep their slots',()=>{
+ const front=vm.runInNewContext(fs.readFileSync(require.resolve('../front-gear-reference.js'),'utf8')+'\nSTARRO_FRONT_REFERENCE;',{});
+ assert.equal(Object.keys(front.upgradedCapeCards).length,20);
+ assert.equal(Object.keys(front.upgradedCapeJobs).length,41);
+ for(const [job,cards] of Object.entries(front.upgradedCapeCards)){
+  for(const card of cards){
+   assert.equal(front.upgradedCapeJobs[card],job);
+   assert.equal(front.cards[card][1],'披肩');
+   assert.equal(front.cards[card][2].length,0);
+  }
+ }
+ for(const [slot,cards] of Object.entries(front.upgradedCardsBySlot)){
+  for(const card of cards)assert.equal(front.cards[card][1],slot);
+ }
+ assert.equal(front.gear['400401'],undefined);
+});
 test('catalog equipment restores imported line breaks and retains TWRO supplemental details',()=>{
  const browser={window:{}};
  for(const file of ['catalog-reference-data.js','catalog-twro-item-descriptions.js','catalog-reference-lookup.js']){
