@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-24｜測試用魔物
+
+- 測傷目標新增 Lv.100 測試用魔物，固定中型、無形種族及屬性 Lv.4，可選十種目標屬性並帶入 99.93% 減傷。已套用 Lv.4 命中倍率、種族及體型效果。驗收涵蓋傷害、目標選擇及切回自訂。 [Renewal 屬性表](https://github.com/rathena/rathena/blob/f8c5cd955264dfe9948d69eb05d82683719c6f9f/db/re/attr_fix.yml#L368) · [PR #94](https://github.com/KuYun1986/StarRo-simulator/pull/94)
+- 依道具說明補齊魔鬼展翅雙手杖的 B 級全種族魔法攻擊 +10%。
+
 ## 2026-12-24｜測傷面板 ATK、MATK 分段輸入
 
 - 面板式比照遊戲提供前段、後段及即時合計，輸入後段時直接以合計試算。後段留空時沿用單欄的加成與舊存檔。瀏覽器驗收涵蓋兩種攻擊面板、後段 0、欄位保存及傷害變化。 [PR #93](https://github.com/KuYun1986/StarRo-simulator/pull/93)

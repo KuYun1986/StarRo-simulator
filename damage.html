@@ -22,11 +22,11 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=jro-headgear"></script>
+  <script defer src="damage-loadout-effects.js?v=test-monster"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=jro-headgear"></script>
+  <script defer src="front-gear-reference.js?v=test-monster"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=panel-attack-parts"></script>
+  <script defer src="damage-calculator.js?v=test-monster"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -498,6 +498,12 @@
             <option value="遠距離">遠距離</option>
           </select>
         </label>
+        <label>測傷目標
+          <select id="damageTargetPreset" aria-label="測傷目標" data-damage-persist>
+            <option value="">自訂魔物</option>
+            <option value="training">測試用魔物</option>
+          </select>
+        </label>
         <label>目標階級
           <select id="damageTargetRank" aria-label="目標階級" data-damage-persist>
             <option value="">請選擇</option>
@@ -511,11 +517,14 @@
         <label hidden>目標硬 MDEF
           <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" placeholder="未填以 0 計" data-damage-persist>
         </label>
-        <label>目標屬性
+        <label id="damageTargetElementField">目標屬性
           <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>
             <option value="">未指定</option>
             <option value="other">其他屬性</option>
           </select>
+        </label>
+        <label id="damageTrainingElementField" hidden>測試用魔物屬性
+          <select id="damageTrainingElement" aria-label="測試用魔物屬性" aria-describedby="damageTrainingTargetInfo" data-damage-persist></select>
         </label>
         <label id="damageTargetElementLevelField" hidden>目標屬性等級
           <select id="damageTargetElementLevel" aria-label="目標屬性等級" data-damage-persist>
@@ -571,6 +580,7 @@
           </select>
         </label>
       </div>
+      <p id="damageTrainingTargetInfo" class="tiny" hidden>測試用魔物 Lv.100・中型・無形種族・屬性 Lv.4。選用時帶入 99.93% 減傷，可再調整。</p>
       <p id="damageCriticalStatus" class="tiny"></p>
       <details class="damage-modifiers">
         <summary>攻擊屬性與屬性克制</summary>
@@ -596,7 +606,7 @@
           <p class="tiny">只計入命中前的攻擊屬性。希梅的無屬性魔法增傷可填在無屬性欄。</p>
           <div class="damage-fields" id="damageElementBonuses"></div>
         </details>
-        <p class="tiny">屬剋石的命中倍率採 Renewal 相剋表試算。 <a href="https://github.com/rathena/rathena/blob/master/db/re/attr_fix.yml" target="_blank" rel="noopener">參考屬性表</a></p>
+        <p class="tiny">測試用魔物和屬剋石的命中倍率採 Renewal 相剋表試算。 <a href="https://github.com/rathena/rathena/blob/f8c5cd955264dfe9948d69eb05d82683719c6f9f/db/re/attr_fix.yml#L368" target="_blank" rel="noopener">參考屬性表</a></p>
       </details>
       <details class="damage-modifiers">
         <summary>結晶換算加成</summary>

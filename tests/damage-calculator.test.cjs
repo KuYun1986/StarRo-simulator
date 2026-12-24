@@ -247,6 +247,16 @@ test('element counter stone uses the target attribute at impact and excludes fir
   assert.equal(elementMatchup({...spell,stoneActive:false,target:'earth'}).multiplier,1);
 });
 
+test('training monsters use the selected Lv.4 element for direct hits', () => {
+  const hit = {trainingTarget:true,attackElement:'fire',targetLevel:4,stoneActive:false,fireBloom:false};
+  assert.equal(elementMatchup({...hit,target:'neutral'}).multiplier,1);
+  assert.equal(elementMatchup({...hit,target:'earth'}).multiplier,2);
+  assert.equal(elementMatchup({...hit,target:'water'}).multiplier,.6);
+  assert.equal(elementMatchup({...hit,target:'fire'}).multiplier,0);
+  assert.equal(elementMatchup({...hit,target:'ghost',attackElement:'neutral'}).multiplier,0);
+  assert.equal(elementMatchup({...hit,target:'fire',stoneActive:true}).multiplier,2);
+});
+
 test('element-specific equipment checks the attack attribute before the stone counters the target', () => {
   const effects = [
     {name:'無屬性魔法傷害',value:100,unit:'%'},
