@@ -1090,6 +1090,7 @@
   }
 
   function selectedFrontEffects(records,effects,{baseLevel,allocated,mode,projection}){
+    const targetRace = damageTarget().race;
     const weapon = {};
     const profiles = projection?.front || frontProfiles;
     const read = id=>projection?.values[id] ?? fieldValue($(id));
@@ -1233,7 +1234,7 @@
             : pure && !allocated ? '需套用角色配點以確認純粹 '+statNames(pure[0])
             : (baseMin || baseStep) && !validBase ? '需有效的 Base Lv.'
             : trigger && !read('damageShoeGearActive') ? '需勾選'+trigger
-            : excludePlayer && $('damageTargetRace').value==='player' ? '玩家除外'
+            : excludePlayer && targetRace==='player' ? '玩家除外'
             : weaponLevel && Number(item?.[2]?.['武器等級'])!==weaponLevel ? '需 '+weaponLevel+' 級武器'
             : twoHanded && !weaponReference.isTwoHanded(frontItemId(row)) ? '需雙手武器'
             : armorLevel && Number(item?.[2]?.['防具等級'])!==armorLevel ? '需 '+armorLevel+' 級防具'
@@ -1682,7 +1683,7 @@
 
   const elementBonusInputs = {physical:{},magic:{}};
   for(const [element,label] of Object.entries(attackElements)){
-    for(const id of ['damageAttackElement','damageConvertedElement','damageTargetElement']){
+    for(const id of ['damageAttackElement','damageConvertedElement','damageTargetElement','damageTrainingElement']){
       $(id).add(new Option(label+'屬性',element));
     }
     for(const mode of ['physical','magic']){
@@ -2247,7 +2248,7 @@
     const points = pointBuffs.selection({
       budget:Number.isFinite(enteredBudget)?enteredBudget:pointBuffs.defaultBudget,vip:selectedVip,
       discount:applyResearch.checked ? research.buffDiscount : 0,automatic:$('damageAutoPointBuffs').checked,
-      mode:context.mode,element:context.element ?? $('damageTargetElement').value,critical:context.critical,
+      mode:context.mode,element:context.element ?? damageTarget().element,critical:context.critical,
       selected:new Map(pointBuffControls.filter(({toggle})=>toggle.checked)
         .map(({entry,custom})=>[entry.id,custom?value(custom,null):null]))
     });
@@ -2313,7 +2314,7 @@
         if(!requirements)effects.push({name,value,unit});
       }
     }
-    const context = {mode,attackRange:values.damageAttackRange ?? $('damageAttackRange').value,size:$('damageTargetSize').value};
+    const context = {mode,attackRange:values.damageAttackRange ?? $('damageAttackRange').value,size:damageTarget().size};
     const gear = StarroDamageLoadout.evaluateEffects(effects,context);
     readBattleBuffs(gear,context,{proposed:values,plan,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX))});
     const bonuses = new Map(collectionTotals);
@@ -2749,7 +2750,7 @@
     return {source:field.slotName+' 第 '+field.number+' 詞',name,ruleName,value:amountWithSign,unit:item?.unit,description:item?.effect,blocked};
   }
 
-  function loadoutEffects(mode,range,detailed,allocated,attackElement){
+  function loadoutEffects(mode,range,detailed,allocated,attackElement,target){
     const effects = [];
     const records = [];
     const huajinSlots = new Set();
@@ -2776,10 +2777,10 @@
     const armorId = frontItemId(frontProfiles.find(row=>row.name==='鎧甲'));
     const weaponRow = frontProfiles.find(row=>row.name==='武器');
     const weaponSizeCard = weaponRow.cards.some(card=>!card.disabled && ['300507','300520'].includes(card.value));
-    $('damageTargetSizeField').hidden = !frontReference.families['龍甲'].includes(armorId) && !weaponSizeCard &&
+    $('damageTargetSizeField').hidden = target.training || (!frontReference.families['龍甲'].includes(armorId) && !weaponSizeCard &&
       !(mode==='physical' && (frontItemId(weaponRow) || comparison?.open && comparisonSlot.value==='武器')) &&
-      !(comparison?.open && comparisonSlot.value==='鎧甲');
-    $('damageTargetRaceField').hidden = petId!=='9185' && !morrocGear && !lifeCycle.capeBadgeSet(capeId,badge);
+      !(comparison?.open && comparisonSlot.value==='鎧甲'));
+    $('damageTargetRaceField').hidden = target.training || (petId!=='9185' && !morrocGear && !lifeCycle.capeBadgeSet(capeId,badge));
     $('damagePetInfo').hidden = !petData;
     $('damagePetInfo').textContent = petData ? '編號 '+petId+'・'+petData.description.join('。')+'。' : '';
     if(petData){
@@ -2964,7 +2965,7 @@
     }
     const context = {
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
-      area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value,size:$('damageTargetSize').value,
+      area:$('damageAttackArea').value,element:target.element,race:target.race,size:target.size,
       attackElement,critical:critical.active
     };
     const evaluate = (equipmentEffects,equippedWeapon)=>{
@@ -3352,7 +3353,15 @@
     openFromHash();
   }
 
-  function calculateDamage({mode,detailed,allocated,reduction,range,attackElement,matchup},gear,stats,skill,front=frontProfiles){
+  function damageTarget(){
+    if($('damageTargetPreset').value==='training'){
+      return {training:true,element:$('damageTrainingElement').value,elementLevel:4,race:'formless',size:'medium'};
+    }
+    return {training:false,element:$('damageTargetElement').value,elementLevel:Number($('damageTargetElementLevel').value),
+      race:$('damageTargetRace').value,size:$('damageTargetSize').value};
+  }
+
+  function calculateDamage({mode,detailed,allocated,reduction,range,attackElement,matchup,target},gear,stats,skill,front=frontProfiles){
     const magic = mode==='magic';
     const {active:critical,formula:criticalMode} = gear.critical;
     const derived = allocated ? charPoints.traitPanel(allocated,stats) : null;
@@ -3387,8 +3396,7 @@
     const weaponAtkBonus = gearValue('weaponAtkPercent')/100;
     const targetMdef = magic ? value($('damageTargetMDEF')) : 0;
     const mdef = magicDefense(targetMdef,gearValue('ignoreMdef'));
-    const targetSize = $('damageTargetSize').value;
-    const sizeRate = mode==='physical' && gear.weapon.id ? weaponReference.sizeRate(gear.weapon.id,targetSize) : 100;
+    const sizeRate = mode==='physical' && gear.weapon.id ? weaponReference.sizeRate(gear.weapon.id,target.size) : 100;
     const weaponSizeIgnored = Boolean(gearValue('ignoreWeaponSize'));
     const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
     const weaponSizeMultiplier = appliedSizeRate/100;
@@ -3476,15 +3484,18 @@
     const skillElement = {'毀滅彗星':'neutral','神秘幻滅':'dark'}[selectedSkill.skill];
     const sourceElement = $('damageAttackElement').value || skillElement || '';
     const attackElement = $('damageConvertedElement').value || sourceElement;
-    const gear = loadoutEffects(mode,range,detailed,allocated,attackElement);
-    const targetElement = $('damageTargetElement').value;
+    const target = damageTarget();
+    const gear = loadoutEffects(mode,range,detailed,allocated,attackElement,target);
+    const targetElement = target.element;
     const knownTargetElement = Object.hasOwn(attackElements,targetElement);
     const fireBloom = magic && $('damageFireBloom').checked;
     const matchup = elementMatchup({
-      attackElement,target:targetElement,targetLevel:Number($('damageTargetElementLevel').value),
-      stoneActive:gear.elementCounterActive,fireBloom
+      attackElement,target:targetElement,targetLevel:target.elementLevel,
+      stoneActive:gear.elementCounterActive,fireBloom,trainingTarget:target.training
     });
-    $('damageTargetElementLevelField').hidden = !gear.elementCounterActive || !knownTargetElement || targetElement==='neutral';
+    $('damageTargetElementField').hidden = target.training;
+    $('damageTrainingElementField').hidden = $('damageTrainingTargetInfo').hidden = !target.training;
+    $('damageTargetElementLevelField').hidden = target.training || !gear.elementCounterActive || !knownTargetElement || targetElement==='neutral';
     const elementStatus = [attackElement ? '裝備增傷依'+attackElements[attackElement]+'屬性' : '請指定技能／武器屬性'];
     if(gear.elementCounterActive){
       elementStatus.push(!knownTargetElement ? '選擇目標屬性以計算屬剋石命中倍率'
@@ -3497,7 +3508,7 @@
     }
     $('damageElementStatus').textContent = elementStatus.join('。')+'。';
     const {active:critical,formula:criticalMode} = gear.critical;
-    const context = {mode,detailed,allocated,reduction,range,attackElement,matchup};
+    const context = {mode,detailed,allocated,reduction,range,attackElement,matchup,target};
     const stats = skillBonuses(gear.skill);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
@@ -3572,8 +3583,8 @@
       if(!magic && sizeRate!==100){
         appendTotal(totals,'weaponSizeRate','武器體型倍率'+(appliedSizeRate!==sizeRate?'（免除懲罰）':''),appliedSizeRate,'%');
       }
-      if(gear.elementCounterActive && knownTargetElement){
-        appendTotal(totals,'hitElementEffectiveness','屬剋石命中倍率',matchup.effectiveness,'%');
+      if(knownTargetElement && (gear.elementCounterActive || target.training && attackElement)){
+        appendTotal(totals,'hitElementEffectiveness',gear.elementCounterActive ? '屬剋石命中倍率' : '屬性命中倍率',matchup.effectiveness,'%');
       }
       if(matchup.fireBloomApplies)appendTotal(totals,'fireResistance','萬紫千紅火耐性',-100,'%');
       for(const [key,label] of pointIncreaseTerms){
@@ -3769,6 +3780,7 @@
       if(event.target.options.length===1)event.target.parentElement.hidden = true;
     }
     if(event.target.stacks)event.target.stacks.value='0';
+    if(event.target.id==='damageTargetPreset' && event.target.value==='training')reductionSelect.value = '99.93';
     if(event.target.checked && event.target.id==='damageSupport-bragi')$('damageSupport-sunset').checked = false;
     if(event.target.checked && event.target.id==='damageSupport-sunset')$('damageSupport-bragi').checked = false;
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
@@ -3776,7 +3788,7 @@
       refreshCollection();
       return;
     }
-    if(event.target.id==='damageAttackRange')previewRecommendation();
+    if(['damageAttackRange','damageTargetPreset','damageTrainingElement'].includes(event.target.id))previewRecommendation();
     if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist') ||

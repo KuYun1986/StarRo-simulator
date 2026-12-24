@@ -96,12 +96,26 @@ const StarroDamageLoadout = (() => {
     ghost:[['ghost'],[125,150,175,200]],undead:[['holy','fire'],[125,150,175,200]]
   };
 
-  function elementMatchup({attackElement,target,targetLevel,stoneActive,fireBloom}){
+  // Renewal Lv.4 命中倍率，表中省略 100% 的攻守組合。
+  // https://github.com/rathena/rathena/blob/f8c5cd955264dfe9948d69eb05d82683719c6f9f/db/re/attr_fix.yml#L368
+  const levelFourElementRates = {
+    neutral:{ghost:0},water:{water:0,fire:200,wind:60,poison:125},
+    earth:{earth:0,fire:60,wind:200,poison:125},fire:{water:60,earth:200,fire:0,poison:125,undead:200},
+    wind:{water:200,earth:60,wind:0,poison:125},
+    poison:{water:125,earth:125,fire:125,wind:125,poison:0,holy:50,dark:50,ghost:50,undead:0},
+    holy:{poison:50,holy:0,dark:200,undead:200},dark:{poison:50,holy:200,dark:0,undead:0},
+    ghost:{neutral:0,poison:50,holy:60,dark:60,ghost:200,undead:175},
+    undead:{fire:60,poison:0,holy:200,dark:0,ghost:175,undead:0}
+  };
+
+  function elementMatchup({attackElement,target,targetLevel,stoneActive,fireBloom,trainingTarget}){
     const knownTarget = Object.hasOwn(attackElements,target);
     const [counters,rates] = stoneActive && Object.hasOwn(elementCounters,target)
       ? elementCounters[target] : [[],[]];
     const counter = counters.includes(attackElement) ? attackElement : counters[0];
-    const effectiveness = rates[targetLevel-1] ?? 100;
+    const trainingRate = trainingTarget && !stoneActive && targetLevel===4 && knownTarget && Object.hasOwn(attackElements,attackElement)
+      ? levelFourElementRates[attackElement][target] : undefined;
+    const effectiveness = rates[targetLevel-1] ?? trainingRate ?? 100;
     const fireBloomApplies = fireBloom && knownTarget && target!=='earth' && attackElement==='fire';
     return {
       hitElement:counter || attackElement,
