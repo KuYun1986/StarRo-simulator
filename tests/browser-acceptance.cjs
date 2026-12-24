@@ -1204,8 +1204,12 @@ const server=http.createServer((req,res)=>{
         });
         for(const [slot,choices] of [
           ['頭上',['信念頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
-          ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','龍靴','萬神','墮落','生命循環戰靴']]
+          ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
         ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
+        const lowerPicker=p.locator('#frontVariant2');
+        assert.deepEqual(await lowerPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),
+          ['','420569','420199','420425','420301','420236']);
+        assert.equal(await lowerPicker.locator('optgroup').getAttribute('label'),'頭中下套組');
         const bootFamily=p.locator('#frontSlot7');
         const bootVariant=p.locator('#frontVariant7');
         const bootSets=p.locator('#damageLifeBootSets');
@@ -2154,6 +2158,15 @@ const server=http.createServer((req,res)=>{
             await applyPreset.click();
             assert.equal(await mode.inputValue(),type);
             if(Number(stage)>=4){
+              const boots=type==='magic' ? ['墮落','(IRO)墮落的呻吟 [1] #69393','69442'] :
+                ['龍靴','(IRO)傳奇龍靴 [1] #470345','69439'];
+              assert.equal(await p.locator('#frontSlot7').inputValue(),boots[0]);
+              assert.equal(await p.locator('#frontSlot7 option[value="'+boots[0]+'"]').count(),1);
+              assert.ok((await p.locator('#damagePresetContents').textContent()).includes(boots[1]));
+              assert.equal(await p.locator('#frontEnchant7-3').inputValue(),boots[2]);
+              assert.equal(await lowerPicker.inputValue(),stage==='4'?'420381':'420569');
+              if(stage==='4')assert.match(await lowerPicker.locator('option:checked').textContent(),/^目前裝備｜/);
+              else assert.equal(await lowerPicker.locator('option[value="420381"]').count(),0);
               assert.equal(await p.locator('#frontEnchant0-2').inputValue(),type==='magic'?'68752':'68746');
               const headThird=stage==='4' ? (type==='magic'?'68739':'68737') : (type==='magic'?'69823':'69813');
               assert.equal(await p.locator('#frontEnchant0-3').inputValue(),headThird);

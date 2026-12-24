@@ -122,5 +122,14 @@ const STARRO_DAMAGE_SHOE_ENCHANTS = (() => {
     ],[],[]]
   };
   const holes = {3:['69439','69440','69441','69442','69443','69444'],4:['69435','69436','69437','69438']};
-  return {families,defaultIds,itemFamilies,holes,enchants,pairs,boots};
+  function familyFor(name,id){
+    if(id)return Object.hasOwn(itemFamilies,id) ? itemFamilies[id] : undefined;
+    if(families.has(name))return name;
+    if(name==='時光超越靴-LT')return '超越';
+    const withoutSockets = label=>String(label??'').replace(/\s*\[\d+\]\s*$/,'').trim();
+    if(Object.hasOwn(itemFamilies,name))return itemFamilies[name];
+    return [...families].find(family=>withoutSockets(boots[defaultIds[family]][0])===withoutSockets(name));
+  }
+
+  return {families,defaultIds,itemFamilies,familyFor,holes,enchants,pairs,boots};
 })();

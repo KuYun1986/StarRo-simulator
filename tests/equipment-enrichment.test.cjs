@@ -40,6 +40,13 @@ test('damage equipment IDs, card slots and enchant pools resolve against their i
  for(const id of Object.values(weapons.byJob).flatMap(families=>Object.values(families).flat())){
   assert.ok(gear[id],id+' job weapon');
  }
+ for(const [family,id,name] of [['萬神','470355','(IRO)萬神殿之靴'],['龍靴','470345','(IRO)傳奇龍靴'],['墮落','69393','(IRO)墮落的呻吟']]){
+  assert.equal(shoes.defaultIds[family],id);
+  assert.equal(shoes.boots[id][0],name+' [1]');
+  assert.equal(shoes.familyFor(name),family);
+  assert.equal(shoes.familyFor(shoes.boots[id][0]),family);
+  assert.equal(shoes.familyFor('',id),family);
+ }
 });
 
 test('upgraded cape cards use the matching job and the documented special cards keep their slots',()=>{
