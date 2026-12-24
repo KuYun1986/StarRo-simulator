@@ -60,6 +60,25 @@ test('upgraded cape cards use the matching job and the documented special cards 
   assert.deepEqual(Array.from(effects.filter(([name])=>name==='全屬性'),effect=>effect[3].baseMin ?? effect[3].min),[baseMin,10]);
   assert.deepEqual(Array.from(effects.filter(([name])=>name==='全特殊屬性'),effect=>effect[3].baseMin ?? effect[3].min),[baseMin,10]);
  }
+ const extendedCards = [
+  ['300673','終極初學者',['物理','魔法'],[['MHP',15,'%']]],
+  ['300674','魂靈師',['物理','魔法'],[['MHP',15,'%']]],
+  ['300675','夜行使',['物理'],[['CRI',20,''],['遠距離物理傷害',15,'%']]],
+  ['300676','月影忍者/疾風忍者',['物理'],[['MHP',15,'%'],['遠距離物理傷害',15,'%']]],
+  ['300677','月影忍者/疾風忍者',['魔法'],[['MHP',15,'%'],['MATK',15,'%']]],
+  ['300678','天帝',['物理'],[['CRI',20,''],['近距離物理傷害',15,'%']]],
+  ['300679','契靈士',['魔法'],[['MHP',20,'%'],['MATK',15,'%']]]
+ ];
+ for(const [id,job,types,jobEffects] of extendedCards){
+  const [name,,effects]=front.cards[id];
+  assert.equal(front.upgradedCapeJobs[id],job);
+  assert.equal(front.legacyCapeCardIds['cape-card:'+name],id);
+  assert.deepEqual(Array.from(effects,([label,value,unit,condition])=>[label,value,unit,condition&&{...condition}]),[
+   ['全屬性',15,'',{baseMin:175}],
+   ...types.flatMap(type=>[['全體型'+type+'傷害',4,'%',{step:3}],['全種族'+type+'傷害',15,'%',undefined]]),
+   ...jobEffects.map(effect=>[...effect,undefined]),['全屬性',15,'',{min:10}]
+  ]);
+ }
  for(const groups of [front.upgradedCardsBySlot,front.jroCardsBySlot]){
   for(const [slot,cards] of Object.entries(groups)){
    for(const card of cards)assert.equal(front.cards[card][1],slot);
