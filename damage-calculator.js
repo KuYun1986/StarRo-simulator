@@ -189,7 +189,7 @@
   const frontSlots = ['頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品左','飾品右'];
   const frontEquipmentChoices = {
     '頭上':[convictionFamily,'伊斯頭'],'鎧甲':['龍甲','凱薩'],'武器':['懺悔','神話','善惡','黯淡','次元'],
-    '盾牌':['龜盾','石盾','普盾','毒盾'],'披肩':['吉芬','生命','奧林'],
+    '盾牌':['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]'],'披肩':['吉芬','生命','奧林'],
     '鞋子':['超越','龍靴','萬神','墮落',lifeCycle.family]
   };
   const frontAffixes = {
@@ -1127,7 +1127,7 @@
       pairs.add(source);
       for(const [name,value,unit] of jroEnchantEffects[id])effects.push({source,name,value,unit});
     }
-    for(const [id,name,text] of JRO_MVP_ROWS){
+    for(const [id,name,text] of STARRO_JRO_MVP_ROWS){
       if(!selectedJro.has(id) || ['(JRO)肩上小黑貓','(JRO)闇答萊屍幻影卡片'].includes(name) ||
         !equippedNames.has(jroItemKey(name)))continue;
       const enchant = jroEnchantFields.find(field=>field.id===id);
@@ -1765,7 +1765,7 @@
     saveLoadout();
     renderDamage();
   });
-  const jroEnchantFields = JRO_MVP_ENCHANTS.map(({id,name,base})=>{
+  const jroEnchantFields = STARRO_JRO_MVP_ENCHANTS.map(({id,name,base})=>{
     const input = persistable(document.createElement('input'),'damageJroEnchant-'+id);
     input.type = 'checkbox';
     const label = labeledControl($('damageJroEnchantOptions'),name,input);
@@ -2058,7 +2058,8 @@
 
   function recommendedCards(item){
     if(!item?.jobCapeCard)return item?.cards || [];
-    const id = frontReference.upgradedCapeCards[equipmentJob()]?.find(id=>id!=='27062');
+    const choices = frontReference.upgradedCapeCards[equipmentJob()] || [];
+    const id = choices.find(id=>frontReference.cards[id][0].startsWith('升級的')) || choices.find(id=>id!=='27062');
     return id ? [{id,name:frontReference.cards[id][0]}] : [];
   }
 

@@ -130,7 +130,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   });
   const dragonMagic = gear('粗暴者龍影鎧甲-LT', '450357', {family:'龍甲', cards:[nidhogg]});
   const dragonPhysical = gear('深淵湖水咆嘯鎧甲-LT', '450358', {family:'龍甲', cards:[detale]});
-  const dragonMagicTop = {...dragonMagic, enchants:['特魔尼夫','特尖星雲','特咒星團']};
+  const dragonMagicTop = {...dragonMagic, enchants:['68535','68541','68549']};
   const dragonPhysicalTop = {...dragonPhysical, enchants:['特力量尼夫','特尖星雲','特創造星團']};
   const stage2Weapon = gear('懺悔武器（依職業）', '', {
     family:'懺悔', ...s20, enchants:['繁星自創附魔（依技能）'], alternatives:'也可選同職業的神話武器。'

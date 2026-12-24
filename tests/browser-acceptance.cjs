@@ -1294,7 +1294,7 @@ const server=http.createServer((req,res)=>{
         });
         for(const [slot,choices] of [
           ['頭上',['信念頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
-          ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
+          ['盾牌',['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
         ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
         const lowerPicker=p.locator('#frontVariant2');
         assert.deepEqual(await lowerPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),
@@ -3409,7 +3409,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await lowerPicker.inputValue(),'420160');
         assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'jro:ruler');
         assert.equal(await p.locator('#frontCard3').inputValue(),'4456');
-        assert.equal(await p.locator('#frontVariant5').inputValue(),'460092');
+        assert.equal(await p.locator('#frontSlot5').inputValue(),'(IRO)普隆德拉古書[1]');
         assert.equal(await p.locator('#frontCard1').inputValue(),'4372');
         assert.equal(await p.locator('#frontCard6').inputValue(),'300912');
         assert.match(await effects.textContent(),/普隆德拉古書.*?INT \+30（角色素質）/);
