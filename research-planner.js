@@ -229,7 +229,9 @@ const StarroResearchPlanner = (() => {
     return [...firstTierFactories,...secondTierFactories].map(id=>{
       const factory = byId.get(id);
       const level = levelNumber(current[id],factory.max);
-      const count = levelNumber(counts[id]??1,maxFactoryCount);
+      const parent = secondTierFactories.includes(id) ? factory.requirements[0][0] : null;
+      const countLimit = parent ? levelNumber(counts[parent]??1,maxFactoryCount) : maxFactoryCount;
+      const count = levelNumber(counts[id]??1,countLimit);
       const product = factory.production;
       const upgrade = product.upgrade ? byId.get(product.upgrade) : null;
       const upgradeLevel = upgrade ? levelNumber(current[upgrade.id],upgrade.max) : 0;
@@ -242,7 +244,7 @@ const StarroResearchPlanner = (() => {
         const reward = factoryUpgrade(upgrade,rank);
         return {level:rank,...reward,expected:reward.chance===null ? null : upgradeDraws*reward.chance/100};
       }) : [];
-      return {id,name:factory.name,level,count,item:product.item,amount,
+      return {id,name:factory.name,level,count,countLimit,parent,item:product.item,amount,
         upgradeId:upgrade?.id,upgradeName:upgrade?.name,upgradeFactoryName:upgrade?.productionUpgrade.factoryName,
         upgradeLevel,upgradeCount,upgradeDraws,chances,upgrade:upgradeDraws && upgradeLevel ? chances[upgradeLevel-1] : null};
     });

@@ -480,6 +480,13 @@
     }
   }
 
+  function appendFactorySource(cell,name){
+    const source = document.createElement('small');
+    source.className = 'research-factory-upgrade';
+    source.textContent = name;
+    cell.append(source);
+  }
+
   function renderFactoryClaim(factories){
     const section = $('researchFactoryClaim');
     section.hidden = !showFactoryClaim;
@@ -494,7 +501,11 @@
     const active = factories.reduce((largest,factory)=>factory.amount ? Math.max(largest,factory.count) : largest,0);
     $('researchFactoryClaimDate').textContent = today+' · '+format.format(active)+' 間工廠 · 24 小時領取預估';
     for(const [item,amount] of items){
-      for(const row of factoryDisplayItems(item,amount))appendRow(body,row);
+      const secondary = factories.find(factory=>factory.parent && factory.item===item);
+      for(const row of factoryDisplayItems(item,amount)){
+        const entry = appendRow(body,row);
+        if(secondary)appendFactorySource(entry.firstElementChild,secondary.name);
+      }
     }
     if(!items.size){
       const row = appendRow(body,['目前未設定可領取的工廠。']);
@@ -504,24 +515,21 @@
       const item = factory.chances[0].item;
       const expected = bonuses.has(item) ? bonuses.get(item) : 0;
       const row = appendRow(extra,[item,'1 個',expected===null?'待確認':expectedNumber.format(expected)+' 個']);
-      const source = document.createElement('small');
-      source.className = 'research-factory-upgrade';
-      source.textContent = factory.upgradeFactoryName;
-      row.firstElementChild.append(source);
+      appendFactorySource(row.firstElementChild,factory.upgradeFactoryName);
     }
   }
 
   function renderFactoryProduction(){
     const body = $('researchFactoryOutput');
     const factories = factoryDailyProduction(state.current,state.factoryCounts);
-    for(const {id,name,level,count,item,amount} of factories){
+    for(const {id,name,level,count,countLimit,item,amount} of factories){
       let row = body.querySelector('[data-factory="'+id+'"]');
       if(!row){
         row = appendRow(body,[name,'','','']);
         row.dataset.factory = id;
       }
       row.cells[1].textContent = 'Lv. '+level;
-      renderFactoryCount(row.cells[2],id,name,count);
+      renderFactoryCount(row.cells[2],id,name,count,countLimit);
       row.lastElementChild.textContent = amount ? factoryDisplayItems(item,amount)
         .map(([name,count])=>name+' × '+count).join(' ＋ ') : '未啟用';
     }

@@ -2907,13 +2907,24 @@ const server=http.createServer((req,res)=>{
         const claimItems=claim.locator('#researchFactoryClaimItems');
         assert.deepEqual(await claimItems.locator('tr').first().locator('td').allTextContents(),['1億元支票','12']);
         const gameCount=p.getByRole('combobox',{name:'遊戲工廠間數',exact:true});
+        const refineCount=p.getByRole('combobox',{name:'精煉工廠間數',exact:true});
         await coinCount.selectOption('10');
         await gameCount.selectOption('10');
+        await refineCount.selectOption('10');
+        for(const [name,item,count] of [
+          ['點數工廠','免費點數','6,000'],['轉蛋工廠','隨機商城轉蛋','600'],['寵物工廠','寵物工廠代幣','600']
+        ]){
+          const menu=p.getByRole('combobox',{name:name+'間數',exact:true});
+          assert.equal(await menu.locator('option').last().textContent(),'10');
+          await menu.selectOption('5');
+          assert.match(await claimItems.textContent(),new RegExp(item+name+count));
+        }
         assert.match(await claim.locator('#researchFactoryClaimDate').textContent(),/10 間工廠/);
         assert.deepEqual(await claimItems.locator('tr').first().locator('td').allTextContents(),['1億元支票','120']);
         assert.match(await claimItems.textContent(),/小遊戲彩票7,200/);
         await coinCount.selectOption('1');
         await gameCount.selectOption('1');
+        await refineCount.selectOption('1');
         await p.locator('#researchCatalog [data-research-id="coinFactory"]').click();
         await p.locator('#researchCurrent').selectOption('1');
         assert.equal(await coinRow.locator('td').last().textContent(),'1億元支票 × 1 ＋ Zeny × 2 千萬');

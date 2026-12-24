@@ -163,10 +163,10 @@ test('每日工廠清單使用目前等級與每小時產量，另列升級機�
 });
 
 test('領取預估合計多座工廠的基本產量及額外獎品期望值',()=>{
-  const current={coinFactory:10,cardFactory:10,cardCarving:5,gemFactory:10,gemProcessing:5,petFactory:5};
-  const factories = factoryDailyProduction(current,{coinFactory:0,cardFactory:3,cardCarving:2,gemFactory:10,gemProcessing:5,petFactory:2});
+  const current={coinFactory:10,refineFactory:5,cardFactory:10,cardCarving:5,gemFactory:10,gemProcessing:5,petFactory:5};
+  const factories = factoryDailyProduction(current,{coinFactory:0,refineFactory:2,cardFactory:3,cardCarving:2,gemFactory:10,gemProcessing:5,petFactory:2});
   const totals = factoryClaimTotals(factories);
-  assert.deepEqual([...totals.items],[['卡片硬幣',1440],['寶石工廠代幣',2400],['寵物工廠代幣',240]]);
+  assert.deepEqual([...totals.items],[['精煉工廠代幣',240],['卡片硬幣',1440],['寶石工廠代幣',2400],['寵物工廠代幣',240]]);
   assert.deepEqual([...totals.bonuses],[['王牌硬幣',48],['UR(1) 寶箱',1.2]]);
   const excluded = factoryClaimTotals(factoryDailyProduction(current,{gemFactory:10,gemProcessing:0}));
   assert.equal(excluded.items.get('寶石工廠代幣'),2400);
@@ -181,6 +181,20 @@ test('領取預估合計多座工廠的基本產量及額外獎品期望值',()=
   const gem = factoryDailyProduction(current,{gemFactory:3,gemProcessing:5}).find(factory=>factory.id==='gemFactory');
   assert.equal(gem.upgradeCount,3);
   assert.equal(gem.upgradeDraws,720);
+});
+
+test('點數、轉蛋與寵物工廠按各自的開啟數量產出',()=>{
+  for(const [child,parent,amount] of [
+    ['pointFactory','coinFactory',6000],['gachaFactory','gameFactory',600],['petFactory','refineFactory',600]
+  ]){
+    const current = {[parent]:10,[child]:5};
+    const factory = factoryDailyProduction(current,{[parent]:10,[child]:5}).find(row=>row.id===child);
+    assert.equal(factory.countLimit,10);
+    assert.equal(factory.count,5);
+    assert.equal(factory.amount,amount);
+    assert.equal(factoryDailyProduction(current,{[parent]:3,[child]:5}).find(row=>row.id===child).count,3);
+    assert.equal(factoryDailyProduction(current,{[parent]:0,[child]:5}).find(row=>row.id===child).amount,0);
+  }
 });
 
 test('速度升級完成後才加快後續步驟，材料可累計',()=>{
