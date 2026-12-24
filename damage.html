@@ -22,23 +22,23 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=research-combat-data"></script>
+  <script defer src="damage-loadout-effects.js?v=target-size"></script>
   <script defer src="damage-point-buffs.js?v=tech-discount"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
-  <script defer src="front-gear-reference.js?v=conviction-headgear"></script>
+  <script defer src="front-gear-reference.js?v=equipment-audit"></script>
   <script defer src="damage-weapon-reference.js?v=penitent-sword-mace"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
   <script defer src="character-stat-points.js?v=recommended-stats"></script>
-  <script defer src="damage-recommended-loadouts.js?v=conviction-headgear"></script>
-  <script defer src="equipment-search.js?v=20261224"></script>
+  <script defer src="damage-recommended-loadouts.js?v=official-accessory-slots"></script>
+  <script defer src="equipment-search.js?v=shadow-gloves"></script>
   <script defer src="weapon-skill-energies.js?v=job-energy"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=conviction-armor-buffs"></script>
+  <script defer src="damage-calculator.js?v=equipment-audit"></script>
   <script defer src="skill-multipliers.js?v=life-cycle-boots"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -477,6 +477,14 @@
             <option value="player">玩家人類型</option>
             <option value="angel">天使型</option>
             <option value="other">其他種族</option>
+          </select>
+        </label>
+        <label id="damageTargetSizeField" hidden>目標體型
+          <select id="damageTargetSize" data-damage-persist>
+            <option value="">請選擇</option>
+            <option value="small">小型</option>
+            <option value="medium">中型</option>
+            <option value="large">大型</option>
           </select>
         </label>
         <label>攻擊位置

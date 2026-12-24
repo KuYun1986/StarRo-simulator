@@ -208,8 +208,8 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '武器':{...stage2Weapon,cards:[pierien,pierien],alternatives:'地獄副本搭配兩張無限皮里恩。也可選同職業的神話武器。'},
     '披肩':{...lifeMagic,alternatives:'過渡可選魔法屏障披肩＋解放、真理、智慧。'+lifeMagic.alternatives},
     '鞋子':gear('生命循環戰靴（依職業）','',{...graded(20,'A'),family:'生命循環戰靴',enchants:['星魂 Lv.4 以上'],cards:[fallen]}),
-    '飾品右':gear('循環徽章（秋）','490485',{enchants:['咒術的印鑑 Lv.3'],cards:[card('65789','叛亂者艾絲特(簽名)卡片')]}),
-    '飾品左':gear('星際徽章','',{enchants:['魔力','魔力','智力星團'],cards:[beelzebub]})
+    '飾品左':gear('循環徽章（秋）','490485',{enchants:['咒術的印鑑 Lv.3'],cards:[card('65789','叛亂者艾絲特(簽名)卡片')]}),
+    '飾品右':gear('星際咒術徽章','490136',{enchants:['魔力','魔力','智力星團'],cards:[beelzebub]})
   };
   const physical2 = {
     ...physical1,
@@ -221,8 +221,8 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '武器':{...stage2Weapon,cards:[pierien]},
     '披肩':{...lifePhysical,alternatives:'過渡可選吉芬披肩＋解放、霸氣、致命。'+lifePhysical.alternatives},
     '鞋子':gear('生命循環戰靴（依職業）','',{...graded(20,'A'),family:'生命循環戰靴',enchants:['星魂 Lv.4 以上'],cards:[morroc]}),
-    '飾品右':gear('循環徽章（冬）','490486',{enchants:['創造的印鑑 Lv.3'],cards:[physicAccessoryCards[0]]}),
-    '飾品左':gear('星際徽章','',{enchants:['鬥志','尖銳','堅毅的星團'],cards:[physicAccessoryCards[1]]})
+    '飾品左':gear('循環徽章（冬）','490486',{enchants:['創造的印鑑 Lv.3'],cards:[physicAccessoryCards[0]]}),
+    '飾品右':gear('星際創造徽章','490135',{enchants:['鬥志','尖銳','堅毅的星團'],cards:[physicAccessoryCards[1]]})
   };
   const magic3 = {
     ...magic2,
@@ -233,7 +233,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
       alternatives:'可再升宇宙咒術星團或繁星特級。'},
     '武器':{...moralMagicWeapon,cards:magic1['武器'].cards,alternatives:magic1['武器'].alternatives},
     '披肩':{...lifeMagic,enchants:['67995','68000','312618']},
-    '飾品左':gear('(JRO)真理解放附魔飾品（依職業）','',{enchants:['真理解放','無視 MDEF 50%'],cards:[beelzebub]})
+    '飾品右':gear('(JRO)真理解放附魔飾品（依職業）','',{enchants:['真理解放','無視 MDEF 50%'],cards:[beelzebub]})
   };
   const physical3 = {
     ...physical2,
@@ -242,7 +242,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '武器':{...moralPhysicalWeapon,cards:physical1['武器'].cards,alternatives:physical1['武器'].alternatives},
     '披肩':{...lifePhysical,enchants:['67997','67999','312638']},
     '鞋子':gear('時光超越靴-LT','',{...graded(20,'A'),family:'超越',enchants:['闇答以上','幸運日'],cards:[morroc],alternatives:'可選餓熊。'}),
-    '飾品右':physical2['飾品左'],
+    '飾品右':physical2['飾品右'],
     '飾品左':gear('時光超越者之戒-LT','',{cards:physicAccessoryCards.slice(0,1),alternatives:'雙飾品搭配夢羅克套卡。'})
   };
   const magic4 = {

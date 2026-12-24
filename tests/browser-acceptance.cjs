@@ -1602,7 +1602,7 @@ const server=http.createServer((req,res)=>{
         const gearLink=await kaisar.getByRole('link',{name:'查看裝備圖鑑'}).getAttribute('href');
         const gearUrl=new URL(gearLink,base+'/');
         assert.equal(gearUrl.pathname,'/equipment-atlas.html');
-        assert.equal(gearUrl.searchParams.get('q'),'朱比特輕甲-LT');
+        assert.equal(gearUrl.searchParams.get('q'),'450294');
         const pairings=kaisar.locator('.damage-card-pairs');
         assert.match(await pairings.textContent(),/滅絕木乃伊犬卡片（鞋子）/);
         assert.equal(await p.locator('#frontCard7 option[value="4658"]').count(),1);
@@ -2217,6 +2217,8 @@ const server=http.createServer((req,res)=>{
             if(stage==='2' || stage==='3'){
               assert.equal(await p.locator('#frontVariant6').inputValue(),type==='magic'?'480351':'480352');
               assert.equal(await p.locator('#frontEnchant6-2').inputValue(),type==='magic'?'312618':'312638');
+              if(stage==='2' || type==='magic')assert.equal(await p.locator('#frontSlot8').inputValue(),type==='magic'?'循環徽章（秋）':'循環徽章（冬）');
+              if(stage==='2')assert.equal(await p.locator('#frontSlot9').inputValue(),type==='magic'?'星際咒術徽章':'星際創造徽章');
             }
             if(stage==='1' && type==='physical'){
               assert.match(await p.locator('#frontSlot6').inputValue(),/火焰符文斗篷/);
@@ -2657,6 +2659,23 @@ const server=http.createServer((req,res)=>{
         assert.match(await energyStatus.textContent(),/已啟用繁星技能平衡 484%/);
         await p.locator('#damageEquipmentSearch summary').click();
         await p.getByLabel('加入部位',{exact:true}).selectOption('鎧甲');
+        await p.getByLabel('裝備名稱或編號',{exact:true}).fill('450357');
+        await p.getByRole('button',{name:/加入 粗暴者龍影鎧甲-LT/}).click();
+        assert.equal(await armorVariant.inputValue(),'450357');
+        assert.equal(await p.locator('#frontCatalogId3').inputValue(),'');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/粗暴者龍影鎧甲-LT・MHP \+15%（角色素質）/);
+        const targetSize=p.locator('#damageTargetSize');
+        const armorRefine=p.getByLabel('鎧甲精煉',{exact:true});
+        await armorRefine.evaluate(select=>select.closest('details').open=true);
+        await armorRefine.selectOption('20');
+        await targetSize.selectOption('small');
+        const smallDamage=await amount('#damageAfter');
+        await targetSize.selectOption('medium');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/對中、大型對象的魔法傷害 \+30%（已套用）/);
+        assert.ok(await amount('#damageAfter')>smallDamage);
+        await targetSize.selectOption('');
+        await armorVariant.selectOption('');
+        assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/粗暴者龍影鎧甲-LT/);
         await p.getByLabel('裝備名稱或編號',{exact:true}).fill('2301');
         await p.getByRole('button',{name:'加入 棉襯衫',exact:true}).click();
         assert.equal(await p.locator('#frontCatalogId3').inputValue(),'2301');
@@ -3006,6 +3025,7 @@ const server=http.createServer((req,res)=>{
         await comparisonSlot.selectOption('武器');
         await comparisonItemA.selectOption('640011');
         await comparisonItemB.selectOption('640011');
+        assert.equal(await comparisonItemB.locator('option[value="510028"]').count(),0);
         const weaponEnergy=p.locator('#damageCompareEnchantsB-4');
         assert.deepEqual(await weaponEnergy.locator('option[value^="server:"]').allTextContents(),[
           '生體能量(神秘幻滅)','生體能量(毀滅彗星)'

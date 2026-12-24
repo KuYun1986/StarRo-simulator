@@ -115,6 +115,7 @@ const StarroDamageLoadout = (() => {
   }
   for(const [type,mode] of [['物理','physical'],['魔法','magic']]){
     register(['對首領類魔物的'+type+'攻擊增加%'],'rank',mode,'首領');
+    register(['對中、大型對象的'+type+'傷害%'],'size',mode,'中型或大型目標');
     register(['對種族'+type+'攻擊%'],'race',mode);
     register(['對屬性'+type+'攻擊%'],'element',mode);
     register(['對人類型、玩家人類型、天使型的'+type+'傷害%'],'race',mode,'人類型／玩家人類型／天使型');
@@ -131,12 +132,12 @@ const StarroDamageLoadout = (() => {
     return name.normalize('NFKC').trim().toUpperCase()+(unit.startsWith('%') ? '%' : unit==='秒' ? unit : '');
   }
 
-  function evaluateEffects(effects,{mode,attackRange,rank,position,area,element,race,attackElement,critical}){
+  function evaluateEffects(effects,{mode,attackRange,rank,position,area,element,race,size,attackElement,critical}){
     const panel = new Map();
     const skill = new Map();
     const conditions = {
       '近距離':attackRange==='近距離','遠距離':attackRange==='遠距離','首領':rank==='boss',
-      '背面':position==='back','範圍':area==='area','單體':area==='single',
+      '背面':position==='back','範圍':area==='area','單體':area==='single','中型或大型目標':size==='medium'||size==='large',
       '闇屬性':element==='dark','無形':race==='formless','爆擊':critical,
       '人類型／玩家人類型／天使型':['human','player','angel'].includes(race),
       '五行屬性敵人':['water','wind','earth','fire','neutral'].includes(element)

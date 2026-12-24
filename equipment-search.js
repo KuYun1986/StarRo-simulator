@@ -50,7 +50,7 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
   }
 
   function load(){
-    return indexRequest ??= Promise.all([primary().catch(()=>({})),json('data/twro-equipment-index.json?v=20261224')])
+    return indexRequest ??= Promise.all([primary().catch(()=>({})),json('data/twro-equipment-index.json?v=shadow-gloves')])
       .then(([reference,twro])=>mergeData(reference,twro))
       .catch(error=>{indexRequest=undefined;throw error});
   }
@@ -72,7 +72,7 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
   }
 
   function description(id){
-    descriptionRequest ??= json('data/twro-equipment-descriptions.json?v=20261224')
+    descriptionRequest ??= json('data/twro-equipment-descriptions.json?v=shadow-gloves')
       .catch(error=>{descriptionRequest=undefined;throw error});
     return descriptionRequest.then(rows=>rows[id]||'');
   }

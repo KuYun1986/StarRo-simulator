@@ -14,6 +14,32 @@ test('the imported TWRO index records compatible slots and matching detailed des
  assert.match(descriptions['2301'],/系列\s*[:：]\s*鎧甲/);
  assert.deepEqual(items['24681'].slice(0,2),['影子神力猛瑪之力耳環',['影子耳環']]);
  assert.deepEqual(items['1270047'].slice(0,2),['影子清澈神盾',['影子盾牌']]);
+ assert.deepEqual(items['24792'].slice(0,2),['影子大師手套',['影子手套']]);
+ assert.match(descriptions['24792'],/位置\s*[:：]\s*武器/);
+});
+
+test('damage equipment IDs, card slots and enchant pools resolve against their indexed source',()=>{
+ const context={window:{}};
+ for(const file of ['front-gear-reference.js','damage-weapon-reference.js','damage-shoe-enchants.js','catalog-reference-data.js']){
+  vm.runInNewContext(fs.readFileSync(require.resolve('../'+file),'utf8'),context);
+ }
+ const front=vm.runInNewContext('STARRO_FRONT_REFERENCE',context);
+ const weapons=vm.runInNewContext('STARRO_DAMAGE_WEAPONS',context);
+ const shoes=vm.runInNewContext('STARRO_DAMAGE_SHOE_ENCHANTS',context);
+ const life=require('../life-cycle-equipment.js');
+ const {items}=require('../data/twro-equipment-index.json');
+ const gear={...front.gear,...weapons.dimensional,...shoes.boots,...life.gear};
+ for(const [id,[label,sockets,,,,pools]] of Object.entries(gear)){
+  assert.ok(items[id] || context.window.StarroReferenceIndex.items[id],id+' '+label);
+  if(items[id])assert.equal(sockets,items[id][2],id+' '+label+' card slots');
+  for(const pool of pools)assert.ok(front.pools[pool],id+' '+label+' enchant pool');
+ }
+ for(const holes of Object.values(front.pools)){
+  for(const id of Object.values(holes).flat())assert.ok(front.enchants[id],id+' enchant');
+ }
+ for(const id of Object.values(weapons.byJob).flatMap(families=>Object.values(families).flat())){
+  assert.ok(gear[id],id+' job weapon');
+ }
 });
 test('catalog equipment restores imported line breaks and retains TWRO supplemental details',()=>{
  const browser={window:{}};
