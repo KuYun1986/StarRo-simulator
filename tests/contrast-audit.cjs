@@ -126,6 +126,10 @@ async function clickIf(p,selector){
     }else if(file==='collection-advanced.html'){
      await clickIf(p,'#subcatMenu>summary');await clickIf(p,'#specialMenu>summary');
      await runAxe(p,report,file,mode,'expanded-filter-choices');
+    }else if(file==='research.html'){
+     await p.locator('#researchAutoBreakthrough').check();
+     await p.locator('#researchEditor > summary').click();
+     await runAxe(p,report,file,mode,'research-expanded');
     }else if(file==='enchant.html'){
      await runAxe(p,report,file,mode,'jro-mvp-table');
     }else if(file==='admin.html'){

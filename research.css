@@ -27,7 +27,7 @@
 .research-catalog input[type=search] { min-width: 0; width: 9rem; }
 #researchCatalog { max-height: 31rem; overflow-y: auto; padding: 4px 5px 6px; margin-top: 8px; }
 .research-catalog ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
-.research-catalog li button {
+#researchCatalog button[aria-pressed] {
   width: 100%;
   display: flex;
   gap: 8px;
@@ -35,8 +35,10 @@
   justify-content: space-between;
   min-height: 44px;
   text-align: start;
+  color: #263d4d;
+  background-color: #fff;
 }
-.research-catalog li button[aria-pressed=true] { background: #e7f2fa; border-color: #40759b; box-shadow: inset 3px 0 #377497; }
+#researchCatalog button[aria-pressed=true] { background-color: #e7f2fa; border-color: #40759b; box-shadow: inset 3px 0 #377497; }
 .research-catalog .research-needed { color: #633e0e; }
 .research-catalog small, .research-note, .research-category { color: #435d6c; }
 .research-category { margin: 0 0 5px; }
