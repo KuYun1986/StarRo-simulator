@@ -89,6 +89,12 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-character h2 { margin: 4px 0 10px; color: #224951; }
 .damage-character p { margin: 4px 0 12px; overflow-wrap: anywhere; }
 .damage-character .damage-fields { margin-bottom: 10px; text-align: left; }
+.damage-panel-attack { min-width: 0; margin: 0 0 6px; padding: 6px 9px 9px; border: 1px solid #b5ced1; border-radius: 8px; text-align: left; }
+.damage-panel-attack legend { color: #224951; font-weight: 700; }
+.damage-panel-attack-parts { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, .85fr); gap: 5px; align-items: end; }
+.damage-panel-attack-parts > span { padding-bottom: 8px; color: #295453; }
+.damage-panel-attack-total { display: grid; gap: 4px; color: #295453; font-weight: 700; }
+.damage-panel-attack-total output { padding: 7px 4px; border-radius: 6px; background: #e2eeed; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .damage-equipment a { color: #235a78; font-weight: 700; }
 .damage-portrait {
   width: min(100%, 156px);

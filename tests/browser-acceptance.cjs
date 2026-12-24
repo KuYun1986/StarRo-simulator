@@ -1516,7 +1516,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await finalBonus.textContent(),'0%');
         await mode.selectOption('');
         assert.equal(await finalBonus.textContent(),'30%');
-        await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
+        await p.getByLabel('面板 MATK 前段',{exact:true}).fill('1000');
         const after=p.locator('#damageAfter');
         const withNecklace=Number((await after.textContent()).replace(/,/g,''));
         await petEquipment.selectOption('');
@@ -1585,7 +1585,7 @@ const server=http.createServer((req,res)=>{
         await urLevel.selectOption('1');
         assert.equal(await p.locator('#damageRuneSummary').textContent(),'符文（已選 2 套）');
 
-        await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
+        await p.getByLabel('面板 MATK 前段',{exact:true}).fill('1000');
         const reduction=p.getByLabel('目標減傷係數',{exact:true});
         assert.match(await p.locator('#damageActiveFormula').textContent(),/魔法傷害＝MATK/);
         assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),'1%');
@@ -1595,7 +1595,7 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/寵物・隔離測試寵物（等級 \+10、能力待確認）/);
         assert.equal(await after.textContent(),'215,887.5');
         await mode.selectOption('physical');
-        await p.getByLabel('面板 ATK',{exact:true}).fill('1000');
+        await p.getByLabel('面板 ATK 前段',{exact:true}).fill('1000');
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,215');
         assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'28');
         assert.equal(await total.locator('[data-bonus-key="final"]').textContent(),'30%');
@@ -1661,7 +1661,7 @@ const server=http.createServer((req,res)=>{
         await catalog.close();
         await job.selectOption('盧恩龍爵');
         assert.ok(await p.getByRole('img',{name:'盧恩龍爵',exact:true}).isVisible());
-        assert.ok(await p.getByLabel('面板 ATK',{exact:true}).isVisible());
+        assert.ok(await p.getByLabel('面板 ATK 前段',{exact:true}).isVisible());
         await job.selectOption('帝國聖衛軍');
         assert.equal(await p.getByRole('img',{name:'帝國聖衛軍'}).getAttribute('data-portrait'),'imperial-guard');
         await mode.selectOption('magic');
@@ -2073,7 +2073,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await planSpl.inputValue(),'90');
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'16102');
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,450');
-        await p.getByLabel('面板 MATK',{exact:true}).clear();
+        await p.getByLabel('面板 MATK 前段',{exact:true}).clear();
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'526');
         assert.equal(await p.locator('#damageMatkEstimate').textContent(),'配點素質 MATK 526');
         assert.notEqual(await after.textContent(),'—');
@@ -2087,7 +2087,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="traitMatk"]').textContent(),'526');
         await traitMatk.fill(manualTraitMatk);
         await formulaMode.selectOption('panel');
-        await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
+        await p.getByLabel('面板 MATK 前段',{exact:true}).fill('1000');
         assert.equal(await total.locator('[data-bonus-key="smatk"]').textContent(),'34');
         assert.equal(await total.locator('[data-bonus-key="crate"]').textContent(),'2');
         assert.equal(await p.locator('#damageTraitValues [data-bonus-key="RES"]').textContent(),'8');
@@ -2540,9 +2540,22 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'14');
         const baseSpl=Number(await p.locator('#damagePlan-SPL').inputValue());
         assert.match(await p.locator('#damagePlanEffective-SPL').textContent(),new RegExp('含加成 '+(baseSpl+14)+'（'));
-        const matk=p.getByLabel('面板 MATK',{exact:true});
+        const matk=p.getByLabel('面板 MATK 前段',{exact:true});
         await matk.fill('1000');
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'實際 MATK 1,240');
+        const matkRear=p.getByLabel('面板 MATK 後段',{exact:true});
+        const attackTotal=total.locator('[data-bonus-key="attack"]');
+        const readHit=async()=>Number((await p.locator('#damageBefore').textContent()).replaceAll(',',''));
+        await matkRear.fill('0');
+        assert.equal(await attackTotal.textContent(),'1,000');
+        const singlePartHit=await readHit();
+        assert.ok(singlePartHit>0);
+        await matkRear.fill('1000');
+        assert.equal(await p.locator('#damageMatkSum').textContent(),'2,000');
+        assert.equal(await attackTotal.textContent(),'2,000','the game panel already contains the flat MATK bonus');
+        assert.ok(Math.abs(await readHit()-2*singlePartHit)<.04);
+        assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_damage_loadout')).damageMatkRear),'1000');
+        await matkRear.clear();
         await matk.clear();
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 MATK +240');
         const gearToggle=p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true});
@@ -2598,6 +2611,15 @@ const server=http.createServer((req,res)=>{
         assert.equal(await applied('POW').textContent(),'+12');
         assert.equal(await applied('atk').textContent(),'+150');
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 ATK +150');
+        const atk=p.getByLabel('面板 ATK 前段',{exact:true});
+        const atkRear=p.getByLabel('面板 ATK 後段',{exact:true});
+        await atk.fill('800');
+        await atkRear.fill('500');
+        assert.equal(await p.locator('#damageAtkSum').textContent(),'1,300');
+        assert.equal(await attackTotal.textContent(),'1,300','the game panel already contains the flat ATK bonus');
+        assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_damage_loadout')).damageAtkRear),'500');
+        await atkRear.clear();
+        await atk.clear();
 
         await p.locator('#damageAttackArea').selectOption('area');
         await presetStage.selectOption('5');
@@ -2949,7 +2971,7 @@ const server=http.createServer((req,res)=>{
         await mode.selectOption('magic');
         await formulaMode.selectOption('panel');
         await p.locator('#damageReduction').selectOption('0');
-        await p.getByLabel('面板 MATK',{exact:true}).fill('1000');
+        await p.getByLabel('面板 MATK 前段',{exact:true}).fill('1000');
         await p.getByText('無詠唱、冷卻與 DPS',{exact:true}).click();
         const cooldown=p.locator('#damageBaseCooldown');
         await cooldown.fill('0');
