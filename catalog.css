@@ -235,6 +235,7 @@ body .catalog-app .atlas-directory-link:hover {
 }
 .atlas-directory-link h2 { margin: 0 0 8px; font-size: 1.35rem; }
 .atlas-directory-link p { margin: 0; line-height: 1.65; }
+.catalog-card--equipment .catalog-notpicked { color: #4d6676; }
 body[data-equipment-atlas] #catalogWeaponSeries button[aria-pressed="true"] {
   background: #dcebe4 !important;
   border-color: #799b90 !important;
