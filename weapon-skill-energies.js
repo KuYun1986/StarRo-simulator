@@ -23,6 +23,19 @@ const STARRO_WEAPON_ENERGIES = (() => {
   ].map(skill=>'悔恨能量('+skill+')');
 
   const labels = {'善惡':moral,'神話':mythic,'懺悔':penitent};
+  const documented = {
+    '善惡能量(神秘幻滅)': {
+      id:'68138',balanceGrade:'S',
+      effects:[
+        ['神秘幻滅傷害',20,'%',{skills:['神秘幻滅']}],
+        ['神秘幻滅傷害',10,'%',{step:4,skills:['神秘幻滅']}],
+        ['神秘幻滅傷害',20,'%',{min:13,skills:['神秘幻滅']}],
+        ['技能冷卻時間減少',2.5,'秒',{min:15,skills:['神秘幻滅']}],
+        ['神秘幻滅傷害',30,'%',{min:17,skills:['神秘幻滅']}],
+        ['爆擊最終傷害',10,'%',{min:20,grade:'SS'}]
+      ]
+    }
+  };
   const compact = name=>name.normalize('NFKC').replace(/[\s：:]/g,'');
   // Additional energy names with a known job that have no entry in the damage calculator's skill menu.
   const extraJobSkills = new Map([
@@ -59,7 +72,7 @@ const STARRO_WEAPON_ENERGIES = (() => {
     const skills = new Set([...skillNames,...(extraJobSkills.get(job)||[])].map(compact));
     return labels[family].filter(label=>skillsByLabel.get(label).some(skill=>skills.has(skill)));
   }
-  return {labels,matches,available,forJob};
+  return {labels,documented,matches,available,forJob};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = STARRO_WEAPON_ENERGIES;

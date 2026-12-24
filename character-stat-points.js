@@ -9,7 +9,7 @@
 
   function bounds(key){
     if(key==='level')return {min:1,max:maxLevel,initial:maxLevel};
-    return basic.includes(key) ? {min:1,max:130,initial:1} : {min:0,max:110,initial:0};
+    return basic.includes(key) ? {min:1,max:130,initial:1} : {min:0,max:120,initial:0};
   }
 
   function numeric(value,initial){

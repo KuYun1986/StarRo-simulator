@@ -22,24 +22,24 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=thro-jro-cards"></script>
-  <script defer src="damage-point-buffs.js?v=tech-discount"></script>
+  <script defer src="damage-loadout-effects.js?v=npc-buffs"></script>
+  <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=thro-extended-job-cards"></script>
+  <script defer src="front-gear-reference.js?v=mystery-illusion"></script>
   <script defer src="damage-weapon-reference.js?v=penitent-sword-mace"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
-  <script defer src="character-stat-points.js?v=recommended-stats"></script>
+  <script defer src="character-stat-points.js?v=trait120"></script>
   <script defer src="damage-recommended-loadouts.js?v=guyun-shoe-mapping"></script>
   <script defer src="equipment-search.js?v=damage-head-options"></script>
-  <script defer src="weapon-skill-energies.js?v=job-energy"></script>
+  <script defer src="weapon-skill-energies.js?v=mystery-illusion"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=guyun-shoes-headgear"></script>
-  <script defer src="skill-multipliers.js?v=life-cycle-boots"></script>
+  <script defer src="damage-calculator.js?v=mystery-illusion"></script>
+  <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -73,14 +73,14 @@
     <a class="damage-compare-link" id="damageCompareTopLink" href="#damageEquipmentComparison">裝備比較</a>
 
     <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle"
-      data-compact data-default-job="禁咒魔導士" data-default-skill="毀滅彗星">
+      data-compact data-default-job="禁咒魔導士" data-default-skill="神秘幻滅">
       <h2 id="damageSkillTitle">選擇技能</h2>
       <div id="skillMultiplierControls"></div>
     </section>
 
     <section class="damage-character-plan" id="damageCharacterStats" aria-labelledby="damageCharacterPlanHeading">
         <h3 id="damageCharacterPlanHeading">角色素質模擬（Lv.1～285）</h3>
-        <p class="tiny">配點與技能區共用。開啟套用後，配點會帶入技能倍率、四轉衍生面板和傷害試算。 <a href="skills.html#characterCalcDetails">技能區素質計算機</a></p>
+        <p class="tiny">技能倍率使用這裡的配點。勾選「套用角色配點」後，配點也會帶入四轉衍生面板和測傷。 <a href="skills.html#characterCalcDetails">技能區素質計算機</a></p>
         <div class="damage-fields" id="damagePlanLevel"></div>
         <fieldset class="damage-plan-group">
           <legend>基本素質</legend>
@@ -118,7 +118,7 @@
             <option value="1">一階</option>
             <option value="2">二階</option>
             <option value="3">三階</option>
-            <option value="4">四階</option>
+            <option value="4" selected>四階</option>
             <option value="5">五階</option>
           </select>
         </label>
@@ -262,7 +262,7 @@
                 <input id="damageCastInt" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
               </label>
             </div>
-            <p class="tiny">請填未含本站另計的裝備與收藏素質。留空時沿用六段 DEX 和技能 INT。</p>
+            <p class="tiny">請填未含本站另計的裝備與收藏素質。留空時使用上方配點或已填的六段 DEX。</p>
           </div>
           <label>目前技能的基礎冷卻（秒）
             <input id="damageBaseCooldown" type="number" min="0" step="0.001" inputmode="decimal">
@@ -304,6 +304,8 @@
         </details>
         <details class="damage-plan-group" id="damageSupportSkills">
           <summary>輔助技能</summary>
+          <label><input id="damageUseNpcBuffs" type="checkbox" data-damage-persist> 套用繁星輔助 NPC</label>
+          <p class="tiny">同時套用風之步、加速術、天使之賜福、神威祈福、犧牲祈福、聖母之頌歌及天使之障壁。技能等級依 Renewal 參考值，同名效果取較高等級。</p>
           <div class="damage-support-grid" id="damageSupportOptions"></div>
           <p class="tiny">慈悲術、純白百合花按基礎技能 Lv.10 和施術者 Job 試算。布萊奇之詩與刺客的黃昏擇一，搖擺舞先採技能等級的攻速效果。<a href="https://github.com/rathena/rathena/tree/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills" target="_blank" rel="noopener">Renewal 技能資料</a></p>
           <p class="tiny" id="damageSupportStatus" role="status"></p>

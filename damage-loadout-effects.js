@@ -50,7 +50,7 @@ const StarroDamageLoadout = (() => {
 
   const supportBonuses = [
     ['CRI',''],['HIT',''],['HIT','%'],['FLEE',''],['ASPD',''],['ASPD','%'],['DEF',''],['DEF','%'],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],
-    ['技能 SP 消耗','%'],['攻擊後延遲','%'],['技能後延遲','%'],
+    ['技能 SP 消耗','%'],['SP自然恢復速度','%'],['攻擊後延遲','%'],['技能後延遲','%'],
     ['變動詠唱','%'],['固定詠唱','秒'],['固定詠唱','%'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
     ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%'],
     ['部分恢復道具的 HP 恢復效果','%'],
@@ -198,6 +198,8 @@ const StarroDamageLoadout = (() => {
     };
   }
 
+  const npcBuffLevels = {windWalk:10,increaseAgi:10,blessing:10,impositio:5,suffragium:3,magnificat:5,angelus:10};
+
   function battleBuffs({potion,feast,rice,juice,candy,speedPotion,feastStats=6,skills={},stats={},vipEffects=[],pointEffects=[],researchEffects=[]}){
     const effects = [...vipEffects,...pointEffects,...researchEffects];
     const add = (source,rows) => effects.push(...rows.map(([name,value,unit=''])=>({source,name,value,unit})));
@@ -209,12 +211,21 @@ const StarroDamageLoadout = (() => {
     const potions = {concentration:['集中藥水',4],awakening:['覺醒藥水',6],berserk:['菠色克藥水',9]};
     const speed = potions[speedPotion];
     if(speed)add(speed[0],[['攻速藥水係數',speed[1]]]);
-    const {clementia,canto,blessing,increaseAgi,sacrament,suffragium,focus,bragi,sunset,swing} = skills;
+    const {clementia,canto,blessing,increaseAgi,sacrament,suffragium,focus,bragi,sunset,swing,windWalk,impositio,magnificat,angelus} = skills;
     const bless = clementia ? 10+Math.floor(clementia/10) : blessing;
     if(bless)add(clementia?'慈悲術':'天使之賜福',[['STR',bless],['DEX',bless],['INT',bless],['HIT',2*bless]]);
     const agiBuff = Math.max(canto?10+Math.floor(canto/10):0,increaseAgi||0,candy?5:0);
     if(agiBuff)add(canto?'純白百合花':agiBuff===increaseAgi?'加速術':'爪哇糖',
       [['AGI',agiBuff+2],['攻擊後延遲',-agiBuff,'%']]);
+    if(windWalk)add('風之步',[['FLEE',Math.ceil(windWalk/2)],['移動速度提升',null]]);
+    if(impositio)add('神威祈福',[['ATK',5*impositio],['MATK',5*impositio]]);
+    if(magnificat)add('聖母之頌歌',[['SP自然恢復速度',100,'%']]);
+    if(angelus){
+      const vit = stats.VIT+effects.reduce((sum,effect)=>
+        ['全屬性','VIT'].includes(effect.name) && effect.unit!== '%' ? sum+effect.value : sum,0);
+      const defense = Number.isFinite(vit) ? Math.floor(Math.floor(vit/2)*angelus/20) : null;
+      add('天使之障壁',[['DEF',defense],['MHP',50*angelus]]);
+    }
     if(candy && (speed || agiBuff>5)){
       add('爪哇糖',[[agiBuff>5?'加速效果共用，採較高級效果':'攻速藥水效果由目前藥水覆蓋',null]]);
     }
@@ -451,7 +462,7 @@ const StarroDamageLoadout = (() => {
 
   const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
 
-  return {evaluateEffects,vipTiers,vipBenefits,battleBuffs,buffedAspd,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
+  return {evaluateEffects,vipTiers,vipBenefits,npcBuffLevels,battleBuffs,buffedAspd,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
     shadowGrades,shadowCollectionEffects,huajinEquipmentEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
     ur2Stones,ur2StoneEffect,supportBonuses,attackElements,attackElementBonusTerms,elementMatchup};
 })();
