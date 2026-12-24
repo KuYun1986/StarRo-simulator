@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=battle-buffs">
+  <link rel="stylesheet" href="damage.css?v=point-buffs">
   <script defer src="starro-global-navigation.js?v=20261223-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -22,7 +22,8 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=vip-bonuses"></script>
+  <script defer src="damage-loadout-effects.js?v=point-buffs"></script>
+  <script defer src="damage-point-buffs.js?v=1"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
   <script defer src="front-gear-reference.js?v=headgear-sets"></script>
@@ -34,7 +35,7 @@
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=vip-bonuses"></script>
+  <script defer src="damage-calculator.js?v=point-buffs"></script>
   <script defer src="skill-multipliers.js?v=skill-cooldown-presets"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -269,6 +270,16 @@
             <p class="tiny" id="damageVipBuffs"></p>
             <p class="tiny">請在 <a href="#damageSupportSkills">輔助技能</a> 勾選實際施放的 Buff 與等級。</p>
           </div>
+        </details>
+        <details class="damage-plan-group" id="damagePointBuffs">
+          <summary>右上角 Buff 積分</summary>
+          <div class="damage-preset-controls">
+            <label>每次可用積分<input id="damagePointBudget" type="number" min="0" step="1" value="300" inputmode="numeric" data-damage-persist></label>
+            <button id="damageApplyPointPreset" type="button">套用表內 7 項</button>
+          </div>
+          <p class="tiny" id="damagePointBuffStatus" role="status"></p>
+          <p class="tiny">依已勾選的 VIP 核對資格。消耗待補的技能可填入已確認的積分。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
+          <div id="damagePointBuffOptions"></div>
         </details>
         <div class="damage-result" role="status">
           <span>減傷後單下傷害</span>

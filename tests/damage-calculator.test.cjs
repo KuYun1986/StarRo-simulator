@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
+const pointBuffs = require('../damage-point-buffs.js');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
@@ -77,6 +78,35 @@ test('VIP tiers stack combat stats without multiplying shared service limits',()
   assert.equal(withoutDiamond.atk,0);
   assert.equal(withoutDiamond.refine,0);
   assert.equal(withoutDiamond.quests,2);
+});
+
+test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',()=>{
+  const byName = new Map(pointBuffs.entries.map(entry=>[entry.name,entry]));
+  const choose = names=>new Map(names.map(name=>[byName.get(name).id,null]));
+  const vip = new Set(['copper','silver','gold']);
+  const preset = pointBuffs.selection({selected:choose(pointBuffs.preset),vip});
+  assert.equal(pointBuffs.entries.length,59);
+  assert.equal(preset.budget,300);
+  assert.equal(preset.spent,225);
+  assert.equal(preset.active.length,7);
+  const magic = evaluateEffects(preset.effects,{mode:'magic',element:'neutral'});
+  assert.equal(collectionSimulation.statBonus('MHP%',magic.skill),37);
+  assert.equal(magic.panel.get('elementMagic'),100);
+  assert.equal(magic.panel.get('element'),20);
+  const physical = evaluateEffects(preset.effects,{mode:'physical',element:'dark'});
+  assert.equal(physical.panel.get('patk'),25);
+  assert.equal(physical.panel.get('range'),100);
+  assert.equal(physical.panel.get('crit'),20);
+  assert.equal(physical.panel.has('element'),false);
+  assert.equal(pointBuffs.selection({selected:choose(pointBuffs.preset),vip:new Set(['gold'])}).spent,170);
+  assert.deepEqual(pointBuffs.selection({budget:224,selected:choose(pointBuffs.preset),vip}).effects,[]);
+  const partial = choose(['心神凝聚','鮪魚派對','祝福讚歌']);
+  const zero = pointBuffs.selection({selected:partial,vip:new Set(['diamond'])});
+  assert.deepEqual(zero.levels,{focus:10});
+  assert.equal(zero.spent,0);
+  assert.equal(zero.active.length,2);
+  partial.set(byName.get('鮪魚派對').id,25);
+  assert.equal(pointBuffs.selection({selected:partial,vip}).spent,25);
 });
 
 test('Renewal cooldown distinguishes zero, unknown and rank-dependent values',()=>{

@@ -101,6 +101,10 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 }
 .damage-support-grid { display: grid; gap: 6px; }
 .damage-support-grid > div { display: grid; grid-template-columns: 1fr minmax(70px, 38%); gap: 8px; align-items: end; }
+.damage-point-buff { border-top: 1px solid #c6d8df; padding-block: 5px; }
+.damage-point-buff > label:first-child { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.damage-point-buff p { margin: 0 0 5px; }
+.damage-point-buff input[type=number] { max-width: 8rem; }
 .damage-slots > label, :is(.damage-front-slot,.damage-shadow-slot) > label,
 :is(#damagePetSelectField,#damagePetLevelField) > label { display: grid; grid-template-columns: minmax(65px,max-content) minmax(0,1fr); align-items: center; gap: 8px; font-size: .9rem; }
 .damage-page :is(input, select):not([type=checkbox]) {
