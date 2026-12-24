@@ -34,6 +34,7 @@ const StarroDamageLoadout = (() => {
   register(['遠距離攻擊增加%','遠距離物理傷害%','遠距離物理攻擊%','UR服飾魔法書(遠攻)%'],'range','physical','遠距離');
   register(['近距離物理傷害增加%','近距離物理傷害%','近距離物理攻擊%','UR服飾魔法書(近攻)%'],'range','physical','近距離');
   register(['近/遠距離物理傷害%'],'range','physical');
+  register(['武器攻擊力%'],'weaponAtkPercent','physical');
   register(['全屬性魔法傷害增加%','全屬性魔法攻擊力%','全屬性魔法傷害%','全屬性魔法攻擊%','UR服飾魔法書(元素魔法)%'],'elementMagic','magic');
   register(['屬性魔物物理%'],'element','physical');
   register(['屬性魔物魔法%'],'element','magic');
@@ -48,7 +49,7 @@ const StarroDamageLoadout = (() => {
   register(['在魔物背後物理攻擊時最終傷害%'],'backFinal','physical','背面');
 
   const supportBonuses = [
-    ['CRI',''],['HIT',''],['HIT','%'],['ASPD',''],['ASPD','%'],['DEF',''],['DEF','%'],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],
+    ['CRI',''],['HIT',''],['HIT','%'],['FLEE',''],['ASPD',''],['ASPD','%'],['DEF',''],['DEF','%'],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],
     ['技能 SP 消耗','%'],['攻擊後延遲','%'],['技能後延遲','%'],
     ['變動詠唱','%'],['固定詠唱','秒'],['固定詠唱','%'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
     ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%'],
