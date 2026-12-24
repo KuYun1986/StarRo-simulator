@@ -147,9 +147,14 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     family:'奧林', enchants:['68991','69000'],
     alternatives:'披肩卡選升級職業卡。'
   });
-  const fallenBoots = gear('(IRO)墮落的呻吟', '69393', {family:'墮落', cards:[fallen], enchants:['魔力 Lv.5','覺醒暴走魔法']});
-  const dragonBoots = gear('(IRO)傳奇龍靴', '470345', {
-    family:'龍靴', cards:[card('300729', '超越皮里恩卡片')], enchants:['覺醒餓熊','鬥志'],
+  function recommendedBoots(family,options){
+    const {defaultIds,boots} = STARRO_DAMAGE_SHOE_ENCHANTS;
+    const id = defaultIds[family];
+    return gear(boots[id][0],id,{family,...options});
+  }
+  const fallenBoots = recommendedBoots('墮落',{cards:[fallen],enchants:['魔力 Lv.5','69442']});
+  const dragonBoots = recommendedBoots('龍靴',{
+    cards:[card('300729', '超越皮里恩卡片')], enchants:['69439','鬥志'],
     alternatives:'遠距可改名弓。'
   });
   const suse = gear('(JRO)覺醒的蘇斯護身符', '490953');
@@ -241,7 +246,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '鎧甲':{...dragonPhysical,...ss20,enchants:['4996','310735','310685'],alternatives:'可按攻擊距離選名弓星雲。'},
     '武器':{...moralPhysicalWeapon,cards:physical1['武器'].cards,alternatives:physical1['武器'].alternatives},
     '披肩':{...lifePhysical,enchants:['67997','67999','312638']},
-    '鞋子':gear('時光超越靴-LT','',{...graded(20,'A'),family:'超越',enchants:['闇答以上','幸運日'],cards:[morroc],alternatives:'可選餓熊。'}),
+    '鞋子':recommendedBoots('超越',{...graded(20,'A'),enchants:['闇答以上','幸運日'],cards:[morroc],alternatives:'可選餓熊。'}),
     '飾品右':physical2['飾品右'],
     '飾品左':gear('時光超越者之戒-LT','',{cards:physicAccessoryCards.slice(0,1),alternatives:'雙飾品搭配夢羅克套卡。'})
   };

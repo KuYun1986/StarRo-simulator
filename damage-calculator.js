@@ -316,6 +316,10 @@
   const weaponReference = STARRO_DAMAGE_WEAPONS;
   const weaponFamilies = new Map();
   const shoeEnchants = STARRO_DAMAGE_SHOE_ENCHANTS;
+  const namedBoots = new Set(['萬神','龍靴','墮落']);
+  const headgearPresets = STARRO_DAMAGE_HEADGEAR_PRESETS;
+  const lowerHeadgearSets = Object.values(headgearPresets).map(({lower})=>lower.id);
+  const lowerHeadgearChoices = ['420569',...lowerHeadgearSets];
   const lifeCapeSeasonEnchants = {'480349':'312578','480350':'312598','480351':'312618','480352':'312638'};
   const frontReference = {
     ...STARRO_FRONT_REFERENCE,
@@ -378,7 +382,6 @@
   const recommendations = STARRO_RECOMMENDED_LOADOUTS;
   const guideItems = new Map(Object.values(recommendations).flat().flatMap(({front}) =>
     Object.values(front).map(item => [item.name,item])));
-  const headgearPresets = STARRO_DAMAGE_HEADGEAR_PRESETS;
   for(const {head,lower,other={}} of Object.values(headgearPresets)){
     for(const item of [head,lower,...Object.values(other)])guideItems.set(item.name,item);
   }
@@ -591,13 +594,13 @@
 
   function frontItemId({name,equipment,variant,catalogId}){
     const guide = guideItems.get(equipment.value);
+    const shoe = name==='鞋子' && shoeEnchants.familyFor(equipment.value);
+    if(shoe)return shoeEnchants.defaultIds[shoe];
     if(variant && (Object.hasOwn(frontReference.families,equipment.value) ||
       (name==='鞋子' && equipment.value.startsWith(lifeCycle.family)))){
       return variant.value;
     }
-    const id = variant?.value || catalogId.value || guide?.id ||
-      lifeCycle.accessoryId(name,equipment.value) ||
-      (name==='鞋子' ? shoeEnchants.defaultIds[guide?.family || equipment.value] : '');
+    const id = variant?.value || catalogId.value || guide?.id || lifeCycle.accessoryId(name,equipment.value) || '';
     const accessory = lifeCycle.accessories[id];
     return accessory && accessory.slot!==name ? '' : id;
   }
@@ -616,9 +619,7 @@
   }
 
   function shoeFamily(row){
-    const name = row.equipment.value;
-    const family = guideItems.get(name)?.family || shoeEnchants.itemFamilies[frontItemId(row)] || name;
-    return shoeEnchants.families.has(family) ? family : '';
+    return shoeEnchants.familyFor(row.equipment.value,frontItemId(row)) || '';
   }
 
   function showFrontCard(row){
@@ -705,7 +706,7 @@
     summary.textContent = name+'附魔與卡片';
     group.append(summary);
     const supportsVariants = ['頭上','頭下','鎧甲','武器','披肩','鞋子'].includes(name);
-    const variant = supportsVariants ? selectField(group,'frontVariant'+index,name+'裝備型號',[]) : null;
+    const variant = supportsVariants ? selectField(name==='頭下' ? parent : group,'frontVariant'+index,name+'裝備型號',[]) : null;
     const info = document.createElement('p');
     info.className = 'tiny';
     info.hidden = true;
@@ -917,8 +918,10 @@
       ? ids.find(id=>id===equipment.trim() || frontReference.gear[id][0]===equipment.trim())
       : lifeBoot ? ids.find(id=>lifeCycle.boots[id].label===equipment.trim()) : '');
     const desired = previous || typedId;
-    const chosen = ids.includes(desired) ? desired : ids.length===1 ? ids[0] : '';
-    return {family,ids,job,chosen,lifeBoot,conviction,weapon:name==='武器' && hasFamily};
+    const choices = name!=='頭下' ? ids : ids.includes(desired) && !lowerHeadgearChoices.includes(desired)
+      ? [...lowerHeadgearChoices,desired] : lowerHeadgearChoices;
+    const chosen = choices.includes(desired) ? desired : choices.length===1 ? choices[0] : '';
+    return {family,ids:choices,job,chosen,lifeBoot,conviction,weapon:name==='武器' && hasFamily};
   }
 
   function refreshFrontProfile(row,preserve={}){
@@ -944,12 +947,27 @@
         setShoeEnchantOptions(select,family,hole,previous);
       }
     }
-    const {family,ids,job,chosen,lifeBoot,conviction,weapon} = frontModel(name,equipment.value,preserve[variant?.id]);
+    const previous = preserve[variant?.id] || (name==='頭下' ? catalogId.value : '');
+    const {family,ids,job,chosen,lifeBoot,conviction,weapon} = frontModel(name,equipment.value,previous);
     if(variant){
       const placeholder = lifeBoot ? (ids.length ? '選擇戰靴 I 或 II' : '目前職業無生命循環戰靴')
         : conviction ? (ids.length ? '選擇信念頭 I 或 II' : '目前職業無已核對的信念頭')
         : weapon ? (ids.length ? '選擇'+job+'的武器' : '目前職業無已核對武器') : '選擇裝備型號';
       frontOptions(variant,placeholder,ids,frontReference.gear,chosen,frontReference.capeUsage);
+      if(name==='頭下'){
+        const sets = document.createElement('optgroup');
+        sets.label = '頭中下套組';
+        for(const id of lowerHeadgearSets)sets.append(variant.querySelector('option[value="'+id+'"]'));
+        variant.append(sets);
+        if(chosen && !lowerHeadgearChoices.includes(chosen)){
+          const current = variant.querySelector('option[value="'+chosen+'"]');
+          current.textContent = '目前裝備｜'+current.textContent;
+          variant.append(current);
+        }else if(!chosen && catalogId.value){
+          variant.add(new Option('目前裝備｜'+equipment.value,catalogId.value));
+        }
+        variant.value = chosen || catalogId.value;
+      }
       if(lifeBoot)for(const id of ids){
         const boot = lifeCycle.boots[id];
         variant.querySelector('option[value="'+id+'"]').textContent = boot.version+'｜'+boot.skill;
@@ -1340,8 +1358,13 @@
     const parent = addEquipmentCard('damageFrontSlots',text,text,'damage-front-slot');
     const id = text==='護身符' ? 'frontTalisman' : 'frontSlot'+index;
     const equipment = frontEquipmentChoices[text];
-    if(equipment){
-      const select = selectField(parent,id,text==='鎧甲'?'衣服（鎧甲）':text,[['未選擇',''],...equipment.map(name=>[name,name])]);
+    if(text==='頭下'){
+      const input = persistable(document.createElement('input'),id);
+      input.type = 'hidden';
+      parent.append(input);
+    }else if(equipment){
+      const options = equipment.map(name=>[text==='鞋子' && namedBoots.has(name) ? shoeEnchants.boots[shoeEnchants.defaultIds[name]][0] : name,name]);
+      const select = selectField(parent,id,text==='鎧甲'?'衣服（鎧甲）':text,[['未選擇',''],...options]);
       select.setAttribute('aria-label','正面裝 '+text);
       select.dataset.frontEquipment = '';
     }else slot(parent,id,text,'正面裝');
@@ -1662,6 +1685,8 @@
         values = {...values,frontSlot0:convictionFamily,frontVariant0:id,frontCatalogId0:''};
       }
     }
+    const knownBoots = shoeEnchants.familyFor(values?.frontSlot7,values?.frontVariant7 || values?.frontCatalogId7);
+    if(knownBoots)values = {...values,frontSlot7:knownBoots,frontVariant7:'',frontCatalogId7:''};
     const oldBadge = lifeCycle.accessoryId('飾品左',values?.frontCatalogId9 || guideItems.get(values?.frontSlot9)?.id || values?.frontSlot9);
     const oldStar = oldBadge==='490485' ? '星際咒術徽章' : oldBadge==='490486' ? '星際創造徽章' : '';
     if(oldStar && values.frontSlot8==='星際徽章'){
@@ -1858,7 +1883,7 @@
       const {name,id,refine,grade,cards=[],alternatives} = item;
       return [
         slot+'｜'+(refine ? '+'+refine+' ('+grade+') ' : '')+name+(id ? ' #'+id : ''),
-        ...recommendedEnchants(item).map(entry => frontReference.enchants[entry]?.[0] || entry+'（待確認）'),
+        ...recommendedEnchants(item).map(entry => frontReference.enchants[entry]?.[0] || shoeEnchants.enchants[entry]?.label || entry+'（待確認）'),
         ...cards.map(card => card.name+' #'+card.id),
         alternatives
       ].filter(Boolean).join(' ・ ');
@@ -1928,7 +1953,8 @@
       const compatibleHeads = item?.family===convictionFamily ? frontReference.convictionByJob[equipmentJob()] || [] : [];
       const currentHead = compatibleHeads.includes(variant?.value) ? variant.value : '';
       const itemId = currentHead || item?.id || kaisarModel;
-      values[equipment.id] = familyHasVariants ? item.family : item?.name || '';
+      const knownBoots = name==='鞋子' && shoeEnchants.itemFamilies[itemId];
+      values[equipment.id] = knownBoots || (familyHasVariants ? item.family : item?.name || '');
       values[catalogId.id] = '';
       if(index<frontSlots.length){
         values['damageRefine'+index] = item?.refine ? String(item.refine) : '';
@@ -2811,6 +2837,7 @@
   }
 
   function comparisonItems(row){
+    if(row.name==='頭下')return lowerHeadgearChoices;
     const families = frontEquipmentChoices[row.name] ?? [row.name];
     const ids = families.flatMap(family=>frontModel(row.name,family,'').ids);
     if(row.name==='鞋子')ids.push(...Object.keys(shoeEnchants.itemFamilies));
@@ -3383,6 +3410,12 @@
       refreshFrontCards();
       if((profile.variant || profile.talismanSettings || profile.name==='鞋子') && profile.equipment.value)profile.group.open = true;
     }else if(profile && event.target===profile.variant){
+      if(profile.name==='頭下'){
+        profile.equipment.value = frontReference.gear[profile.variant.value]?.[0] || '';
+        profile.catalogId.value = '';
+        profile.guideEnchants.value = '';
+        if(profile.variant.value)profile.group.open = true;
+      }
       refreshFrontProfile(profile,{[profile.variant.id]:profile.variant.value});
       refreshFrontCards();
     }else if(profile){
@@ -3425,8 +3458,9 @@
         row.equipment.value = '+10 '+item.name+(item.id ? ' (#'+item.id+')' : '');
         row.equipment.dispatchEvent(new Event('input',{bubbles:true}));
       }else{
-        const family = row.variant && row.equipment.tagName==='SELECT' &&
-          Object.entries(frontReference.families).find(([family,ids])=>ids.includes(item.id) && [...row.equipment.options].some(option=>option.value===family))?.[0];
+        const knownBoots = row.name==='鞋子' && shoeEnchants.itemFamilies[item.id];
+        const family = knownBoots || (row.variant && row.equipment.tagName==='SELECT' &&
+          Object.entries(frontReference.families).find(([family,ids])=>ids.includes(item.id) && [...row.equipment.options].some(option=>option.value===family))?.[0]);
         if(family && row.name==='武器' && !weaponReference.byJob[selectedSkill.job || skillCalculator.dataset.defaultJob]?.[family]?.includes(item.id)){
           status.textContent = '請先選擇可裝備此武器的職業。';
           return;
