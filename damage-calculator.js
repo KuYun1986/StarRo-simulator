@@ -837,7 +837,11 @@
         const sourceOptions = frontEnchantOptions(itemId,hole);
         const faithOptions = variant.value==='400401' ? frontReference.faithHeadEnchantCaps[hole] : undefined;
         const options = faithOptions ?? sourceOptions;
-        const levels = item ? (serverEnchantLevels[family]?.[hole] || []) : [];
+        const weaponEnergies = name==='武器' && hole===4 ? STARRO_WEAPON_ENERGIES.labels[family] : null;
+        let levels = item ? serverEnchantLevels[family]?.[hole] || [] : [];
+        if(levels.length && weaponEnergies && selectedSkill.job && skillCalculator.jobSkillNames){
+          levels = STARRO_WEAPON_ENERGIES.forJob(family,selectedSkill.job,skillCalculator.jobSkillNames(selectedSkill.job));
+        }
         frontOptions(select,'未附魔',options,frontReference.enchants);
         if(family==='善惡' && hole===3){
           for(const option of select.options){
@@ -845,20 +849,24 @@
           }
         }
         for(const level of levels){
-          const energy = name==='武器' && hole===4 && STARRO_WEAPON_ENERGIES.labels[family]?.includes(level);
-          select.add(new Option(level+(energy?'':'（繁星效果待確認）'),'server:'+level));
+          select.add(new Option(level+(weaponEnergies?'':'（繁星效果待確認）'),'server:'+level));
         }
         const previous = preserve[select.id] || (pending ? takeRecommendedEnchant(itemId,hole,pending) : '');
-        const hasLegacy = previous && !options.includes(previous) &&
+        const legacyEnergy = item && previous.startsWith('server:') && weaponEnergies?.includes(previous.slice(7)) && !levels.includes(previous.slice(7));
+        const legacyEnchant = previous && !options.includes(previous) &&
           (faithOptions ? sourceOptions : frontEnchantOptions(itemId,hole,true)).includes(previous);
-        if(hasLegacy){
-          const legacy = new Option(frontReference.enchants[previous][0]+'（原有設定）',previous);
+        if(legacyEnergy || legacyEnchant){
+          const label = legacyEnergy ? previous.slice(7) : frontReference.enchants[previous][0];
+          const legacy = new Option(label+'（原有設定）',previous);
           legacy.disabled = true;
           legacy.dataset.legacyFrontEnchant = '';
           select.add(legacy);
         }
         select.value = [...select.options].some(option => option.value===previous) ? previous : '';
-        select.parentElement.hidden = !options.length && !levels.length && !hasLegacy;
+        const noKnownEnergy = Boolean(item && weaponEnergies && select.options.length===1);
+        if(noKnownEnergy)select.options[0].textContent = '此職業尚無已核對的能量';
+        select.disabled = noKnownEnergy;
+        select.parentElement.hidden = !noKnownEnergy && select.options.length===1;
       }
       if(pending)guideEnchants.value = [...pending].join('、');
     }

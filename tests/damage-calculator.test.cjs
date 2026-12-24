@@ -181,6 +181,18 @@ test('weapon energies are matched by the selected skill across the three weapon 
   assert.equal(weaponEnergies.matches('','冰刃斬'),false);
 });
 
+test('weapon energy options follow the job roster without broadening skill balance matches',()=>{
+  assert.deepEqual(weaponEnergies.forJob('善惡','禁咒魔導士',['冰刃斬','毀滅彗星']),[
+    '善惡能量(冰刃斬)','善惡能量(毀滅彗星)'
+  ]);
+  assert.deepEqual(weaponEnergies.forJob('善惡','樞機主教',['聖光打擊(錘)','聖光打擊(書)']),[
+    '善惡能量(聖光打擊-自詠)','善惡能量(聖光打擊)','善惡能量(神聖花雨)'
+  ]);
+  assert.deepEqual(weaponEnergies.forJob('樞機主教','樞機主教',['聖光打擊(錘)']),[]);
+  assert.deepEqual(weaponEnergies.forJob('懺悔','阿莉緹亞',['雷霆召喚','大地尖刺']),[]);
+  assert.equal(weaponEnergies.matches('善惡能量(聖光打擊-自詠)','聖光打擊(錘)'),false);
+});
+
 test('Huajin pieces accumulate their verified refinement bonuses', () => {
   const values = (id,refine) => huajinEquipmentEffects(id,refine).effects.map(({name,unit,value})=>[name+unit,value]);
   assert.deepEqual(values('1270017',6),[['MHP',1200]]);

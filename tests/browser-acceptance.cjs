@@ -1973,12 +1973,13 @@ const server=http.createServer((req,res)=>{
         await weaponModels.selectOption('640037');
         const thirdWeaponEnchant=p.getByLabel('武器第 3 洞附魔',{exact:true});
         const fourthWeaponEnchant=p.getByLabel('武器第 4 洞附魔',{exact:true});
+        const energyOptions=()=>fourthWeaponEnchant.locator('option[value^="server:"]:not(:disabled)').allTextContents();
         assert.equal(await thirdWeaponEnchant.inputValue(),'68107');
         let weaponEffects=await p.locator('#damageLoadoutEffects').textContent();
         assert.match(weaponEffects,/惡意之石 Lv\.5・MATK \+125/);
         assert.match(weaponEffects,/惡意之石 Lv\.5 B 級・S\.MATK \+25/);
         assert.match(weaponEffects,/惡意之石 Lv\.5 SS 級・魔法終傷 \+5%（已套用）/);
-        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),81);
+        assert.deepEqual(await energyOptions(),['善惡能量(冰刃斬)','善惡能量(豔紅魔矢)','善惡能量(毀滅彗星)','善惡能量(神秘幻滅)']);
         await fourthWeaponEnchant.selectOption('server:善惡能量(冰刃斬)');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/善惡能量\(冰刃斬\)（已啟用對應技能平衡|目前技能不符）/);
         await job.selectOption('風鷹狩獵者');
@@ -2506,7 +2507,7 @@ const server=http.createServer((req,res)=>{
         mythicEffects=await p.locator('#damageLoadoutEffects').textContent();
         assert.match(mythicEffects,/魔法能量 5Lv C 級・S\.MATK \+28/);
         assert.match(mythicEffects,/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
-        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),45);
+        assert.deepEqual(await energyOptions(),['生體能量(神秘幻滅)','生體能量(毀滅彗星)']);
         await fourthWeaponEnchant.selectOption('server:生體能量(神秘幻滅)');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/生體能量\(神秘幻滅\)（目前技能不符）/);
         await p.locator('#frontSlot4').selectOption('懺悔');
@@ -2514,12 +2515,14 @@ const server=http.createServer((req,res)=>{
         assert.ok(await thirdWeaponEnchant.locator('option[value="66593"]').count());
         await thirdWeaponEnchant.selectOption('66598');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
-        assert.equal(await fourthWeaponEnchant.locator('option[value^="server:"]').count(),46);
+        assert.deepEqual(await energyOptions(),['悔恨能量(豔紅魔矢)','悔恨能量(冰刃斬)']);
         await fourthWeaponEnchant.selectOption('server:悔恨能量(冰刃斬)');
         await skill.selectOption('冰刃斬');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/悔恨能量\(冰刃斬\)（已啟用對應技能平衡）/);
         await job.selectOption('阿莉緹亞');
         assert.equal(await weaponModels.inputValue(),'590103');
+        assert.deepEqual(await energyOptions(),[]);
+        assert.match(await fourthWeaponEnchant.textContent(),/此職業尚無已核對的能量/);
         await skill.selectOption('大地尖刺');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/懺悔覺醒鐵錘 B 級・雷霆召喚、大地尖刺 \+12%（已套用）/);
         await job.selectOption('深淵追跡者');
@@ -2537,6 +2540,8 @@ const server=http.createServer((req,res)=>{
         ]){
           await p.locator('#frontSlot4').selectOption(family);
           await weaponModels.selectOption(id);
+          assert.ok((await energyOptions()).includes(label+'(聖光打擊)'));
+          assert.ok(!(await energyOptions()).some(name=>name.includes('冰刃斬')));
           assert.match(await energyStatus.textContent(),/目前 \+0%/);
           const before=await amount('#damageAfter');
           assert.ok(before>0);
@@ -2842,7 +2847,6 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageCompareDamage tr').nth(1).locator('td').first().textContent(),await p.locator('#damageDps').textContent());
         const finalDamage=p.locator('#panel-final');
         const priorFinal=await finalDamage.inputValue();
-        const reduction=p.locator('#damageReduction');
         const priorReduction=await reduction.inputValue();
         await finalDamage.evaluate(input=>{input.closest('details').open=true;});
         await reduction.selectOption('99.93');

@@ -271,6 +271,7 @@
 
   const root = document.getElementById('skillMultiplierCalculator');
   if(!root) return;
+  root.jobSkillNames = job => (JOB_SKILLS[job]||[]).map(([name])=>name);
   const equipmentMode = root.hasAttribute('data-compact');
   const energyControl = equipmentMode ? '' :
     '<label id="skillMultiplierEnergyLabel">武器第 4 洞能量<select id="skillMultiplierEnergy" aria-label="武器第 4 洞能量"></select></label>';
