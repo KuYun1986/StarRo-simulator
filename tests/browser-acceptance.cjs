@@ -690,6 +690,18 @@ const server=http.createServer((req,res)=>{
         assert.ok(citation?.includes('205519'),'specific official source URL is not in detail footer');
         assert.ok(await p.locator('#catalogDialogContent a[href*="google.com/search"]').count()>=1,'online equipment name search missing');
         await p.locator('#catalogDialogClose').click();
+        for(const [id,skill] of [['470405','凍僵術'],['470406','神秘幻滅']]){
+          await p.locator('#catalogSearch').fill(id);
+          await p.locator('button[data-action="equipment"]').first().click();
+          const bootDialog=p.locator('#catalogDialogContent');
+          assert.match(await bootDialog.locator('dl').first().textContent(),new RegExp(skill));
+          assert.match(await bootDialog.textContent(),/生命循環：秋.*循環徽章：秋.*星際咒術徽章/);
+          assert.match(await bootDialog.textContent(),/Lv\. 7.*各 \+100.*15%/);
+          await p.waitForFunction(name=>document.querySelector('#catalogDialogContent .catalog-item-description')?.textContent.includes(name),skill);
+          assert.match(await bootDialog.getByRole('link',{name:'星魂官方公告'}).getAttribute('href'),/218032/);
+          assert.match(await bootDialog.getByRole('link',{name:'在測傷區選用這件裝備'}).getAttribute('href'),new RegExp('equipment='+id));
+          await p.locator('#catalogDialogClose').click();
+        }
         for(const [itemId,baseEffect,gradeEffect,starroGradeEffect] of [
           ['640036','MATK+290。','[B階級] 對全種族對象(玩家人類型除外)的魔法傷害+10%。','[B] 對全種族怪物的魔法攻擊+10%。'],
           ['630027','MHP+5%、POW+2。','[A階級] 對全屬性對象的物理傷害+10%。','[A] 對全屬性怪物的物理攻擊+10%。']
@@ -1192,8 +1204,38 @@ const server=http.createServer((req,res)=>{
         });
         for(const [slot,choices] of [
           ['頭上',['信仰頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
-          ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','龍靴','萬神','墮落']]
+          ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','龍靴','萬神','墮落','生命循環戰靴']]
         ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
+        const bootFamily=p.locator('#frontSlot7');
+        const bootVariant=p.locator('#frontVariant7');
+        const bootSets=p.locator('#damageLifeBootSets');
+        await bootFamily.selectOption('生命循環戰靴');
+        assert.deepEqual(await bootVariant.locator('option').allTextContents(),
+          ['選擇戰靴 I 或 II','I（原版）｜凍僵術','II｜神秘幻滅／靈魂連擊']);
+        await bootVariant.selectOption('470405');
+        assert.match(await bootSets.textContent(),/凍僵術冷卻時間-4秒/);
+        await p.getByLabel('星魂等級',{exact:true}).selectOption('7');
+        assert.match(await p.locator('#damageLifeStarSoulEffect').textContent(),/各 \+100.*15%/);
+        await p.locator('#frontSlot6').selectOption('生命');
+        await p.locator('#frontVariant6').selectOption('480351');
+        await p.locator('#frontSlot8').fill('循環徽章:秋');
+        await p.locator('#frontSlot9').fill('星際咒術徽章');
+        assert.match(await bootSets.textContent(),/已搭配｜生命循環：秋 ＋ 循環徽章：秋 ＋ 星際咒術徽章.*30%/);
+        await skill.selectOption('凍僵術');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/戰靴搭配 循環徽章：秋・全技能冷卻 -4秒（已套用）/);
+        await bootVariant.selectOption('470406');
+        assert.match(await bootSets.textContent(),/神秘幻滅、靈魂連擊傷害\+15%/);
+        await skill.selectOption('神秘幻滅');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/神秘幻滅、靈魂連擊 \+15%（已套用）/);
+        await job.selectOption('元素支配者');
+        assert.equal(await bootVariant.inputValue(),'');
+        assert.deepEqual(await bootVariant.locator('option').evaluateAll(options=>options.map(option=>option.value)),['','470407','470408']);
+        await bootFamily.selectOption('');
+        await p.locator('#frontSlot6').selectOption('');
+        await p.locator('#frontSlot8').clear();
+        await p.locator('#frontSlot9').clear();
+        await job.selectOption('禁咒魔導士');
+        await skill.selectOption('毀滅彗星');
         await front.selectOption('神話');
         await back.fill('測試影子手套');
         await talisman.fill('測試護身符');
@@ -2936,6 +2978,18 @@ const server=http.createServer((req,res)=>{
         await comparisonItemB.selectOption('470183');
         assert.match(await p.locator('#damageCompareEnchantsB-4 option[value="69436"]').textContent(),/國王施密特的魔力/);
         assert.match(await p.locator('#damageCompareEnchantsB-3 option[value="69442"]').textContent(),/覺醒暴走魔法/);
+        await comparisonItemA.selectOption('470405');
+        await comparisonItemB.selectOption('470405');
+        const starSoulA=p.locator('#damageCompareEnchantsA-StarSoul');
+        const starSoulB=p.locator('#damageCompareEnchantsB-StarSoul');
+        const bootsSave=await savedGear();
+        assert.deepEqual(await Promise.all([starSoulA.inputValue(),starSoulB.inputValue()]),['0','0']);
+        await starSoulB.selectOption('7');
+        const [withoutStarSoul,withStarSoul]=await equipDamage.locator('td').allTextContents();
+        assert.ok(Number(withStarSoul.replaceAll(',',''))>Number(withoutStarSoul.replaceAll(',','')));
+        await starSoulA.selectOption('7');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),[withStarSoul,withStarSoul,'0%']);
+        assert.equal(await savedGear(),bootsSave);
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');
