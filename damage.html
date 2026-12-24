@@ -22,7 +22,7 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=battle-buffs"></script>
+  <script defer src="damage-loadout-effects.js?v=vip-bonuses"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
   <script defer src="front-gear-reference.js?v=headgear-sets"></script>
@@ -34,7 +34,7 @@
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=battle-buffs"></script>
+  <script defer src="damage-calculator.js?v=vip-bonuses"></script>
   <script defer src="skill-multipliers.js?v=skill-cooldown-presets"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=damage-cloud"></script>
@@ -121,7 +121,7 @@
       </div>
       <label><input id="damageApplyPresetStats" type="checkbox" checked data-damage-persist> 同時套用推薦配點</label>
       <label><input id="damageRecommendConsumables" type="checkbox" checked data-damage-persist> 同時食用推薦輔助道具</label>
-      <p class="tiny">五階以目前技能、等級、輔助效果、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
+      <p class="tiny">五階以目前技能、等級、VIP、輔助效果、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
       <table class="damage-cast-comparison">
         <caption>五階配裝門檻</caption>
         <thead><tr><th scope="col">階段</th><th scope="col">素質無變動詠唱</th><th scope="col">零冷卻</th><th scope="col">門檻推薦</th></tr></thead>
@@ -257,6 +257,18 @@
           <div class="damage-support-grid" id="damageSupportOptions"></div>
           <p class="tiny">慈悲術、純白百合花按基礎技能 Lv.10 和施術者 Job 試算。布萊奇之詩與刺客的黃昏擇一，搖擺舞先採技能等級的攻速效果。<a href="https://github.com/rathena/rathena/tree/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills" target="_blank" rel="noopener">Renewal 技能資料</a></p>
           <p class="tiny" id="damageSupportStatus" role="status"></p>
+        </details>
+        <details class="damage-plan-group" id="damageVip">
+          <summary>VIP 疊加</summary>
+          <div class="damage-fields damage-buff-options" id="damageVipOptions"></div>
+          <p class="tiny">可同時勾選已啟用的 VIP。請填未含勾選中 VIP 加成的面板與素質。</p>
+          <p class="tiny" id="damageVipTotals" role="status"></p>
+          <div id="damageVipServices" hidden>
+            <p class="tiny" id="damageVipPerks"></p>
+            <p class="tiny" id="damageVipExtras" hidden></p>
+            <p class="tiny" id="damageVipBuffs"></p>
+            <p class="tiny">請在 <a href="#damageSupportSkills">輔助技能</a> 勾選實際施放的 Buff 與等級。</p>
+          </div>
         </details>
         <div class="damage-result" role="status">
           <span>減傷後單下傷害</span>

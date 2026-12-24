@@ -6,7 +6,7 @@ const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor
 const characterStats = require('../character-stat-points.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
 const collectionSimulation = require('../collection-simulation-core.js');
-const {evaluateEffects,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
+const {evaluateEffects,vipBenefits,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
   advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
 
 const base = {
@@ -52,6 +52,31 @@ test('battle buffs provide stats, keep the stronger shared statuses and estimate
   assert.equal(buffedAspd({base:185,measured:190,...modifiers}),190);
   assert.equal(buffedAspd({...modifiers}),null);
   assert.equal(battleBuffs({candy:true}).agi,7);
+});
+
+test('VIP tiers stack combat stats without multiplying shared service limits',()=>{
+  const active = new Set(['copper','silver','gold','diamond']);
+  const vip = vipBenefits(active);
+  assert.deepEqual([vip.all,vip.resource,vip.atk,vip.refine],[10,10,5,1]);
+  assert.deepEqual([vip.experience,vip.dropRate,vip.quests,vip.merchant,vip.instance,vip.idle],[50,25,5,10,55,13]);
+  assert.equal(vip.buffs.filter(buff=>buff==='天使之賜福').length,1);
+  const temporary = battleBuffs({feast:true,vipEffects:vip.effects});
+  assert.equal(temporary.agi,16);
+  assert.equal(temporary.dex,16);
+  const magic = evaluateEffects(temporary.effects,{mode:'magic'});
+  assert.equal(collectionSimulation.statBonus('INT',magic.skill),16);
+  assert.equal(collectionSimulation.statBonus('MHP%',magic.skill),10);
+  assert.equal(collectionSimulation.statBonus('MSP%',magic.skill),10);
+  assert.equal(magic.panel.get('matkPercent'),5);
+  assert.equal(evaluateEffects(vip.effects,{mode:'physical'}).panel.get('atkPercent'),5);
+  assert.deepEqual(vipBenefits(new Set()).effects,[]);
+  active.delete('diamond');
+  const withoutDiamond = vipBenefits(active);
+  assert.equal(withoutDiamond.all,5);
+  assert.equal(withoutDiamond.resource,5);
+  assert.equal(withoutDiamond.atk,0);
+  assert.equal(withoutDiamond.refine,0);
+  assert.equal(withoutDiamond.quests,2);
 });
 
 test('Renewal cooldown distinguishes zero, unknown and rank-dependent values',()=>{
