@@ -80,7 +80,7 @@
   }
 
   function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1,
-    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0}){
+    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,panelParts}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
       return null;
@@ -95,7 +95,13 @@
     const adjustedAttack = mode==='physical' ? attack-weaponAttack*(1-weaponSizeMultiplier) : attack;
     const before = adjustedAttack * attackFactor * sharedFactor * (skillPercent / 100) * extraMultiplier *
       (mode==='magic' ? mdefMultiplier : defMultiplier);
-    return Number.isFinite(before) ? {before,after:postReductionHit(before,reduction)} : null;
+    if(!Number.isFinite(before))return null;
+    const result = {before,after:postReductionHit(before,reduction)};
+    if(panelParts){
+      const boostedAttack = adjustedAttack*attackFactor;
+      result.stages = [...panelParts,adjustedAttack,boostedAttack,boostedAttack*skillPercent/100,before];
+    }
+    return result;
   }
 
   const finalGroups = [
@@ -3332,7 +3338,8 @@
     status.textContent = [
       (!a.calculated.result || !b.calculated.result) && '請確認目前的傷害類型、技能倍率和面板數值。',
       (a.calculated.dps===null || b.calculated.dps===null) && 'DPS 依目前的無詠唱及冷卻條件估算。',
-      row.name==='武器' && '手填面板數值共用。可用六段模式並留空武器基礎欄，帶入各自的武器基礎值。',
+      row.name==='武器' && (context.attackPanel.hasRear ? '兩件武器沿用目前填寫的遊戲面板。'
+        : '手填面板數值共用。可用六段模式並留空武器基礎欄，帶入各自的武器基礎值。'),
       Number.isFinite(value($('damageMeasuredAspd'),null)) && '兩套沿用目前的實測 ASPD。'
     ].filter(Boolean).join(' ');
   }
@@ -3379,18 +3386,19 @@
     const rearInput = $(inputId+'Rear');
     const hasRear = rearInput.value!=='' || rearInput.validity.badInput;
     const hasInput = hasRear || frontInput.value!=='' || frontInput.validity.badInput;
-    const sum = hasInput && frontInput.validity.valid && rearInput.validity.valid
-      ? value(frontInput)+value(rearInput) : NaN;
-    return {hasRear,hasInput,sum};
+    const front = value(frontInput);
+    const rear = value(rearInput);
+    const sum = hasInput && frontInput.validity.valid && rearInput.validity.valid ? front+rear : NaN;
+    return {hasRear,hasInput,front,rear,sum};
   }
 
-  function calculateDamage({mode,detailed,allocated,reduction,range,attackElement,matchup,target,attackPanel},gear,stats,skill,front=frontProfiles){
+  function calculateDamage({mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel},gear,stats,skill,front=frontProfiles){
     const magic = mode==='magic';
     const {active:critical,formula:criticalMode} = gear.critical;
     const derived = allocated ? charPoints.traitPanel(allocated,stats) : null;
     const gearValue = key => gear.panel.get(key)||0;
     const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
-    const measuredPanel = !detailed && attackPanel.hasRear;
+    const measuredPanel = attackPanel.hasRear;
     const baseAttack = attackPanel.hasInput ? attackPanel.sum : magic ? matkBase+(gear.weapon.MATK||0) : NaN;
     const collection = collectionDamageValues(collectionTotals,mode,range);
     const fields = panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode);
@@ -3419,22 +3427,23 @@
     const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
     const weaponSizeMultiplier = appliedSizeRate/100;
     const weaponAtk = gear.weapon.ATK||0;
-    const weaponAttackBonus = detailed ? 0 : weaponAtk*weaponAtkBonus;
+    const weaponAttackBonus = splitFormula ? 0 : weaponAtk*weaponAtkBonus;
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+weaponAttackBonus;
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
-    const manualWeaponMatk = detailed && ($('detail-weaponMatk').value || advanced.refineMatk)
+    const manualWeaponMatk = splitFormula && ($('detail-weaponMatk').value || advanced.refineMatk)
       ? {baseMatk:value($('detail-weaponMatk'),null),refineMatk:advanced.refineMatk} : undefined;
     const awakened = magic && $('damageMagicAwakening').checked;
     const manualUpperBonus = value($('damageMagicAwakeningMatk'),null);
     const maxMatkBonus = awakened ? manualUpperBonus ?? renewalWeaponMatkUpperBonus(gear.weapon,manualWeaponMatk) : null;
     const panelAttack = measuredPanel ? baseAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
-    const attack = panelAttack+(detailed ? 0 : maxMatkBonus ?? 0);
-    const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || detailed && magic)
-      ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
+    const attack = panelAttack+(splitFormula ? 0 : maxMatkBonus ?? 0);
+    const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || splitFormula && magic)
+      ? 0 : (splitFormula ? (advanced[key]??0) : 0)+gearValue(key);
     const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
+    const panelAdjustment = detailed && measuredPanel ? value($('damageDetailedExtraPercent')) : 0;
     const extraMultiplier = finalGroupValues
       .concat(gearValue('areaDamage'),gearValue('allSkill')+gearValue('specificSkill'))
-      .reduce((multiplier,bonus)=>multiplier*factor(bonus),1)*matchup.multiplier;
+      .reduce((multiplier,bonus)=>multiplier*factor(bonus),1)*matchup.multiplier*factor(panelAdjustment);
     const detailInputs = {
       ...advanced, BLV:allocated?.BLV ?? advanced.BLV,
       STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
@@ -3449,6 +3458,12 @@
     const pointIncreases = {};
     const scaledCrystals = {};
     for(const [key] of pointIncreaseTerms){
+      const useMeasured = !splitFormula && key in values && (key!=='crate' || critical);
+      const measured = useMeasured ? value($('damageMeasured-'+key),null) : null;
+      if(measured!==null){
+        values[key] = measured;
+        continue;
+      }
       const raw = gear.crystalPoints[key]||0;
       const increase = value($('detail-'+key+'Increase'))+gearValue(key+'Increase');
       pointIncreases[key] = increase;
@@ -3464,10 +3479,11 @@
     };
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
-    const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
+    const result = splitFormula ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
       : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
         mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
-        weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack});
+        weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
+        panelParts:detailed ? [attackPanel.front,attackPanel.rear] : undefined});
     const dex = (allocated?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+stats.DEX;
     const int = (allocated?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+stats.INT;
     const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
@@ -3487,18 +3503,27 @@
     const detailed = Boolean(mode && formulaMode.value==='detailed');
     const magic = mode==='magic';
     const allocated = allocatedCharacterStats();
+    const atkPanel = readPanelAttack('damageAtk');
+    const matkPanel = readPanelAttack('damageMatk');
+    const attackPanel = magic ? matkPanel : atkPanel;
+    const splitFormula = detailed && !attackPanel.hasRear;
+    const detailedFromPanel = detailed && !splitFormula;
     for(const field of page.querySelectorAll('[data-damage-mode]')){
       field.hidden = field.dataset.damageMode!==mode || Boolean(allocated && field.hasAttribute('data-stat-plan-field'));
     }
-    $('damagePanelAttacks').hidden = detailed;
-    $('damagePanelAttackHint').hidden = detailed;
+    $('damagePanelAttacks').hidden = splitFormula;
+    $('damagePanelAttackHint').hidden = splitFormula;
     $('damageDetailedAttackHint').hidden = !detailed;
+    $('damageDetailedAttackNote').textContent = detailedFromPanel ? '六段沿用面板傷害，可調整額外增減傷。' : '六段公式會分別計算素質、武器與卡裝。';
     $('damageDetailedFields').hidden = !detailed;
+    $('damageDetailedSplits').hidden = !splitFormula;
+    $('damageDetailedAdjustment').hidden = !detailedFromPanel;
+    $('damageDetailedSummary').textContent = detailedFromPanel ? '六段公式的額外增減傷' : '六段公式的武器、素質與增傷';
     $('damageDetailedResults').hidden = !detailed;
-    const finalLabel = detailed ? (magic ? '法終傷' : '物終傷') : '其他終傷';
+    const finalLabel = splitFormula ? (magic ? '法終傷' : '物終傷') : '其他終傷';
     $('panel-final').parentElement.firstChild.textContent = finalLabel+'（%）';
-    $('panel-range').parentElement.firstChild.textContent = detailed && !magic ? '遠傷（%）' : '近／遠距傷害（%）';
-    $('damageModifierHint').textContent = detailed
+    $('panel-range').parentElement.firstChild.textContent = splitFormula && !magic ? '遠傷（%）' : '近／遠距傷害（%）';
+    $('damageModifierHint').textContent = splitFormula
       ? '六段模式採用技能原始倍率，技能平衡和全技能終傷會在各自的階段套用。'
       : '技能倍率會帶入已生效的繁星技能平衡與全技能最終傷害。其餘加成可填「其他終傷」。';
     const reduction = Number(reductionSelect.value);
@@ -3509,7 +3534,7 @@
     const sourceElement = $('damageAttackElement').value || skillElement || '';
     const attackElement = $('damageConvertedElement').value || sourceElement;
     const target = damageTarget();
-    const gear = loadoutEffects(mode,range,detailed,allocated,attackElement,target);
+    const gear = loadoutEffects(mode,range,splitFormula,allocated,attackElement,target);
     const targetElement = target.element;
     const knownTargetElement = Object.hasOwn(attackElements,targetElement);
     const fireBloom = magic && $('damageFireBloom').checked;
@@ -3529,10 +3554,9 @@
     }
     $('damageElementStatus').textContent = elementStatus.join('。')+'。';
     const {active:critical,formula:criticalMode} = gear.critical;
-    const atkPanel = readPanelAttack('damageAtk');
-    const matkPanel = readPanelAttack('damageMatk');
-    const attackPanel = magic ? matkPanel : atkPanel;
-    const context = {mode,detailed,allocated,reduction,range,attackElement,matchup,target,attackPanel};
+    $('damageMeasuredPoints').hidden = !mode || splitFormula;
+    $('damageMeasured-crate').parentElement.hidden = !critical;
+    const context = {mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel};
     const stats = skillBonuses(gear.skill);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
@@ -3546,7 +3570,7 @@
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     const effectiveAttack = $('damageEffectiveAttack');
     const attackName = magic ? 'MATK' : 'ATK';
-    effectiveAttack.hidden = detailed || !mode || measuredPanel || (!Number.isFinite(attack) && !attackBonus);
+    effectiveAttack.hidden = splitFormula || !mode || measuredPanel || (!Number.isFinite(attack) && !attackBonus);
     if(!effectiveAttack.hidden){
       effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack)
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
@@ -3563,8 +3587,8 @@
     renderEquipmentStats(mode,gear,scaledCrystals);
     const criticalStatus = $('damageCriticalStatus');
     if(mode){
-      const applies = criticalMode!=='none' && (!detailed || !magic || critical);
-      const criticalBase = detailed && !magic || criticalMode ? 140 : 100;
+      const applies = criticalMode!=='none' && (!splitFormula || !magic || critical);
+      const criticalBase = splitFormula && !magic || criticalMode ? 140 : 100;
       const {crit,crate} = damageCriticalFactors(values,criticalBase);
       const label = criticalMode==='skill' ? '技爆版' : criticalMode==='crit' ? '爆傷版' : '依目前公式';
       criticalStatus.textContent = applies && Number.isFinite(crit) && Number.isFinite(crate)
@@ -3572,10 +3596,11 @@
         : applies ? '請核對爆傷與 C.RATE。' : '本次以未爆擊試算。';
     }else criticalStatus.textContent = '';
     const matkOutput = $('damageMatkEstimate');
-    matkOutput.hidden = !magic || !allocated || (detailed ? Boolean($('detail-traitMatk').value) : matkPanel.hasInput);
+    matkOutput.hidden = !magic || !allocated || (splitFormula ? Boolean($('detail-traitMatk').value) : matkPanel.hasInput);
     if(!matkOutput.hidden)matkOutput.textContent = '配點素質 MATK '+displayNumber.format(matkBase+(derived?.MATK||0));
 
-    $('damageActiveFormula').textContent = detailed
+    $('damageActiveFormula').textContent = detailedFromPanel ? '六段以面板公式為基礎，最後乘上額外增減傷。'
+      : splitFormula
       ? magic ? '魔法六段公式以有效硬 MDEF 計算魔防倍率，各類終傷分別乘算。'
         : '物理六段公式採正服參考。武器基礎 ATK 先乘體型倍率，再加精煉 ATK。'
       : mode==='physical'
@@ -3586,7 +3611,7 @@
     const totals = $('damageTotalValues');
     totals.replaceChildren();
     if(mode){
-      if(detailed){
+      if(splitFormula){
         appendTotal(totals,'attack',magic?'卡裝 MATK（含加成）':'卡裝 ATK（含加成）',
           magic?detailInputs.equipmentMatk:detailInputs.cardAtk);
         if(magic)appendTotal(totals,'traitMatk','素質 MATK（含配點）',detailInputs.traitMatk);
@@ -3630,9 +3655,9 @@
         if(bonus && key in values)appendTotal(totals,key+'Increase',label+' 結晶換算加成',bonus,'%');
         if(scaledCrystals[key])appendTotal(totals,key+'Crystal',label+' 結晶折算',scaledCrystals[key]);
       }
-      const allSkill = detailed ? detailInputs.allSkill : gearValue('allSkill');
+      const allSkill = splitFormula ? detailInputs.allSkill : gearValue('allSkill');
       if(allSkill)appendTotal(totals,'allSkill','全技能傷害',allSkill,'%');
-      const specificSkill = detailed ? detailInputs.specificSkill : gearValue('specificSkill');
+      const specificSkill = splitFormula ? detailInputs.specificSkill : gearValue('specificSkill');
       if(specificSkill)appendTotal(totals,'specificSkill','特定技能增傷',specificSkill,'%');
       if(stats['技能終傷%'])appendTotal(totals,'skillFinal','全技能終傷（配裝與收藏）',stats['技能終傷%'],'%');
       if(allocated)appendTotal(totals,'BLV','Base Lv.',allocated.BLV);
@@ -3644,7 +3669,9 @@
     detailedResults.replaceChildren();
     if(detailed){
       const kind = magic ? 'MATK' : 'ATK';
-      ['前段總 '+kind,'武器總 '+kind,'後段總 '+kind,'全段總 '+kind,'技能傷害','最終傷害'].forEach((label,index)=>
+      const labels = detailedFromPanel ? ['面板前段 '+kind,'面板後段 '+kind,'實際 '+kind,'套用攻擊加成','技能傷害','最終傷害']
+        : ['前段總 '+kind,'武器總 '+kind,'後段總 '+kind,'全段總 '+kind,'技能傷害','最終傷害'];
+      labels.forEach((label,index)=>
         appendTotal(detailedResults,'stage'+(index+1),label,result?.stages?.[index])
       );
     }
@@ -3676,8 +3703,8 @@
     $('damageRecastExpected').textContent = result && recastChance ? formatDamage(result.after*factor(recastChance)) : '';
     const damageMessage = result ? (collection.needsRange ? '選擇近／遠距類型以套用對應收藏。' : '')
       : !mode ? '請選擇傷害類型。'
-      : !Number.isFinite(detailed ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
-      : !detailed && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
+      : !Number.isFinite(splitFormula ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
+      : !splitFormula && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
       : '請核對傷害面板數值。';
     const gearMessage = applyGear.checked ? '' : '繁星技能平衡與裝備效果目前關閉。';
     $('damageMessage').textContent = [gearMessage,damageMessage].filter(Boolean).join(' ');
