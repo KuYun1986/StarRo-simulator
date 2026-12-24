@@ -126,6 +126,15 @@ const extendedJobCapeCard = (id,damageTypes,jobEffects) => ({
   ]
 });
 const verifiedCapeCards = {
+  "升級闇●咒術士 凱特莉娜卡片": {id:"300571",baseMin:175,stats:[["全屬性",15,""]],effects:[
+    ["全體型魔法傷害",4,"%",{step:3}],
+    ["全種族魔法傷害",15,"%",{job:"咒術士"}],["MHP",15,"%",{job:"咒術士"}],["MATK",15,"%",{job:"咒術士"}],
+    ["MATK",200,"",{pair:"闇●超魔導師變身"}]
+  ],notes:["搭配真●咒術士卡片時，魔法攻擊有 6% 機率變身為闇●超魔導師，持續 12 秒。"]},
+  "升級的禁咒魔導士卡片": {id:"300912",baseMin:200,stats:fourthJobCapeStats,effects:[
+    ["全屬性魔法傷害",5,"%",{step:3}],
+    ["全階級魔法傷害",20,"%"],["MHP",20,"%"],["MATK",100,""]
+  ]},
   "升級的超級初學者等級突破卡片": extendedJobCapeCard("300673",["物理","魔法"],[["MHP",15,"%"]]),
   "升級的召喚師卡片": extendedJobCapeCard("300674",["物理","魔法"],[["MHP",15,"%"]]),
   "升級的叛亂者卡片": extendedJobCapeCard("300675",["物理"],[["CRI",20,""],["遠距離物理傷害",15,"%"]]),
@@ -148,7 +157,7 @@ const verifiedCapeCards = {
   ]}
 };
 const upgradedCapeCards = {};
-const upgradedCapeJobs = {};
+const upgradedCapeJobs = {"27062":"禁咒魔導士"};
 const upgradedCapeGear = {};
 const legacyCapeCardIds = {};
 for(const [job,cards] of Object.entries(upgradedCapeSeries)){
@@ -162,10 +171,11 @@ for(const [job,cards] of Object.entries(upgradedCapeSeries)){
     ] : [];
     if(verified)legacyCapeCardIds[legacyKey] = key;
     upgradedCapeJobs[key] = job;
-    upgradedCapeGear[key] = [name,"披肩",effects,[]];
+    upgradedCapeGear[key] = [name,"披肩",effects,[],verified?.notes || []];
     return key;
   });
 }
+upgradedCapeCards["禁咒魔導士"].unshift("27062");
 const upgradedCardsBySlot = {
   "頭飾":["300680","300756"],"武器":["300620","300621"],"鞋子":["300681"],"飾品":["300619"]
 };
@@ -1971,7 +1981,11 @@ const STARRO_FRONT_REFERENCE = {
     "27059": ["(JRO)闇●大主教 瑪嘉雷特卡片","披肩",[],["若為大主教時，MaxHP+10%，治癒量+15%。","BaseLv為165時，All State+10。","披肩精煉+10時，All State+10。","搭配「(JRO)真●大主教卡片」時，","魔法攻擊時，以3%的機率變身為闇●神官。"]],
     "27060": ["(JRO)闇●遊俠 迪文卡片","披肩",[],["若為遊俠時，CRI+20, 弓攻擊力+15%。","BaseLv為165時，All State+10。","披肩精煉+10時，All State+10。","搭配「(JRO)真●遊俠卡片」時，","物理攻擊時，以3%的機率變身為闇●神射手。"]],
     "27061": ["(JRO)闇●機械工匠 哈沃得卡片","披肩",[],["若為機械工匠時，Hit+20, 對全種族的物理傷害+15%。","BaseLv為165時，All State+10。","披肩精煉+10時，All State+10。","搭配「(JRO)真●機械工匠卡片」時，","物理攻擊時，以3%的機率變身為闇●神工匠。"]],
-    "27062": ["(JRO)闇●咒術士 凱特莉娜卡片","披肩",[],["若為咒術士時，MDEF+80、MATK+15%。","BaseLv為165時，All State+10。","披肩精煉+10時，All State+10。","搭配「(JRO)真●咒術士卡片」時，","魔法攻擊時，以3%的機率變身為闇●超魔導師。"]],
+    "27062": ["(JRO)闇●咒術士 凱特莉娜卡片","披肩",[
+      ["全屬性",10,"",{baseMin:165}],["全屬性",10,"",{min:10}],
+      ["MDEF",80,"",{job:"咒術士"}],["MATK",15,"%",{job:"咒術士"}],
+      ["INT",100,"",{pair:"闇●超魔導師變身"}]
+    ],[],["搭配 (JRO)真●咒術士卡片時，魔法攻擊有 3% 機率變身為闇●超魔導師。"]],
     "27063": ["(JRO)闇●盧恩騎士 賽依連卡片","披肩",[],["若為盧恩騎士時，ASPD+2, 對全種族的物理傷害+15%。","BaseLv為165時，All State+10。","披肩精煉+10時，All State+10。","搭配「(JRO)真●盧恩騎士卡片」時，","物理攻擊時，以3%的機率變身為闇●騎士領主。"]],
     "27064": ["(JRO)闇●皇家禁衛隊 蘭達卡片","披肩",[],["若為皇家禁衛隊時，DEF+350, 對全種族的物理傷害+10%。","BaseLv為165時，All State+10。","披肩精煉+10時，All State+10。","搭配「(JRO)真●皇家禁衛隊卡片」時，","物理攻擊時，以3%的機率變身為闇●聖殿十字軍。"]],
     "27065": ["(JRO)闇●基因學者 普拉梅姆卡片","披肩",[],["若為基因學者時，Flee+20, 對全種族的物理傷害+15%。","BaseLv為165時，All State+10。","披肩精煉+10時，All State+10。","搭配「(JRO)真●基因學者卡片」時，","物理攻擊時，以3%的機率變身為闇●創造者。"]],

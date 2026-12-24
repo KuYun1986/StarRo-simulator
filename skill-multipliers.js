@@ -283,12 +283,15 @@
 </div>
 <p class="tiny" id="skillMultiplierEnergyStatus" role="status" hidden></p>
 `;
-  const parameters = `
+  const characterFields = equipmentMode ? '' : `
 <fieldset class="note skill-multiplier-stats" id="skillMultiplierStats" aria-describedby="skillMultiplierStatsHint" hidden>
   <legend>角色素質</legend>
   <p class="tiny" id="skillMultiplierStatsHint">可填入角色面板數值，試算會依下方技能公式取用。</p>
   <div class="skill-multiplier-grid"></div>
 </fieldset>
+`;
+  const parameters = `
+${characterFields}
 <div class="skill-multiplier-grid" id="skillMultiplierParams" hidden></div>
 <p class="note" id="skillMultiplierMethod"></p>
 <p class="tiny" id="skillMultiplierBasis" role="status" hidden></p>
@@ -322,16 +325,12 @@
   const advanced = root.querySelector('.skill-multiplier-advanced');
   const plan = document.getElementById('damageCharacterStats');
   if(advanced && plan){
-    const manual = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = '手動面板素質';
-    stats.before(plan,manual);
-    manual.append(summary,stats);
+    advanced.querySelector('summary').after(plan);
     const openPlan = ()=>{if(location.hash==='#damageCharacterStats')advanced.open=true;};
     window.addEventListener('hashchange',openPlan);
     openPlan();
   }
-  const statsGrid = stats.querySelector('.skill-multiplier-grid');
+  const statsGrid = stats?.querySelector('.skill-multiplier-grid');
   const params = field('skillMultiplierParams');
   const method = field('skillMultiplierMethod');
   const basis = field('skillMultiplierBasis');
@@ -389,7 +388,7 @@
   }
 
   function originalFormula(allocated,bonuses){
-    const inputs = [...stats.elements, ...params.querySelectorAll('input[type="number"]')];
+    const inputs = [...(stats?.elements || []), ...params.querySelectorAll('input[type="number"]')];
     const valid = inputs.every(input=>!activeFormula.fields.includes(input.name) || (input.value!=='' && input.validity.valid));
     const effectiveValues = {...values,...allocated};
     for(const key of bonusStats){
@@ -397,7 +396,9 @@
         effectiveValues[key] = statWithBonuses(key,effectiveValues[key],bonuses);
       }
     }
-    const base = valid ? activeFormula.evaluate(effectiveValues) : null;
+    const validStats = !equipmentMode || activeFormula.fields.every(key=>
+      !characterStats.includes(key) || Number.isFinite(effectiveValues[key]));
+    const base = valid && validStats ? activeFormula.evaluate(effectiveValues) : null;
     return {base,effectiveValues};
   }
 
@@ -516,8 +517,10 @@
   function setJob(preferred){
     const entries = JOB_SKILLS[job.value] || [];
     values = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
-    stats.hidden = entries.length===0;
-    statsGrid.replaceChildren(...(entries.length ? characterStats.map(key=>makeParameter(key)) : []));
+    if(stats){
+      stats.hidden = entries.length===0;
+      statsGrid.replaceChildren(...(entries.length ? characterStats.map(key=>makeParameter(key)) : []));
+    }
     syncAllocatedStats();
     skill.replaceChildren(...entries.map(([name])=>new Option(name==='深淵墜落' ? '深淵墜落（深淵墳場）' : name, name)));
     field('skillMultiplierNameLabel').hidden = entries.length===0;
@@ -526,7 +529,7 @@
   }
 
   function syncAllocatedStats(){
-    for(const input of stats.elements){
+    for(const input of stats?.elements || []){
       const allocated = root.allocatedStats?.[input.name];
       input.readOnly = allocated!==undefined;
       const shown = allocated ?? values[input.name];
@@ -534,9 +537,11 @@
       renderEffectiveStat(input);
     }
     for(const input of params.querySelectorAll('input'))renderEffectiveStat(input);
-    field('skillMultiplierStatsHint').textContent = root.allocatedStats
-      ? '目前採用角色素質模擬的配點。'
-      : '可填入角色面板數值，試算會依下方技能公式取用。';
+    if(stats){
+      field('skillMultiplierStatsHint').textContent = root.allocatedStats
+        ? '目前採用角色素質模擬的配點。'
+        : '可填入角色面板數值，試算會依下方技能公式取用。';
+    }
   }
 
   job.add(new Option('自訂倍率',''));

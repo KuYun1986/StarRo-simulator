@@ -7,7 +7,7 @@ const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor
 const characterStats = require('../character-stat-points.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
 const collectionSimulation = require('../collection-simulation-core.js');
-const {evaluateEffects,vipBenefits,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
+const {evaluateEffects,vipBenefits,npcBuffLevels,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
   advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
 
 const base = {
@@ -78,6 +78,18 @@ test('VIP tiers stack combat stats without multiplying shared service limits',()
   assert.equal(withoutDiamond.atk,0);
   assert.equal(withoutDiamond.refine,0);
   assert.equal(withoutDiamond.quests,2);
+});
+
+test('assistant NPC statuses use the same combat effects as the point and skill controls',()=>{
+  const {effects}=battleBuffs({skills:npcBuffLevels,stats:{VIT:52}});
+  const {panel,skill}=evaluateEffects(effects,{mode:'magic'});
+  for(const [key,amount] of [['STR',10],['DEX',10],['INT',10],['AGI',12],['MHP',500]])assert.equal(skill.get(key),amount);
+  for(const [key,amount] of [['matk',25],['HIT',20],['FLEE',5],['DEF',13],['變動詠唱%',-20],['SP自然恢復速度%',100]]){
+    assert.equal(panel.get(key),amount);
+  }
+  const points=pointBuffs.selection({selected:new Map([[4,5],[17,25]]),vip:new Set(['copper']),mode:'magic'});
+  assert.deepEqual(points.levels,{angelus:10,impositio:5});
+  assert.deepEqual(points.effects,[]);
 });
 
 test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',()=>{

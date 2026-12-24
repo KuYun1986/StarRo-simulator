@@ -52,7 +52,10 @@ test('damage equipment IDs, card slots and enchant pools resolve against their i
 test('upgraded cape cards use the matching job and the documented special cards keep their slots',()=>{
  const front=vm.runInNewContext(fs.readFileSync(require.resolve('../front-gear-reference.js'),'utf8')+'\nSTARRO_FRONT_REFERENCE;',{});
  assert.equal(Object.keys(front.upgradedCapeCards).length,20);
- assert.equal(Object.keys(front.upgradedCapeJobs).length,41);
+ assert.equal(Object.keys(front.upgradedCapeJobs).length,42);
+ assert.deepEqual(Array.from(front.upgradedCapeCards['禁咒魔導士']),['27062','300571','300912']);
+ assert.equal(front.legacyCapeCardIds['cape-card:升級闇●咒術士 凱特莉娜卡片'],'300571');
+ assert.equal(front.legacyCapeCardIds['cape-card:升級的禁咒魔導士卡片'],'300912');
  for(const [job,cards] of Object.entries(front.upgradedCapeCards)){
   for(const card of cards){
    assert.equal(front.upgradedCapeJobs[card],job);
@@ -60,7 +63,7 @@ test('upgraded cape cards use the matching job and the documented special cards 
    if(card.startsWith('cape-card:'))assert.equal(front.cards[card][2].length,0);
   }
  }
- for(const [id,job,baseMin] of [['300757','盧恩龍爵',200],['300758','天籟頌者',175],['300759','帝國聖衛軍',175]]){
+ for(const [id,job,baseMin] of [['300757','盧恩龍爵',200],['300758','天籟頌者',175],['300759','帝國聖衛軍',175],['300912','禁咒魔導士',200]]){
   const [name,,effects]=front.cards[id];
   assert.equal(front.upgradedCapeJobs[id],job);
   assert.equal(front.legacyCapeCardIds['cape-card:'+name],id);

@@ -309,6 +309,7 @@
   let selectedCollections = new Set();
   let updatingSkillBonuses = false;
   let characterPlan;
+  let skillPanelStats = {};
   let currentCooldown;
   const affixFields = [];
   const statPlanInputs = new Map();
@@ -332,13 +333,14 @@
   const {isDamageSelectable} = STARRO_EQUIPMENT_SEARCH;
   const pendingCard = id => id.startsWith('cape-card:') || id.startsWith('weapon-card:');
   const documentedCards = new Set([
-    ...Object.values(frontReference.upgradedCardsBySlot).flat(),...Object.values(frontReference.legacyCapeCardIds),
+    ...Object.values(frontReference.upgradedCardsBySlot).flat(),...Object.keys(frontReference.upgradedCapeJobs).filter(id=>!pendingCard(id)),
     ...Object.values(frontReference.jroCardsBySlot).flat().filter(id=>!pendingCard(id))
   ]);
   const capeCardId = id => frontReference.legacyCapeCardIds[id] ?? id;
   const cardConditions = {
-    '武器':{card:'31005',pair:'(JRO)深淵之王',label:'已搭配 (JRO)深淵之王'},
-    '頭飾':{card:'65694',pair:'神力狀態',label:'已觸發神力狀態'}
+    '武器':{cards:['31005'],pair:'(JRO)深淵之王',label:'已搭配 (JRO)深淵之王'},
+    '頭飾':{cards:['65694'],pair:'神力狀態',label:'已觸發神力狀態'},
+    '披肩':{cards:['27062','300571'],pair:'闇●超魔導師變身',label:'已搭配對應真●咒術士卡片並觸發變身'}
   };
   for(const family of frontEquipmentChoices['武器']){
     for(const id of frontReference.families[family])weaponFamilies.set(id,family);
@@ -560,10 +562,10 @@
 
   const statNames = names=>[names].flat().join('＋');
 
-  function frontEffectText([name,value,unit,{step,min,baseMin,baseStep,statStep,statMin,grade,pair,weaponLevel,armorLevel,swordOnly}={}],refine){
+  function frontEffectText([name,value,unit,{step,min,baseMin,baseStep,statStep,statMin,grade,pair,job,weaponLevel,armorLevel,swordOnly}={}],refine){
     const prefix = [grade && grade+' 級',step && '每 +'+step,min && '+'+min+' 起',
       baseMin && 'Base Lv. '+baseMin+' 起',baseStep && 'Base Lv. 每 '+baseStep,statStep && '純粹 '+statNames(statStep[0])+' 每 '+statStep[1],
-      statMin && '純粹 '+statNames(statMin[0])+' '+statMin[1]+' 起',pair && '搭配 '+pair,
+      statMin && '純粹 '+statNames(statMin[0])+' '+statMin[1]+' 起',pair && '搭配 '+pair,job && '職業 '+job,
       weaponLevel && weaponLevel+' 級武器',armorLevel && armorLevel+' 級防具',swordOnly && '單手劍／雙手劍'].filter(Boolean).join(' ');
     const applied = step && refine && Number.isFinite(value) ? Math.floor(Number(refine)/step)*value : null;
     const amount = Number.isFinite(value) ? ' '+displayEffect.format(value)+unit : '';
@@ -644,7 +646,7 @@
       }
     }
     if(conditionToggle){
-      conditionToggle.parentElement.hidden = !inserted.some(card=>!card.disabled && card.value===cardCondition.card);
+      conditionToggle.parentElement.hidden = !inserted.some(card=>!card.disabled && cardCondition.cards.includes(card.value));
     }
     summary.textContent = name+'附魔與卡片'+(inserted.some(card => !card.disabled) ? '・已插卡' : '');
   }
@@ -658,7 +660,8 @@
       const upgraded = row.name==='披肩' ? frontReference.upgradedCapeCards[equipmentJob()] :
         frontReference.upgradedCardsBySlot[row.position];
       const jro = frontReference.jroCardsBySlot[row.position] || [];
-      const ids = [...new Set([...related,...(upgraded || []),...jro])].filter(id => cardFits(row,id));
+      const available = row.name==='披肩' ? [...(upgraded || []),...related] : [...related,...(upgraded || [])];
+      const ids = [...new Set([...available,...jro])].filter(id => cardFits(row,id));
       for(const [index,card] of row.cards.entries()){
         const previous = capeCardId(saved?.[card.id] ?? card.value);
         frontOptions(card,ids.length ? '未插卡' : '未插卡・無已確認搭配',ids,frontReference.cards,previous);
@@ -1104,7 +1107,7 @@
       if(wrongJob)continue;
       const add = (source,rows,notes) => {
         for(const [name,value,unit,{step,refineSlot,refineSlots,min,baseMin,baseStep,statStep,statMin,grade:requiredGrade,
-          skills,pair,mode:effectMode,trigger,excludePlayer,weaponLevel,armorLevel,swordOnly}={}] of rows){
+          skills,pair,job:requiredJob,mode:effectMode,trigger,excludePlayer,weaponLevel,armorLevel,swordOnly}={}] of rows){
           if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
           if(effectMode && effectMode!==mode)continue;
           const effectiveRefine = refineSlots ? refineSlots.reduce((points,slot)=>points+Number(spec(frontSlots.indexOf(slot),'Refine')),0)
@@ -1119,7 +1122,8 @@
           if(!times)continue;
           const pure = statStep || statMin;
           const configuredPair = pair && pair===cardCondition?.pair;
-          const blocked = configuredPair && !read(conditionToggle.id) ? '需勾選'+cardCondition.label
+          const blocked = requiredJob && requiredJob!==equipmentJob() ? '適用職業 '+requiredJob
+            : configuredPair && !read(conditionToggle.id) ? '需勾選'+cardCondition.label
             : pair && !configuredPair && !pairs.has(pair) ? '需搭配 '+(frontReference.enchants[pair]?.[0] || pair)
             : pure && !allocated ? '需套用角色配點以確認純粹 '+statNames(pure[0])
             : (baseMin || baseStep) && !validBase ? '需有效的 Base Lv.'
@@ -1183,10 +1187,16 @@
         if(select.value.startsWith('server:')){
           const label = select.value.slice(7);
           const energy = name==='武器' && hole===4 && item && STARRO_WEAPON_ENERGIES.labels[equipment.value]?.includes(label);
-          if(energy)weapon.skillEnergy = label;
+          const detail = energy && STARRO_WEAPON_ENERGIES.documented[label];
+          const balanceGrade = detail?.balanceGrade;
+          const eligible = !balanceGrade || gradeRank>=frontGrades.indexOf(balanceGrade);
+          if(energy && eligible)weapon.skillEnergy = label;
           const status = !energy ? '繁星效果待確認' : !applyGear.checked ? '暫停套用'
-            : STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill) ? '已啟用對應技能平衡' : '目前技能不符';
-          records.push(name+'第 '+hole+' 洞 '+label+'（'+status+'）');
+            : !STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill) ? '目前技能不符'
+            : eligible ? '已啟用對應技能平衡' : '武器 '+balanceGrade+' 級起啟用技能平衡';
+          const source = name+'第 '+hole+' 洞 '+label;
+          records.push(source+'（'+status+'）'+(detail ? '・道具 '+detail.id : ''));
+          if(detail)add(source,detail.effects,[]);
           continue;
         }
         const enchant = frontReference.enchants[select.value];
@@ -1396,9 +1406,10 @@
     fields.className = 'damage-slot-card damage-front-spec';
     fields.dataset.slot = text;
     fields.hidden = closedFrontSpecs.has(text);
+    const minimumRefine = ['武器','披肩'].includes(text) ? 0 : frontRefineMinimum;
     selectField(fields,'damageRefine'+index,text+'精煉',[
-      ['未設定',''],...Array.from({length:frontRefineMaximum-frontRefineMinimum+1},(_,offset) => {
-        const level = frontRefineMinimum+offset;
+      ['未設定',''],...Array.from({length:frontRefineMaximum-minimumRefine+1},(_,offset) => {
+        const level = minimumRefine+offset;
         return ['+'+level,String(level)];
       })
     ]).dataset.frontSpec = 'refine';
@@ -1553,7 +1564,8 @@
   const supportControls = [
     ['clementia','慈悲術',70],['canto','純白百合花',70],['blessing','天使之賜福',10],['increaseAgi','加速術',10],
     ['sacrament','聖典',5],['suffragium','犧牲祈福',3],['focus','心神凝聚',10],
-    ['bragi','布萊奇之詩',10],['sunset','刺客的黃昏',10],['swing','搖擺舞',5]
+    ['bragi','布萊奇之詩',10],['sunset','刺客的黃昏',10],['swing','搖擺舞',5],
+    ['windWalk','風之步',10],['impositio','神威祈福',5],['magnificat','聖母之頌歌',5],['angelus','天使之障壁',10]
   ].map(([key,name,max])=>{
     const row = document.createElement('div');
     const toggle = persistable(document.createElement('input'),'damageSupport-'+key);
@@ -2055,11 +2067,15 @@
       selected:new Map(pointBuffControls.filter(({toggle})=>toggle.checked)
         .map(({entry,custom})=>[entry.id,custom?value(custom,null):null]))
     });
+    const npc = $('damageUseNpcBuffs').checked ? StarroDamageLoadout.npcBuffLevels : {};
     const skills = Object.fromEntries(supportControls.map(({key,toggle,level})=>[
-      key,Math.max(toggle.checked ? value(level)||0 : 0,points.levels[key]||0)
+      key,Math.max(toggle.checked ? value(level)||0 : 0,points.levels[key]||0,npc[key]||0)
     ]));
     const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
-    const stats = {DEX:(plan?.DEX ?? dex)+getStat('DEX'),AGI:agi ?? (plan ? plan.AGI+getStat('AGI') : null)};
+    const stats = {
+      DEX:(plan?.DEX ?? dex)+getStat('DEX'),AGI:agi ?? (plan ? plan.AGI+getStat('AGI') : null),
+      VIT:(plan?.VIT ?? skillPanelStats.VIT)+getStat('VIT')
+    };
     const researchEffects = applyResearch.checked ? research.effects : [];
     const buffs = StarroDamageLoadout.battleBuffs({
       ...Object.fromEntries(Object.entries(consumables).map(([name,id])=>[name,proposed?.[id] ?? $(id).checked])),
@@ -2082,9 +2098,8 @@
   function forecastStage(values,preset,profile,front){
     const mode = values.damageType;
     const plan = profile ? {BLV:profile.level,...profile} : applyStatPlan.checked && characterPlan?.valid ? characterPlan.stats : null;
-    const levelField = $('damageFormulaMode').value==='detailed' && mode==='physical' ? $('detail-BLV')
-      : skillCalculator.querySelector('input[name="BLV"]');
-    const baseLevel = plan?.BLV ?? (levelField ? value(levelField,NaN) : charPoints.maxLevel);
+    const baseLevel = plan?.BLV ?? (formulaMode.value==='detailed' && mode==='physical'
+      ? value($('detail-BLV'),skillPanelStats.BLV) : skillPanelStats.BLV);
     const effects = [];
     const petId = values.damagePetSelection;
     const pet = StarroDamageLoadout.petEffects(petId,{baseLevel,baseVit:plan?.VIT ?? value($('damagePetVit'))});
@@ -2116,12 +2131,11 @@
     }
     const context = {mode,attackRange:values.damageAttackRange ?? $('damageAttackRange').value,size:$('damageTargetSize').value};
     const gear = StarroDamageLoadout.evaluateEffects(effects,context);
-    readBattleBuffs(gear,context,{proposed:values,plan,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX')))});
+    readBattleBuffs(gear,context,{proposed:values,plan,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX))});
     const bonuses = new Map(collectionTotals);
     for(const [key,value] of gear.skill)bonuses.set(key,(bonuses.get(key)||0)+value);
-    const manualInt = skillCalculator.querySelector('#skillMultiplierStats input[name="INT"]');
-    const dex = (plan?.DEX ?? value($('damageCastDex'),value($('detail-DEX'))))+collectionSimulation.statBonus('DEX',bonuses);
-    const int = (plan?.INT ?? value($('damageCastInt'),manualInt ? value(manualInt) : 0))+collectionSimulation.statBonus('INT',bonuses);
+    const dex = (plan?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+collectionSimulation.statBonus('DEX',bonuses);
+    const int = (plan?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+collectionSimulation.statBonus('INT',bonuses);
     const hasStone = costumeStoneIds.some(id=>values[id]===cooldownStone) || (usePetGear && values.damagePetUrStone===cooldownStone);
     const adjustment = (gear.panel.get('全技能冷卻秒')||0)+collectionCooldown(collectionTotals,selectedSkill.skill)+
       (hasStone ? cooldownStoneAdjustment : 0);
@@ -2352,6 +2366,9 @@
   function updateCharacterPlan(){
     const profile = Object.fromEntries([...statPlanInputs].map(([key,input]) => [key,input.value]));
     characterPlan = charPoints.summarize(profile);
+    skillPanelStats = Object.fromEntries([...statPlanInputs].map(([key,input])=>[
+      key==='level'?'BLV':key,value(input,key==='level'?NaN:charPoints.bounds(key).initial)
+    ]));
     for(const [name,points] of [['Basic',characterPlan.basic],['Trait',characterPlan.trait]]){
       const summary = $('damagePlan'+name+'Summary');
       summary.textContent = '可用 '+displayNumber.format(points.available)+' 點 · 已用 '+displayNumber.format(points.used)+
@@ -2455,8 +2472,8 @@
     const petLevel = Number($('damagePetLevel').value);
     const petRefine = value($('damagePetRefine'),NaN);
     const intimacy = $('damagePetIntimacy');
-    const baseLevelField = detailed && mode==='physical' ? $('detail-BLV') : skillCalculator.querySelector('input[name="BLV"]');
-    const baseLevel = allocated?.BLV ?? (baseLevelField ? value(baseLevelField,NaN) : charPoints.maxLevel);
+    const baseLevel = allocated?.BLV ?? (detailed && mode==='physical'
+      ? value($('detail-BLV'),skillPanelStats.BLV) : skillPanelStats.BLV);
     const petData = StarroDamageLoadout.petEffects(petId,{
       baseLevel,
       baseVit:allocated?.VIT ?? value($('damagePetVit'))
@@ -2664,7 +2681,7 @@
       const gearEffects = applyGear.checked ? equipmentEffects : equipmentEffects.map(effect=>({...effect,blocked:'暫停套用'}));
       const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],context);
       const buffs = readBattleBuffs(result,context,{
-        plan:allocated,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'))),agi:value($('damageBaseAgi'),null)
+        plan:allocated,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)),agi:value($('damageBaseAgi'),null)
       });
       for(const [key,n] of bonuses)result.panel.set(key,(result.panel.get(key)||0)+n);
       return {...result,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),
@@ -2770,8 +2787,10 @@
     renderResearch();
     $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
       : desired ? '目前職業或等級無法使用這瓶攻速藥水。' : '';
-    $('damageSupportStatus').textContent = [['固定詠唱%','固定詠唱'],['變動詠唱%','變動詠唱'],['技能後延遲%','共同延遲']]
-      .filter(([key])=>panel.get(key)).map(([key,label])=>label+' '+displayEffect.format(panel.get(key))+'%').join(' · ');
+    $('damageSupportStatus').textContent = [
+      ['固定詠唱%','固定詠唱','%'],['變動詠唱%','變動詠唱','%'],['技能後延遲%','共同延遲','%'],
+      ['FLEE','FLEE',''],['DEF','DEF',''],['SP自然恢復速度%','SP 自然恢復速度','%']
+    ].filter(([key])=>panel.get(key)).map(([key,label,unit])=>label+' '+displayEffect.format(panel.get(key))+unit).join(' · ');
     const measured = value($('damageMeasuredAspd'),null);
     const source = Number.isFinite(measured) ? '實測' : '估算';
     const difference = aspd===null ? null : 193-(source==='估算' ? Math.floor(aspd) : aspd);
@@ -2932,7 +2951,7 @@
     });
     const gear = currentGear.project({front,values},row.name);
     const bonuses = skillBonuses(gear.skill);
-    const skill = skillCalculator.projectSkill?.(context.allocated,bonuses,gear.weapon.skillEnergy) ?? selectedSkill;
+    const skill = skillCalculator.projectSkill?.(skillPanelStats,bonuses,gear.weapon.skillEnergy) ?? selectedSkill;
     return {gear,calculated:calculateDamage(context,gear,bonuses,skill,front)};
   }
 
@@ -3104,10 +3123,8 @@
     };
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
       : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier});
-    const skillInt = skillCalculator.querySelector('#skillMultiplierStats input[name="INT"]');
-    const manualInt = skillInt ? value(skillInt) : 0;
-    const dex = (allocated?.DEX ?? value($('damageCastDex'),advanced.DEX))+stats.DEX;
-    const int = (allocated?.INT ?? value($('damageCastInt'),manualInt))+stats.INT;
+    const dex = (allocated?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+stats.DEX;
+    const int = (allocated?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+stats.INT;
     const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
     const originalCooldown = readBaseCooldown();
     const {remaining} = castRequirements(dex,int,originalCooldown,reductionSeconds);
@@ -3142,7 +3159,8 @@
     $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
     const range = $('damageAttackRange').value;
-    const sourceElement = $('damageAttackElement').value || (selectedSkill.skill==='毀滅彗星'?'neutral':'');
+    const skillElement = {'毀滅彗星':'neutral','神秘幻滅':'dark'}[selectedSkill.skill];
+    const sourceElement = $('damageAttackElement').value || skillElement || '';
     const attackElement = $('damageConvertedElement').value || sourceElement;
     const gear = loadoutEffects(mode,range,detailed,allocated,attackElement);
     const targetElement = $('damageTargetElement').value;
@@ -3167,7 +3185,7 @@
     const {active:critical,formula:criticalMode} = gear.critical;
     const context = {mode,detailed,allocated,reduction,range,attackElement,matchup};
     const stats = skillBonuses(gear.skill);
-    updateSkillBonuses(stats,allocated,gear.weapon.skillEnergy);
+    updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     const {result,attack,attackInput,attackBonus,baseAttack,matkBase,derived,collection,fields,values,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
@@ -3372,6 +3390,7 @@
     }
   });
   page.addEventListener('input', event => {
+    if(['frontCard6','frontSlot6','frontVariant6'].includes(event.target.id))$('frontCardCondition6').checked = false;
     if(['frontSlot7','frontEnchant7-3'].includes(event.target.id))$('damageShoeAwakeningActive').checked = false;
     if(['frontSlot3','frontVariant3','frontSlot6','frontVariant6','frontSlot7','frontVariant7','frontCard7'].includes(event.target.id)){
       $('damageShoeGearActive').checked = false;
@@ -3396,7 +3415,7 @@
       if(row){
         if(Number(frontSpec(row.index,'Refine'))>=frontRefineMinimum){
           const grade = $('damageGrade'+row.index);
-          grade.value = 'SSS';
+          if(!['武器','披肩'].includes(row.name)||!grade.value)grade.value = 'SSS';
           grade.querySelector('option:disabled:not(:checked)')?.remove();
         }
         showFrontCard(row);

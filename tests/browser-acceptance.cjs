@@ -1054,7 +1054,60 @@ const server=http.createServer((req,res)=>{
         await p.locator('#catalogResults input[data-pick-key]').first().click();
         assert.equal(await p.locator('#simSelected').textContent(),'1');
         await p.locator('#catalogTabSpecial').click();
-        const expected=await p.evaluate(()=>ITEMS.filter(x=>x.group==='特殊收藏').map(x=>x.group+'|'+x.row+'|'+x.name));
+        const expected=await p.evaluate(()=>ITEMS.filter(StarroCollectionCapture.category).map(x=>x.group+'|'+x.row+'|'+x.name));
+        assert.equal(await p.locator('[data-special-kind="all"] span').textContent(),'0/192');
+        await p.locator('[data-special-kind="equipment"]').click();
+        assert.equal(await p.locator('[data-special-kind="equipment"] span').textContent(),'0/100');
+        assert.ok((await p.locator('#catalogResults input[data-pick-key]').evaluateAll(
+          nodes=>nodes.map(node=>node.dataset.pickKey)
+        )).every(key=>expected.slice(0,100).includes(key)));
+        await p.locator('[data-special-kind="card"]').click();
+        assert.equal(await p.locator('[data-special-kind="card"] span').textContent(),'0/92');
+        await p.locator('[data-special-kind="all"]').click();
+        await p.locator('#catalogScreenshotImport summary').click();
+        const screenshot=await p.evaluate(()=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=320;
+          canvas.height=90;
+          const ctx=canvas.getContext('2d');
+          for(const [y,color] of [[15,'#a8d46e'],[40,'#db6565'],[65,'#a8d46e']]){
+            ctx.beginPath();
+            ctx.fillStyle=color;
+            ctx.arc(24,y,5,0,2*Math.PI);
+            ctx.fill();
+          }
+          const name=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card').name;
+          window.Tesseract={
+            PSM:{SINGLE_BLOCK:'6'},
+            async createWorker(){
+              return {
+                async setParameters(){},
+                async recognize(image){
+                  if(image.height!==2*74+16)throw Error('Only green rows may be sent to OCR');
+                  return {data:{text:name+'\n'+name}};
+                },
+                async terminate(){}
+              };
+            }
+          };
+          return canvas.toDataURL().split(',')[1];
+        });
+        await p.locator('#captureFiles').setInputFiles([
+          {name:'preview.png',mimeType:'image/png',buffer:Buffer.from(screenshot,'base64')},
+          {name:'preview.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+            type:'starro-special-collection-capture',version:1,selected:[expected[0],expected[0]]
+          }))}
+        ]);
+        await p.locator('#captureStatus').filter({hasText:'可加入 2 組'}).waitFor();
+        assert.equal(await p.locator('#simSelected').textContent(),'1','preview must leave progress unchanged');
+        await p.locator('#captureApply').click();
+        assert.equal(await p.locator('[data-special-kind="all"] span').textContent(),'2/192');
+        assert.equal(await p.locator('[data-special-kind="equipment"] span').textContent(),'1/100');
+        assert.equal(await p.locator('[data-special-kind="card"] span').textContent(),'1/92');
+        assert.equal(await p.locator('#simSelected').textContent(),'3');
+        p.once('dialog',d=>d.accept());
+        await p.locator('#simClearFiltered').click();
+        await p.locator('#catalogScreenshotImport summary').click();
         p.once('dialog',d=>d.accept());
         await p.locator('#simSelectAll').click();
         const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected')));
@@ -1104,7 +1157,7 @@ const server=http.createServer((req,res)=>{
         const distance=p.getByLabel('物理距離',{exact:true});
         assert.deepEqual(await usage.locator('option').evaluateAll(options=>options.map(option=>option.value)),
           ['','cooldown','physical','magic','common']);
-        assert.equal(await p.locator('#catalogCollectionUsageTitle').textContent(),'JRO 收藏用途');
+        assert.equal(await p.locator('#catalogCollectionUsageTitle').textContent(),'特殊收藏用途');
         await usage.selectOption('physical');
         await p.locator('#catalogSearch').fill('傳奇榮光');
         await distance.selectOption('melee');
@@ -1181,7 +1234,9 @@ const server=http.createServer((req,res)=>{
         const skill=p.getByLabel('技能',{exact:true});
         const job=p.getByLabel('職業',{exact:true});
         const portrait=p.getByRole('img',{name:'禁咒魔導士',exact:true});
-        assert.equal(await skill.inputValue(),'毀滅彗星');
+        assert.equal(await skill.inputValue(),'神秘幻滅');
+        assert.equal(await p.locator('#damagePresetStage').inputValue(),'4');
+        assert.match(await p.locator('#damageElementStatus').textContent(),/闇屬性/);
         const petLevel=p.getByLabel('寵物等級',{exact:true});
         const petIntimacy=p.getByLabel('寵物親密度',{exact:true});
         assert.equal(await petLevel.inputValue(),'10');
@@ -1224,11 +1279,34 @@ const server=http.createServer((req,res)=>{
         await p.locator('#frontVariant6').selectOption('480351');
         const capeCard=p.getByLabel('披肩卡片',{exact:true});
         const upgradedCapeLabels=()=>capeCard.locator('option[value^="cape-card:"]').allTextContents();
-        assert.deepEqual(await upgradedCapeLabels(),[
-          '升級闇●咒術士 凱特莉娜卡片（效果待確認）','升級的禁咒魔導士卡片（效果待確認）'
-        ]);
-        await capeCard.selectOption('cape-card:升級的禁咒魔導士卡片');
-        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/披肩卡片 升級的禁咒魔導士卡片（效果待確認）/);
+        assert.deepEqual(await capeCard.locator('option').evaluateAll(options=>options.slice(1,4).map(option=>option.value)),
+          ['27062','300571','300912']);
+        {
+          const effects=p.locator('#damageLoadoutEffects');
+          const gearSpecs=p.locator('.damage-front-specs');
+          const initiallyOpen=await gearSpecs.evaluate(el=>el.open);
+          await gearSpecs.evaluate(el=>el.open=true);
+          const refine=p.locator('#damageRefine6');
+          const oldRefine=await refine.inputValue();
+          await refine.selectOption('10');
+          await capeCard.selectOption('27062');
+          assert.match(await effects.textContent(),/凱特莉娜卡片・全屬性 \+10（角色素質）/);
+          assert.match(await effects.textContent(),/凱特莉娜卡片・MATK \+15%（適用職業 咒術士）/);
+          const transformed=p.locator('#frontCardCondition6');
+          await transformed.check();
+          assert.match(await effects.textContent(),/凱特莉娜卡片・INT \+100（角色素質）/);
+          await capeCard.selectOption('300571');
+          assert.ok(!(await transformed.isChecked()));
+          assert.match(await effects.textContent(),/凱特莉娜卡片・全體型魔法傷害 \+12%（已套用）/);
+          await transformed.check();
+          assert.match(await effects.textContent(),/凱特莉娜卡片・MATK \+200（已套用）/);
+          await capeCard.selectOption('300912');
+          assert.match(await effects.textContent(),/禁咒魔導士卡片・全屬性魔法傷害 \+15%（已套用）/);
+          assert.match(await effects.textContent(),/禁咒魔導士卡片・全階級魔法傷害 \+20%（已套用）/);
+          assert.match(await effects.textContent(),/禁咒魔導士卡片・全特殊屬性 \+5（角色素質）/);
+          await refine.selectOption(oldRefine);
+          await gearSpecs.evaluate((el,open)=>el.open=open,initiallyOpen);
+        }
         await p.locator('#frontSlot8').fill('循環徽章:秋');
         await p.locator('#frontSlot9').fill('星際咒術徽章');
         assert.match(await bootSets.textContent(),/已搭配｜生命循環：秋 ＋ 循環徽章：秋 ＋ 星際咒術徽章.*30%/);
@@ -1253,10 +1331,8 @@ const server=http.createServer((req,res)=>{
         const skillDetails=p.locator('.skill-multiplier-advanced');
         const skillDetailsOpen=await skillDetails.evaluate(el=>el.open);
         await skillDetails.evaluate(el=>el.open=true);
-        const manualStats=p.locator('#skillMultiplierStats');
-        const manualStatsOpen=await manualStats.evaluate(el=>el.closest('details').open);
-        await manualStats.evaluate(el=>el.closest('details').open=true);
-        const characterLevel=p.locator('#skillMultiplierStats input[name="BLV"]');
+        assert.equal(await p.getByText('手動面板素質',{exact:true}).count(),0);
+        const characterLevel=p.locator('#damagePlan-level');
         const originalLevel=await characterLevel.inputValue();
         await characterLevel.fill('199');
         assert.ok(!(await capeLines.allTextContents()).some(line=>line.includes('全屬性 +20')));
@@ -1264,7 +1340,6 @@ const server=http.createServer((req,res)=>{
         await characterLevel.fill('200');
         assert.match((await capeLines.allTextContents()).join('\n'),/全屬性 \+20（角色素質）/);
         await characterLevel.fill(originalLevel);
-        await manualStats.evaluate((el,open)=>el.closest('details').open=open,manualStatsOpen);
         await skillDetails.evaluate((el,open)=>el.open=open,skillDetailsOpen);
         await job.selectOption('天籟頌者');
         assert.equal(await capeCard.inputValue(),'');
@@ -1451,7 +1526,8 @@ const server=http.createServer((req,res)=>{
         );
         assert.equal(frontSpecOptions.length,20);
         for(let i=0;i<frontSpecOptions.length;i+=2){
-          assert.deepEqual(frontSpecOptions[i],['未設定',...Array.from({length:11},(_,offset)=>'+'+(20+offset))]);
+          const minimum=[4,6].includes(i/2)?0:20;
+          assert.deepEqual(frontSpecOptions[i],['未設定',...Array.from({length:31-minimum},(_,offset)=>'+'+(minimum+offset))]);
           assert.deepEqual(frontSpecOptions[i+1],['未設定','A','S','SS','SSS']);
         }
         assert.ok(await p.getByLabel('頭中精煉',{exact:true}).isHidden());
@@ -1541,7 +1617,7 @@ const server=http.createServer((req,res)=>{
 
         await skill.selectOption('冰刃斬');
         await p.getByText('技能倍率與角色素質',{exact:true}).click();
-        assert.equal(await p.getByLabel('SPL',{exact:true}).inputValue(),'0');
+        assert.equal(await p.locator('#damagePlan-SPL').inputValue(),'0');
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'15105');
         await p.locator('#skillMultiplierOriginal').fill('15000');
         await collectionChoice.uncheck();
@@ -1948,13 +2024,12 @@ const server=http.createServer((req,res)=>{
         await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).uncheck();
         await applyCollection.uncheck();
         await skill.selectOption('冰刃斬');
-        await p.getByText('手動面板素質',{exact:true}).click();
-        const manualSpl=p.getByLabel('SPL',{exact:true});
-        await manualSpl.fill('44');
+        const planSpl=p.locator('#damagePlan-SPL');
         const applyPlan=p.getByRole('checkbox',{name:'套用角色配點',exact:true});
+        assert.equal(await planSpl.getAttribute('max'),'120');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'16102');
         await applyPlan.check();
-        assert.equal(await manualSpl.inputValue(),'90');
-        assert.equal(await manualSpl.getAttribute('readonly'),'');
+        assert.equal(await planSpl.inputValue(),'90');
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'16102');
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,450');
         await p.getByLabel('面板 MATK',{exact:true}).clear();
@@ -1976,8 +2051,10 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="crate"]').textContent(),'2');
         assert.equal(await p.locator('#damageTraitValues [data-bonus-key="RES"]').textContent(),'8');
         await applyPlan.uncheck();
-        assert.equal(await manualSpl.inputValue(),'44');
-        assert.equal(await manualSpl.getAttribute('readonly'),null);
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'16102');
+        await planSpl.fill('120');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'16530');
+        await planSpl.fill('90');
         await applyPlan.check();
 
         const linkedSkills=await ctx.newPage();
@@ -1999,7 +2076,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'37');
         await planLevel.fill('286');
         assert.match(await p.locator('#damageStatPlanStatus').textContent(),/有效的等級/);
-        assert.equal(await p.locator('#skillMultiplierStats input[name="BLV"]').getAttribute('readonly'),null);
+        assert.equal(await p.locator('#skillMultiplierStats').count(),0);
         await planLevel.fill('199');
         assert.match(await p.locator('#damageStatPlanStatus').textContent(),/超過可用點數/);
         await planLevel.fill('280');
@@ -2095,6 +2172,36 @@ const server=http.createServer((req,res)=>{
         assert.match(weaponEffects,/惡意之石 Lv\.5 B 級・S\.MATK \+25/);
         assert.match(weaponEffects,/惡意之石 Lv\.5 SS 級・魔法終傷 \+5%（已套用）/);
         assert.deepEqual(await energyOptions(),['善惡能量(冰刃斬)','善惡能量(豔紅魔矢)','善惡能量(毀滅彗星)','善惡能量(神秘幻滅)']);
+        {
+          const effects=p.locator('#damageLoadoutEffects');
+          const gearSpecs=p.locator('.damage-front-specs');
+          const initiallyOpen=await gearSpecs.evaluate(el=>el.open);
+          await gearSpecs.evaluate(el=>el.open=true);
+          const refine=p.locator('#damageRefine4'),grade=p.locator('#damageGrade4');
+          const oldRefine=await refine.inputValue(),oldGrade=await grade.inputValue(),oldSkill=await skill.inputValue();
+          await skill.selectOption('神秘幻滅');
+          await fourthWeaponEnchant.selectOption('server:善惡能量(神秘幻滅)');
+          const bonus=total.locator('[data-bonus-key="specificSkill"]');
+          await refine.selectOption('12');
+          await grade.selectOption('A');
+          assert.equal(await bonus.textContent(),'50%');
+          assert.match(await effects.textContent(),/武器 S 級起啟用技能平衡/);
+          await refine.selectOption('15');
+          await grade.selectOption('S');
+          assert.equal(await bonus.textContent(),'70%');
+          assert.match(await effects.textContent(),/神秘幻滅\)・技能冷卻時間減少 \+2\.5秒（已套用）/);
+          assert.match(await effects.textContent(),/神秘幻滅\)（已啟用對應技能平衡）/);
+          await refine.selectOption('20');
+          await grade.selectOption('SS');
+          assert.equal(await bonus.textContent(),'120%');
+          assert.match(await effects.textContent(),/神秘幻滅\) SS 級・爆擊最終傷害 \+10%/);
+          await skill.selectOption('毀滅彗星');
+          assert.match(await effects.textContent(),/神秘幻滅\)・技能冷卻時間減少 \+2\.5秒（適用技能 神秘幻滅）/);
+          await refine.selectOption(oldRefine);
+          await grade.selectOption(oldGrade);
+          await skill.selectOption(oldSkill);
+          await gearSpecs.evaluate((el,open)=>el.open=open,initiallyOpen);
+        }
         await fourthWeaponEnchant.selectOption('server:善惡能量(冰刃斬)');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/善惡能量\(冰刃斬\)（已啟用對應技能平衡|目前技能不符）/);
         await job.selectOption('風鷹狩獵者');
@@ -2385,8 +2492,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await applied('CON').textContent(),'+9');
         assert.equal(await applied('matk').textContent(),'+240');
         assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'29');
-        assert.equal(await p.locator('#skillMultiplierEffective-SPL').textContent(),'含加成 29');
-        assert.equal(await p.locator('#skillMultiplierStats [name="SPL"]').inputValue(),'0');
+        const baseSpl=Number(await p.locator('#damagePlan-SPL').inputValue());
+        assert.match(await p.locator('#damagePlanEffective-SPL').textContent(),new RegExp('含加成 '+(baseSpl+29)+'（'));
         const matk=p.getByLabel('面板 MATK',{exact:true});
         await matk.fill('1000');
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'實際 MATK 1,240');
@@ -2395,7 +2502,7 @@ const server=http.createServer((req,res)=>{
         const gearToggle=p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true});
         await gearToggle.uncheck();
         assert.ok(await p.locator('#damageAppliedGearSection').isHidden());
-        assert.ok(await p.locator('#skillMultiplierEffective-SPL').getAttribute('hidden')!==null);
+        assert.ok(await p.locator('#damagePlanEffective-SPL').getAttribute('hidden')!==null);
         await gearToggle.check();
 
         assert.equal(await armorVariant.inputValue(),'');
@@ -2429,7 +2536,6 @@ const server=http.createServer((req,res)=>{
         assert.equal(await applied('SPL').textContent(),'+7','grade C and pure INT supply separate bonuses');
         assert.equal(await p.locator('#damagePlan-SPL').inputValue(),'50');
         assert.equal(await p.locator('#damagePlanEffective-SPL').textContent(),'含加成 57（+7）');
-        assert.equal(await p.locator('#skillMultiplierEffective-SPL').textContent(),'含加成 57');
         await job.selectOption('元素支配者');
         const traitBefore=await p.locator('#damageMatkEstimate').textContent();
         const effectiveMatk=async()=>Number((await p.locator('#damageEffectiveAttack').textContent()).replace(/^實際 MATK |,/g,''));
@@ -2867,7 +2973,15 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageCastInt').fill('100');
         await p.locator('#damageConsumables > summary').click();
         await p.locator('#damageSupportSkills > summary').click();
-        assert.equal(await p.locator('#damageSupportOptions input[type="checkbox"]').count(),10);
+        assert.equal(await p.locator('#damageSupportOptions input[type="checkbox"]').count(),14);
+        const npcBuffs=p.locator('#damageUseNpcBuffs');
+        await npcBuffs.check();
+        assert.match(await p.locator('#damageSupportStatus').textContent(),/變動詠唱 -20%.*FLEE \+5.*SP 自然恢復速度 \+100%/);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/神威祈福・(?:ATK|MATK) \+25（已套用）/);
+        await p.locator('#damageSupport-impositio').check();
+        assert.equal(await p.locator('#damageLoadoutEffects li').filter({hasText:'神威祈福・MATK'}).count(),1);
+        await p.locator('#damageSupport-impositio').uncheck();
+        await npcBuffs.uncheck();
         const baseline = await amount('#damageAfter');
         const juice = p.locator('#damageUseSpeedJuice');
         const aspd = p.locator('#damageAspdStatus');
