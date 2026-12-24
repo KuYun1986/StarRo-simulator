@@ -3,6 +3,9 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
+- 正面試算資料的 459 件裝備均能以 ID 對到台版索引或繁星圖鑑，其中 407 件可比對台版卡槽，未發現卡槽差異。對照另涵蓋 184 件職業武器的索引及全部載入的正面附魔池。圖鑑的其餘裝備、缺原始來源的卡片及繁星自訂觸發仍需逐項核對。
+- 兩款龍甲 LT 按 Base Lv.、精煉、體型、實際卡片及披肩組合試算。對中／大型傷害須選定目標。未納入公式的防禦穿透保留在效果明細。
+- 裝備比較與圖鑑選入時以正確的型號及職業套用。古雲二階依正服配置左飾循環徽章、右飾星際徽章。可辨認的舊二階反向存檔會換回左右欄位。
 - 測傷區及裝備圖鑑共用 36 款生命循環戰靴、配套徽章及星魂數值。戰靴 I／II 依職業選擇，星魂等級存入個人配裝。台版道具說明提供完整技能與套裝條件，已核對的直接加成依當前技能、配裝及目標套用。 [台版道具資料](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
 - 每日工廠產量可用選單設定各類 1～200 間或排除該類。領取摘要取有產出項目的最大間數，預估合併 24 小時的同名道具。鑄幣每 1 億 Zeny 換算一張支票，餘額以千萬 Zeny 顯示。卡片雕刻工藝及寶石加工各有五級，按硬幣及代幣的取得數量計算各級中獎期望值。
 - 加工工廠與雕刻工廠在每日清單底部分別設定開啟間數，在對應一級工廠間數內計算每日抽數及預估數量。「本日領取道具」標明獎品來源。
@@ -33,7 +36,7 @@
 - 競標服裝鑑定針依遊戲截圖提供 23／30／24 種詞條。第 2 詞出現率 50%，第 2 詞出現後再以 10% 判定第 3 詞。任一特殊詞單抽機率約 0.01984%，理論期望 5,040 抽。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - 裝備與道具明細的描述、能力及基本資料共用換行處理。1,455 筆以繁星圖鑑核對，六筆星座之印子品項保有原始效果，六把善惡及 37 把神話武器由台灣版補入。共附 731 筆台灣版道具說明，其中 131 筆有階級追加能力段落。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
-- 裝備圖鑑及測傷區共用 10,370 筆可核對的台灣版裝備與卡片索引，詳細說明按需載入，原有繁星資料優先。傷害區可按部位搜尋名稱或編號，加入正面及影子欄位。 [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
+- 裝備圖鑑及測傷區共用 10,373 筆可核對的台灣版裝備與卡片索引，詳細說明按需載入，原有繁星資料優先。傷害區可按部位搜尋名稱或編號，加入正面及影子欄位。 [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
 - 收藏專區轉蛋道具的紅利 1～63 號與 XR 1～36 號分系列按期數升序，合併清單先列紅利。5 換 1 的相關獎池沿用系列及期數順序。
 - JRO 收藏依效果分為物理 30、法系 23、通用 139 項，另有 7 項效果待補。治癒、減傷、冷卻、攻速及功能性技能等輔助效果，連同含獨立輔助能力的混合收藏，都歸通用。按類別可篩選或一鍵勾選全部分頁，物理、法系可選擇包含通用。
 - 圖鑑區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
