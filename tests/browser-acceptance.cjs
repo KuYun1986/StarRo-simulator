@@ -2814,6 +2814,16 @@ const server=http.createServer((req,res)=>{
         await p.locator('#researchSearch').clear();
         assert.equal(await p.locator('#researchName').textContent(),'研發突破');
         assert.equal(await p.locator('#researchLevels tr').count(),5);
+        for(const id of ['enhance','productivity']){
+          await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
+          assert.match(await p.locator('#researchPrerequisites').textContent(),/角色 Lv\. 250/);
+          assert.match(await p.locator('#researchLevels tr').first().textContent(),/5 分鐘/);
+          await p.getByRole('button',{name:'目標等級加一',exact:true}).click();
+        }
+        assert.match(await p.locator('#researchPlanStatus').textContent(),/需要角色 Lv\. 250/);
+        assert.equal(await p.locator('#researchActual').textContent(),'10 分鐘');
+        assert.deepEqual(await p.locator('#researchQueue tr td:last-child').allTextContents(),['5 分鐘','10 分鐘']);
+        await p.locator('#researchClearTargets').click();
         await p.locator('#researchAutoBreakthrough').check();
         assert.equal(await p.locator('#researchTotalSteps').textContent(),'20');
         assert.match(await p.locator('#researchPlanStatus').textContent(),/15 步時間待確認/);

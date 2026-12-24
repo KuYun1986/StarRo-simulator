@@ -220,6 +220,11 @@
     const requirements = requirementsFor(selected,state.notes);
     const refs = document.createElement('div');
     refs.className = 'research-prerequisites';
+    if(selected.characterLevel!==null){
+      const character = document.createElement('span');
+      character.textContent = '角色 Lv. '+selected.characterLevel;
+      refs.append(character);
+    }
     for(const [id,level] of requirements||[]){
       const block = document.createElement('span');
       const button = document.createElement('button');
@@ -252,13 +257,14 @@
   }
 
   function renderPlan(){
-    const {messages,steps,stepCount,materialTotals,nominal,actual,unknownTime,unknownMaterials,uncertain} = result;
+    const {messages,steps,stepCount,materialTotals,nominal,actual,unknownTime,unknownMaterials,uncertain,requiredCharacterLevel} = result;
     const partial = unknownTime || messages.length;
     $('researchNominal').textContent = partial && !nominal ? '待確認' : duration(nominal);
     $('researchActual').textContent = partial && !actual ? '待確認' : duration(actual);
     $('researchTotalSteps').textContent = format.format(stepCount);
     $('researchPlanStatus').textContent = messages.length ? messages.join('。') : stepCount ? [
       '規劃 '+format.format(result.targets.size)+' 項科技',
+      requiredCharacterLevel && '需要角色 Lv. '+requiredCharacterLevel,
       unknownTime && '有 '+format.format(unknownTime)+' 步時間待確認，時間合計僅含已知資料',
       uncertain.size && '有 '+format.format(uncertain.size)+' 項前置條件待確認'
     ].filter(Boolean).join(' · ') : '選擇科技並設定目標等級。';
