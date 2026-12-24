@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {items,levelDetails,byId,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,availableLevels,recordCurrentLevels} = require('../research-planner.js');
+const {items,levelDetails,byId,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,availableLevels,recordCurrentLevels,factoryDailyProduction} = require('../research-planner.js');
 
 test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',()=>{
   for(const id of ['enhance','productivity']){
@@ -133,6 +133,22 @@ test('工廠分階前置、材料與未確認的等級分別保存',()=>{
   assert.equal(partial.unknownMaterials,1);
   assert.equal(partial.materialTotals.get('寵物硬幣'),1000);
   assert.match(partial.steps[0].materialNote,/工廠經營許可證數量待確認/);
+});
+
+test('每日工廠清單使用目前等級與每小時產量，另列升級機率',()=>{
+  assert.ok(factoryDailyProduction({}).every(factory=>factory.level===0 && factory.amount===0));
+  const outputs = factoryDailyProduction({
+    coinFactory:10,gameFactory:10,refineFactory:10,cardFactory:10,gemFactory:10,
+    pointFactory:5,gachaFactory:5,petFactory:5,cardCarving:5,gemProcessing:6
+  });
+  assert.deepEqual(outputs.map(({id,amount})=>[id,amount]),[
+    ['coinFactory',1200000000],['gameFactory',720],['refineFactory',240],['cardFactory',480],
+    ['gemFactory',240],['pointFactory',1200],['gachaFactory',120],['petFactory',120]
+  ]);
+  assert.deepEqual(outputs.find(output=>output.id==='cardFactory').upgrade,{item:'王牌硬幣',chance:5});
+  assert.deepEqual(outputs.find(output=>output.id==='gemFactory').upgrade,{item:'UR 寶石箱子',chance:null});
+  assert.equal(levelDetails(byId.get('cardFactory'),10).utility,'每 60 分鐘獲得卡片硬幣 × 20');
+  assert.equal(factoryDailyProduction({coinFactory:1})[0].amount,120000000);
 });
 
 test('速度升級完成後才加快後續步驟，材料可累計',()=>{

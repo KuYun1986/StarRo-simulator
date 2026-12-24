@@ -73,6 +73,8 @@ const StarroResearchPlanner = (() => {
   const rankEffect = (level,describe)=>describe(ranks[Math.floor((level-1)/2)])+' +'+(level%2?1:2)+'%';
   const permit = '工廠經營許可證';
   const firstTierFactories = ['coinFactory','gameFactory','refineFactory','cardFactory','gemFactory'];
+  const secondTierFactories = ['pointFactory','gachaFactory','petFactory'];
+  const factoryHours = 24;
   const factoryTimes = interval(10,24);
   const masteryTimes = minutesFromHours([48,96,192,384,768]);
   const number = value=>value.toLocaleString('zh-TW');
@@ -110,45 +112,45 @@ const StarroResearchPlanner = (() => {
       description:'工廠最多累積 24 小時的道具。'
     }],
     ['coinFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得 '+number(level*5000000)+' Zeny',
+      production:{item:'Zeny',perLevel:5000000},
       materials:materialByLevel('1億元支票',level=>level*10)
     }],
     ['gameFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得小遊戲彩票 × '+level*3,
+      production:{item:'小遊戲彩票',perLevel:3},
       materials:materialByLevel('小遊戲彩票盒',level=>Math.ceil(level/2))
     }],
     ['refineFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得精煉工廠代幣 × '+level,
+      production:{item:'精煉工廠代幣',perLevel:1},
       materials:level=>[[level%2?'鐵匠的祝福':'鐵匠的神乎其技',refineMaterials[Math.floor((level-1)/2)]]]
     }],
     ['cardFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得卡片硬幣 × '+level*2,
+      production:{item:'卡片硬幣',perLevel:2,upgrade:'cardCarving'},
       materials:materialByLevel('卡片硬幣',level=>level*500)
     }],
     ['gemFactory',factoryTimes,[['poringFactory',1]],{
-      utility:level=>'每 60 分鐘獲得寶石工廠代幣 × '+level,
+      production:{item:'寶石工廠代幣',perLevel:1,upgrade:'gemProcessing'},
       materials:materialByLevel('祝福寶石兌換券',level=>level*10)
     }],
     ['pointFactory',masteryTimes,[['coinFactory',5]],{
-      utility:level=>'每 60 分鐘獲得免費點數 × '+level*10,
+      production:{item:'免費點數',perLevel:10},
       materials:materialByLevel('商城點數',level=>level*4000,true),
       description:'免費點數可在商城中使用。'
     }],
     ['gachaFactory',masteryTimes,[['gameFactory',5]],{
-      utility:level=>'每 60 分鐘獲得隨機商城轉蛋 × '+level,
+      production:{item:'隨機商城轉蛋',perLevel:1},
       materials:materialByLevel('轉蛋兌換券',level=>level*200,true)
     }],
     ['petFactory',masteryTimes,[['refineFactory',5]],{
-      utility:level=>'每 60 分鐘獲得寵物工廠代幣 × '+level,
+      production:{item:'寵物工廠代幣',perLevel:1},
       materials:materialByLevel('寵物硬幣',level=>level*1000),
       materialNote:level=>level===1 ? permit+'數量待確認' : null
     }],
     ['cardCarving',masteryTimes,[['cardFactory',5]],{
-      max:10,utility:level=>'卡片工廠產出的卡片硬幣升級為王牌硬幣機率 +'+level+'%',
+      max:10,productionUpgrade:{item:'王牌硬幣',chancePerLevel:1},
       materials:materialByLevel('王牌硬幣',level=>level*100,true)
     }],
     ['gemProcessing',masteryTimes,[['gemFactory',5]],{
-      max:10,utility:level=>'寶石工廠產出的代幣升級為 UR 寶石箱子機率 +'+(level*2/100).toFixed(2)+'%',
+      max:10,productionUpgrade:{item:'UR 寶石箱子',chancePerLevel:0.02},
       materials:materialByLevel('UR寶石碎片',level=>10*2**(level-1),true)
     }]
   ];
@@ -216,6 +218,35 @@ const StarroResearchPlanner = (() => {
     return {current:completed,raised};
   }
 
+  function factoryUpgrade(item,level){
+    const chance = level<=item.times.length
+      ? Number((item.productionUpgrade.chancePerLevel*level).toFixed(2)) : null;
+    return {item:item.productionUpgrade.item,chance};
+  }
+
+  function factoryDailyProduction(current={}){
+    return [...firstTierFactories,...secondTierFactories].map(id=>{
+      const factory = byId.get(id);
+      const level = levelNumber(current[id],factory.max);
+      const product = factory.production;
+      const upgrade = product.upgrade ? byId.get(product.upgrade) : null;
+      const upgradeLevel = upgrade ? levelNumber(current[upgrade.id],upgrade.max) : 0;
+      return {id,name:factory.name,level,item:product.item,amount:level*product.perLevel*factoryHours,
+        upgrade:level && upgradeLevel ? factoryUpgrade(upgrade,upgradeLevel) : null};
+    });
+  }
+
+  function levelUtility(item,level){
+    if(item.production){
+      return '每 60 分鐘獲得'+item.production.item+' × '+number(level*item.production.perLevel);
+    }
+    if(item.productionUpgrade){
+      const {item:product,chance} = factoryUpgrade(item,level);
+      return product+'升級機率 +'+chance+'%';
+    }
+    return item.utility?.(level)??null;
+  }
+
   function levelDetails(item,level,notes={}){
     const change = notes[item.id]?.levels?.[level] || {};
     const inRange = level>=1 && (item.max===null || level<=item.max);
@@ -229,7 +260,7 @@ const StarroResearchPlanner = (() => {
         knownRank ? item.materials?.(level)??(item.id==='breakthrough'?[]:null) : null,
       materialNote:!hasCustomMaterials && knownRank ? item.materialNote?.(level)??null : null,
       speed:nonnegative(change.speed) ?? (knownRank ? item.speedPerLevel??null : null),
-      utility:knownRank ? item.utility?.(level)??null : null,
+      utility:knownRank ? levelUtility(item,level) : null,
       combat:Array.isArray(change.combat) ? change.combat : effect
     };
   }
@@ -436,7 +467,7 @@ const StarroResearchPlanner = (() => {
     return {route,minutesSaved:direct.actual-route.actual,extra};
   }
 
-  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration};
+  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;

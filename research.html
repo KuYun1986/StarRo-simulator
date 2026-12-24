@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
-  <link rel="stylesheet" href="research.css?v=level-controls">
+  <link rel="stylesheet" href="research.css?v=factory-outputs">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
-  <script defer src="research-planner.js?v=speed-tier-menu"></script>
+  <script defer src="research-planner.js?v=factory-outputs"></script>
   <script defer src="research-profile.js?v=combat-data"></script>
-  <script defer src="research-page.js?v=speed-tier-menu"></script>
+  <script defer src="research-page.js?v=factory-outputs"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -164,6 +164,14 @@
           </table>
         </div>
         <p class="research-note">研究時間依畫面已核對的資料和自填數值計算。預估耗時以說明時間除以 1 ＋ 研發速度加成。</p>
+      </section>
+      <section class="card research-factory" aria-labelledby="researchFactoryTitle">
+        <header class="research-card-header"><h2 id="researchFactoryTitle">每日工廠產量</h2></header>
+        <p class="research-note">依目前等級，計算每小時一次、累積 24 小時的基本產量。</p>
+        <table aria-labelledby="researchFactoryTitle">
+          <thead><tr><th scope="col">工廠</th><th scope="col">目前等級</th><th scope="col">24 小時產量</th></tr></thead>
+          <tbody id="researchFactoryOutput"></tbody>
+        </table>
       </section>
       </div>
     </div>

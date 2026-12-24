@@ -2840,7 +2840,15 @@ const server=http.createServer((req,res)=>{
         assert.equal(filled.specialization,5);
         assert.equal(filled.gemProcessing,10);
         assert.match(await p.locator('#researchBulkStatus').textContent(),/生產力 Lv\. 1/);
+        const dailyFactories=p.locator('#researchFactoryOutput tr');
+        assert.equal(await dailyFactories.count(),8);
+        assert.match(await dailyFactories.filter({hasText:'鑄幣工廠'}).textContent(),/Zeny × 1,200,000,000/);
+        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*機率待確認/);
+        await p.locator('#researchCatalog [data-research-id="cardCarving"]').click();
+        await p.locator('#researchCurrent').selectOption('5');
+        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*王牌硬幣升級機率 5%/);
         await p.locator('#researchResetCurrent').click();
+        assert.equal(await dailyFactories.filter({hasText:'未啟用'}).count(),8);
         await p.locator('#researchCatalog [data-research-id="physical"]').click();
         assert.match(await p.locator('#researchPrerequisites').textContent(),/強化 Lv\. 1/);
         assert.match(await p.locator('#researchLevels tr').last().textContent(),/4 小時.*ATK \+100/);

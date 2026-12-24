@@ -94,6 +94,7 @@
 .research-level-controls select { min-width: 6rem; }
 .research-table-scroll { overflow: auto; max-height: 36rem; }
 .research-queue-scroll { max-height: 32rem; }
+.research-factory-upgrade { display: block; color: #435d6c; }
 .research-page table { width: 100%; border-collapse: collapse; text-align: start; }
 .research-page caption { text-align: start; font-weight: 700; margin-block: 9px 3px; }
 .research-page th, .research-page td { padding: 6px 8px; border-bottom: 1px solid #c5d5dc; text-align: start; }

@@ -2,7 +2,7 @@
   'use strict';
 
   const {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,
-    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration} = StarroResearchPlanner;
+    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction} = StarroResearchPlanner;
   const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
@@ -358,6 +358,21 @@
     }
   }
 
+  function renderFactoryProduction(){
+    const body = $('researchFactoryOutput');
+    body.replaceChildren();
+    for(const {id,name,level,item,amount,upgrade} of factoryDailyProduction(state.current)){
+      const row = appendRow(body,[name,'Lv. '+level,level?item+' × '+format.format(amount):'未啟用']);
+      row.dataset.factory = id;
+      if(upgrade){
+        const bonus = document.createElement('small');
+        bonus.className = 'research-factory-upgrade';
+        bonus.textContent = upgrade.item+'升級機率'+(upgrade.chance===null?'待確認':' '+effectNumber.format(upgrade.chance)+'%');
+        row.lastElementChild.append(bonus);
+      }
+    }
+  }
+
   function render(){
     const {current,target,notes,speedPlan,initialSpeedOverride:initialSpeed} = state;
     const input = {current,target,notes,speedPlan,initialSpeed};
@@ -374,6 +389,7 @@
     renderCombatEditor();
     renderRecommendation();
     renderPlan();
+    renderFactoryProduction();
   }
 
   $('researchToggleRecommendation').addEventListener('click',()=>{
