@@ -2243,6 +2243,18 @@ const server=http.createServer((req,res)=>{
           assert.match(await effects.textContent(),/神秘幻滅\) SS 級・爆擊最終傷害 \+10%/);
           await skill.selectOption('毀滅彗星');
           assert.match(await effects.textContent(),/神秘幻滅\)・技能冷卻時間減少 \+2\.5秒（適用技能 神秘幻滅）/);
+          await fourthWeaponEnchant.selectOption('server:善惡能量(毀滅彗星)');
+          await refine.selectOption('12');
+          await grade.selectOption('A');
+          assert.equal(await bonus.textContent(),'50%');
+          assert.match(await effects.textContent(),/毀滅彗星\)（武器 S 級起啟用技能平衡）・道具 68137/);
+          await refine.selectOption('20');
+          await grade.selectOption('SS');
+          assert.equal(await bonus.textContent(),'120%');
+          assert.match(await p.locator('#skillMultiplierEnergyStatus').textContent(),/技能平衡 445%/);
+          assert.match(await effects.textContent(),/毀滅彗星\) SS 級・爆擊最終傷害 \+10%/);
+          await skill.selectOption('神秘幻滅');
+          assert.equal(await bonus.count(),0);
           await refine.selectOption(oldRefine);
           await grade.selectOption(oldGrade);
           await skill.selectOption(oldSkill);

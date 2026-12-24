@@ -24,6 +24,16 @@ const STARRO_WEAPON_ENERGIES = (() => {
 
   const labels = {'善惡':moral,'神話':mythic,'懺悔':penitent};
   const documented = {
+    '善惡能量(毀滅彗星)': {
+      id:'68137',balanceGrade:'S',
+      effects:[
+        ['毀滅彗星傷害',20,'%',{skills:['毀滅彗星']}],
+        ['毀滅彗星傷害',10,'%',{step:4,skills:['毀滅彗星']}],
+        ['毀滅彗星傷害',20,'%',{min:13,skills:['毀滅彗星']}],
+        ['毀滅彗星傷害',30,'%',{min:17,skills:['毀滅彗星']}],
+        ['爆擊最終傷害',10,'%',{min:20,grade:'SS'}]
+      ]
+    },
     '善惡能量(神秘幻滅)': {
       id:'68138',balanceGrade:'S',
       effects:[
