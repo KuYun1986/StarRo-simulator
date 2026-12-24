@@ -134,7 +134,7 @@ async function clickIf(p,selector){
      await clickIf(p,'#subcatMenu>summary');await clickIf(p,'#specialMenu>summary');
      await runAxe(p,report,file,mode,'expanded-filter-choices');
     }else if(file==='research.html'){
-     await p.locator('#researchAutoBreakthrough').check();
+     await p.locator('#researchSpeedPlan').selectOption('breakthrough');
      await p.locator('#researchEditor > summary').click();
      await runAxe(p,report,file,mode,'research-expanded');
      await p.locator('#researchClearTargets').click();

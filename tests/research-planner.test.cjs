@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {items,levelDetails,byId,speedAtLevel,plan,recommendAcceleration,availableLevels,recordCurrentLevels} = require('../research-planner.js');
+const {items,levelDetails,byId,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,availableLevels,recordCurrentLevels} = require('../research-planner.js');
 
 test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',()=>{
   for(const id of ['enhance','productivity']){
@@ -76,6 +76,23 @@ test('突破合併完整前置，已完成的等級不再排程',()=>{
   assert.equal(completed.unknownMaterials,0);
   assert.deepEqual(completed.steps.map(step=>step.startingSpeed),[25,35,45,55,65]);
   assert.deepEqual(completed.messages,[]);
+});
+
+test('單選研發階段會依序完成所選及更前面的滿級目標',()=>{
+  assert.deepEqual([...speedPlanTargets('development')],[['development',5]]);
+  assert.deepEqual([...speedPlanTargets('breakthrough')],[['development',5],['breakthrough',5]]);
+  assert.deepEqual([...speedPlanTargets('specialization')],[['development',5],['breakthrough',5],['specialization',5]]);
+  const current = {development:4,breakthrough:4,treasure:3,duration:3,drop:5,cart:5,grade:5,
+    adventure:5,coinFactory:3,gameFactory:3,refineFactory:3,cardFactory:3,gemFactory:3};
+  // Even with a shorter custom breakthrough time, planned stages retain their order.
+  const notes = {breakthrough:{levels:{5:{minutes:1}}}};
+  const result=plan({current,notes,speedPlan:'specialization'});
+  assert.deepEqual(result.steps.slice(0,3).map(({id,level})=>[id,level]),[
+    ['development',5],['breakthrough',5],['specialization',1]
+  ]);
+  assert.equal(result.steps.at(-1).level,5);
+  assert.equal(current.development,4);
+  assert.equal(plan({speedPlan:''}).stepCount,0);
 });
 
 test('三種研發速度合計目前加成，升級只在完成後增加一級的差額',()=>{

@@ -2875,19 +2875,35 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#researchActual').textContent(),'10 分鐘');
         assert.deepEqual(await p.locator('#researchQueue tr td:last-child').allTextContents(),['5 分鐘','10 分鐘']);
         await p.locator('#researchClearTargets').click();
-        await p.locator('#researchAutoBreakthrough').check();
-        assert.equal(await p.locator('#researchTotalSteps').textContent(),'45');
+        const speedPlan=p.getByLabel('規劃研發',{exact:true});
+        assert.deepEqual(await speedPlan.locator('option').allTextContents(),[
+          '手動規劃','研發科技','研發突破','研發專精'
+        ]);
+        await speedPlan.selectOption('specialization');
+        assert.equal(await p.locator('#researchTotalSteps').textContent(),'98');
+        const order=await p.locator('#researchQueue tr').evaluateAll(rows=>rows.flatMap(row=>{
+          const name=row.cells[1]?.textContent;
+          const level=row.cells[2]?.textContent;
+          return level==='5' && ['研發科技','研發突破','研發專精'].includes(name) ? [name] : [];
+        }));
+        assert.deepEqual(order,['研發科技','研發突破','研發專精']);
+        assert.deepEqual(await currentLevels(),{});
+        await speedPlan.selectOption('development');
+        assert.equal(await p.locator('#researchTotalSteps').textContent(),'12');
+        await speedPlan.selectOption('breakthrough');
+        assert.equal(await p.locator('#researchTotalSteps').textContent(),'47');
         assert.match(await p.locator('#researchPlanStatus').textContent(),/需要角色 Lv\. 250/);
         for(const id of ['drop','cart','grade']){
           await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
           await p.locator('#researchCurrent').selectOption('5');
         }
-        assert.equal(await p.locator('#researchActual').textContent(),'21.3 天');
+        assert.equal(await p.locator('#researchActual').textContent(),'23.7 天');
         assert.match(await p.locator('#researchSpeedSummary').textContent(),/15%（依目前科技）/);
         await p.locator('#researchInitialSpeed').fill('25');
-        assert.equal(await p.locator('#researchActual').textContent(),'19.9 天');
+        assert.equal(await p.locator('#researchActual').textContent(),'22.2 天');
         assert.match(await p.locator('#researchSpeedSummary').textContent(),/25%（手填總值）/);
         await p.locator('#researchClearTargets').click();
+        assert.equal(await speedPlan.inputValue(),'');
         assert.equal(await p.locator('#researchTotalSteps').textContent(),'0');
         await p.locator('#researchResetCurrent').click();
         await p.locator('#researchCatalog [data-research-id="specialization"]').click();

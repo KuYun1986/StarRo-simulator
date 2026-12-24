@@ -12,9 +12,9 @@
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="research.css?v=level-controls">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
-  <script defer src="research-planner.js?v=level-controls"></script>
+  <script defer src="research-planner.js?v=speed-tier-menu"></script>
   <script defer src="research-profile.js?v=combat-data"></script>
-  <script defer src="research-page.js?v=level-controls"></script>
+  <script defer src="research-page.js?v=speed-tier-menu"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -47,7 +47,13 @@
           <button type="button" data-fill-current="production" title="將生產科技的目前等級設為最高等級">生產全滿</button>
           <button type="button" id="researchResetCurrent">目前等級全部歸零</button>
           <button type="button" id="researchClearTargets">清除所有目標</button>
-          <label><input type="checkbox" id="researchAutoBreakthrough"> 同時規劃研發突破 Lv.5</label>
+          <label for="researchSpeedPlan">規劃研發</label>
+          <select id="researchSpeedPlan" title="規劃所選階段及前面的研發科技到 Lv.5">
+            <option value="">手動規劃</option>
+            <option value="development">研發科技</option>
+            <option value="breakthrough">研發突破</option>
+            <option value="specialization">研發專精</option>
+          </select>
         </div>
         <p id="researchBulkStatus" class="research-note" role="status" hidden></p>
         <div class="research-toolbar">

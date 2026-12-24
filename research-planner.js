@@ -163,6 +163,7 @@ const StarroResearchPlanner = (() => {
   })));
   const byId = new Map(items.map(item=>[item.id,item]));
   const stepLimit = 5000;
+  const accelerationIds = ['development','breakthrough','specialization'];
   const nonnegative = value=>Number.isFinite(value) && value>=0 ? value : null;
   const levelNumber = (value,max=null)=>{
     const number = Number(value);
@@ -244,7 +245,25 @@ const StarroResearchPlanner = (() => {
     return overrides.reduce((sum,[,data])=>sum+data.speed-perLevel,level*perLevel);
   }
 
-  function plan({current={},target={},notes={},initialSpeed=null,withBreakthrough=false}){
+  function speedPlanTargets(selection){
+    const end = accelerationIds.indexOf(selection)+1;
+    return new Map(accelerationIds.slice(0,end).map(id=>[id,byId.get(id).max]));
+  }
+
+  function previousSpeedTier(id,planned){
+    return planned.has(id) ? accelerationIds[accelerationIds.indexOf(id)-1] : undefined;
+  }
+
+  function plan({current={},target={},notes={},initialSpeed=null,speedPlan='',withBreakthrough=false}){
+    const planned = speedPlanTargets(speedPlan);
+    const getRequirements = item=>{
+      const actual = requirementsFor(item,notes);
+      const previous = previousSpeedTier(item.id,planned);
+      if(!previous)return actual;
+      const merged = new Map(actual||[]);
+      merged.set(previous,Math.max(merged.get(previous)||0,planned.get(previous)));
+      return [...merged];
+    };
     const starting = new Map(items.map(item=>[item.id,levelNumber(current[item.id],item.max)]));
     const targets = new Map();
     const ancestor = new Set();
@@ -263,7 +282,7 @@ const StarroResearchPlanner = (() => {
       if(goal<=(targets.get(id)||0))return;
       targets.set(id,goal);
       requiredCharacterLevel = Math.max(requiredCharacterLevel,item.characterLevel??0);
-      const requirements = requirementsFor(item,notes);
+      const requirements = getRequirements(item);
       if(requirements===null)uncertain.add(id);
       const nextPath = new Set([...path,id]);
       for(const [key,minimum] of requirements||[]){
@@ -278,7 +297,8 @@ const StarroResearchPlanner = (() => {
       }
     }
     for(const item of items)include(item.id,target[item.id]);
-    if(withBreakthrough)include('breakthrough',5);
+    for(const [id,level] of planned)include(id,level);
+    if(!planned.size && withBreakthrough)include('breakthrough',5);
 
     const stepCount = [...targets].reduce((sum,[id,level])=>sum+level-starting.get(id),0);
     if(stepCount>stepLimit)messages.push('單次最多可列出 5,000 步。請縮小目標等級差。');
@@ -288,7 +308,7 @@ const StarroResearchPlanner = (() => {
     const markSpeedPath = item=>{
       if(speedPath.has(item.id) || !targets.has(item.id))return;
       speedPath.add(item.id);
-      for(const [key] of requirementsFor(item,notes)||[]){
+      for(const [key] of getRequirements(item)||[]){
         if(byId.has(key))markSpeedPath(byId.get(key));
       }
     };
@@ -307,7 +327,7 @@ const StarroResearchPlanner = (() => {
       while(steps.length<stepCount){
         const ready = [...targets].flatMap(([id,goal])=>{
           const item = byId.get(id);
-          if(done.get(id)>=goal || (requirementsFor(item,notes)||[]).some(([key,min])=>done.get(key)<min))return [];
+          if(done.get(id)>=goal || (getRequirements(item)||[]).some(([key,min])=>done.get(key)<min))return [];
           const level = done.get(id)+1;
           return [{id,name:item.name,level,...levelDetails(item,level,notes)}];
         });
@@ -335,7 +355,6 @@ const StarroResearchPlanner = (() => {
       materialTotals,nominal,actual,unknownTime,unknownMaterials,startingSpeed};
   }
 
-  const accelerationIds = ['development','breakthrough','specialization'];
   const complete = route=>!route.messages.length && !route.unknownTime && !route.uncertain.size;
 
   function joinRoutes(routes){
@@ -367,6 +386,7 @@ const StarroResearchPlanner = (() => {
     };
     const rank = (state,id)=>levelNumber(state.current[id],byId.get(id).max);
     const keyFor = state=>accelerationIds.map(id=>rank(state,id)).join('/');
+    const planned = speedPlanTargets(options.speedPlan);
     const first = keyFor(initial);
     const states = new Map([[first,initial]]);
     const pending = [first];
@@ -388,8 +408,9 @@ const StarroResearchPlanner = (() => {
       for(const id of accelerationIds){
         const item = byId.get(id);
         const next = rank(state,id)+1;
-        if(next>item.max)continue;
-        const phase = plan({...phaseOptions,target:{[id]:next},withBreakthrough:false});
+        const priorTier = previousSpeedTier(id,planned);
+        if(next>item.max || (priorTier && rank(state,priorTier)<planned.get(priorTier)))continue;
+        const phase = plan({...phaseOptions,target:{[id]:next},speedPlan:'',withBreakthrough:false});
         // Try prerequisite speed upgrades through their own edges so each legal
         // ordering can be compared before applying the next speed bonus.
         if(!complete(phase) || phase.steps.some(step=>step.id!==id && accelerationIds.includes(step.id)))continue;
@@ -415,7 +436,7 @@ const StarroResearchPlanner = (() => {
     return {route,minutesSaved:direct.actual-route.actual,extra};
   }
 
-  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,plan,recommendAcceleration};
+  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;

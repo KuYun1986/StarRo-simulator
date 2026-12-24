@@ -2,7 +2,7 @@
   'use strict';
 
   const {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,
-    requirementsFor,speedAtLevel,plan,recommendAcceleration} = StarroResearchPlanner;
+    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration} = StarroResearchPlanner;
   const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
@@ -34,7 +34,7 @@
   const saved = load();
   const state = {
     current:saved.current||{},target:saved.target||{},notes:saved.notes||{},
-    withBreakthrough:Boolean(saved.withBreakthrough),
+    speedPlan:Object.hasOwn(saved,'speedPlan') ? saved.speedPlan : saved.withBreakthrough ? 'breakthrough' : '',
     initialSpeedOverride:Object.hasOwn(saved,'initialSpeedOverride') ? saved.initialSpeedOverride
       : Number(saved.initialSpeed)>0 ? Number(saved.initialSpeed) : null
   };
@@ -109,6 +109,7 @@
   function renderCatalog(){
     const preview = showRecommended ? recommendation?.route : null;
     const visiblePlan = preview || result;
+    const speedGoals = speedPlanTargets(state.speedPlan);
     const query = $('researchSearch').value.trim();
     const groupFilter = $('researchGroup').value;
     let seen = 0;
@@ -135,7 +136,7 @@
         const target = visiblePlan.targets.get(item.id) ?? current;
         const needed = visiblePlan.ancestor.has(item.id);
         const goal = (state.target[item.id]||0)>current ||
-          (item.id==='breakthrough' && state.withBreakthrough && target>current) ||
+          (speedGoals.has(item.id) && target>current) ||
           Boolean(preview && recommendation.extra.some(extra=>extra.id===item.id));
         button.classList.toggle('research-needed',needed);
         button.classList.toggle('research-target-node',goal);
@@ -358,8 +359,8 @@
   }
 
   function render(){
-    const {current,target,notes,withBreakthrough,initialSpeedOverride:initialSpeed} = state;
-    const input = {current,target,notes,withBreakthrough,initialSpeed};
+    const {current,target,notes,speedPlan,initialSpeedOverride:initialSpeed} = state;
+    const input = {current,target,notes,speedPlan,initialSpeed};
     const key = JSON.stringify(input);
     if(key!==lastPlanKey){
       lastPlanKey = key;
@@ -463,8 +464,8 @@
     $(id).addEventListener('click',()=>{
       state[key] = {};
       if(key==='target'){
-        state.withBreakthrough = false;
-        $('researchAutoBreakthrough').checked = false;
+        state.speedPlan = '';
+        $('researchSpeedPlan').value = '';
       }else{
         levelStatus('researchBulkStatus','');
         levelStatus('researchCurrentStatus','');
@@ -481,9 +482,9 @@
     save();
     render();
   });
-  $('researchAutoBreakthrough').checked = state.withBreakthrough;
-  $('researchAutoBreakthrough').addEventListener('input',event=>{
-    state.withBreakthrough = event.target.checked;
+  $('researchSpeedPlan').value = state.speedPlan;
+  $('researchSpeedPlan').addEventListener('change',event=>{
+    state.speedPlan = event.target.value;
     save();
     render();
   });
