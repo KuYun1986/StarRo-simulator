@@ -115,6 +115,7 @@ const StarroDamageLoadout = (() => {
   }
   for(const [type,mode] of [['物理','physical'],['魔法','magic']]){
     register(['對首領類魔物的'+type+'攻擊增加%'],'rank',mode,'首領');
+    register(['對一般和首領階級的'+type+'傷害%'],'rank',mode,'一般或首領魔物');
     register(['對中、大型對象的'+type+'傷害%'],'size',mode,'中型或大型目標');
     register(['對種族'+type+'攻擊%'],'race',mode);
     register(['對屬性'+type+'攻擊%'],'element',mode);
@@ -137,6 +138,7 @@ const StarroDamageLoadout = (() => {
     const skill = new Map();
     const conditions = {
       '近距離':attackRange==='近距離','遠距離':attackRange==='遠距離','首領':rank==='boss',
+      '一般或首領魔物':(rank==='normal'||rank==='boss')&&race!=='player',
       '背面':position==='back','範圍':area==='area','單體':area==='single','中型或大型目標':size==='medium'||size==='large',
       '闇屬性':element==='dark','無形':race==='formless','爆擊':critical,
       '人類型／玩家人類型／天使型':['human','player','angel'].includes(race),

@@ -234,7 +234,8 @@ function equipmentDetailHtml(item){
   const online=window.StarroOnlineLookup?.render(item.name,info.itemId,ref||sourceSite)||'';
   const sources=registeredSources(item.name);
   return detailHeader(item.name,src,'equipment')+
-    (info.itemId ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">在測傷區選用這件裝備</a></p>' : '')+
+    (info.itemId && STARRO_EQUIPMENT_SEARCH.isDamageSelectable(info.itemId,item.name)
+      ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">在測傷區選用這件裝備</a></p>' : '')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
     rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+

@@ -5,6 +5,8 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
   let descriptionRequest;
   const key = text=>String(text??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
   const stem = text=>key(text).replace(/\[\d+\]$/,'');
+  const removedDamageEquipment = new Set(['400401','信仰頭','天地樹的信仰']);
+  const isDamageSelectable = (id,name)=>!removedDamageEquipment.has(key(id)) && !removedDamageEquipment.has(stem(name));
   const textSlots = {
     頭飾:['頭上','頭中','頭下'],頭具:['頭上','頭中','頭下'],飾品:['飾品左','飾品右'],
     頭上:['頭上'],頭中:['頭中'],頭下:['頭下'],鎧甲:['鎧甲'],衣服:['鎧甲'],披肩:['披肩'],
@@ -85,5 +87,5 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
     return first;
   }
 
-  return {load,search,description,displayType};
+  return {load,search,description,displayType,isDamageSelectable};
 })();
