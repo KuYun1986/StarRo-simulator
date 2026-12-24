@@ -2877,7 +2877,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await carvingChances.locator('tbody tr').count(),5);
         assert.deepEqual(await carvingChances.locator('tbody tr').first().locator('td').allTextContents(),['Lv. 1','1%','4.8']);
         const gemChances=p.getByRole('table',{name:'寶石加工各級機率及期望值'});
-        assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5','0.1%','0.24']);
+        assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5（目前）','0.1%','0.24']);
         assert.equal(await gemChances.locator('tbody tr').count(),5);
         const gemCount=p.getByRole('combobox',{name:'寶石工廠間數',exact:true});
         const coinCount=p.getByRole('combobox',{name:'鑄幣工廠間數',exact:true});
