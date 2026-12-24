@@ -1,7 +1,19 @@
 /* 職業與武器欄位取自 TWRO 公開客戶端的「裝備」說明。
  * https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua
  * 舊職業系列映射至本站的四轉職業。繁星自訂條件待確認。 */
+// rAthena db/size_fix.yml and db/re/size_fix.yml at 1c330583. Order: small, medium, large.
+const weaponSizeRates = {
+  1341:[50,75,100],21058:[75,75,100],
+  500:[75,100,75],510:[100,75,50],520:[50,75,100],530:[75,75,100],
+  540:[100,100,50],560:[100,100,75],570:[75,100,75],580:[75,100,75],
+  590:[75,100,100],600:[75,75,100],610:[75,100,75],620:[50,75,100],
+  630:[75,75,100],700:[100,100,75]
+};
 const STARRO_DAMAGE_WEAPONS = {
+  sizeRate(id,size){
+    const rates = weaponSizeRates[id] ?? (/^\d{6}$/.test(id) ? weaponSizeRates[id.slice(0,3)] : undefined);
+    return rates?.[['small','medium','large'].indexOf(size)] ?? 100;
+  },
   byJob: {
     "阿莉緹亞": {"懺悔":["590103"],"神話":[],"善惡":[],"黯淡":[],"次元":[]},
     "元素支配者": {"懺悔":["540014","550019"],"神話":["550012","550013"],"善惡":["540060","540059"],"黯淡":["540056","550089","640034"],"次元":["540079","540080"]},

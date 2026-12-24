@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
 const pointBuffs = require('../damage-point-buffs.js');
-const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
+const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
 const collectionSimulation = require('../collection-simulation-core.js');
 const {evaluateEffects,vipBenefits,npcBuffLevels,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
-  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup} = require('../damage-loadout-effects.js');
+  advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup,jroComboEffects} = require('../damage-loadout-effects.js');
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,
@@ -19,6 +19,14 @@ const base = {
   }
 };
 const check = (actual, expected) => assert.ok(Math.abs(actual-expected)<1e-9, `${actual} should be ${expected}`);
+
+test('JRO combo text applies explicit bonuses and retains chance-based effects as notes',()=>{
+  assert.deepEqual(jroComboEffects('MaxHP／MaxSP +20%；BaseLv 每上升2，追加Matk +1；魔法攻擊給予的傷害 +10%；一定機率施放自動念咒',285),{
+    values:[{name:'MAXHP',value:20,unit:'%'},{name:'MAXSP',value:20,unit:'%'},
+      {name:'MATK',value:142,unit:''},{name:'魔法終傷',value:10,unit:'%'}],
+    notes:['一定機率施放自動念咒']
+  });
+});
 
 test('stat-based instant cast applies seven uses per second and respects cooldown',()=>{
   assert.deepEqual(instantCastDamage(210,109,1000),{score:529,rate:null,dps:null});
@@ -271,6 +279,32 @@ test('invalid skill or reduction stays unresolved and full reduction produces ze
   assert.equal(damageEstimate({...base,mode:'magic',reduction:100}).after,0);
 });
 
+test('hard MDEF ignore adds eligible sources, caps at 100% and keeps final reduction independent',()=>{
+  const effects = [
+    {name:'無視所有種族的魔法防禦',value:50,unit:'%'},
+    {name:'無視全階級的魔法防禦',value:55,unit:'%'},
+    {name:'無視 MDEF',value:50,unit:'%',blocked:'需搭配'}
+  ];
+  const {panel} = evaluateEffects(effects,{mode:'magic'});
+  assert.deepEqual(magicDefense(200,panel.get('ignoreMdef')),{ignore:100,effective:0,multiplier:1});
+  const {ignore,effective,multiplier} = magicDefense(201,50);
+  assert.equal(ignore,50);
+  assert.equal(effective,100);
+  check(multiplier,.55);
+  const result = damageEstimate({...base,mode:'magic',mdefMultiplier:multiplier});
+  check(result.after,damageEstimate({...base,mode:'magic'}).after*.55);
+  assert.equal(evaluateEffects(effects,{mode:'physical'}).panel.has('ignoreMdef'),false);
+});
+
+test('exemption flags apply without a roll value and the panel penalty only scales weapon ATK',()=>{
+  const effects = [{name:'刪除對武器大小的懲罰',value:null},{name:'無視武器體型懲罰',value:null}];
+  assert.equal(evaluateEffects(effects,{mode:'physical'}).panel.get('ignoreWeaponSize'),1);
+  assert.equal(evaluateEffects(effects,{mode:'magic'}).panel.has('ignoreWeaponSize'),false);
+  const scenario = {...base,mode:'physical',weaponAttack:400};
+  const full = damageEstimate(scenario);
+  check(damageEstimate({...scenario,weaponSizeMultiplier:.5}).after,full.after*.8);
+});
+
 test('negative damage becomes one after mitigation in either panel formula', () => {
   const values = {...base.values,final:-200};
   for(const mode of ['physical','magic']){
@@ -326,6 +360,10 @@ test('the six-stage physical formula keeps weapon ATK, skill balance and final c
     check(result.stages[index],expected)
   );
   check(result.after,84.6082136835936);
+  const penalized = detailedPhysicalDamage({...scenario,weaponSizeMultiplier:.5});
+  assert.equal(penalized.stages[0],result.stages[0]);
+  check(penalized.stages[1],612.5);
+  assert.ok(penalized.after<result.after);
   assert.equal(detailedPhysicalDamage({...scenario,reduction:99.9999999999}).after,1);
   assert.equal(detailedPhysicalDamage({...scenario,groups:[-200]}).after,1);
 });
@@ -339,6 +377,7 @@ test('magic breakdown uses entered MATK components and optional critical factors
   const normal = detailedMagicDamage({...scenario,critical:false});
   assert.deepEqual(normal.stages.slice(0,4),[300,650,700,1100]);
   check(normal.before,4192.65);
+  check(detailedMagicDamage({...scenario,mdefMultiplier:magicDefense(200,0).multiplier}).before,normal.before*.4);
   assert.equal(detailedMagicDamage({...scenario,reduction:99.9999999999}).after,1);
   assert.equal(detailedMagicDamage({...scenario,groups:[-200]}).after,1);
   const critical = detailedMagicDamage({...scenario,critical:true});

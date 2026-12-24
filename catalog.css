@@ -186,6 +186,7 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 .catalog-capture__matches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:3px 10px}
 .catalog-capture .catalog-capture__matches label{margin:0;overflow-wrap:anywhere}
 .catalog-capture .catalog-capture__matches input{flex:none}
+.catalog-capture .catalog-capture__matches small{display:block}
 .catalog-capture small{display:block;color:#455c6a}
 .catalog-exchange{margin-top:14px;padding:clamp(14px,3vw,24px);border:1px solid #c4d5dc;border-radius:14px;background:#f4f8f9;color:#294657}
 .catalog-exchange h2{margin:0;font-size:1.2rem;color:#203d52}

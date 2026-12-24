@@ -1076,16 +1076,22 @@ const server=http.createServer((req,res)=>{
             ctx.arc(24,y,5,0,2*Math.PI);
             ctx.fill();
           }
-          const name=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card').name;
-          window.collectionFixtureText=name+'\n'+name;
+          const item=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card');
+          window.collectionFixtureRows=[item,item];
           window.Tesseract={
-            PSM:{SINGLE_BLOCK:'6'},
+            PSM:{SPARSE_TEXT:'11'},
             async createWorker(){
               return {
                 async setParameters(){},
-                async recognize(image){
-                  if(image.height!==2*74+16)throw Error('Only green rows may be sent to OCR');
-                  return {data:{text:window.collectionFixtureText}};
+                async recognize(image,options,output){
+                  const band=2*74+16;
+                  if(image.height!==2*band||!output.blocks)throw Error('Only the two completed rows in each column may be sent to OCR');
+                  const lines=window.collectionFixtureRows.flatMap(({name,effect},i)=>
+                    [[name,0],[effect,band]].map(([text,offset])=>{
+                      const y0=offset+i*74+10;
+                      return {text,bbox:{y0,y1:y0+35}};
+                    }));
+                  return {data:{blocks:[{paragraphs:[{lines}]}]}};
                 },
                 async terminate(){}
               };
@@ -1108,9 +1114,9 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#captureMatches input').count(),0,'special preview must not appear in ordinary collections');
         const ordinaryTarget=await p.evaluate(({existing,data})=>{
           const {keyOf}=window.StarroCollectionSimulation;
-          const item=ITEMS.find(item=>item.group==='普通收藏'&&keyOf(item)!==existing);
+          const item=ITEMS.find(item=>item.group==='普通收藏'&&item.name==='王冠組合'&&keyOf(item)!==existing);
           const foreign=ITEMS.find(item=>StarroCollectionCapture.category(item)==='card');
-          window.collectionFixtureText=item.name+'\n'+foreign.name;
+          window.collectionFixtureRows=[{name:'王寇組合',effect:item.effect},foreign];
           const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));
           const clipboardData=new DataTransfer();
           clipboardData.items.add(new File([bytes],'preview.png',{type:'image/png'}));
@@ -1288,11 +1294,11 @@ const server=http.createServer((req,res)=>{
         });
         for(const [slot,choices] of [
           ['頭上',['信念頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
-          ['盾牌',['龜盾','石盾','普盾','毒盾']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
+          ['盾牌',['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
         ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
         const lowerPicker=p.locator('#frontVariant2');
         assert.deepEqual(await lowerPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),
-          ['','420569','420199','420425','420301','420236']);
+          ['','420569','420160','420199','420425','420301','420236']);
         assert.equal(await lowerPicker.locator('optgroup').getAttribute('label'),'頭中下套組');
         const bootFamily=p.locator('#frontSlot7');
         const bootVariant=p.locator('#frontVariant7');
@@ -2306,8 +2312,8 @@ const server=http.createServer((req,res)=>{
               assert.equal(await p.locator('#frontSlot7 option[value="'+boots[0]+'"]').count(),1);
               assert.ok((await p.locator('#damagePresetContents').textContent()).includes(boots[1]));
               assert.equal(await p.locator('#frontEnchant7-3').inputValue(),boots[2]);
-              assert.equal(await lowerPicker.inputValue(),stage==='4'?'420381':'420569');
-              if(stage==='4')assert.match(await lowerPicker.locator('option:checked').textContent(),/^目前裝備｜/);
+              assert.equal(await lowerPicker.inputValue(),stage==='4'?(type==='magic'?'420160':'420381'):'420569');
+              if(stage==='4' && type==='physical')assert.match(await lowerPicker.locator('option:checked').textContent(),/^目前裝備｜/);
               else assert.equal(await lowerPicker.locator('option[value="420381"]').count(),0);
               assert.equal(await p.locator('#frontEnchant0-2').inputValue(),type==='magic'?'68752':'68746');
               const headThird=stage==='4' ? (type==='magic'?'68739':'68737') : (type==='magic'?'69823':'69813');
@@ -2523,12 +2529,12 @@ const server=http.createServer((req,res)=>{
         await applyPreset.click();
         const appliedStats=p.locator('#damageAppliedGearStats');
         const applied=key=>appliedStats.locator('[data-bonus-key="'+key+'"]');
-        assert.equal(await applied('SPL').textContent(),'+29');
+        assert.equal(await applied('SPL').textContent(),'+14');
         assert.equal(await applied('CON').textContent(),'+9');
         assert.equal(await applied('matk').textContent(),'+240');
-        assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'29');
+        assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'14');
         const baseSpl=Number(await p.locator('#damagePlan-SPL').inputValue());
-        assert.match(await p.locator('#damagePlanEffective-SPL').textContent(),new RegExp('含加成 '+(baseSpl+29)+'（'));
+        assert.match(await p.locator('#damagePlanEffective-SPL').textContent(),new RegExp('含加成 '+(baseSpl+14)+'（'));
         const matk=p.getByLabel('面板 MATK',{exact:true});
         await matk.fill('1000');
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'實際 MATK 1,240');
@@ -3237,6 +3243,207 @@ const server=http.createServer((req,res)=>{
         await starSoulA.selectOption('7');
         assert.deepEqual(await equipDamage.locator('td').allTextContents(),[withStarSoul,withStarSoul,'0%']);
         assert.equal(await savedGear(),bootsSave);
+
+        await p.evaluate(()=>{
+          localStorage.removeItem('starro_damage_loadout');
+          localStorage.removeItem(window.StarroCharacterStats.storageKey);
+        });
+        await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#damageRecommendationTitle').textContent(),'古雲攻略配裝');
+        await applyCollection.uncheck();
+        await p.locator('#damageReduction').selectOption('0');
+        await mode.selectOption('magic');
+        await front.selectOption('懺悔');
+        await weaponModels.selectOption('640014');
+        await p.locator('#frontCard4').selectOption('300668');
+        await p.locator('#damageMatk').fill('1000');
+        await p.locator('#damageTargetMDEF').fill('200');
+        const worldRoot=p.getByLabel('已搭配 (JRO)世界根源',{exact:true});
+        for(const formula of ['panel','detailed']){
+          await formulaMode.selectOption(formula);
+          const mitigated=await amount('#damageAfter');
+          assert.ok(mitigated>0);
+          assert.equal(await bonusValue('effectiveMdef').textContent(),'200');
+          await worldRoot.check();
+          assert.equal(await bonusValue('effectiveMdef').textContent(),'100');
+          assert.ok(Math.abs(await amount('#damageAfter')-mitigated*.55/.4)<.04);
+          await worldRoot.uncheck();
+        }
+        await job.selectOption('深淵追跡者');
+        await skill.selectOption('靈巧刺擊');
+        await mode.selectOption('physical');
+        await formulaMode.selectOption('panel');
+        await weaponModels.selectOption('510028');
+        await p.locator('#frontCard4').selectOption('');
+        await p.locator('#damageAtk').fill('1000');
+        await p.locator('#damageFrontSlots details').filter({hasText:'武器詞條'}).evaluate(details=>details.open=true);
+        const sizeAffix=p.getByLabel('武器第 3 詞',{exact:true});
+        for(const formula of ['panel','detailed']){
+          await formulaMode.selectOption(formula);
+          await targetSize.selectOption('small');
+          const full=await amount('#damageAfter');
+          await targetSize.selectOption('large');
+          assert.equal(await bonusValue('weaponSizeRate').textContent(),'50%');
+          assert.ok(await amount('#damageAfter')<full);
+          await sizeAffix.selectOption('67310:刪除對武器大小的懲罰');
+          assert.equal(await bonusValue('weaponSizeRate').textContent(),'100%');
+          assert.equal(await amount('#damageAfter'),full);
+          await sizeAffix.selectOption('');
+        }
+
+        await p.locator('.skill-multiplier-advanced > summary').click();
+        await planLevel.fill('270');
+        const personalInt=p.locator('#damagePlan-INT');
+        await personalInt.fill('77');
+        await applyPlan.check();
+        await p.locator('#damageRecommendConsumables').uncheck();
+        await p.locator('#damageSupportSkills > summary').click();
+        await p.locator('#damageUseNpcBuffs').check();
+        await job.selectOption('禁咒魔導士');
+        await presetType.selectOption('magic');
+        await presetStage.selectOption('3');
+        await applyPreset.click();
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/攻略附魔・無視 MDEF \+50%（已套用）/);
+        assert.equal(await bonusValue('ignoreMdef').textContent(),'100%');
+        await presetStage.selectOption('4');
+        await applyPreset.click();
+        await p.reload({waitUntil:'domcontentloaded'});
+        const appliedWeapon=await front.inputValue();
+        const appliedShadow=await back.inputValue();
+        assert.ok(appliedWeapon && appliedShadow);
+        assert.notEqual(await personalInt.inputValue(),'77');
+        await p.getByRole('button',{name:'取消素質',exact:true}).click();
+        assert.equal(await personalInt.inputValue(),'77');
+        assert.equal(await planLevel.inputValue(),'270');
+        assert.equal(await p.locator('#damageUseStatPlan').isChecked(),true);
+        assert.equal(await front.inputValue(),appliedWeapon);
+        assert.equal(await back.inputValue(),appliedShadow);
+        await p.getByRole('button',{name:'取消裝備',exact:true}).click();
+        const cleared=['#frontSlot4','#frontVariant4','#frontCard4','#damageRefine4','#frontEnchant4-4',
+          '#backSlot5','#backSlot5Grade','#damageCostume0UrStone'];
+        for(const selector of cleared)assert.equal(await p.locator(selector).inputValue(),'');
+        assert.equal(await personalInt.inputValue(),'77');
+        assert.equal(await p.locator('#damageUseNpcBuffs').isChecked(),true);
+        await undoPreset.click();
+        assert.equal(await front.inputValue(),appliedWeapon);
+        assert.equal(await back.inputValue(),appliedShadow);
+        await p.getByRole('button',{name:'取消裝備',exact:true}).click();
+        await p.reload({waitUntil:'domcontentloaded'});
+        for(const selector of cleared)assert.equal(await p.locator(selector).inputValue(),'');
+        assert.equal(await personalInt.inputValue(),'77');
+
+        const mid=p.locator('#damageMidHeadgear');
+        const effects=p.locator('#damageLoadoutEffects');
+        const hole=(n)=>p.locator('#frontEnchant1-'+n);
+        const enchantChoices=select=>select.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean));
+        await p.locator('#damageJroEnchants > summary').click();
+        assert.equal(await p.locator('#damageJroEnchantOptions input').count(),8);
+        assert.deepEqual(await enchantChoices(mid),['410247','410742','410323','410211','custom']);
+        await mid.selectOption('410247');
+        assert.deepEqual(await enchantChoices(hole(4)),['jro:calamity']);
+        assert.equal((await enchantChoices(hole(3))).length,6);
+        assert.equal((await enchantChoices(hole(2))).length,8);
+        await hole(4).selectOption('jro:calamity');
+        await hole(3).selectOption('jro:INT5');
+        await hole(2).selectOption('jro:delay15');
+        await p.locator('#damageTargetRank').selectOption('boss');
+        assert.match(await effects.textContent(),/肩上小黑貓・對首領類魔物的魔法攻擊增加 \+10%（已套用）/);
+        assert.match(await effects.textContent(),/頭中第 2 洞 \(JRO\)技能後延遲-15%・技能後延遲 -15%（已套用）/);
+
+        await mid.selectOption('410323');
+        assert.deepEqual(await enchantChoices(hole(4)),['jro:hero']);
+        assert.equal((await enchantChoices(hole(3))).length,6);
+        assert.deepEqual(await enchantChoices(hole(2)),['313327']);
+        await hole(2).selectOption('313327');
+        await hole(3).selectOption('jro:ignoreMdef50');
+        assert.equal(await bonusValue('ignoreMdef').textContent(),'50%');
+        await p.locator('#frontSlot3').selectOption('龍甲');
+        await armorVariant.selectOption('450357');
+        await p.locator('#frontCard3').selectOption('65509');
+        await hole(4).selectOption('jro:hero');
+        assert.match(await effects.textContent(),/闇答萊屍幻影卡片・魔法終傷 \+15%（已套用）/);
+        await p.locator('#damageJroEnchant-hero').check();
+        assert.equal(await effects.getByText('(JRO)英雄的凱歌・ASPD +1（已套用）',{exact:true}).count(),1);
+        await p.locator('#damageJroEnchant-hero').uncheck();
+
+        await lowerPicker.selectOption('420160');
+        assert.equal((await enchantChoices(p.locator('#frontEnchant2-2'))).length,8);
+        assert.deepEqual(await enchantChoices(p.locator('#frontEnchant2-3')),['jro:sight','27412']);
+        await p.locator('#frontEnchant2-4').selectOption('jro:ruler');
+        assert.match(await effects.textContent(),/大地上的暴君\[0\]・對全體型魔物的魔法攻擊增加 \+27%（已套用）/);
+        assert.match(await effects.textContent(),/異界的統轄者・MATK \+50（已套用）/);
+
+        await mid.selectOption('410211');
+        assert.equal((await enchantChoices(hole(4))).length,6);
+        assert.deepEqual(await enchantChoices(hole(3)),['jro:abyssKing']);
+        assert.equal((await enchantChoices(hole(2))).length,6);
+        await hole(3).selectOption('jro:abyssKing');
+        await hole(2).selectOption('311284');
+        assert.match(await effects.textContent(),/深淵之王・全屬性 \+10（角色素質）/);
+        assert.match(await effects.textContent(),/迷你深淵龍・來自玩家受到的傷害 -5%（已套用）/);
+
+        await mid.selectOption('410742');
+        await front.selectOption('善惡');
+        await weaponModels.selectOption('640037');
+        await weaponRefine.evaluate(select=>select.closest('details').open=true);
+        await weaponRefine.selectOption('20');
+        assert.match(await effects.textContent(),/善惡追隨者・對全種族魔物的魔法攻擊增加 \+200%（已套用）/);
+        await front.selectOption('懺悔');
+        assert.doesNotMatch(await effects.textContent(),/善惡追隨者・對全種族魔物的魔法攻擊增加 \+200%（已套用）/);
+
+        await presetType.selectOption('magic');
+        await presetStage.selectOption('5');
+        await applyPreset.click();
+        assert.equal(await mid.inputValue(),'410323');
+        assert.equal(await hole(2).inputValue(),'313327');
+        assert.equal(await hole(3).inputValue(),'jro:ignoreMdef50');
+        assert.equal(await hole(4).inputValue(),'jro:hero');
+        assert.equal(await p.locator('#frontCard3').inputValue(),'4456');
+
+        await p.locator('.skill-multiplier-advanced').evaluate(details=>details.open=true);
+        await planLevel.fill('285');
+        await presetStage.selectOption('4');
+        await applyPreset.click();
+        assert.equal(await personalInt.inputValue(),'124');
+        assert.equal(await p.locator('#damagePlan-SPL').inputValue(),'120');
+        assert.equal(await lowerPicker.inputValue(),'420160');
+        assert.equal(await p.locator('#frontEnchant2-4').inputValue(),'jro:ruler');
+        assert.equal(await p.locator('#frontCard3').inputValue(),'4456');
+        assert.equal(await p.locator('#frontSlot5').inputValue(),'(IRO)普隆德拉古書[1]');
+        assert.equal(await p.locator('#frontCard1').inputValue(),'4372');
+        assert.equal(await p.locator('#frontCard6').inputValue(),'300912');
+        assert.match(await effects.textContent(),/普隆德拉古書.*?INT \+30（角色素質）/);
+        await planLevel.fill('270');
+        await p.locator('#damageStatScreenshot > summary').click();
+        const screenshotData=await p.evaluate(()=>{
+          const rows=['Base Lv. 285','Job Lv. 65','Str 1 +44 2 ATK 489 +736','Agi 108 +47',
+            'Vit 4 +48','Int 124 +72','Dex 120 +66','Luk 120 +53','Pow 0 +56','Sta 0 +61',
+            'Wis 0 +76','Spl 120 +121','Con 90 +73','Crt 120 +61'];
+          window.Tesseract={
+            PSM:{SPARSE_TEXT:'11'},
+            async createWorker(language){
+              if(language!=='eng')throw Error('stat OCR language is incorrect');
+              return {async setParameters(){},async terminate(){},async recognize(){
+                const lines=rows.map((row,i)=>({words:row.split(' ').map((text,j)=>
+                  ({text,bbox:{x0:j*18,y0:i*26,y1:i*26+12}}))}));
+                return {data:{blocks:[{paragraphs:[{lines}]}]}};
+              }};
+            }
+          };
+          return document.createElement('canvas').toDataURL().split(',')[1];
+        });
+        await p.locator('#damageStatCaptureFile').setInputFiles({
+          name:'角色素質.png',mimeType:'image/png',buffer:Buffer.from(screenshotData,'base64')
+        });
+        await p.locator('#damageStatCaptureStatus').filter({hasText:'辨識 13／13 欄'}).waitFor();
+        assert.equal(await planLevel.inputValue(),'270');
+        await p.locator('#damageStatCaptureApply').click();
+        assert.equal(await planLevel.inputValue(),'285');
+        assert.equal(await p.locator('#damagePlan-CON').inputValue(),'90');
+        assert.equal(await p.locator('#damagePlan-CRT').inputValue(),'120');
+        assert.equal(await p.locator('#damageUseStatPlan').isChecked(),true);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await planLevel.inputValue(),'285');
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=cape-comparison">
+  <link rel="stylesheet" href="damage.css?v=stat-screenshot">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -22,23 +22,26 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=weapon-card-effects"></script>
+  <script defer src="damage-loadout-effects.js?v=jro-headgear"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=weapon-card-effects"></script>
-  <script defer src="damage-weapon-reference.js?v=weapon-card-effects"></script>
+  <script defer src="front-gear-reference.js?v=jro-headgear"></script>
+  <script defer src="jro-mvp-data.js?v=shared"></script>
+  <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
   <script defer src="shadow-enchant-reference.js?v=shadow-presets"></script>
   <script defer src="character-stat-points.js?v=trait120"></script>
-  <script defer src="damage-recommended-loadouts.js?v=guyun-shoe-mapping"></script>
-  <script defer src="equipment-search.js?v=damage-head-options"></script>
+  <script defer src="collection-screenshot-import.js?v=stat-screenshot"></script>
+  <script defer src="character-stat-screenshot.js?v=1"></script>
+  <script defer src="damage-recommended-loadouts.js?v=jro-headgear"></script>
+  <script defer src="equipment-search.js?v=jro-headgear"></script>
   <script defer src="weapon-skill-energies.js?v=mystery-illusion"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=weapon-card-effects"></script>
+  <script defer src="damage-calculator.js?v=stat-screenshot"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -81,6 +84,36 @@
     <section class="damage-character-plan" id="damageCharacterStats" aria-labelledby="damageCharacterPlanHeading">
         <h3 id="damageCharacterPlanHeading">角色素質模擬（Lv.1～285）</h3>
         <p class="tiny">技能倍率使用這裡的配點。勾選「套用角色配點」後，配點也會帶入四轉衍生面板和測傷。 <a href="skills.html#characterCalcDetails">技能區素質計算機</a></p>
+        <details class="damage-plan-group" id="damageStatScreenshot">
+          <summary>從截圖代入素質</summary>
+          <p id="damageStatCaptureHint" class="tiny">將「基本訊息視窗」和「人物能力屬性狀態欄」上下排好，截到 Base Lv.、六項基本素質和六項四轉特性。辨識加號左邊的原始配點。</p>
+          <label for="damageStatCaptureFile">選擇角色素質截圖</label>
+          <input id="damageStatCaptureFile" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="damageStatCaptureHint">
+          <button id="damageStatCaptureApply" type="button" disabled>套用辨識值</button>
+          <p class="tiny" id="damageStatCaptureStatus" role="status"></p>
+          <dl class="damage-stat-readout" id="damageStatCapturePreview" hidden></dl>
+          <details class="damage-plan-group">
+            <summary>查看截圖範例</summary>
+            <figure class="damage-stat-example">
+              <figcaption>兩個視窗放在同一張截圖內，保留這些欄位。</figcaption>
+              <div><strong>基本訊息視窗</strong><p>Base Lv. <b>285</b></p></div>
+              <div>
+                <strong>人物能力屬性狀態欄</strong>
+                <dl class="damage-stat-readout">
+                  <div><dt>STR</dt><dd><b>1</b> +44</dd></div><div><dt>AGI</dt><dd><b>108</b> +47</dd></div>
+                  <div><dt>VIT</dt><dd><b>4</b> +48</dd></div><div><dt>INT</dt><dd><b>124</b> +72</dd></div>
+                  <div><dt>DEX</dt><dd><b>120</b> +66</dd></div><div><dt>LUK</dt><dd><b>120</b> +53</dd></div>
+                </dl>
+                <strong>特殊能力值</strong>
+                <dl class="damage-stat-readout">
+                  <div><dt>POW</dt><dd><b>0</b> +56</dd></div><div><dt>STA</dt><dd><b>0</b> +61</dd></div>
+                  <div><dt>WIS</dt><dd><b>0</b> +76</dd></div><div><dt>SPL</dt><dd><b>120</b> +121</dd></div>
+                  <div><dt>CON</dt><dd><b>90</b> +73</dd></div><div><dt>CRT</dt><dd><b>120</b> +61</dd></div>
+                </dl>
+              </div>
+            </figure>
+          </details>
+        </details>
         <div class="damage-fields" id="damagePlanLevel"></div>
         <fieldset class="damage-plan-group">
           <legend>基本素質</legend>
@@ -105,7 +138,7 @@
     </section>
 
     <section class="card damage-section" id="damageRecommendations" aria-labelledby="damageRecommendationTitle">
-      <h2 id="damageRecommendationTitle">古雲推薦配裝</h2>
+      <h2 id="damageRecommendationTitle">古雲攻略配裝</h2>
       <div class="damage-preset-controls">
         <label><span id="damagePresetTypeLabel">配裝類型</span>
           <select id="damagePresetType" aria-labelledby="damagePresetTypeLabel">
@@ -124,8 +157,11 @@
         </label>
         <button id="damageApplyPreset" type="button">套用推薦配裝</button>
         <button id="damageApplyTunedPreset" type="button" disabled>套用門檻推薦</button>
+        <button id="damageClearPresetStats" type="button">取消素質</button>
+        <button id="damageClearEquipment" type="button">取消裝備</button>
         <button id="damageUndoPreset" type="button" hidden>復原套用</button>
       </div>
+      <input id="damageGuideStatsBefore" type="hidden" data-damage-persist>
       <label><input id="damageApplyPresetStats" type="checkbox" checked data-damage-persist> 同時套用推薦配點</label>
       <label><input id="damageRecommendConsumables" type="checkbox" checked data-damage-persist> 同時食用推薦輔助道具</label>
       <p class="tiny">五階以目前技能、等級、VIP、輔助效果、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
@@ -217,6 +253,11 @@
           <ul id="damageEquipmentSearchResults" class="damage-equipment-search-results"></ul>
         </details>
         <div class="damage-slots" id="damageFrontSlots"></div>
+        <details class="damage-plan-group" id="damageJroEnchants">
+          <summary>其他部位已裝備的 JRO 附魔</summary>
+          <div class="damage-buff-options" id="damageJroEnchantOptions"></div>
+          <p class="tiny"><a href="enchant.html#jroMvpBox" target="_blank" rel="noopener">附魔與搭配效果</a></p>
+        </details>
         <details class="damage-front-specs">
           <summary>精煉與評級</summary>
           <p class="tiny">精煉選 +20～+30 時自動帶入 SSS，可再調整評級。A 級以上累計 D、C、B、A 的道具效果。</p>
@@ -336,7 +377,7 @@
         <div class="damage-result" role="status">
           <span>減傷後單下傷害</span>
           <output id="damageAfter">—</output>
-          <small>減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
+          <small>最終減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
           <div class="damage-dps">
             <span id="damageDpsLabel">每秒傷害（DPS）</span>
             <output id="damageDps" aria-labelledby="damageDpsLabel">—</output>
@@ -454,8 +495,8 @@
         <label hidden>目標 DEF
           <input id="damageTargetDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
         </label>
-        <label hidden>目標 MDEF
-          <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
+        <label hidden>目標硬 MDEF
+          <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" placeholder="未填以 0 計" data-damage-persist>
         </label>
         <label>目標屬性
           <select id="damageTargetElement" aria-label="目標屬性" data-damage-persist>

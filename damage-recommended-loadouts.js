@@ -129,7 +129,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   });
   const dragonMagic = gear('粗暴者龍影鎧甲-LT', '450357', {family:'龍甲', cards:[nidhogg]});
   const dragonPhysical = gear('深淵湖水咆嘯鎧甲-LT', '450358', {family:'龍甲', cards:[detale]});
-  const dragonMagicTop = {...dragonMagic, enchants:['特魔尼夫','特尖星雲','特咒星團']};
+  const dragonMagicTop = {...dragonMagic, enchants:['68535','68541','68549']};
   const dragonPhysicalTop = {...dragonPhysical, enchants:['特力量尼夫','特尖星雲','特創造星團']};
   const stage2Weapon = gear('懺悔武器（依職業）', '', {
     family:'懺悔', ...s20, enchants:['繁星自創附魔（依技能）'], alternatives:'也可選同職業的神話武器。'
@@ -164,7 +164,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     enchants:[hero], alternatives:'也可改大地上的暴君＋異界的統轄者。'
   });
   const lowerIro = gear('(IRO)群星的祝福', '420569');
-  const blackCat = gear('(JRO)肩上小黑貓', '410247', {enchants:['災厄的魔將']});
+  const blackCat = gear('(JRO)肩上小黑貓', '410247', {enchants:['厄災的魔將']});
   const dimension = gear('(JRO)次元穿越器', '410323', {enchants:[hero]});
   const lifeMagic = gear('生命循環：秋', '480351', {
     ...s20, family:'生命', enchants:['魔法之花 Lv.5','魔法果實 Lv.20','312618'],
@@ -252,13 +252,13 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   };
   const magic4 = {
     '頭上':{...casterHead,...ss20,cards:[mel],alternatives:'可改刺客 Lv.3 或升級的腔棘魚卡片。'},
-    '頭中':{...dimension,cards:[whiteLady],alternatives:'可選肩上小黑貓＋災厄的魔將或迷你深淵龍＋深淵之王。'},
-    '頭下':lowerJro,
+    '頭中':{...dimension,cards:[whiteLady],alternatives:'可選肩上小黑貓＋厄災的魔將或迷你深淵龍＋深淵之王。'},
+    '頭下':gear('(JRO)大地上的暴君', '420160', {enchants:['jro:ruler']}),
     '鎧甲':{...dragonMagicTop,...ss20},
-    '武器':{...moralMagicWeapon,cards:[timeLord,timeLord],weaponFinal:[10,15]},
-    '盾牌':gear('(IRO)普隆德拉古書','',{...ss20,family:'普盾',cards:[whiteLady]}),
-    '披肩':{...capeMagic,...ss20},
-    '鞋子':{...fallenBoots,...ss20},
+    '武器':{...moralMagicWeapon,cards:[timeLord,timeLord]},
+    '盾牌':gear('(IRO)普隆德拉古書[1]','460092',{...ss20,family:'普盾'}),
+    '披肩':{...capeMagic,...ss20,jobCapeCard:true},
+    '鞋子':{...fallenBoots,...ss20,enchants:['69436','69442']},
     '飾品右':starMagic,
     '飾品左':{...suse,enchants:['真理解放','遙遠天城','深淵之王'],alternatives:'可改神聖信仰墜飾＋真理、重生，搭提亞拉卡片。'}
   };
@@ -267,7 +267,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭中':{...blackCat,cards:[card('65694','破碎的魔劍士達納托斯的記憶卡片')],
       alternatives:'也可選迷你深淵龍＋深淵之王。'},
     '頭下':lowerJro,
-    '鎧甲':{...dragonPhysicalTop,...ss20},
+    '鎧甲':{...dragonPhysicalTop,...ss20,alternatives:'使用英雄的凱歌套裝時可改闇答萊屍幻影卡片。'},
     '武器':{...moralPhysicalWeapon,cards:[deadTime,deadTime],weaponFinal:[10,15]},
     '盾牌':gear('(IRO)傳奇石盾','460130',{...ss20,family:'石盾',cards:[card('65685','黃金蟲卡片')]}),
     '披肩':{...capePhysical,...ss20},
@@ -279,9 +279,10 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const magic5 = {
     ...magic4,
     '頭上':{...casterHead,...sss30,enchants:['68752','69823','69803'],cards:[coelacanth]},
-    '頭中':{...dimension,enchants:['時間注視者','無視 MDEF 50%',hero],cards:[card('300731','超越的塔奧群卡片')]},
+    '頭中':{...dimension,enchants:['313327','jro:ignoreMdef50',hero],cards:[card('300731','超越的塔奧群卡片')]},
     '頭下':{...lowerIro,enchants:['69599']},
-    '鎧甲':{...dragonMagicTop,...sss30,enchants:['68535','67446','67459']},
+    '鎧甲':{...dragonMagicTop,...sss30,enchants:['68535','67446','67459'],
+      alternatives:'使用英雄的凱歌套裝時可改闇答萊屍幻影卡片。'},
     '武器':{...magic4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':gear('(IRO)毒液盾牌','460185',{...sss30,family:'毒盾'}),
     '披肩':{...capeMagic,...sss30},
@@ -327,7 +328,8 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
       {front:magic3, shadow:mineral('magic',6,true), pet:{name:'白色騎士',level:10},
         stones:earlyMagicStones, petStone:'魔法範圍石',
         notes:'進階寵物星辰手鐲 #67514 與魔法範圍石 Lv.3 為過渡建議，寵裝效果待確認。競標優先魔法範圍書。'},
-      {front:magic4, shadow:mineral('magic',8,true,true), pet:{name:'白色騎士',level:10}, petStone:'再次施放石',
+      {front:magic4, stats:{level:285,STR:1,AGI:108,VIT:4,INT:124,DEX:120,LUK:120,POW:0,STA:0,WIS:0,SPL:120,CON:90,CRT:120},
+        shadow:mineral('magic',8,true,true), pet:{name:'白色騎士',level:10}, petStone:'再次施放石',
         stones:['全屬性魔法終傷石','魔法連擊石','爆擊連擊石','背刺石'],
         notes:'競標優先補魔法抗性穿透、反射減傷、免疫魔法解除與背刺／魔範。白色騎士四階寵裝效果待確認。'},
       {front:magic5, shadow:huajin('magic'), pet:{id:'9163',level:10,gear:'進階寵物銀月項鍊'},

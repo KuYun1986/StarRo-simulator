@@ -24,7 +24,7 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
     if(window.StarroReferenceIndex)return Promise.resolve(window.StarroReferenceIndex);
     return primaryRequest ??= new Promise((resolve,reject)=>{
       const script = document.createElement('script');
-      script.src = 'catalog-reference-data.js?v=penitent-sword-mace';
+      script.src = 'catalog-reference-data.js?v=jro-headgear';
       script.onload = ()=>resolve(window.StarroReferenceIndex||{});
       script.onerror = ()=>{primaryRequest=undefined;reject(new Error('圖鑑資料無法載入'))};
       document.head.append(script);
@@ -39,11 +39,11 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
     for(const [id,meta] of Object.entries(reference.items||{})){
       const match = official.get(id);
       const confirmed = match && [meta.name,meta.alias].some(name=>name && stem(name)===stem(match.name));
-      const slots = confirmed ? match.slots : textSlots[meta.type] ||
+      const slots = confirmed ? match.slots : meta.slots || textSlots[meta.type] ||
         (meta.type==='影子裝備' ? [meta.name.match(/(鎧甲|手套|盾牌|神盾|戰靴|鞋子|耳環|墜子)(?:\s*\[\d+\])?$/u)?.[1]].filter(Boolean)
           .map(part=>'影子'+({神盾:'盾牌',戰靴:'鞋子'}[part]||part)) : []);
       entries.set(id,{
-        id,name:meta.name,slots,meta,twro:Boolean(confirmed),sockets:confirmed ? match.sockets : undefined,
+        id,name:meta.name,slots,meta,twro:Boolean(confirmed),sockets:confirmed ? match.sockets : meta.sockets,
         costume:confirmed && match.costume,source:meta.twroOnly ? '台灣版道具資料' : '繁星圖鑑'
       });
     }

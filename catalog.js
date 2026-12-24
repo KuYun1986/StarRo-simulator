@@ -817,14 +817,15 @@ function initScreenshotImport(){
     if(!preview)return;
     const {label,matches,unknown,message}=preview;
     const special=preview===previews.special;
-    $('captureInstructions').textContent='截取遊戲內的'+label+'清單，保留綠色完成狀態與完整收藏名稱。'+
+    $('captureInstructions').textContent='截取遊戲內的'+label+'清單，保留綠色完成狀態、收藏名稱與收藏效果。'+
       '可一次選擇多張截圖'+(special?'或特殊收藏匯入檔':'')+'，核對後批次加入。截圖在瀏覽器辨識。';
     fileInput.accept='image/png,image/jpeg,image/webp'+(special?',application/json,.json':'');
     fileInput.disabled=busy;
     status.textContent=message;
     list.innerHTML=[...matches].filter(([key])=>!selected.has(key)).map(([key,match])=>
       '<label><input type="checkbox" value="'+esc(key)+'"'+(match.checked?' checked':'')+
-      '> <span>'+esc(match.item.name)+(match.source?' <small>請核對辨識文字「'+esc(match.source)+'」</small>':'')+'</span></label>'
+      '> <span>'+esc(match.item.name)+(match.item.effect?' <small>'+esc(match.item.effect)+'</small>':'')+
+      (match.source?' <small>請核對辨識文字「'+esc(match.source)+'」</small>':'')+'</span></label>'
     ).join('');
     $('captureUnknown').textContent=unknown.size?'待核對：'+[...unknown].join('、'):'';
     clear.hidden=!matches.size&&!unknown.size;
@@ -866,7 +867,7 @@ function initScreenshotImport(){
             const image=await capture.prepareImage(file);
             if(!image){skipped++;continue;}
             reader??=await capture.createReader();
-            const result=capture.readNames(await reader.read(image),available);
+            const result=capture.readRows(await reader.read(image),available);
             if(!result.matches.length&&!result.unknown.length){skipped++;continue;}
             collect(preview,result);
           }
@@ -880,7 +881,7 @@ function initScreenshotImport(){
         fileInput.value='';
         const count=[...preview.matches.keys()].filter(key=>!selected.has(key)).length;
         report(preview,(count?'可加入 '+count+' 組，請核對下方清單。':'目前沒有可加入的收藏。')+
-          (skipped?' 有 '+skipped+' 張未讀到綠點名稱，請確認截圖包含狀態欄和收藏名稱。':'')+
+          (skipped?' 有 '+skipped+' 張未讀到完成列，請確認截圖包含狀態欄、收藏名稱與收藏效果。':'')+
           (errors.length?' '+errors.join('。'):''));
         showPreview();
       }
