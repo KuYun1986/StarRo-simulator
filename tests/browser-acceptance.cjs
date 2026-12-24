@@ -3398,7 +3398,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await hole(2).inputValue(),'313327');
         assert.equal(await hole(3).inputValue(),'jro:ignoreMdef50');
         assert.equal(await hole(4).inputValue(),'jro:hero');
-        assert.equal(await p.locator('#frontCard3').inputValue(),'65509');
+        assert.equal(await p.locator('#frontCard3').inputValue(),'4456');
 
         await p.locator('.skill-multiplier-advanced').evaluate(details=>details.open=true);
         await planLevel.fill('285');

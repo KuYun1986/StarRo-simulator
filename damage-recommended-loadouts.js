@@ -120,7 +120,6 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
   const pierien = card('4649', '無限皮里恩卡片');
   const deadTime = card('300620', '升級死靈卡片');
   const timeLord = card('300621', '升級時間支配者卡片');
-  const amdaraisIllusion = card('65509', '(JRO)闇答萊屍幻影卡片');
   const tiara = card('65856', '提亞拉卡片');
   const fire = gear('火焰符文鎧甲', '450200');
   const casterHead = gear('伊斯加爾特魔法師頭冠[1]', '400106', {family:'伊斯頭', enchants:['68752','68739','68735']});
@@ -268,7 +267,7 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭中':{...blackCat,cards:[card('65694','破碎的魔劍士達納托斯的記憶卡片')],
       alternatives:'也可選迷你深淵龍＋深淵之王。'},
     '頭下':lowerJro,
-    '鎧甲':{...dragonPhysicalTop,...ss20,cards:[amdaraisIllusion]},
+    '鎧甲':{...dragonPhysicalTop,...ss20,alternatives:'使用英雄的凱歌套裝時可改闇答萊屍幻影卡片。'},
     '武器':{...moralPhysicalWeapon,cards:[deadTime,deadTime],weaponFinal:[10,15]},
     '盾牌':gear('(IRO)傳奇石盾','460130',{...ss20,family:'石盾',cards:[card('65685','黃金蟲卡片')]}),
     '披肩':{...capePhysical,...ss20},
@@ -282,7 +281,8 @@ const STARRO_RECOMMENDED_LOADOUTS = (() => {
     '頭上':{...casterHead,...sss30,enchants:['68752','69823','69803'],cards:[coelacanth]},
     '頭中':{...dimension,enchants:['313327','jro:ignoreMdef50',hero],cards:[card('300731','超越的塔奧群卡片')]},
     '頭下':{...lowerIro,enchants:['69599']},
-    '鎧甲':{...dragonMagicTop,...sss30,cards:[amdaraisIllusion],enchants:['68535','67446','67459']},
+    '鎧甲':{...dragonMagicTop,...sss30,enchants:['68535','67446','67459'],
+      alternatives:'使用英雄的凱歌套裝時可改闇答萊屍幻影卡片。'},
     '武器':{...magic4['武器'],...sss30,weaponFinal:[20,20]},
     '盾牌':gear('(IRO)毒液盾牌','460185',{...sss30,family:'毒盾'}),
     '披肩':{...capeMagic,...sss30},
