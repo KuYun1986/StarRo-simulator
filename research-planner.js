@@ -162,6 +162,7 @@ const StarroResearchPlanner = (() => {
     characterLevel:characterLevels[id]??null,...confirmedCombat.get(id),...confirmedProduction.get(id)
   })));
   const byId = new Map(items.map(item=>[item.id,item]));
+  const stepLimit = 5000;
   const nonnegative = value=>Number.isFinite(value) && value>=0 ? value : null;
   const levelNumber = (value,max=null)=>{
     const number = Number(value);
@@ -235,7 +236,7 @@ const StarroResearchPlanner = (() => {
     if(withBreakthrough)include('breakthrough',5);
 
     const stepCount = [...targets].reduce((sum,[id,level])=>sum+level-starting.get(id),0);
-    if(stepCount>5000)messages.push('單次最多可列出 5,000 步。請縮小目標等級差。');
+    if(stepCount>stepLimit)messages.push('單次最多可列出 5,000 步。請縮小目標等級差。');
     const steps = [];
     const materialTotals = new Map();
     const speedPath = new Set();
@@ -317,7 +318,7 @@ const StarroResearchPlanner = (() => {
   function recommendAcceleration(options,direct=plan(options)){
     if(!direct.stepCount || !complete(direct))return null;
     const initial = {
-      current:options.current||{},speed:direct.startingSpeed,elapsed:0,phases:[]
+      current:options.current||{},speed:direct.startingSpeed,elapsed:0,stepCount:0,phases:[]
     };
     const rank = (state,id)=>levelNumber(state.current[id],byId.get(id).max);
     const keyFor = state=>accelerationIds.map(id=>rank(state,id)).join('/');
@@ -335,24 +336,27 @@ const StarroResearchPlanner = (() => {
       if(state.phases.length){
         const finish = plan(phaseOptions);
         const elapsed = state.elapsed+finish.actual;
-        if(complete(finish) && elapsed<best.elapsed-1e-7)best = {elapsed,phases:[...state.phases,finish]};
+        if(complete(finish) && state.stepCount+finish.stepCount<=stepLimit && elapsed<best.elapsed-1e-7){
+          best = {elapsed,phases:[...state.phases,finish]};
+        }
       }
       for(const id of accelerationIds){
         const item = byId.get(id);
         const next = rank(state,id)+1;
-        if(next>item.max || !(levelDetails(item,next,options.notes).speed>0))continue;
+        if(next>item.max)continue;
         const phase = plan({...phaseOptions,target:{[id]:next},withBreakthrough:false});
         // Try prerequisite speed upgrades through their own edges so each legal
         // ordering can be compared before applying the next speed bonus.
         if(!complete(phase) || phase.steps.some(step=>step.id!==id && accelerationIds.includes(step.id)))continue;
         const elapsed = state.elapsed+phase.actual;
-        if(elapsed>=best.elapsed)continue;
+        const stepCount = state.stepCount+phase.stepCount;
+        if(elapsed>=best.elapsed || stepCount>stepLimit)continue;
         const current = {...state.current,...Object.fromEntries(phase.targets)};
         const key = keyFor({current});
         const previous = states.get(key);
         if(previous && previous.elapsed<=elapsed)continue;
         if(!previous)pending.push(key);
-        states.set(key,{current,elapsed,phases:[...state.phases,phase],
+        states.set(key,{current,elapsed,stepCount,phases:[...state.phases,phase],
           speed:state.speed+phase.steps.reduce((total,step)=>total+(step.speed||0),0)});
       }
     }

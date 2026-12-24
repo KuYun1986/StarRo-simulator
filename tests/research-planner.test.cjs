@@ -153,6 +153,16 @@ test('加速路線只推薦值得升的級數，未知耗時不產生結論',()=
   assert.equal(recommendAcceleration({current,target:{cooldown:5,development:1}}).route,null);
 });
 
+test('可比較本級不加速、但會解鎖下一級速度的路線',()=>{
+  const current = {criticalDamage:5,aspd:5,delay:5,treasure:3,duration:3,productivity:1};
+  const notes = {development:{levels:{1:{minutes:5,speed:0},2:{minutes:5,speed:20}}}};
+  const suggested = recommendAcceleration({current,target:{cooldown:5},notes});
+  assert.deepEqual(suggested.extra.map(({id,level})=>[id,level]),[['development',2]]);
+  assert.deepEqual(suggested.route.steps.slice(0,3).map(({id,level,startingSpeed})=>[id,level,startingSpeed]),[
+    ['development',1,0],['development',2,0],['cooldown',1,20]
+  ]);
+});
+
 test('循環前置顯示問題，已符合的需求可直接略過',()=>{
   const notes = {magic:{requirements:[['physical',1]]},physical:{requirements:[['magic',1]]}};
   const blocked = plan({target:{magic:2},notes});
