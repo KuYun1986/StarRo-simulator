@@ -326,7 +326,16 @@
     gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional,...shoeEnchants.boots,...lifeCycle.gear}
   };
   const {isDamageSelectable} = STARRO_EQUIPMENT_SEARCH;
-  const verifiedUpgradeCards = new Set(Object.values(frontReference.upgradedCardsBySlot).flat());
+  const pendingCard = id => id.startsWith('cape-card:') || id.startsWith('weapon-card:');
+  const documentedCards = new Set([
+    ...Object.values(frontReference.upgradedCardsBySlot).flat(),...Object.values(frontReference.legacyCapeCardIds),
+    ...Object.values(frontReference.jroCardsBySlot).flat().filter(id=>!pendingCard(id))
+  ]);
+  const capeCardId = id => frontReference.legacyCapeCardIds[id] ?? id;
+  const cardConditions = {
+    '武器':{card:'31005',pair:'(JRO)深淵之王',label:'已搭配 (JRO)深淵之王'},
+    '頭飾':{card:'65694',pair:'神力狀態',label:'已觸發神力狀態'}
+  };
   for(const family of frontEquipmentChoices['武器']){
     for(const id of frontReference.families[family])weaponFamilies.set(id,family);
   }
@@ -427,7 +436,7 @@
   function frontOptions(select,placeholder,ids,reference,selected='',usage={}){
     select.replaceChildren(new Option(placeholder,''),...ids.map(id=>{
       const role = usage[id]?.label;
-      const label = reference[id][0]+(frontReference.upgradedCapeJobs[id] ? '（效果待確認）' : '（'+id+'）')+(role?'｜'+role:'');
+      const label = reference[id][0]+(pendingCard(id) ? '（效果待確認）' : '（'+id+'）')+(role?'｜'+role:'');
       return new Option(label,id);
     }));
     select.value = ids.includes(selected) ? selected : '';
@@ -548,11 +557,11 @@
 
   const statNames = names=>[names].flat().join('＋');
 
-  function frontEffectText([name,value,unit,{step,min,baseMin,statStep,statMin,grade,pair,weaponLevel,armorLevel}={}],refine){
+  function frontEffectText([name,value,unit,{step,min,baseMin,baseStep,statStep,statMin,grade,pair,weaponLevel,armorLevel,swordOnly}={}],refine){
     const prefix = [grade && grade+' 級',step && '每 +'+step,min && '+'+min+' 起',
-      baseMin && 'Base Lv. '+baseMin+' 起',statStep && '純粹 '+statNames(statStep[0])+' 每 '+statStep[1],
+      baseMin && 'Base Lv. '+baseMin+' 起',baseStep && 'Base Lv. 每 '+baseStep,statStep && '純粹 '+statNames(statStep[0])+' 每 '+statStep[1],
       statMin && '純粹 '+statNames(statMin[0])+' '+statMin[1]+' 起',pair && '搭配 '+pair,
-      weaponLevel && weaponLevel+' 級武器',armorLevel && armorLevel+' 級防具'].filter(Boolean).join(' ');
+      weaponLevel && weaponLevel+' 級武器',armorLevel && armorLevel+' 級防具',swordOnly && '單手劍／雙手劍'].filter(Boolean).join(' ');
     const applied = step && refine && Number.isFinite(value) ? Math.floor(Number(refine)/step)*value : null;
     const amount = Number.isFinite(value) ? ' '+displayEffect.format(value)+unit : '';
     return [prefix,name+amount,applied===null ? '' : '（依目前精煉 '+displayEffect.format(applied)+unit+'）']
@@ -601,6 +610,11 @@
     if(item)return [item.name,item.sockets??0,{},[],['圖鑑資料已收錄，試算能力待核對'],[]];
   }
 
+  function isSword(id){
+    return /^(?:11\d{2}|134\d{2}|210\d{2}|(?:500|600)\d{3})$/.test(id) ||
+      ['1533','13020','13773','16741','16742','17093','32350','32351','32352','32353'].includes(id);
+  }
+
   function shoeFamily(row){
     const name = row.equipment.value;
     const family = guideItems.get(name)?.family || shoeEnchants.itemFamilies[frontItemId(row)] || name;
@@ -608,7 +622,7 @@
   }
 
   function showFrontCard(row){
-    const {index,name,cards,cardInfo,summary} = row;
+    const {index,name,cards,cardInfo,summary,cardCondition,conditionToggle} = row;
     cardInfo.replaceChildren();
     const inserted = cards.filter(card => card.value);
     cardInfo.hidden = !inserted.length;
@@ -621,12 +635,15 @@
       if(cardInfo.childNodes.length)cardInfo.append(document.createElement('br'));
       const note = card.disabled ? (frontItem(row)?.[1]===0?'此裝備無卡槽':'卡槽不足')
         : known ? frontCardText(known,frontSpec(index,'Refine')) : '卡片效果或適用部位待確認';
-      if(frontReference.upgradedCapeJobs[resolved])cardInfo.append(label+' ・ '+note);
+      if(pendingCard(resolved))cardInfo.append(label+' ・ '+note);
       else{
         const id = known ? resolved : guide.id;
         cardInfo.append(label+'（'+id+'） ・ '+note);
-        if(!verifiedUpgradeCards.has(id))cardInfo.append(' ・ ',equipmentCatalogLink(label,'查看卡片圖鑑'));
+        if(!documentedCards.has(id))cardInfo.append(' ・ ',equipmentCatalogLink(label,'查看卡片圖鑑'));
       }
+    }
+    if(conditionToggle){
+      conditionToggle.parentElement.hidden = !inserted.some(card=>!card.disabled && card.value===cardCondition.card);
     }
     summary.textContent = name+'附魔與卡片'+(inserted.some(card => !card.disabled) ? '・已插卡' : '');
   }
@@ -639,9 +656,10 @@
       const slots = frontItem(row)?.[1];
       const upgraded = row.name==='披肩' ? frontReference.upgradedCapeCards[equipmentJob()] :
         frontReference.upgradedCardsBySlot[row.position];
-      const ids = [...new Set([...related,...(upgraded || [])])].filter(id => cardFits(row,id));
+      const jro = frontReference.jroCardsBySlot[row.position] || [];
+      const ids = [...new Set([...related,...(upgraded || []),...jro])].filter(id => cardFits(row,id));
       for(const [index,card] of row.cards.entries()){
-        const previous = saved?.[card.id] ?? card.value;
+        const previous = capeCardId(saved?.[card.id] ?? card.value);
         frontOptions(card,ids.length ? '未插卡' : '未插卡・無已確認搭配',ids,frontReference.cards,previous);
         if(previous && !ids.includes(previous) && cardFits(row,previous)){
           card.add(new Option(frontReference.cards[previous][0]+'（原有卡片）',previous));
@@ -787,6 +805,15 @@
     if(name==='武器'){
       cards.push(selectField(group,'frontCard'+index+'Second',name+'第 2 張卡片',[['未插卡','']]));
     }
+    const cardCondition = cardConditions[position];
+    let conditionToggle;
+    if(cardCondition){
+      conditionToggle = persistable(document.createElement('input'),'frontCardCondition'+index);
+      conditionToggle.type = 'checkbox';
+      const conditionLabel = labeledControl(group,cardCondition.label,conditionToggle);
+      conditionLabel.prepend(conditionToggle);
+      conditionLabel.hidden = true;
+    }
     const cardInfo = document.createElement('p');
     cardInfo.className = 'tiny damage-card-info';
     cardInfo.hidden = true;
@@ -795,7 +822,8 @@
     const catalogId = persistable(document.createElement('input'),'frontCatalogId'+index);
     catalogId.type = 'hidden';
     group.append(catalogId);
-    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,cards,guideEnchants,info,cardInfo,cardPairs,position,catalogId,talismanSettings,lifeSettings});
+    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,cards,guideEnchants,info,cardInfo,cardPairs,position,
+      catalogId,talismanSettings,lifeSettings,cardCondition,conditionToggle});
   }
 
   function frontEnchantOptions(slot,itemId,hole,includeLegacy=false){
@@ -1034,7 +1062,7 @@
       $('damageIsgardGracePairs').hidden = $('frontEnchant0-4').value!==isgardGrace;
     }
     for(const row of profiles){
-      const {index,name,equipment,enchants,cards,guideEnchants} = row;
+      const {index,name,equipment,enchants,cards,guideEnchants,cardCondition,conditionToggle} = row;
       const refine = spec(index,'Refine');
       const grade = spec(index,'Grade');
       const gradeRank = frontGrades.indexOf(grade);
@@ -1058,7 +1086,7 @@
       if(wrongJob)continue;
       const add = (source,rows,notes) => {
         for(const [name,value,unit,{step,refineSlot,refineSlots,min,baseMin,baseStep,statStep,statMin,grade:requiredGrade,
-          skills,pair,mode:effectMode,trigger,excludePlayer,weaponLevel,armorLevel}={}] of rows){
+          skills,pair,mode:effectMode,trigger,excludePlayer,weaponLevel,armorLevel,swordOnly}={}] of rows){
           if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
           if(effectMode && effectMode!==mode)continue;
           const effectiveRefine = refineSlots ? refineSlots.reduce((points,slot)=>points+Number(spec(frontSlots.indexOf(slot),'Refine')),0)
@@ -1072,13 +1100,16 @@
             : step ? Math.floor(Number(effectiveRefine)/step) : 1;
           if(!times)continue;
           const pure = statStep || statMin;
-          const blocked = pair && !pairs.has(pair) ? '需搭配 '+(frontReference.enchants[pair]?.[0] || pair)
+          const configuredPair = pair && pair===cardCondition?.pair;
+          const blocked = configuredPair && !read(conditionToggle.id) ? '需勾選'+cardCondition.label
+            : pair && !configuredPair && !pairs.has(pair) ? '需搭配 '+(frontReference.enchants[pair]?.[0] || pair)
             : pure && !allocated ? '需套用角色配點以確認純粹 '+statNames(pure[0])
             : (baseMin || baseStep) && !validBase ? '需有效的 Base Lv.'
             : trigger && !read('damageShoeGearActive') ? '需勾選'+trigger
             : excludePlayer && $('damageTargetRace').value==='player' ? '玩家除外'
             : weaponLevel && Number(item?.[2]?.['武器等級'])!==weaponLevel ? '需 '+weaponLevel+' 級武器'
             : armorLevel && Number(item?.[2]?.['防具等級'])!==armorLevel ? '需 '+armorLevel+' 級防具'
+            : swordOnly && !isSword(frontItemId(row)) ? '需單手劍或雙手劍'
             : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
           effects.push({
             source:requiredGrade ? source+' '+requiredGrade+' 級' : source,
@@ -1160,9 +1191,9 @@
         if(guide && !chosen)records.push(name+'卡片 '+guide.name+'（卡片效果或適用部位待確認）');
         if(!chosen || !cardFits(row,resolved))continue;
         const source = name+'卡片 '+chosen[0];
-        const needsEquipment = verifiedUpgradeCards.has(resolved) && (!item || !item[1]);
+        const needsEquipment = documentedCards.has(resolved) && (!item || !item[1]);
         records.push(source+(card.disabled ? '（卡槽不足）' : needsEquipment ? '（需先選擇有卡槽的裝備）'
-          : frontReference.upgradedCapeJobs[resolved] ? '（效果待確認）' : ''));
+          : pendingCard(resolved) ? '（效果待確認）' : ''));
         if(card.disabled || needsEquipment)continue;
         add(source,chosen[2],chosen[3]);
         if(chosen[4]?.length)records.push(source+'・'+chosen[4].join('；'));
@@ -1659,7 +1690,7 @@
   try{ saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); }catch{}
   if(research.buffDiscount && typeof saved?.damageUseResearch!=='boolean')applyResearch.checked = true;
   if((usesRetiredFaithHead(saved) || saved?.frontSlot0===convictionFamily || saved?.frontSlot0?.startsWith?.('信念意志頭盔') ||
-    frontReference.upgradedCapeJobs[saved?.frontCard6]) &&
+    frontReference.upgradedCapeJobs[capeCardId(saved?.frontCard6)]) &&
     Object.hasOwn(weaponReference.byJob,saved.damageWeaponJob)){
     skillCalculator.dataset.defaultJob = saved.damageWeaponJob;
   }
@@ -3007,7 +3038,9 @@
       values.crate += derived['C.RATE'];
     }
     values.criticalMode = criticalMode;
-    const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
+    const weaponAtkBonus = gearValue('weaponAtkPercent')/100;
+    const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+
+      (detailed ? 0 : (gear.weapon.ATK||0)*weaponAtkBonus);
     const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const finalBonus = key => detailed && magic && !critical && key==='critFinal'
@@ -3021,7 +3054,7 @@
       STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
       LUK:(allocated?.LUK ?? advanced.LUK)+stats.LUK, POW:(allocated?.POW ?? advanced.POW)+stats.POW,
       traitMatk:value($('detail-traitMatk'),allocated ? matkBase : 0)+(derived?.MATK||0),
-      weaponAtk:value($('detail-weaponAtk'),gear.weapon.ATK||0),
+      weaponAtk:value($('detail-weaponAtk'),gear.weapon.ATK||0)*(1+weaponAtkBonus),
       weaponMatk:value($('detail-weaponMatk'),gear.weapon.MATK||0),
       cardAtk:advanced.cardAtk+attackBonus,equipmentMatk:advanced.equipmentMatk+attackBonus,
       areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill'),

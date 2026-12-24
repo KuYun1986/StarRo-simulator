@@ -50,11 +50,20 @@ test('upgraded cape cards use the matching job and the documented special cards 
   for(const card of cards){
    assert.equal(front.upgradedCapeJobs[card],job);
    assert.equal(front.cards[card][1],'披肩');
-   assert.equal(front.cards[card][2].length,0);
+   if(card.startsWith('cape-card:'))assert.equal(front.cards[card][2].length,0);
   }
  }
- for(const [slot,cards] of Object.entries(front.upgradedCardsBySlot)){
-  for(const card of cards)assert.equal(front.cards[card][1],slot);
+ for(const [id,job,baseMin] of [['300757','盧恩龍爵',200],['300758','天籟頌者',175],['300759','帝國聖衛軍',175]]){
+  const [name,,effects]=front.cards[id];
+  assert.equal(front.upgradedCapeJobs[id],job);
+  assert.equal(front.legacyCapeCardIds['cape-card:'+name],id);
+  assert.deepEqual(Array.from(effects.filter(([name])=>name==='全屬性'),effect=>effect[3].baseMin ?? effect[3].min),[baseMin,10]);
+  assert.deepEqual(Array.from(effects.filter(([name])=>name==='全特殊屬性'),effect=>effect[3].baseMin ?? effect[3].min),[baseMin,10]);
+ }
+ for(const groups of [front.upgradedCardsBySlot,front.jroCardsBySlot]){
+  for(const [slot,cards] of Object.entries(groups)){
+   for(const card of cards)assert.equal(front.cards[card][1],slot);
+  }
  }
  assert.equal(front.gear['400401'],undefined);
 });

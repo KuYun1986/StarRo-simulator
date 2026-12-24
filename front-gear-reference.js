@@ -117,22 +117,50 @@ const upgradedCapeSeries = {
   "契靈士":["升級的獵靈士卡片","升級的契靈士卡片"],
   "阿莉緹亞":["升級的阿莉緹亞卡片"]
 };
+// 玩家提供的 thRO 四轉職業卡說明。Base Lv. 與精煉的素質加成各自判定。
+const verifiedCapeCards = {
+  "升級的盧恩龍爵卡片": {id:"300757",baseMin:200,effects:[
+    ["全階級物理傷害",20,"%"],["MHP",20,"%"],["ATK",100,""],
+    ["全體型物理傷害",5,"%",{step:3}]
+  ]},
+  "升級的天籟頌者卡片": {id:"300758",baseMin:175,effects:[
+    ["全種族魔法傷害",20,"%"],["MHP",20,"%"],["MATK",100,""],
+    ["全屬性魔法傷害",5,"%",{step:3}]
+  ]},
+  "升級的帝國聖衛軍卡片": {id:"300759",baseMin:175,effects:[
+    ["全階級物理傷害",20,"%"],["全階級魔法傷害",20,"%"],["MHP",20,"%"],
+    ["ATK",100,""],["MATK",100,""],
+    ["全體型物理傷害",5,"%",{step:3}],["全體型魔法傷害",5,"%",{step:3}]
+  ]}
+};
+const fourthJobCapeStats = condition => [["全屬性",20,"",condition],["全特殊屬性",5,"",condition]];
 const upgradedCapeCards = {};
 const upgradedCapeJobs = {};
 const upgradedCapeGear = {};
+const legacyCapeCardIds = {};
 for(const [job,cards] of Object.entries(upgradedCapeSeries)){
   upgradedCapeCards[job] = cards.map(name=>{
-    const key = "cape-card:"+name;
+    const legacyKey = "cape-card:"+name;
+    const verified = verifiedCapeCards[name];
+    const key = verified?.id || legacyKey;
+    const effects = verified ? [
+      ...fourthJobCapeStats({baseMin:verified.baseMin}),...verified.effects,...fourthJobCapeStats({min:10})
+    ] : [];
+    if(verified)legacyCapeCardIds[legacyKey] = key;
     upgradedCapeJobs[key] = job;
-    upgradedCapeGear[key] = [name,"披肩",[],[]];
+    upgradedCapeGear[key] = [name,"披肩",effects,[]];
     return key;
   });
 }
 const upgradedCardsBySlot = {
   "頭飾":["300680","300756"],"武器":["300620","300621"],"鞋子":["300681"],"飾品":["300619"]
 };
+const jroCardsBySlot = {
+  "頭飾":["27128","65694","300138"],
+  "武器":["31005","weapon-card:夏日的扭曲之神","weapon-card:夏日的榮可兒"]
+};
 const STARRO_FRONT_REFERENCE = {
-  geffenArmors,headgearPairs,convictionByJob,convictionHeads,upgradedCapeCards,upgradedCapeJobs,upgradedCardsBySlot,
+  geffenArmors,headgearPairs,convictionByJob,convictionHeads,upgradedCapeCards,upgradedCapeJobs,legacyCapeCardIds,upgradedCardsBySlot,jroCardsBySlot,
   capeUsage:{
     "480065":capeRoles.melee,"480066":capeRoles.magicHealing,"480067":capeRoles.ranged,"480068":capeRoles.tank,
     "480349":capeRoles.melee,"480350":capeRoles.ranged,"480351":capeRoles.magic,"480352":capeRoles.critical
@@ -1962,7 +1990,7 @@ const STARRO_FRONT_REFERENCE = {
     "27119": ["不祥烏龜將軍卡片","盾牌",[["DEF",30,""],["MDEF",5,""]],["受到小、中、大型敵人的物理/魔法傷害-25%。","搭配烏龜將軍卡片時，受到小、中、大型敵人的物理/魔法傷害再-5%。","命中率+25，對小、中、大型敵人的傷害攻擊力再+20%。"]],
     "27126": ["波伊塔塔卡片","鎧甲",[],["給予動物型敵人、昆蟲型怪、風屬性敵人、地屬性敵人的物理傷害+40%"]],
     "27127": ["(JRO)古王克羅札卡片","鞋子",[["MSP",-50,"%"]],["物理攻擊傷害+10%","物理攻擊時對人形,龍形魔物傷害+50%"]],
-    "27128": ["(JRO)深層的古王克羅札卡片","頭飾",[["ATK",100,""],["ATK",10,""]],["精鍊值每+1"]],
+    "27128": ["(JRO)深層的古王克羅札卡片","頭飾",[["ATK",100,""],["ATK",10,"",{step:1}]],[],["免疫石化及冰凍"]],
     "27129": ["(JRO)正義卡片","全部",[],["(1)「百矛穿刺」傷害+5%","再追加「百矛穿刺」傷害+1%","(3)精鍊值為10時,再追加「百矛穿刺」傷害+5%"]],
     "27130": ["(JRO)星星卡片","全部",[],["(1)「靈魂爆炸」傷害+5%","再追加「靈魂爆炸」傷害+1%","(3)精鍊值為10時,再追加「靈魂爆炸」傷害+5%"]],
     "27131": ["(JRO)節制卡片","全部",[],["(1)「箭雨風暴風暴」傷害+5%","再追加「箭雨風暴風暴」傷害+1%","(3)精鍊值為10時,再追加「箭雨風暴風暴」傷害+5%"]],
@@ -2076,7 +2104,12 @@ const STARRO_FRONT_REFERENCE = {
     "31002": ["(JRO)埃維亞卡片","飾品",[],["[雷擊術]的傷害+25%","[雷擊術]冷卻時間 - 25%","[雷擊術]固定施法時間 + 10 秒","[(JRO)電路板-OS[0] ] 一起裝備時，","[雷擊術]固定施法時間 + 10 秒"]],
     "31003": ["(JRO)喬伊亞卡片","披肩",[],["風屬性魔法攻擊+100%","受到風屬性攻擊-50%","搭配【(JRO)深淵之王】時，","受到風屬性攻擊的傷害 -50%"]],
     "31004": ["(JRO)衛士小賢卡片","武器",[["MATK",30,""]],["搭配【(JRO)深淵之王】時，","Matk+100","HP的恢復量+20%"]],
-    "31005": ["(JRO)將軍大賢卡片","武器",[],["則ATK+100、MATK+100","搭配【(JRO)深淵之王】時，","BaseLv每上升1等，Atk + 2 , Matk + 2"]],
+    "31005": ["(JRO)將軍大賢卡片","武器",[
+      ["ATK",100,"",{swordOnly:true}],["MATK",100,"",{swordOnly:true}],
+      ["ATK",2,"",{pair:"(JRO)深淵之王",baseStep:1}],["MATK",2,"",{pair:"(JRO)深淵之王",baseStep:1}]
+    ],[]],
+    "weapon-card:夏日的扭曲之神": ["(JRO)夏日的扭曲之神卡片","武器",[],[]],
+    "weapon-card:夏日的榮可兒": ["(JRO)夏日的榮可兒卡片","武器",[],[]],
     "31023": ["席琳基米卡片","武器",[["MATK",10,"%"]],[]],
     "65283": ["(JRO)E-EA2S卡片","飾品",[],["遠距離物理攻擊力+3%","受到風屬性攻擊的傷害減少5%。"]],
     "65284": ["(JRO)EL-A17T卡片","頭飾",[],["受到地屬性、聖屬性攻擊的傷害減少10%。","精鍊值每+1，「加農砲」技能傷害+10%。"]],
@@ -2241,7 +2274,13 @@ const STARRO_FRONT_REFERENCE = {
     "65691": ["(JRO)珠寶溫古力安特卡片","頭飾",[],["每精煉+1時，","Flee + 10"]],
     "65692": ["(JRO)席瓦帕皮利亞卡片","披肩",[],["受到地屬性攻擊的傷害 - 100%","無屬性攻擊受到的傷害 - 20%，"]],
     "65693": ["(JRO)R001-Bestia卡片","鎧甲",[],["基本屬性STR每+10時，","ATK +2%","當 Str 為 130 時，ATK + 20%","MaxHP + 50%"]],
-    "65694": ["(JRO)破碎的魔劍士 達納托斯的記憶卡片","頭飾",[],["武器攻擊力+10%","BaseLv每 + 10時，","全素質+1","MaxHP + 1%","Flee + 10"]],
+    "65694": ["(JRO)破碎的魔劍士 達納托斯的記憶卡片","頭飾",[
+      ["武器攻擊力",10,"%"],
+      ["全屬性",1,"",{pair:"神力狀態",baseStep:10}],["MHP",1,"%",{pair:"神力狀態",baseStep:10}],
+      ["FLEE",10,"",{pair:"神力狀態",baseStep:10}],["ATK",10,"",{pair:"神力狀態",baseStep:10}],
+      ["MATK",10,"",{pair:"神力狀態",baseStep:10}]
+    ],[],["無視武器體型懲罰","搭配 (JRO)英雄的凱歌，物理命中時有機率使敵人失憶 5 秒",
+      "搭配 (JRO)天地崩壞，提高神力觸發機率"]],
     "65695": ["(JRO)死亡女巫卡片","鞋子",[["MATK",10,"%"],["MSP",-50,"%"]],["對魚貝類,龍類魔物的魔法傷害+50%","魔法攻擊的傷害 + 10%"]],
     "65698": ["(JRO)夢魘紅椒卡片","鎧甲",[],["對地屬性的物理、魔法傷害+3%","MaxHP + 50%"]],
     "65699": ["(JRO)格蘭帕皮利亞卡片","披肩",[],["每精煉+1時，","治癒量 + 2%、","使用恢復HP道具的恢復量+2%","MaxHP + 50%"]],
@@ -2396,7 +2435,9 @@ const STARRO_FRONT_REFERENCE = {
     "300135": ["(JRO)反轉的死神卡片","全部",[],["(1)「反擊斬」技能傷害+5%","插卡裝備精鍊值每+1","追加「反擊斬」技能傷害+1%","當插卡裝備精鍊值在+10時,再追加「反擊斬」技能傷害+5%","<1>VIT+3"]],
     "300136": ["(JRO)反轉的戀人卡片","全部",[],["(1)「巨大回音」技能傷害+5%","插卡裝備精鍊值每+1","追加「巨大回音」技能傷害+1%","當插卡裝備精鍊值在+10時,再追加「巨大回音」技能傷害+5%","<1>INT+3"]],
     "300137": ["(JRO)公主●梅爾卡片","披肩",[["MATK",10,"%"]],["火水地風屬性魔法攻擊力+50%"]],
-    "300138": ["(JRO)半龍混血公主●梅爾卡片","頭飾",[["ATK",1,"%"],["MATK",1,"%"]],["精鍊值每+1"]],
+    "300138": ["(JRO)半龍混血公主●梅爾卡片","頭飾",[
+      ["固定詠唱",-1,"秒"],["ATK",1,"%",{step:1}],["MATK",1,"%",{step:1}]
+    ],[]],
     "300139": ["(JRO)封印月夜貓卡片","鞋子",[["HIT",-50,""]],["MaxHP + 20%","攻擊速度 + 3%"]],
     "300145": ["深海的魔女卡片","披肩",[],["火與暗屬性的魔法傷害+100%","對所有屬性攻擊的耐性-30%"]],
     "300164": ["(JRO)反轉的力量卡片","全部",[],["(1)技能「雷光彈」的傷害 + 5%","精煉值每 + 1 時,技能「雷光彈」的傷害 + 1%","精煉值達 +10 時,技能「雷光彈」的傷害 + 5%","<1>AGI + 3","<2>物理攻擊打倒魔物時,HP + 200"]],
