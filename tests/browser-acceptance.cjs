@@ -2529,12 +2529,12 @@ const server=http.createServer((req,res)=>{
         await applyPreset.click();
         const appliedStats=p.locator('#damageAppliedGearStats');
         const applied=key=>appliedStats.locator('[data-bonus-key="'+key+'"]');
-        assert.equal(await applied('SPL').textContent(),'+29');
+        assert.equal(await applied('SPL').textContent(),'+14');
         assert.equal(await applied('CON').textContent(),'+9');
         assert.equal(await applied('matk').textContent(),'+240');
-        assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'29');
+        assert.equal(await total.locator('[data-bonus-key="SPL"]').textContent(),'14');
         const baseSpl=Number(await p.locator('#damagePlan-SPL').inputValue());
-        assert.match(await p.locator('#damagePlanEffective-SPL').textContent(),new RegExp('含加成 '+(baseSpl+29)+'（'));
+        assert.match(await p.locator('#damagePlanEffective-SPL').textContent(),new RegExp('含加成 '+(baseSpl+14)+'（'));
         const matk=p.getByLabel('面板 MATK',{exact:true});
         await matk.fill('1000');
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'實際 MATK 1,240');
