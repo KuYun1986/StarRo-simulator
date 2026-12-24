@@ -1365,6 +1365,14 @@
     $('damageSupportOptions').append(row);
     return {key,toggle,level};
   });
+  const vipControls = StarroDamageLoadout.vipTiers.map(({key,name})=>{
+    const toggle = persistable(document.createElement('input'),'damageVip-'+key);
+    toggle.type = 'checkbox';
+    const label = document.createElement('label');
+    label.append(toggle,document.createTextNode(name));
+    $('damageVipOptions').append(label);
+    return {key,toggle};
+  });
   const savedFields = [...page.querySelectorAll('[data-damage-persist]')];
   const petRefineMenu = $('damagePetRefine');
   const petVitMenu = $('damagePetVit');
@@ -1738,18 +1746,19 @@
     const speedPotion = desired==='auto' ? (mayBerserk ? 'berserk' : mayAwaken ? 'awakening' : 'concentration')
       : (desired==='berserk' && !mayBerserk) || (desired==='awakening' && !mayAwaken) ? '' : desired;
     const skills = Object.fromEntries(supportControls.map(({key,toggle,level})=>[key,toggle.checked ? value(level)||0 : 0]));
+    const vip = StarroDamageLoadout.vipBenefits(new Set(vipControls.filter(({toggle})=>toggle.checked).map(({key})=>key)));
     const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
     const stats = {DEX:(plan?.DEX ?? dex)+getStat('DEX'),AGI:agi ?? (plan ? plan.AGI+getStat('AGI') : null)};
     const buffs = StarroDamageLoadout.battleBuffs({
       ...Object.fromEntries(Object.entries(consumables).map(([name,id])=>[name,proposed?.[id] ?? $(id).checked])),
-      feastStats:value($('damageFeastStats'),6),speedPotion,skills,stats
+      feastStats:value($('damageFeastStats'),6),speedPotion,skills,stats,vipEffects:vip.effects
     });
     const evaluated = StarroDamageLoadout.evaluateEffects(buffs.effects,context);
     for(const key of ['skill','panel']){
       for(const [name,amount] of evaluated[key])gear[key].set(name,(gear[key].get(name)||0)+amount);
     }
     gear.results.push(...evaluated.results);
-    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel};
+    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip};
   }
 
   function readBaseCooldown(){
@@ -2381,8 +2390,41 @@
     return input.validity.valid ? Number(input.value) : NaN;
   }
 
+  function renderVipBenefits(vip){
+    const {tiers,all,resource,atk,refine,experience,dropRate,quests,merchant,instance,idle,buffs} = vip;
+    $('damageVipServices').hidden = !tiers.length;
+    if(!tiers.length){
+      $('damageVipTotals').textContent = '';
+      return;
+    }
+    $('damageVipTotals').textContent = [
+      '全基本素質 +'+all,
+      resource && 'MaxHP／MaxSP 各 +'+resource+'%',
+      atk && 'ATK／MATK 各 +'+atk+'%',
+      refine && '精煉成功率 +'+refine+'%'
+    ].filter(Boolean).join(' · ');
+    const storage = tiers.some(tier=>tier.storage===Infinity) ? '隨身倉庫無限次' : '隨身倉庫 '+tiers
+      .map(tier=>tier.name+' '+tier.storage+' 次／日').join('、');
+    $('damageVipPerks').textContent = [
+      '額外經驗 +'+experience+'%', '掉寶率 +'+dropRate+'%',
+      '額外狩獵與收集任務取最高 '+quests+' 次', '低買／高賣 Lv.'+merchant,
+      '副本點數 +'+instance+'%', idle && '掛機點數 '+idle+' 點／10 分鐘', storage
+    ].filter(Boolean).join(' · ');
+    const hasDiamond = tiers.some(tier=>tier.key==='diamond');
+    const extras = [
+      tiers.some(tier=>tier.key!=='copper') && '隨身雜物商店',
+      tiers.some(tier=>tier.key==='gold' || tier.key==='diamond') && '隨身記憶販售',
+      hasDiamond && '負重量 +3,000、回城補滿 AP、呆呆直接領取、25% 機率掉落雜物數量 +1',
+      hasDiamond && '每日打卡另領超越掉寶率倍增糖（1 小時）×1、副本掃蕩券 ×5、高級副本掃蕩券 ×2'
+    ].filter(Boolean);
+    $('damageVipExtras').textContent = extras.join(' · ');
+    $('damageVipExtras').hidden = !extras.length;
+    $('damageVipBuffs').textContent = '隨身 Buff｜'+buffs.join('、');
+  }
+
   function renderBattleBuffs(buffs){
-    const {stats,desired,speedPotion,panel} = buffs;
+    const {stats,desired,speedPotion,panel,vip} = buffs;
+    renderVipBenefits(vip);
     $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
       : desired ? '目前職業或等級無法使用這瓶攻速藥水。' : '';
     $('damageSupportStatus').textContent = [['固定詠唱%','固定詠唱'],['變動詠唱%','變動詠唱'],['技能後延遲%','共同延遲']]

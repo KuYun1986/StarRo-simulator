@@ -165,8 +165,35 @@ const StarroDamageLoadout = (() => {
     return {panel,skill,results};
   }
 
-  function battleBuffs({potion,feast,rice,juice,candy,speedPotion,feastStats=6,skills={},stats={}}){
-    const effects = [];
+  const vipTiers = [
+    {key:'copper',name:'VIP銅箱子',all:1,resource:0,atk:0,refine:0,instance:5,idle:0,quests:1,merchant:5,storage:10,
+      buffs:['加速術','天使之賜福']},
+    {key:'silver',name:'VIP銀箱子',all:1,resource:2,atk:0,refine:0,instance:10,idle:1,quests:1,merchant:7,storage:20,
+      buffs:['加速術','天使之賜福','聖母之頌歌','天使之障壁']},
+    {key:'gold',name:'VIP金箱子',all:3,resource:3,atk:0,refine:0,instance:10,idle:2,quests:2,merchant:10,storage:Infinity,
+      buffs:['加速術','天使之賜福','聖母之頌歌','天使之障壁','神威祈福','犧牲祈福','風之步']},
+    {key:'diamond',name:'VIP鑽石箱子',all:5,resource:5,atk:5,refine:1,instance:30,idle:10,quests:5,merchant:10,storage:Infinity,
+      buffs:['加速術','天使之賜福','聖母之頌歌','天使之障壁','神威祈福','犧牲祈福','風之步',
+        '聖母之祈福','奧丁之神力','聖典','全心奉獻','祝福讚歌']}
+  ];
+
+  function vipBenefits(active){
+    const tiers = vipTiers.filter(tier=>active.has(tier.key));
+    const sum = key=>tiers.reduce((total,tier)=>total+tier[key],0);
+    const highest = key=>Math.max(0,...tiers.map(tier=>tier[key]));
+    const effects = tiers.flatMap(({name:source,all,resource,atk})=>
+      [['全屬性',all,''],['MHP',resource,'%'],['MSP',resource,'%'],['ATK',atk,'%'],['MATK',atk,'%']]
+        .filter(([,amount])=>amount)
+        .map(([name,value,unit])=>({source,name,value,unit})));
+    return {
+      tiers,effects,all:sum('all'),resource:sum('resource'),atk:sum('atk'),refine:sum('refine'),
+      experience:tiers.length?50:0,dropRate:tiers.length?25:0,quests:highest('quests'),merchant:highest('merchant'),
+      instance:sum('instance'),idle:sum('idle'),buffs:[...new Set(tiers.flatMap(tier=>tier.buffs))]
+    };
+  }
+
+  function battleBuffs({potion,feast,rice,juice,candy,speedPotion,feastStats=6,skills={},stats={},vipEffects=[]}){
+    const effects = [...vipEffects];
     const add = (source,rows) => effects.push(...rows.map(([name,value,unit=''])=>({source,name,value,unit})));
     if(potion)add('極限藥水',[['MHP',5,'%'],['MSP',5,'%'],['暴擊傷害',5,'%'],
       ['遠距離物理傷害',5,'%'],['全屬性魔法傷害',5,'%'],['詠唱不會中斷',null]]);
@@ -414,7 +441,7 @@ const StarroDamageLoadout = (() => {
 
   const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
 
-  return {evaluateEffects,battleBuffs,buffedAspd,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
+  return {evaluateEffects,vipTiers,vipBenefits,battleBuffs,buffedAspd,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
     shadowGrades,shadowCollectionEffects,huajinEquipmentEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
     ur2Stones,ur2StoneEffect,supportBonuses,attackElements,attackElementBonusTerms,elementMatchup};
 })();

@@ -2710,6 +2710,27 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageMeasuredAspd').inputValue(),'');
         await undoPreset.click();
         assert.equal(await p.locator('#damageMeasuredAspd').inputValue(),'190');
+        await p.locator('#damageVip > summary').click();
+        const vipOptions=p.locator('#damageVipOptions input');
+        const castMargin=async()=>comparison.locator('tr td:first-of-type').evaluateAll(cells=>cells.map(cell=>{
+          const n=Number(cell.textContent.match(/\d+/)?.[0] ?? 0);
+          return cell.textContent.includes('差') ? -n : n;
+        }));
+        const beforeVip=await castMargin();
+        const damageWithoutVip=await amount('#damageAfter');
+        for(const input of await vipOptions.all())await input.check();
+        assert.equal(await p.locator('#damageVipTotals').textContent(),'全基本素質 +10 · MaxHP／MaxSP 各 +10% · ATK／MATK 各 +5% · 精煉成功率 +1%');
+        assert.match(await p.locator('#damageVipPerks').textContent(),/經驗 \+50%.*掉寶率 \+25%.*最高 5 次.*副本點數 \+55%.*掛機點數 13 點/);
+        assert.equal((await p.locator('#damageVipBuffs').textContent()).match(/加速術/g)?.length,1);
+        assert.match(await p.locator('#damageCastStatus').textContent(),/626／530/);
+        assert.deepEqual(await castMargin(),beforeVip.map(margin=>margin+30));
+        assert.ok(await amount('#damageAfter')>damageWithoutVip);
+        await p.locator('#damageVip-diamond').uncheck();
+        assert.match(await p.locator('#damageVipTotals').textContent(),/全基本素質 \+5 · MaxHP／MaxSP 各 \+5%/);
+        assert.match(await p.locator('#damageCastStatus').textContent(),/611／530/);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await p.locator('#damageVip-copper').isChecked(),true);
+        assert.equal(await p.locator('#damageVip-diamond').isChecked(),false);
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

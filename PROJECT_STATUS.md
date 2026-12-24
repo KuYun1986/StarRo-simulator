@@ -3,6 +3,7 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
+- 傷害區的 VIP 銅、銀、金、鑽石可複選並保存。四種合計全基本素質 +10、MaxHP／MaxSP 各 +10%、ATK／MATK 各 +5%、精煉成功率 +1%。戰鬥能力納入傷害、ASPD 及五階配裝門檻，精煉與其他服務權益顯示在 VIP 區。經驗與掉寶不疊加，狩獵與收集任務次數取最高。隨身 Buff 依實際施放設定。
 - 傷害區加入極限藥水、頂級滿漢全席、真萬能年糕、攻速增加濃縮汁、爪哇糖與三款攻速藥水。推薦配裝預設食用道具，可取消勾選。滿漢全席依台版 +6 預設，支援本服覆寫。輔助技能按技能等級或主教 Job 套用至素質、詠唱、共同延遲及 ASPD。 [台版道具資料](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua) · [台版技能描述](https://github.com/Landgris/ROCalculator/blob/b70700e2f44511e4e706db5311c4cf9095f78cf4/data/grf/standard/skilldescript.lua) · [Renewal ASPD](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/status.cpp)
 - 面板以 ASPD 193 判斷是否達標，估算從玩家輸入的加輔助前面板開始。實測 ASPD 優先並可代入出手上限。一鍵套用配裝時清除上一套的實測值，復原會帶回原值。固定詠唱與共同延遲的手填基礎秒數可計入輔助減免並反映在 DPS。
 - 技能選用時自動帶入公開 Renewal 的基礎冷卻，支援技能等級與本服手動覆寫。阿莉緹亞的雷霆召喚及大地尖刺待確認。古雲一至五階顯示套上配裝後的素質無詠與零冷卻差額。門檻推薦可重配超出的素質，或把多餘冷卻石換成階段傷害石，沿用競標詞條、冷卻書與已勾選收藏。 [Renewal 技能庫](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/skill_db.yml)
