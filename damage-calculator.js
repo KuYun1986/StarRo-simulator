@@ -292,6 +292,7 @@
   const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
   const displayCoefficient = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:12});
   const displayEffect = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:4,signDisplay:'exceptZero'});
+  const formatDamage = amount => Math.abs(amount)>0 && Math.abs(amount)<0.01 ? amount.toExponential(4) : displayNumber.format(amount);
   const storageKey = 'starro_damage_loadout';
   let selectedSkill = {};
   let collectionTotals = new Map();
@@ -363,6 +364,10 @@
   ]);
   const frontProfiles = [];
   let catalogEquipment = new Map();
+  const comparison = $('damageEquipmentComparison');
+  const comparisonSlot = $('damageCompareSlot');
+  const comparisonSides = ['A','B'].map(side=>({item:$('damageCompareItem'+side),
+    refine:$('damageCompareRefine'+side),grade:$('damageCompareGrade'+side)}));
   const frontGrades = ['D','C','B','A','S','SS','SSS'];
   const frontRefineMinimum = 20;
   const frontRefineMaximum = 30;
@@ -2327,7 +2332,7 @@
       const effect = loadoutAffixEffect(field,{petEquipment,wrongPet});
       if(!effect)continue;
       if(!effect.blocked && STARRO_HUAJIN_AFFIXES[field.source])huajinSlots.add(field.slotName);
-      effects.push(effect);
+      effects.push(field.source.startsWith('front') ? {...effect,affixSlot:field.slotName} : effect);
     }
     for(const {selected,levelSelect,set,series} of runeRows){
       if(!selected.checked)continue;
@@ -2341,7 +2346,9 @@
       if(rune.pending.length)records.push(name+'・'+rune.pending.join('；')+'（條件效果）');
       if(!rune.effects.length&&!rune.pending.length)records.push(name);
     }
+    const frontStart = effects.length;
     const weapon = selectedFrontEffects(records,effects,{baseLevel,allocated,mode});
+    const frontEnd = effects.length;
     let gradeTotal = 0;
     const advancedSelections = [];
     const crystalPoints = {};
@@ -2398,16 +2405,22 @@
       if(selectedCollections.has('特殊收藏|'+id+'|'+source))linked.push({source:'收藏・'+source+'（'+weapon+'觸發）',name,value:50,unit:'%'});
       else records.push(source+'（請先勾選並套用該收藏）');
     }
-    const gearEffects = applyGear.checked ? effects : effects.map(effect => ({...effect,blocked:'暫停套用'}));
     const context = {
       mode,attackRange:range,rank:$('damageTargetRank').value,position:$('damageAttackPosition').value,
       area:$('damageAttackArea').value,element:$('damageTargetElement').value,race:$('damageTargetRace').value,
       attackElement,critical:critical.active
     };
-    const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],context);
-    const buffs = readBattleBuffs(result,context,{
-      plan:allocated,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'))),agi:value($('damageBaseAgi'),null)
-    });
+    const evaluate = (equipmentEffects,equippedWeapon)=>{
+      const gearEffects = applyGear.checked ? equipmentEffects : equipmentEffects.map(effect=>({...effect,blocked:'暫停套用'}));
+      const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],context);
+      const buffs = readBattleBuffs(result,context,{
+        plan:allocated,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'))),agi:value($('damageBaseAgi'),null)
+      });
+      for(const [key,n] of bonuses)result.panel.set(key,(result.panel.get(key)||0)+n);
+      return {...result,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),
+        cooldownStoneActive:seen.has('冷卻石'),weapon:applyGear.checked ? equippedWeapon : {}};
+    };
+    const result = evaluate(effects,weapon);
     for(const {slot,value,note} of result.results){
       if(!slot)continue;
       const row = backSlots.find(row => row.id===slot);
@@ -2416,7 +2429,6 @@
       row.enchantGradeInfo.textContent = Number.isFinite(value)
         ? grade+' 級・'+displayEffect.format(value)+'%・'+note : note;
     }
-    for(const [key,n] of bonuses)result.panel.set(key,(result.panel.get(key)||0)+n);
     const entries = result.results.map(({source,name,value,unit='',description,note}) =>
       source+'・'+name+(Number.isFinite(value)?' '+displayEffect.format(value)+unit:'')+
       (note==='效果記錄' && description && description!==name ? '・'+description : '')+'（'+note+'）'
@@ -2427,15 +2439,22 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),cooldownStoneActive:seen.has('冷卻石'),
-      weapon:applyGear.checked ? weapon : {}};
+    return {...result,project(projection,replacedSlot){
+      const replacement = [];
+      const projectedWeapon = selectedFrontEffects([],replacement,{baseLevel,allocated,mode,projection});
+      const projectedEffects = effects.slice(0,frontStart).filter(effect=>effect.affixSlot!==replacedSlot);
+      return evaluate([...projectedEffects,...replacement,...effects.slice(frontEnd)],projectedWeapon);
+    }};
   }
 
-  function updateSkillBonuses(gearStats,allocated,skillEnergy=''){
+  function skillBonuses(gearStats){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
-    const bonuses = Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
+    return Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
+  }
+
+  function updateSkillBonuses(bonuses,allocated,skillEnergy=''){
     if(allocated!==skillCalculator.allocatedStats || skillEnergy!==skillCalculator.weaponSkillEnergy ||
       Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
       skillCalculator.allocatedStats = allocated;
@@ -2445,7 +2464,6 @@
       try{skillCalculator.dispatchEvent(new Event('starro-skill-bonuses-change'));}
       finally{updatingSkillBonuses = false;}
     }
-    return bonuses;
   }
 
   function value(input, empty = 0){
@@ -2485,7 +2503,17 @@
     $('damageVipBuffs').textContent = '隨身 Buff｜'+buffs.join('、');
   }
 
-  function renderBattleBuffs(buffs){
+  function readBattleAspd(buffs,front){
+    const {stats} = buffs;
+    const measured = value($('damageMeasuredAspd'),null);
+    const base = value($('damageBaseAspd'),null);
+    const weapon = front.find(row=>row.name==='武器');
+    const ranged = /弓|鞭|樂器|手槍|步槍|機槍|霰彈|榴彈/.test(weapon.variant?.selectedOptions?.[0]?.textContent || frontItem(weapon)?.[0] || weapon.equipment.value);
+    return StarroDamageLoadout.buffedAspd({base,measured,agi:stats.AGI,dex:stats.DEX,ranged,
+      agiGain:buffs.agi,dexGain:buffs.dex,potion:buffs.potion,delay:buffs.delay,flat:buffs.researchAspd});
+  }
+
+  function renderBattleBuffs(buffs,aspd){
     const {stats,desired,speedPotion,panel,vip,points} = buffs;
     renderVipBenefits(vip);
     renderPointBuffs(points);
@@ -2495,18 +2523,12 @@
     $('damageSupportStatus').textContent = [['固定詠唱%','固定詠唱'],['變動詠唱%','變動詠唱'],['技能後延遲%','共同延遲']]
       .filter(([key])=>panel.get(key)).map(([key,label])=>label+' '+displayEffect.format(panel.get(key))+'%').join(' · ');
     const measured = value($('damageMeasuredAspd'),null);
-    const base = value($('damageBaseAspd'),null);
-    const weapon = frontProfiles.find(row=>row.name==='武器');
-    const ranged = /弓|鞭|樂器|手槍|步槍|機槍|霰彈|榴彈/.test(weapon.variant?.selectedOptions[0]?.textContent || weapon.equipment.value);
-    const aspd = StarroDamageLoadout.buffedAspd({base,measured,agi:stats.AGI,dex:stats.DEX,ranged,
-      agiGain:buffs.agi,dexGain:buffs.dex,potion:buffs.potion,delay:buffs.delay,flat:buffs.researchAspd});
     const source = Number.isFinite(measured) ? '實測' : '估算';
     const difference = aspd===null ? null : 193-(source==='估算' ? Math.floor(aspd) : aspd);
     $('damageAspdStatus').textContent = aspd===null ? '填入面板 ASPD 以檢查 193 門檻。'
       : source+' ASPD '+displayNumber.format(source==='估算'?Math.floor(aspd):aspd)+
         (difference<=0 ? ' · 已達 193' : ' · 距 193 還差 '+displayNumber.format(difference))+
         (source==='估算' && !Number.isFinite(stats.AGI) ? ' · 可補填 AGI 以納入素質效果' : '');
-    return aspd;
   }
 
   function renderResearch(){
@@ -2559,6 +2581,236 @@
     return {fixed,after};
   }
 
+  function comparisonItems(row){
+    const families = frontEquipmentChoices[row.name] ?? [row.name];
+    const ids = families.flatMap(family=>frontModel(row.name,family,'').ids);
+    if(row.name==='鞋子')ids.push(...Object.keys(shoeEnchants.itemFamilies));
+    for(const preset of Object.values(recommendations).flat())ids.push(preset.front[row.name]?.id);
+    if(catalogEquipment.size){
+      for(const id of Object.keys(frontReference.gear)){
+        if(catalogEquipment.get(id)?.slots.includes(row.name))ids.push(id);
+      }
+    }
+    return [...new Set(ids)].filter(id=>frontReference.gear[id]);
+  }
+
+  function syncComparisonItems(row){
+    const ids = comparisonItems(row);
+    const currentLabel = '目前裝備｜'+(frontItem(row)?.[0] || row.equipment.value || '未裝備');
+    const choices = ['', 'current', ...ids];
+    for(const [index,{item,refine,grade}] of comparisonSides.entries()){
+      if(item.options.length!==choices.length || choices.some((id,n)=>item.options[n].value!==id) ||
+        item.options[1].textContent!==currentLabel){
+        const previous = item.value || (index===0 ? 'current' : '');
+        frontOptions(item,'選擇裝備',ids,frontReference.gear);
+        item.add(new Option(currentLabel,'current'),1);
+        item.value = choices.includes(previous) ? previous : '';
+      }
+      const fixed = !item.value || item.value==='current' || closedFrontSpecs.has(row.name);
+      refine.disabled = grade.disabled = fixed;
+      if(item.value==='current'){
+        refine.value = frontSpec(row.index,'Refine') || '0';
+        grade.value = frontSpec(row.index,'Grade');
+      }
+    }
+  }
+
+  function comparisonScenario(row,{item,refine,grade},context,currentGear,calculated){
+    if(item.value==='current')return {gear:currentGear,calculated};
+    const id = item.value;
+    const family = Object.entries(frontReference.families).find(([,ids])=>ids.includes(id))?.[0];
+    const [name] = frontReference.gear[id];
+    const front = frontProfiles.map(profile=>profile===row ? {...row,equipment:{value:family || name},
+      variant:row.variant ? {value:id} : null,catalogId:{value:id},guideEnchants:{value:''},
+      enchants:row.enchants.map(({hole})=>({hole,select:{value:''}})),
+      cards:row.cards.map(()=>({value:'',disabled:true}))} : profile);
+    const values = {['damageRefine'+row.index]:refine.value,['damageGrade'+row.index]:grade.value};
+    const gear = currentGear.project({front,values},row.name);
+    const bonuses = skillBonuses(gear.skill);
+    const skill = skillCalculator.projectSkill?.(context.allocated,bonuses,gear.weapon.skillEnergy) ?? selectedSkill;
+    return {gear,calculated:calculateDamage(context,gear,bonuses,skill,front)};
+  }
+
+  function addComparisonRow(body,label,cells){
+    const row = body.insertRow();
+    const title = document.createElement('th');
+    title.scope = 'row';
+    title.textContent = label;
+    row.append(title);
+    for(const text of cells)row.insertCell().textContent = text;
+    return row.lastElementChild;
+  }
+
+  function knownComparisonStats(gear){
+    const totals = new Map();
+    for(const {name,value,unit='',note} of gear.results){
+      if(!Number.isFinite(value) || !['已套用','角色素質','效果記錄'].includes(note))continue;
+      const label = note==='效果記錄' ? name+'（效果記錄）' : name;
+      const key = JSON.stringify([label,unit]);
+      totals.set(key,(totals.get(key)||0)+value);
+    }
+    return totals;
+  }
+
+  function renderEquipmentComparison(context,gear,calculated){
+    if(!comparison?.open)return;
+    const row = frontProfiles.find(profile=>profile.name===comparisonSlot.value);
+    syncComparisonItems(row);
+    const ready = applyGear.checked && comparisonSides.every(({item})=>item.value);
+    $('damageCompareResults').hidden = !ready;
+    const status = $('damageCompareStatus');
+    if(!ready){
+      status.textContent = applyGear.checked ? '選擇兩件裝備以查看差異。' : '請先勾選「套用裝備、寵物與符文加成」。';
+      return;
+    }
+    const [a,b] = comparisonSides.map(side=>comparisonScenario(row,side,context,gear,calculated));
+    const results = $('damageCompareDamage');
+    results.replaceChildren();
+    for(const [label,first,second] of [
+      ['減傷後單下',a.calculated.result?.after,b.calculated.result?.after],
+      ['每秒傷害（DPS）',a.calculated.dps,b.calculated.dps]
+    ]){
+      const ratio = first>0 && Number.isFinite(second) ? (second/first-1)*100 : NaN;
+      const cell = addComparisonRow(results,label,[
+        Number.isFinite(first) ? formatDamage(first) : '—',Number.isFinite(second) ? formatDamage(second) : '—',
+        Number.isFinite(ratio) ? (ratio>0?'+':'')+displayNumber.format(ratio)+'%' : '—'
+      ]);
+      if(ratio)cell.dataset.direction = ratio>0 ? 'up' : 'down';
+    }
+    const firstStats = knownComparisonStats(a.gear);
+    const secondStats = knownComparisonStats(b.gear);
+    const stats = $('damageCompareStats');
+    stats.replaceChildren();
+    for(const key of new Set([...firstStats.keys(),...secondStats.keys()])){
+      const first = firstStats.get(key)||0;
+      const second = secondStats.get(key)||0;
+      if(Math.abs(second-first)<1e-8)continue;
+      const [label,unit] = JSON.parse(key);
+      addComparisonRow(stats,label,[displayNumber.format(first)+unit,displayNumber.format(second)+unit,
+        displayEffect.format(second-first)+(unit==='%'?' 個百分點':unit)]);
+    }
+    if(!stats.rows.length){
+      const cell = stats.insertRow().insertCell();
+      cell.colSpan = 4;
+      cell.textContent = '目前條件下，已知數值相同。';
+    }
+    status.textContent = [
+      (!a.calculated.result || !b.calculated.result) && '請確認目前的傷害類型、技能倍率和面板數值。',
+      (a.calculated.dps===null || b.calculated.dps===null) && 'DPS 依目前的無詠唱及冷卻條件估算。',
+      row.name==='武器' && '手填面板數值共用。可用六段模式並留空武器基礎欄，帶入各自的武器基礎值。',
+      Number.isFinite(value($('damageMeasuredAspd'),null)) && '兩套沿用目前的實測 ASPD。'
+    ].filter(Boolean).join(' ');
+  }
+
+  function initEquipmentComparison(){
+    comparisonSlot.replaceChildren(...frontSlots.map(name=>new Option(name,name)));
+    comparisonSlot.value = '披肩';
+    for(const {refine,grade} of comparisonSides){
+      refine.replaceChildren(...Array.from({length:frontRefineMaximum+1},(_,level)=>new Option('+'+level,level)));
+      grade.replaceChildren(new Option('無',''),...frontGrades.map(rank=>new Option(rank,rank)));
+    }
+    comparisonSlot.addEventListener('change',()=>{
+      for(const {item,refine,grade} of comparisonSides){
+        item.replaceChildren();
+        refine.value = '0';
+        grade.value = '';
+      }
+    });
+    comparison.addEventListener('toggle',()=>{if(comparison.open)renderDamage();});
+    comparison.addEventListener('change',renderDamage);
+    $('damageCompareCapeExample').addEventListener('click',()=>{
+      comparisonSlot.value = '披肩';
+      const row = frontProfiles.find(profile=>profile.name==='披肩');
+      syncComparisonItems(row);
+      const mode = type.value || damageModes[selectedSkill.job];
+      const ranged = $('damageAttackRange').value==='遠距離';
+      comparisonSides[0].item.value = mode==='magic' ? '480066' : ranged ? '480067' : '480065';
+      comparisonSides[1].item.value = mode==='magic' ? '480351' : ranged ? '480350' : '480349';
+      for(const {refine,grade} of comparisonSides){
+        refine.value = frontSpec(row.index,'Refine') || '0';
+        grade.value = frontSpec(row.index,'Grade');
+      }
+      renderDamage();
+    });
+  }
+
+  function calculateDamage({mode,detailed,allocated,reduction,range,attackElement,matchup},gear,stats,skill,front=frontProfiles){
+    const magic = mode==='magic';
+    const {active:critical,formula:criticalMode} = gear.critical;
+    const derived = allocated ? charPoints.traitPanel(allocated,stats) : null;
+    const gearValue = key => gear.panel.get(key)||0;
+    const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
+    const attackInput = $(magic ? 'damageMatk' : 'damageAtk');
+    const baseAttack = value(attackInput,magic ? matkBase+(gear.weapon.MATK||0) : NaN);
+    const collection = collectionDamageValues(collectionTotals,mode,range);
+    const fields = panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode);
+    const values = Object.fromEntries(fields.map(([key]) => [
+      key, value($('panel-'+key)) + collection.values[key] + gearValue(key)
+    ]));
+    const elementInput = elementBonusInputs[mode]?.[attackElement];
+    if(elementInput){
+      const collectionElement = attackElementBonusTerms(attackElement,mode)
+        .reduce((sum,key)=>sum+(collectionTotals.get(key)||0),0);
+      values[magic?'elementMagic':'elementAttack'] += value(elementInput)+collectionElement;
+    }
+    if(derived){
+      if(magic)values.smatk += derived['S.MATK'];
+      else if(mode==='physical')values.patk += derived['P.ATK'];
+      values.crate += derived['C.RATE'];
+    }
+    values.criticalMode = criticalMode;
+    const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
+    const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
+    const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
+    const finalBonus = key => detailed && magic && !critical && key==='critFinal'
+      ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
+    const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
+    const extraMultiplier = finalGroupValues
+      .concat(gearValue('areaDamage'),gearValue('allSkill')+gearValue('specificSkill'))
+      .reduce((multiplier,bonus)=>multiplier*factor(bonus),1)*matchup.multiplier;
+    const detailInputs = {
+      ...advanced, BLV:allocated?.BLV ?? advanced.BLV,
+      STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
+      LUK:(allocated?.LUK ?? advanced.LUK)+stats.LUK, POW:(allocated?.POW ?? advanced.POW)+stats.POW,
+      traitMatk:value($('detail-traitMatk'),allocated ? matkBase : 0)+(derived?.MATK||0),
+      weaponAtk:value($('detail-weaponAtk'),gear.weapon.ATK||0),
+      weaponMatk:value($('detail-weaponMatk'),gear.weapon.MATK||0),
+      cardAtk:advanced.cardAtk+attackBonus,equipmentMatk:advanced.equipmentMatk+attackBonus,
+      areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill'),
+      specificSkill:advanced.specificSkill+gearValue('specificSkill')
+    };
+    const pointIncreases = {};
+    const scaledCrystals = {};
+    for(const [key] of pointIncreaseTerms){
+      const raw = gear.crystalPoints[key]||0;
+      const increase = value($('detail-'+key+'Increase'))+gearValue(key+'Increase');
+      pointIncreases[key] = increase;
+      if(raw && key in values){
+        scaledCrystals[key] = pointTotal(0,raw,increase);
+        values[key] += scaledCrystals[key]-raw;
+      }
+    }
+    const detailArgs = {
+      inputs:detailInputs,groups:finalGroupValues,
+      values,skill,reduction,critical,ranged:range!=='近距離',hitMultiplier:matchup.multiplier
+    };
+    const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
+      : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier});
+    const skillInt = skillCalculator.querySelector('#skillMultiplierStats input[name="INT"]');
+    const manualInt = skillInt ? value(skillInt) : 0;
+    const dex = (allocated?.DEX ?? value($('damageCastDex'),advanced.DEX))+stats.DEX;
+    const int = (allocated?.INT ?? value($('damageCastInt'),manualInt))+stats.INT;
+    const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
+    const originalCooldown = readBaseCooldown();
+    const {remaining} = castRequirements(dex,int,originalCooldown,reductionSeconds);
+    const aspd = readBattleAspd(gear.buffs,front);
+    const timing = castTiming(gear.panel);
+    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
+    return {result,attack,attackInput,attackBonus,baseAttack,matkBase,derived,collection,fields,values,
+      detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
+      reductionSeconds,timing,aspd,score,rate,dps};
+  }
+
   function renderDamage(){
     const mode = type.value || damageModes[selectedSkill.job] || '';
     type.options[0].textContent = '依職業預設'+(damageModes[selectedSkill.job] ? '（'+(damageModes[selectedSkill.job]==='magic'?'魔法':'物理')+'）' : '');
@@ -2605,34 +2857,16 @@
     }
     $('damageElementStatus').textContent = elementStatus.join('。')+'。';
     const {active:critical,formula:criticalMode} = gear.critical;
-    const stats = updateSkillBonuses(gear.skill,allocated,gear.weapon.skillEnergy);
-    const traitPanel = renderTraitPanel(stats);
-    const derived = allocated ? traitPanel : null;
-    const gearValue = key => gear.panel.get(key)||0;
-    const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
-    const attackInput = $(magic ? 'damageMatk' : 'damageAtk');
-    const baseAttack = value(attackInput,magic ? matkBase+(gear.weapon.MATK||0) : NaN);
+    const context = {mode,detailed,allocated,reduction,range,attackElement,matchup};
+    const stats = skillBonuses(gear.skill);
+    updateSkillBonuses(stats,allocated,gear.weapon.skillEnergy);
+    const calculated = calculateDamage(context,gear,stats,selectedSkill);
+    const {result,attack,attackInput,attackBonus,baseAttack,matkBase,derived,collection,fields,values,
+      detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
+      reductionSeconds,timing,aspd,score,rate,dps} = calculated;
+    renderTraitPanel(stats);
     $('damageMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
-    const collection = collectionDamageValues(collectionTotals,mode,range);
-    const fields = panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode);
-    const values = Object.fromEntries(fields.map(([key]) => [
-      key, value($('panel-'+key)) + collection.values[key] + gearValue(key)
-    ]));
-    const elementInput = elementBonusInputs[mode]?.[attackElement];
-    if(elementInput){
-      const collectionElement = attackElementBonusTerms(attackElement,mode)
-        .reduce((sum,key)=>sum+(collectionTotals.get(key)||0),0);
-      values[magic?'elementMagic':'elementAttack'] += value(elementInput)+collectionElement;
-    }
-    if(derived){
-      if(magic)values.smatk += derived['S.MATK'];
-      else if(mode==='physical')values.patk += derived['P.ATK'];
-      values.crate += derived['C.RATE'];
-    }
-    values.criticalMode = criticalMode;
-    const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk');
-    const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const effectiveAttack = $('damageEffectiveAttack');
     const attackName = magic ? 'MATK' : 'ATK';
     effectiveAttack.hidden = detailed || !mode || (!Number.isFinite(attack) && !attackBonus);
@@ -2640,37 +2874,8 @@
       effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack)
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
     }
-    const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
-    const finalBonus = key => detailed && magic && !critical && key==='critFinal'
-      ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
-    const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
-    const extraMultiplier = finalGroupValues
-      .concat(gearValue('areaDamage'),gearValue('allSkill')+gearValue('specificSkill'))
-      .reduce((multiplier,bonus)=>multiplier*factor(bonus),1)*matchup.multiplier;
-    const detailInputs = {
-      ...advanced, BLV:allocated?.BLV ?? advanced.BLV,
-      STR:(allocated?.STR ?? advanced.STR)+stats.STR, DEX:(allocated?.DEX ?? advanced.DEX)+stats.DEX,
-      LUK:(allocated?.LUK ?? advanced.LUK)+stats.LUK, POW:(allocated?.POW ?? advanced.POW)+stats.POW,
-      traitMatk:value($('detail-traitMatk'),allocated ? matkBase : 0)+(derived?.MATK||0),
-      weaponAtk:value($('detail-weaponAtk'),gear.weapon.ATK||0),
-      weaponMatk:value($('detail-weaponMatk'),gear.weapon.MATK||0),
-      cardAtk:advanced.cardAtk+attackBonus,equipmentMatk:advanced.equipmentMatk+attackBonus,
-      areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill'),
-      specificSkill:advanced.specificSkill+gearValue('specificSkill')
-    };
     $('detail-weaponAtk').placeholder = gear.weapon.ATK ?? '';
     $('detail-weaponMatk').placeholder = gear.weapon.MATK ?? '';
-    const pointIncreases = {};
-    const scaledCrystals = {};
-    for(const [key] of pointIncreaseTerms){
-      const raw = gear.crystalPoints[key]||0;
-      const increase = value($('detail-'+key+'Increase'))+gearValue(key+'Increase');
-      pointIncreases[key] = increase;
-      if(raw && key in values){
-        scaledCrystals[key] = pointTotal(0,raw,increase);
-        values[key] += scaledCrystals[key]-raw;
-      }
-    }
     renderEquipmentStats(mode,gear,scaledCrystals);
     const criticalStatus = $('damageCriticalStatus');
     if(mode){
@@ -2682,12 +2887,6 @@
         ? label+'・爆傷 ×'+displayCoefficient.format(crit)+'・C.RATE ×'+displayCoefficient.format(crate)
         : applies ? '請核對爆傷與 C.RATE。' : '本次以未爆擊試算。';
     }else criticalStatus.textContent = '';
-    const detailArgs = {
-      inputs:detailInputs,groups:finalGroupValues,
-      values,skill:selectedSkill,reduction,critical,ranged:range!=='近距離',hitMultiplier:matchup.multiplier
-    };
-    const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
-      : damageEstimate({mode,skillPercent:selectedSkill.percent,reduction,attack,values,extraMultiplier});
     const matkOutput = $('damageMatkEstimate');
     matkOutput.hidden = !magic || !allocated || Boolean((detailed ? $('detail-traitMatk') : attackInput).value);
     if(!matkOutput.hidden)matkOutput.textContent = '配點素質 MATK '+displayNumber.format(matkBase+(derived?.MATK||0));
@@ -2752,20 +2951,10 @@
       );
     }
 
-    const formatDamage = amount => amount > 0 && amount < 0.01 ? amount.toExponential(4) : displayNumber.format(amount);
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
     $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
-    const skillInt = skillCalculator.querySelector('#skillMultiplierStats input[name="INT"]');
-    const manualInt = skillInt ? value(skillInt) : 0;
-    const dex = (allocated?.DEX ?? value($('damageCastDex'),advanced.DEX))+stats.DEX;
-    const int = (allocated?.INT ?? value($('damageCastInt'),manualInt))+stats.INT;
-    const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
-    const originalCooldown = readBaseCooldown();
-    const {remaining} = castRequirements(dex,int,originalCooldown,reductionSeconds);
     currentCooldown = {remaining,stoneActive:gear.cooldownStoneActive};
-    const aspd = renderBattleBuffs(gear.buffs);
-    const timing = castTiming(gear.panel);
-    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
+    renderBattleBuffs(gear.buffs,aspd);
     $('damageCastInputs').hidden = Boolean(allocated);
     $('damageDps').textContent = dps===null ? '—' : formatDamage(dps);
     $('damageCastStatus').textContent = score===null ? '請確認 DEX 與 INT。'
@@ -2793,6 +2982,7 @@
       : !detailed && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
       : '請核對傷害面板數值。';
     renderCastComparison();
+    renderEquipmentComparison(context,gear,calculated);
   }
 
   function renderEquipmentStats(mode,{skill,panel,crystalPoints,weapon},scaledCrystals){
@@ -3023,6 +3213,7 @@
     }
   }
   initEquipmentSearch();
+  if(comparison)initEquipmentComparison();
   readCharacterPlan();
   syncSkillCooldown();
   refreshCollection();

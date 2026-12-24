@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=point-buffs">
+  <link rel="stylesheet" href="damage.css?v=equipment-comparison">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -37,8 +37,8 @@
   <script defer src="skill-cooldown-reference.js?v=1"></script>
   <script defer src="research-planner.js?v=factory-claim"></script>
   <script defer src="research-profile.js?v=factory-claim"></script>
-  <script defer src="damage-calculator.js?v=research-combat-data"></script>
-  <script defer src="skill-multipliers.js?v=skill-cooldown-presets"></script>
+  <script defer src="damage-calculator.js?v=equipment-comparison"></script>
+  <script defer src="skill-multipliers.js?v=equipment-comparison"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -143,6 +143,46 @@
         <p id="damagePresetNotes" class="tiny"></p>
       </details>
     </section>
+
+    <details class="card damage-section damage-equipment-comparison" id="damageEquipmentComparison">
+      <summary>裝備比較</summary>
+      <div class="damage-preset-controls">
+        <label>比較部位<select id="damageCompareSlot"></select></label>
+        <button type="button" id="damageCompareCapeExample">比較生命披與吉芬披</button>
+      </div>
+      <div class="damage-compare-slots">
+        <fieldset>
+          <legend>A｜基準裝備</legend>
+          <label>裝備 A<select id="damageCompareItemA"></select></label>
+          <div class="damage-fields">
+            <label>精煉 A<select id="damageCompareRefineA" disabled></select></label>
+            <label>評級 A<select id="damageCompareGradeA" disabled></select></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>B｜比較裝備</legend>
+          <label>裝備 B<select id="damageCompareItemB"></select></label>
+          <div class="damage-fields">
+            <label>精煉 B<select id="damageCompareRefineB" disabled></select></label>
+            <label>評級 B<select id="damageCompareGradeB" disabled></select></label>
+          </div>
+        </fieldset>
+      </div>
+      <p class="tiny">兩邊沿用目前的技能、目標及其他部位。新選裝備計入本體、精煉及評級，選「目前裝備」會套用該部位已設定的卡片和附魔。</p>
+      <p id="damageCompareStatus" class="tiny" role="status"></p>
+      <div id="damageCompareResults" hidden>
+        <table class="damage-cast-comparison damage-compare-table">
+          <caption>預估傷害差異</caption>
+          <thead><tr><th scope="col">項目</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B 相對 A</th></tr></thead>
+          <tbody id="damageCompareDamage"></tbody>
+        </table>
+        <table class="damage-cast-comparison damage-compare-table">
+          <caption>已知能力差異</caption>
+          <thead><tr><th scope="col">能力</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead>
+          <tbody id="damageCompareStats"></tbody>
+        </table>
+      </div>
+    </details>
 
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
