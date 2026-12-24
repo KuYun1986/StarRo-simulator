@@ -121,7 +121,8 @@ body{background:radial-gradient(ellipse at 7% 8%,#eaf1ec 0,transparent 38%),radi
 .catalog-jro-usage[hidden]{display:none}
 .catalog-jro-usage legend{padding-inline:4px;color:#274253;font-weight:750}
 .catalog-jro-usage label{display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:3px 10px 3px 0}
-#catalogJroUsageFilter{max-width:100%;min-height:38px;padding:5px 8px;border:1px solid #829fab;border-radius:6px;background:#fff;color:#294657!important}
+.catalog-jro-usage label[hidden]{display:none}
+.catalog-jro-usage select{max-width:100%;min-height:38px;padding:5px 8px;border:1px solid #829fab;border-radius:6px;background:#fff;color:#294657!important}
 #catalogJroUsageHint{margin:3px 0;color:#274253!important}
 .catalog-searchrow{align-items:start}
 .catalog-searchrow>.catalog-filter-menu{width:100%}

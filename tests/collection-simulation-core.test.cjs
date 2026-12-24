@@ -6,17 +6,21 @@ test('selected effects and duplicate slots follow simulator rules',()=>{
  const map=new Map(result.entries);assert.equal(map.get('STR'),5);assert.equal(map.get('ATK%'),5);assert.equal(map.get('MATK'),4);assert.equal(map.get('ATK'),undefined);assert.equal(result.conditions.length,1);
 });
 
-test('JRO usage follows the awarded effect rather than a shared trigger',()=>{
+test('collection purposes follow awarded effects and can overlap',()=>{
  const collection=(row,name,effect)=>({group:'特殊收藏',row,name,effect});
- assert.equal(sim.jroCollectionUsage(collection(30,'星座之印的力量','物理/魔法命中時觸發P.ATK+50%')),'physical');
- assert.equal(sim.jroCollectionUsage(collection(34,'星座之印的魔力','物理/魔法命中時觸發S.MATK+50%')),'magic');
- assert.equal(sim.jroCollectionUsage(collection(69,'影子華麗金屬光芒','C.RATE+1%')),'common');
- assert.equal(sim.jroCollectionUsage(collection(1001,'(JRO)原初武器','內容暫無')),null);
- assert.equal(sim.jroCollectionUsage(collection(930100,'自訂測試','物理/魔法攻擊時有機會觸發S.MATK+20%')),'magic');
- assert.equal(sim.jroCollectionUsage({group:'普通收藏',row:1,name:'普通',effect:'MATK+20%'}),null);
+ assert.deepEqual(sim.collectionUsageTags(collection(30,'星座之印的力量','物理/魔法命中時觸發P.ATK+50%')),new Set(['physical','melee','ranged']));
+ assert.deepEqual(sim.collectionUsageTags(collection(34,'星座之印的魔力','物理/魔法命中時觸發S.MATK+50%')),new Set(['magic']));
+ assert.deepEqual(sim.collectionUsageTags(collection(69,'影子華麗金屬光芒','C.RATE+1%')),new Set(['common']));
+ assert.equal(sim.collectionUsageTags(collection(1001,'(JRO)原初武器','內容暫無')).size,0);
+ assert.deepEqual(sim.collectionUsageTags({group:'普通收藏',effect:'P.ATK/S.MATK+2，技能冷卻時間-0.05秒。'}),
+  new Set(['physical','melee','ranged','magic','common','cooldown']));
+ assert.deepEqual(sim.collectionUsageTags({group:'普通收藏',effect:'遠距離物理攻擊時，ATK+20、技能後延遲-2%。'}),
+  new Set(['physical','ranged','common']));
+ assert.deepEqual(sim.collectionUsageTags({group:'普通收藏',effect:'DEX+0.5、遠距離傷害+2%。'}),
+  new Set(['common','physical','ranged']));
 });
 
-test('support JRO collections belong to common, including mixed bonuses and physical hit triggers',()=>{
+test('JRO support remains usable and range-specific rewards keep their own tags',()=>{
  const item=(row,name,effect)=>({group:'特殊收藏',row,name,effect});
  for(const entry of [
   item(124,'古代塔奧群組合','物理攻擊命中時，有1%的機率施展「偷竊」Lv.2。'),
@@ -27,6 +31,12 @@ test('support JRO collections belong to common, including mixed bonuses and phys
   item(176,'封印MVP組合(3)','減少魔法反射傷害1%。'),
   item(930101,'自訂輔助','DEF+10，全屬性魔法傷害+2%。'),
   item(930102,'自訂反射防禦','減少魔法反射傷害1%。')
- ])assert.equal(sim.jroCollectionUsage(entry),'common',entry.name);
- assert.equal(sim.jroCollectionUsage(item(160,'米古爾組合','普通物理攻擊時，有1%機率施放「靈魂連擊」Lv.3。')),'physical');
+ ])assert.ok(sim.collectionUsageTags(entry).has('common'),entry.name);
+ assert.deepEqual(sim.collectionUsageTags(item(160,'米古爾組合','普通物理攻擊時，有1%機率施放「靈魂連擊」Lv.3。')),
+  new Set(['physical','melee','ranged']));
+ assert.deepEqual(sim.collectionUsageTags(item(156,'青冠龍組合','ASPD+1、MaxHP+2%、遠距離物理攻擊+2%。')),
+  new Set(['common','physical','ranged']));
+ assert.deepEqual(sim.collectionUsageTags(item(20,'侵蝕世界的詛咒','ASPD+1，技能冷卻-0.1秒，技能後延遲-3%。')),
+  new Set(['common','cooldown']));
+ assert.deepEqual(sim.collectionUsageTags(item(122,'吉特巴組合','受到近/遠/魔法傷害-1%。')),new Set(['common']));
 });

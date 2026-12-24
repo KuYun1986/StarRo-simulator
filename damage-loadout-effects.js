@@ -194,8 +194,8 @@ const StarroDamageLoadout = (() => {
     };
   }
 
-  function battleBuffs({potion,feast,rice,juice,candy,speedPotion,feastStats=6,skills={},stats={},vipEffects=[],pointEffects=[]}){
-    const effects = [...vipEffects,...pointEffects];
+  function battleBuffs({potion,feast,rice,juice,candy,speedPotion,feastStats=6,skills={},stats={},vipEffects=[],pointEffects=[],researchEffects=[]}){
+    const effects = [...vipEffects,...pointEffects,...researchEffects];
     const add = (source,rows) => effects.push(...rows.map(([name,value,unit=''])=>({source,name,value,unit})));
     if(potion)add('極限藥水',[['MHP',5,'%'],['MSP',5,'%'],['暴擊傷害',5,'%'],
       ['遠距離物理傷害',5,'%'],['全屬性魔法傷害',5,'%'],['詠唱不會中斷',null]]);
@@ -229,13 +229,13 @@ const StarroDamageLoadout = (() => {
       delay:-effects.filter(effect=>effect.name==='攻擊後延遲').reduce((total,effect)=>total+effect.value,0)};
   }
 
-  function buffedAspd({base,measured,agi,dex,agiGain,dexGain,potion,delay,ranged}){
+  function buffedAspd({base,measured,agi,dex,agiGain,dexGain,potion,delay,ranged,flat=0}){
     if(Number.isFinite(measured))return measured;
     if(!Number.isFinite(base))return null;
     const speed = (agi,dex)=>Math.hypot(agi*Math.SQRT1_2,dex/Math.sqrt(ranged?7:5))/4;
     const statGain = Number.isFinite(agi) && Number.isFinite(dex) ? speed(agi+agiGain,dex+dexGain)-speed(agi,dex) : 0;
     const withStats = base+statGain+(Number.isFinite(agi)?potion*(agi+agiGain)/200:0);
-    return Math.min(Math.max(base,193),withStats+Math.max(195-withStats,2)*delay/100);
+    return Math.min(Math.max(base,193),withStats+Math.max(195-withStats,2)*delay/100+flat);
   }
 
   function runeEffects(set,level){

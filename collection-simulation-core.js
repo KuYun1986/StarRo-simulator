@@ -106,7 +106,7 @@ function statBonus(key,map){
   }
   return total;
 }
-const jroUsageLabels=Object.freeze({physical:"物理",magic:"法系",common:"通用"});
+const collectionUsageLabels=Object.freeze({cooldown:"冷卻",physical:"物理",magic:"法系",common:"通用"});
 const reviewedJroUsage=new Map([
   ...[
     "6|傳奇榮光","8|奴隸的反撲","30|星座之印的力量","32|星座之印的集中","37|魔幻宇宙的秘密",
@@ -155,21 +155,52 @@ const reviewedJroUsage=new Map([
     "175|封印MVP組合(2)","176|封印MVP組合(3)",
   ].map(key=>[key,"common"]),
 ]);
-function jroCollectionUsage(item){
- if(!['特殊收藏','JRO收藏'].includes(item.group))return null;
- const effect=String(item.effect||'').normalize('NFKC').trim();
- if(!effect || /^(?:內容暫無|尚無效果說明|待確認)[。.]?$/.test(effect))return null;
- const reviewed=reviewedJroUsage.get(item.row+'|'+item.name);
- if(reviewed)return reviewed;
- const reward=effect.replace(/物理\s*[/與和或及]\s*魔法(?:攻擊|命中)*時/g,'');
- const supportStats=/\b(?:VIT|STA|WIS|MHP|MSP|MAXHP|MAXSP|DEF|MDEF|RES|MRES|ASPD)\s*\+|治癒量\s*\+/i;
- const supportTiming=/(?:固定|變動)詠唱(?:時間)?\s*-|(?:技能冷卻|技能(?:共通)?後延遲|技能使用SP消耗量)\s*-/i;
- const utility=/不會被擊退|施展\s*[「\[『]?偷竊|減少(?:物理|魔法)?反射傷害|受到[^。；]*傷害\s*-\s*\d/;
- if(supportStats.test(reward)||supportTiming.test(reward)||utility.test(reward))return 'common';
- if(/物理\s*[/與和或及]\s*魔法|ATK\s*[/與和及]\s*MATK/i.test(reward))return 'common';
- const physical=/(?:P\.ATK|PATK|\bATK|STR|POW)\s*\+|物理(?:攻擊|傷害|終傷|最終傷害)|近距離終傷|遠距離終傷/i.test(reward);
- const magic=/(?:S\.MATK|SMATK|MATK|INT|SPL)\s*\+|魔法(?:攻擊|傷害|終傷|最終傷害)/i.test(reward);
- return physical===magic?'common':physical?'physical':'magic';
+function physicalDistance(text){
+ const both=/(?:近\s*[/與和或及]?\s*遠|遠\s*[/與和或及]?\s*近)(?:距離|距|程)/.test(text);
+ return {melee:both||/(?:近距|近戰)/.test(text),ranged:both||/(?:遠距|遠程)/.test(text)};
+}
+
+function collectionUsageTags(item){
+ const tags=new Set();
+ const effect=String(item.effect||'').normalize('NFKC').trim()
+  .replace(/[﹑､]/g,'、').replace(/[−－]/g,'-')
+  .replace(/(近|遠)[、，,](遠|近)(?=距)/g,'$1/$2')
+  .replace(/(物理|魔法)[、，,](魔法|物理)(?=攻擊|傷害|終傷|最終傷害)/g,'$1/$2');
+ if(!effect || /^(?:內容暫無|尚無效果說明|待確認|效果待補)[。.]?$/.test(effect))return tags;
+ const support=/\b(?:AGI|VIT|DEX|LUK|STA|WIS|MHP|MSP|MAXHP|MAXSP|DEF|MDEF|RES|MRES|ASPD|CRI|C\.RATE)\s*\+|(?:治癒|爆擊|暴擊)|詠唱|後延遲|消耗量|偷竊|擊退|抗性|耐性|受到|承受|反射傷害/i;
+ const cooldown=/冷卻(?:時間)?\s*(?:-\s*\d|減少|縮短)|(?:縮短|減少)[^，。、；;]*冷卻/;
+ const defense=/^(?:受到|承受|減少[^。]*反射)|(?:抗性|耐性)\s*\+/;
+ const dual=/(?:物理\s*[/與和或及]\s*魔法|魔法\s*[/與和或及]\s*物理)(?:攻擊力?|傷害|終傷|最終傷害)\s*(?:\+|增加|提升)|(?:\bATK\s*[/與和及]\s*MATK|P\.ATK\s*[/與和及]\s*S\.MATK)\s*\+/i;
+ const physical=/(?:^|[^\w.])(?:P\.ATK|PATK|ATK|STR|POW)\s*\+|(?:物理|近距離|遠距離|遠程)(?:物理)?(?:攻擊力?|傷害|終傷|最終傷害)\s*(?:\+|增加|提升)/i;
+ const magic=/(?:^|[^\w.])(?:S\.MATK|SMATK|MATK|INT|SPL)\s*\+|魔法(?:攻擊力?|傷害|終傷|最終傷害)\s*(?:\+|增加|提升)/i;
+ const addPhysical=({melee,ranged})=>{
+  tags.add('physical');
+  if(melee||!ranged)tags.add('melee');
+  if(ranged||!melee)tags.add('ranged');
+ };
+ for(const sentence of effect.split(/[。；;]/)){
+  let scope={melee:false,ranged:false};
+  for(const part of sentence.split(/[，,、]/)){
+   const at=part.search(/時(?!間|空|光|裝)/);
+   if(at!==-1)scope=physicalDistance(part.slice(0,at));
+   const reward=(at===-1?part:part.slice(at+1)).trim();
+   if(cooldown.test(reward))tags.add('cooldown');
+   if(support.test(reward)||cooldown.test(reward))tags.add('common');
+   if(!reward||defense.test(reward))continue;
+   if(magic.test(reward)||dual.test(reward))tags.add('magic');
+   if(physical.test(reward)||dual.test(reward)){
+    const distance=physicalDistance(reward);
+    addPhysical(distance.melee||distance.ranged?distance:scope);
+   }
+  }
+ }
+ const reviewed=['特殊收藏','JRO收藏'].includes(item.group) && reviewedJroUsage.get(item.row+'|'+item.name);
+ if(!tags.has('physical')&&!tags.has('magic')){
+  if(reviewed==='physical')addPhysical({melee:false,ranged:false});
+  if(reviewed==='magic')tags.add('magic');
+ }
+ if(!tags.size || (tags.has('physical')&&tags.has('magic')))tags.add('common');
+ return tags;
 }
 function calculate(items,selected){
  const picked=(items||[]).filter(it=>selected.has(keyOf(it)));
@@ -196,7 +227,7 @@ function calculate(items,selected){
  return {count:picked.length,total:items.length,normal,special,saved,entries,conditions};
 }
 root.StarroCollectionSimulation=Object.freeze({
-  calculate,parseDirect,slotItemKey,keyOf,progressKey,normalizeSavedKey,loadSelection,collectionItems,statBonus,jroCollectionUsage,jroUsageLabels
+  calculate,parseDirect,slotItemKey,keyOf,progressKey,normalizeSavedKey,loadSelection,collectionItems,statBonus,collectionUsageTags,collectionUsageLabels
 });
 if(typeof module!=='undefined'&&module.exports)module.exports=root.StarroCollectionSimulation;
 })(typeof window==='undefined'?globalThis:window);

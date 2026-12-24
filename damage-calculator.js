@@ -279,6 +279,9 @@
   const formulaMode = $('damageFormulaMode');
   const reductionSelect = $('damageReduction');
   const applyCollection = $('damageUseCollection');
+  const applyResearch = $('damageUseResearch');
+  const researchProfile = StarroResearchProfile;
+  let research = readResearch();
   const applyGear = $('damageUseGear');
   const applyStatPlan = $('damageUseStatPlan');
   const skillCalculator = $('skillMultiplierCalculator');
@@ -1501,6 +1504,15 @@
     try{localStorage.setItem(storageKey,JSON.stringify(loadoutSnapshot()));}catch{}
   }
 
+  function readResearch(){
+    try{
+      const saved = researchProfile.parse(localStorage.getItem(researchProfile.savedKey));
+      return {...researchProfile.combat(saved),saved,error:false};
+    }catch{
+      return {...researchProfile.combat(null),saved:null,error:true};
+    }
+  }
+
   window.StarroCollectionProgressAdapter = {
     snapshot:()=>[...collectionSimulation.loadSelection()],
     keys:()=>new Set(collectionSimulation.collectionItems(ITEMS,window.StarroConfig?.get('features.catalog.items',[]))
@@ -1508,10 +1520,12 @@
   };
   window.StarroDamageCloudProfile = {
     snapshot(){
+      const research = researchProfile.bundle(localStorage,{skipUnreadable:true});
       return {
         version:1,loadout:loadoutSnapshot(),
         stats:Object.fromEntries([...statPlanInputs].map(([key,input]) => [key,input.value])),
-        skill:skillCalculator.cloudSkillProfile?.() || null
+        skill:skillCalculator.cloudSkillProfile?.() || null,
+        ...(research ? {research} : {})
       };
     },
     apply(profile,selected){
@@ -1530,17 +1544,9 @@
         writes.set(storageKey,JSON.stringify(loadout));
         writes.set(charPoints.storageKey,JSON.stringify(stats));
         writes.set('starro_damage_cloud_skill_restore',JSON.stringify(profile.skill));
+        if(profile.research!==undefined)researchProfile.addBundleWrites(localStorage,writes,profile.research);
       }
-      const previous = new Map([...writes.keys()].map(key => [key,localStorage.getItem(key)]));
-      try{
-        for(const [key,value] of writes)localStorage.setItem(key,value);
-      }catch(error){
-        for(const [key,value] of previous){
-          if(value===null)localStorage.removeItem(key);
-          else if(localStorage.getItem(key)!==value)localStorage.setItem(key,value);
-        }
-        throw error;
-      }
+      researchProfile.applyWrites(localStorage,writes);
       location.reload();
     }
   };
@@ -1804,16 +1810,18 @@
     ]));
     const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
     const stats = {DEX:(plan?.DEX ?? dex)+getStat('DEX'),AGI:agi ?? (plan ? plan.AGI+getStat('AGI') : null)};
+    const researchEffects = applyResearch.checked ? research.effects : [];
     const buffs = StarroDamageLoadout.battleBuffs({
       ...Object.fromEntries(Object.entries(consumables).map(([name,id])=>[name,proposed?.[id] ?? $(id).checked])),
-      feastStats:value($('damageFeastStats'),6),speedPotion,skills,stats,vipEffects:vip.effects,pointEffects:points.effects
+      feastStats:value($('damageFeastStats'),6),speedPotion,skills,stats,vipEffects:vip.effects,pointEffects:points.effects,researchEffects
     });
     const evaluated = StarroDamageLoadout.evaluateEffects(buffs.effects,context);
     for(const key of ['skill','panel']){
       for(const [name,amount] of evaluated[key])gear[key].set(name,(gear[key].get(name)||0)+amount);
     }
     gear.results.push(...evaluated.results);
-    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip,points};
+    const researchAspd = researchEffects.reduce((sum,effect)=>effect.name==='ASPD'?sum+effect.value:sum,0);
+    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip,points,researchAspd};
   }
 
   function readBaseCooldown(){
@@ -2481,6 +2489,7 @@
     const {stats,desired,speedPotion,panel,vip,points} = buffs;
     renderVipBenefits(vip);
     renderPointBuffs(points);
+    renderResearch();
     $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
       : desired ? '目前職業或等級無法使用這瓶攻速藥水。' : '';
     $('damageSupportStatus').textContent = [['固定詠唱%','固定詠唱'],['變動詠唱%','變動詠唱'],['技能後延遲%','共同延遲']]
@@ -2490,7 +2499,7 @@
     const weapon = frontProfiles.find(row=>row.name==='武器');
     const ranged = /弓|鞭|樂器|手槍|步槍|機槍|霰彈|榴彈/.test(weapon.variant?.selectedOptions[0]?.textContent || weapon.equipment.value);
     const aspd = StarroDamageLoadout.buffedAspd({base,measured,agi:stats.AGI,dex:stats.DEX,ranged,
-      agiGain:buffs.agi,dexGain:buffs.dex,potion:buffs.potion,delay:buffs.delay});
+      agiGain:buffs.agi,dexGain:buffs.dex,potion:buffs.potion,delay:buffs.delay,flat:buffs.researchAspd});
     const source = Number.isFinite(measured) ? '實測' : '估算';
     const difference = aspd===null ? null : 193-(source==='估算' ? Math.floor(aspd) : aspd);
     $('damageAspdStatus').textContent = aspd===null ? '填入面板 ASPD 以檢查 193 門檻。'
@@ -2498,6 +2507,21 @@
         (difference<=0 ? ' · 已達 193' : ' · 距 193 還差 '+displayNumber.format(difference))+
         (source==='估算' && !Number.isFinite(stats.AGI) ? ' · 可補填 AGI 以納入素質效果' : '');
     return aspd;
+  }
+
+  function renderResearch(){
+    const {effects,unknown,learned,saved,error} = research;
+    $('damageResearchStatus').textContent = error ? '科技存檔無法讀取。可到科技區還原或匯入備份。' :
+      saved ? ['已保存 '+learned+' 項科技',applyResearch.checked?'已啟用科技試算':'目前暫停套用',
+        unknown.length && unknown.length+' 項等級效果待補'].filter(Boolean).join(' · ') : '請先在科技區保存目前科技。';
+    $('damageResearchSummary').textContent = '科技能力（'+effects.length+' 筆）';
+    const rows = effects.map(({source,name,value,unit})=>source+'・'+name+' '+displayEffect.format(value)+unit);
+    if(unknown.length)rows.push('效果待補｜'+unknown.join('、'));
+    $('damageResearchEffects').replaceChildren(...rows.map(text=>{
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }));
   }
 
   function renderPointBuffs({budget,spent,overBudget,choices}){
@@ -2833,6 +2857,10 @@
       renderDamage();
     }
     if(event.key === collectionSimulation.progressKey || event.key === null)refreshCollection();
+    if(event.key === researchProfile.savedKey || event.key === null){
+      research = readResearch();
+      renderDamage();
+    }
   });
   page.addEventListener('input', event => {
     if(['frontSlot7','frontEnchant7-3'].includes(event.target.id))$('damageShoeAwakeningActive').checked = false;

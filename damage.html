@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#e8eff3">
-  <title>傷害區｜繁星仙境模擬器</title>
+  <title>測傷區｜繁星仙境模擬器</title>
   <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
   <link rel="stylesheet" href="starro-gallery-unified.css?v=20261125-light">
   <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
   <link rel="stylesheet" href="damage.css?v=point-buffs">
-  <script defer src="starro-global-navigation.js?v=20261224-research"></script>
+  <script defer src="starro-global-navigation.js?v=test-damage"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
   <script defer src="collection-data.js?v=20261205-source18"></script>
@@ -22,7 +22,7 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=20261223"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=point-buffs"></script>
+  <script defer src="damage-loadout-effects.js?v=research-stats"></script>
   <script defer src="damage-point-buffs.js?v=1"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=shoe-enchants"></script>
@@ -35,19 +35,21 @@
   <script defer src="equipment-search.js?v=20261224"></script>
   <script defer src="weapon-skill-energies.js?v=skill-balance"></script>
   <script defer src="skill-cooldown-reference.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=point-buffs"></script>
+  <script defer src="research-planner.js?v=stats"></script>
+  <script defer src="research-profile.js?v=1"></script>
+  <script defer src="damage-calculator.js?v=research-stats"></script>
   <script defer src="skill-multipliers.js?v=skill-cooldown-presets"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
-  <script defer src="collection-cloud.js?v=damage-cloud"></script>
+  <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
   <main class="wrap damage-page">
-    <h1>傷害區</h1>
+    <h1>測傷區</h1>
     <div class="starro-account-actions" id="damageCloud" role="group" aria-label="裝備、素質與收藏雲端存檔">
       <button type="button" id="collectionGoogleLogin">Google 登入</button>
       <button type="button" id="collectionGoogleLogout" style="display:none">登出 Google</button>
-      <button type="button" id="collectionCloudSave" style="display:none">儲存裝備、素質與收藏</button>
+      <button type="button" id="collectionCloudSave" style="display:none">儲存裝備、素質、科技與收藏</button>
       <button type="button" id="collectionCloudLoad" style="display:none">載入雲端存檔</button>
     </div>
     <nav class="starro-navigation starro-global-nav" data-starro-unified-nav aria-label="全站分區導覽">
@@ -59,12 +61,13 @@
       <a href="equipment.html">💰 裝備成本區</a>
       <a href="CASH.html">💳 現金區</a>
       <a href="shadow.html">💎 影子區</a>
-      <a href="damage.html" aria-current="page">⚔️ 傷害區</a>
+      <a href="damage.html" aria-current="page">⚔️ 測傷區</a>
       <a href="skills.html">⚔️ 技能區</a>
       <a href="monsters.html">👹 怪物圖鑑</a>
+      <a href="research.html">🔬 科技區</a>
       <a href="admin.html">🔐 管理後台</a>
     </nav>
-    <p id="collectionCloudStatus" class="tiny" role="status">登入 Google 後可同步裝備、素質與收藏。</p>
+    <p id="collectionCloudStatus" class="tiny" role="status">登入 Google 後可備份裝備、素質、科技與收藏。</p>
 
     <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle"
       data-compact data-default-job="禁咒魔導士" data-default-skill="毀滅彗星">
@@ -535,6 +538,17 @@
           <ul id="damageLoadoutEffects"></ul>
         </details>
       </div>
+    </section>
+    <section class="card damage-section damage-collections" id="damageResearch" aria-labelledby="damageResearchTitle">
+      <h2 id="damageResearchTitle">科技素質</h2>
+      <label><input id="damageUseResearch" type="checkbox" data-damage-persist> 套用已保存的科技</label>
+      <p class="tiny">使用科技區已保存的目前等級。開啟時，請填未含這些科技加成的面板。</p>
+      <p id="damageResearchStatus" class="tiny" role="status"></p>
+      <details>
+        <summary id="damageResearchSummary">科技能力</summary>
+        <ul id="damageResearchEffects"></ul>
+      </details>
+      <a href="research.html#researchSaveProfile">前往科技區保存或補充科技</a>
     </section>
   </main>
 </body>

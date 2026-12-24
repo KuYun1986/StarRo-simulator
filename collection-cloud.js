@@ -115,7 +115,7 @@ async function persist(allowEmpty=false,profile){
    remoteVersion=savedVersion;
    if(profile){
     dirty=false;
-    say('已儲存裝備、素質及 '+copy.length+' 項收藏到 Google 雲端。','success');
+    say('已儲存裝備、素質'+(profile.research?'、科技':'')+'及 '+copy.length+' 項收藏到 Google 雲端。','success');
     return;
    }
    if(!autosave)return;
@@ -157,8 +157,8 @@ async function activate(session){
   dirty=!equal(local,cloud);
   if(damageProfile){
    say(remote?.damage_profile ? 'Google 已登入，可儲存本機配置或載入雲端存檔。'
-     : remote ? 'Google 已登入，雲端已有收藏進度。可將裝備和素質一併儲存。'
-     : 'Google 已登入，可將裝備、素質與收藏儲存到雲端。');
+     : remote ? 'Google 已登入，雲端已有收藏進度。可將裝備、素質和科技一併儲存。'
+     : 'Google 已登入，可將裝備、素質、科技與收藏儲存到雲端。');
    return;
   }
   if(!remote){
@@ -192,7 +192,7 @@ async function loadCloud(){
    if(!sameProfile(startProfile,damageProfile.snapshot()) || !equal(startCollection,local)){
     say('載入期間本機配置有變更，請再試一次。');return;
    }
-   const items=remote.damage_profile ? '裝備、素質及 '+next.length+' 項收藏' : next.length+' 項收藏';
+   const items=remote.damage_profile ? '裝備、素質'+(remote.damage_profile.research?'、科技':'')+'及 '+next.length+' 項收藏' : next.length+' 項收藏';
    if(confirm('要用雲端的'+items+'覆蓋這台裝置的對應資料嗎？')){
     damageProfile.apply(remote.damage_profile,next);
     say('已載入雲端'+items+'。','success');
@@ -278,12 +278,14 @@ saveBtn.addEventListener('click',async()=>{
   }
   const count=local.length;
   const cloudCount=remote?checkedList(remote.selected).length:0;
-  const items=(damageProfile?'裝備、素質及 ':'')+count+' 項收藏';
+  const cloudResearch=remote?.damage_profile?.research;
+  const combined=profile&&cloudResearch ? {...profile,research:{...cloudResearch,...profile.research}} : profile;
+  const items=(damageProfile?'裝備、素質'+(profile?.research?'、科技':'')+'及 ':'')+count+' 項收藏';
   if(!confirm('將本機'+items+'儲存到 Google 雲端？目前雲端共有 '+cloudCount+' 項收藏。'))return;
   if(count===0&&cloudCount>0&&!confirm('再次確認：這會清空雲端收藏存檔，確定繼續？'))return;
   remoteVersion=remote?.updated_at??null;
   autosave=!damageProfile;dirty=true;busy=false;
-  say('正在儲存'+items+'，請等待雲端核對完成…');await persist(count===0,profile);
+  say('正在儲存'+items+'，請等待雲端核對完成…');await persist(count===0,combined);
  }catch(e){if(epoch===version)say('❌ 雲端儲存失敗：'+errMessage(e),'error');}
  finally{if(epoch===version){busy=false;show();}}
 });
