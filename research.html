@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
-  <link rel="stylesheet" href="research.css?v=factory-expected">
+  <link rel="stylesheet" href="research.css?v=factory-claim">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
-  <script defer src="research-planner.js?v=factory-expected"></script>
-  <script defer src="research-profile.js?v=combat-data"></script>
-  <script defer src="research-page.js?v=factory-expected"></script>
+  <script defer src="research-planner.js?v=factory-claim"></script>
+  <script defer src="research-profile.js?v=factory-claim"></script>
+  <script defer src="research-page.js?v=factory-claim"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -166,12 +166,29 @@
         <p class="research-note">研究時間依畫面已核對的資料和自填數值計算。預估耗時以說明時間除以 1 ＋ 研發速度加成。</p>
       </section>
       <section class="card research-factory" aria-labelledby="researchFactoryTitle">
-        <header class="research-card-header"><h2 id="researchFactoryTitle">每日工廠產量</h2></header>
-        <p class="research-note">依目前等級，計算每小時一次、累積 24 小時的基本產量。</p>
+        <header class="research-card-header">
+          <h2 id="researchFactoryTitle">每日工廠產量</h2>
+          <button type="button" id="researchCollectFactories" aria-controls="researchFactoryClaim" aria-expanded="false">領取工廠</button>
+        </header>
+        <p class="research-note">同類工廠依目前科技等級和間數計算 24 小時產量。間數設為 0 可排除。</p>
         <table aria-labelledby="researchFactoryTitle">
-          <thead><tr><th scope="col">工廠</th><th scope="col">目前等級</th><th scope="col">24 小時產量</th></tr></thead>
+          <thead><tr><th scope="col">工廠</th><th scope="col">目前等級</th><th scope="col">間數</th><th scope="col">24 小時產量</th></tr></thead>
           <tbody id="researchFactoryOutput"></tbody>
         </table>
+        <section class="research-factory-claim" id="researchFactoryClaim" aria-labelledby="researchFactoryClaimTitle" hidden>
+          <h3 id="researchFactoryClaimTitle">本日領取道具</h3>
+          <p class="research-note" id="researchFactoryClaimDate" role="status"></p>
+          <table aria-label="全部工廠基本產量">
+            <thead><tr><th scope="col">道具</th><th scope="col">合計數量</th></tr></thead>
+            <tbody id="researchFactoryClaimItems"></tbody>
+          </table>
+          <div id="researchFactoryClaimBonusArea" hidden>
+            <table aria-label="額外獎品期望值">
+              <thead><tr><th scope="col">額外獎品</th><th scope="col">期望數量</th></tr></thead>
+              <tbody id="researchFactoryClaimBonus"></tbody>
+            </table>
+          </div>
+        </section>
         <h3>逐級中獎期望值</h3>
         <p class="research-note">每取得一個寶石代幣或卡片硬幣就抽一次。成功會額外獲得一個獎品，期望值是長期平均。</p>
         <div class="research-factory-chances" id="researchFactoryChances"></div>

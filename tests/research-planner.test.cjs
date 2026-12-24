@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {items,levelDetails,byId,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,availableLevels,recordCurrentLevels,factoryDailyProduction} = require('../research-planner.js');
+const {items,levelDetails,byId,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,availableLevels,recordCurrentLevels,factoryDailyProduction,factoryClaimTotals} = require('../research-planner.js');
 
 test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',()=>{
   for(const id of ['enhance','productivity']){
@@ -157,6 +157,18 @@ test('每日工廠清單使用目前等級與每小時產量，另列升級機�
   assert.equal(factoryDailyProduction({}).find(output=>output.id==='gemFactory').chances[4].expected,0);
   assert.equal(levelDetails(byId.get('cardFactory'),10).utility,'每 60 分鐘獲得卡片硬幣 × 20');
   assert.equal(factoryDailyProduction({coinFactory:1})[0].amount,120000000);
+});
+
+test('領取預估合計多座工廠的基本產量及額外獎品期望值',()=>{
+  const current={coinFactory:10,cardFactory:10,cardCarving:5,gemFactory:10,gemProcessing:5,petFactory:5};
+  const factories = factoryDailyProduction(current,{coinFactory:0,cardFactory:3,gemFactory:2,petFactory:2});
+  const totals = factoryClaimTotals(factories);
+  assert.deepEqual([...totals.items],[['卡片硬幣',1440],['寶石工廠代幣',480],['寵物工廠代幣',240]]);
+  assert.deepEqual([...totals.bonuses],[['王牌硬幣',72],['UR(1) 寶箱',0.48]]);
+  assert.equal(factoryDailyProduction(current).find(factory=>factory.id==='coinFactory').count,1);
+  const unknown = factoryClaimTotals(factoryDailyProduction({...current,gemProcessing:6},{gemFactory:2}));
+  assert.equal(unknown.items.get('寶石工廠代幣'),480);
+  assert.equal(unknown.bonuses.get('UR(1) 寶箱'),null);
 });
 
 test('速度升級完成後才加快後續步驟，材料可累計',()=>{

@@ -224,22 +224,37 @@ const StarroResearchPlanner = (() => {
     return {item:item.productionUpgrade.item,chance};
   }
 
-  function factoryDailyProduction(current={}){
+  function factoryDailyProduction(current={},counts={}){
     return [...firstTierFactories,...secondTierFactories].map(id=>{
       const factory = byId.get(id);
       const level = levelNumber(current[id],factory.max);
+      const count = levelNumber(counts[id]??1);
       const product = factory.production;
       const upgrade = product.upgrade ? byId.get(product.upgrade) : null;
       const upgradeLevel = upgrade ? levelNumber(current[upgrade.id],upgrade.max) : 0;
-      const amount = level*product.perLevel*factoryHours;
+      const amount = level*product.perLevel*factoryHours*count;
       const chances = upgrade ? Array.from({length:upgrade.max},(_,index)=>{
         const rank = index+1;
         const reward = factoryUpgrade(upgrade,rank);
         return {level:rank,...reward,expected:reward.chance===null ? null : amount*reward.chance/100};
       }) : [];
-      return {id,name:factory.name,level,item:product.item,amount,
-        upgradeName:upgrade?.name,upgradeLevel,chances,upgrade:level && upgradeLevel ? chances[upgradeLevel-1] : null};
+      return {id,name:factory.name,level,count,item:product.item,amount,
+        upgradeName:upgrade?.name,upgradeLevel,chances,upgrade:amount && upgradeLevel ? chances[upgradeLevel-1] : null};
     });
+  }
+
+  function factoryClaimTotals(factories){
+    const items = new Map();
+    const bonuses = new Map();
+    for(const {item,amount,upgrade} of factories){
+      if(!amount)continue;
+      items.set(item,(items.get(item)||0)+amount);
+      if(!upgrade)continue;
+      const previous = bonuses.get(upgrade.item);
+      const known = upgrade.expected!==null && previous!==null;
+      bonuses.set(upgrade.item,known?(previous||0)+upgrade.expected:null);
+    }
+    return {items,bonuses};
   }
 
   function levelUtility(item,level){
@@ -473,7 +488,7 @@ const StarroResearchPlanner = (() => {
     return {route,minutesSaved:direct.actual-route.actual,extra};
   }
 
-  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction};
+  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction,factoryClaimTotals};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;

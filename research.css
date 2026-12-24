@@ -94,6 +94,10 @@
 .research-level-controls select { min-width: 6rem; }
 .research-table-scroll { overflow: auto; max-height: 36rem; }
 .research-queue-scroll { max-height: 32rem; }
+.research-factory input[data-factory-count] { width: 3.6rem; }
+.research-factory-claim { margin-block: 12px; padding: 8px 12px; border: 1px solid #799ab2; border-radius: 8px; }
+.research-factory-claim h3 { margin-block: 0 6px; }
+.research-factory-claim table + div { margin-top: 10px; }
 .research-factory-upgrade { display: block; color: #435d6c; }
 .research-factory-chances { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 12px; }
 .research-factory-chances h4 { margin-block: 8px 4px; }

@@ -2,7 +2,7 @@
   'use strict';
 
   const {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,
-    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction} = StarroResearchPlanner;
+    requirementsFor,speedAtLevel,speedPlanTargets,plan,recommendAcceleration,factoryDailyProduction,factoryClaimTotals} = StarroResearchPlanner;
   const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
@@ -34,7 +34,7 @@
   }
   const saved = load();
   const state = {
-    current:saved.current||{},target:saved.target||{},notes:saved.notes||{},
+    current:saved.current||{},target:saved.target||{},notes:saved.notes||{},factoryCounts:saved.factoryCounts||{},
     speedPlan:Object.hasOwn(saved,'speedPlan') ? saved.speedPlan : saved.withBreakthrough ? 'breakthrough' : '',
     initialSpeedOverride:Object.hasOwn(saved,'initialSpeedOverride') ? saved.initialSpeedOverride
       : Number(saved.initialSpeed)>0 ? Number(saved.initialSpeed) : null
@@ -42,6 +42,7 @@
   let selected = byId.get(saved.selected) || byId.get('breakthrough');
   let result, recommendation, lastPlanKey;
   let showRecommended = false;
+  let showFactoryClaim = false;
 
   function snapshot(){
     return {...state,selected:selected.id};
@@ -389,13 +390,47 @@
     return block;
   }
 
+  function renderFactoryClaim(factories){
+    const section = $('researchFactoryClaim');
+    section.hidden = !showFactoryClaim;
+    $('researchCollectFactories').setAttribute('aria-expanded',String(showFactoryClaim));
+    if(!showFactoryClaim)return;
+    const {items,bonuses} = factoryClaimTotals(factories);
+    const body = $('researchFactoryClaimItems');
+    const extra = $('researchFactoryClaimBonus');
+    body.replaceChildren();
+    extra.replaceChildren();
+    const today = new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei'});
+    const active = factories.reduce((total,factory)=>total+(factory.amount?factory.count:0),0);
+    $('researchFactoryClaimDate').textContent = today+' · '+format.format(active)+' 間工廠 · 24 小時領取預估';
+    for(const [item,amount] of items)appendRow(body,[item,format.format(amount)]);
+    if(!items.size){
+      const row = appendRow(body,['目前未設定可領取的工廠。']);
+      row.firstElementChild.colSpan = 2;
+    }
+    for(const [item,expected] of bonuses)appendRow(extra,[item,expected===null?'待確認':expectedNumber.format(expected)]);
+    $('researchFactoryClaimBonusArea').hidden = !bonuses.size;
+  }
+
   function renderFactoryProduction(){
     const body = $('researchFactoryOutput');
-    const factories = factoryDailyProduction(state.current);
-    body.replaceChildren();
-    for(const {id,name,level,item,amount,upgrade} of factories){
-      const row = appendRow(body,[name,'Lv. '+level,level?item+' × '+format.format(amount):'未啟用']);
-      row.dataset.factory = id;
+    const factories = factoryDailyProduction(state.current,state.factoryCounts);
+    for(const {id,name,level,count,item,amount,upgrade} of factories){
+      let row = body.querySelector('[data-factory="'+id+'"]');
+      if(!row){
+        row = appendRow(body,[name,'','','']);
+        row.dataset.factory = id;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.step = '1';
+        input.dataset.factoryCount = id;
+        input.setAttribute('aria-label',name+'間數');
+        row.cells[2].append(input);
+      }
+      row.cells[1].textContent = 'Lv. '+level;
+      row.cells[2].firstElementChild.value = count;
+      row.lastElementChild.textContent = amount?item+' × '+format.format(amount):'未啟用';
       if(upgrade){
         const bonus = document.createElement('small');
         bonus.className = 'research-factory-upgrade';
@@ -405,7 +440,28 @@
       }
     }
     $('researchFactoryChances').replaceChildren(...factories.filter(factory=>factory.chances.length).map(renderFactoryChances));
+    renderFactoryClaim(factories);
   }
+
+  $('researchFactoryOutput').addEventListener('change',event=>{
+    const input = event.target;
+    const id = input.dataset.factoryCount;
+    if(!id)return;
+    const previous = state.factoryCounts[id]??1;
+    const count = input.value==='' ? 0 : input.valueAsNumber;
+    if(!Number.isSafeInteger(count) || count<0){
+      input.value = previous;
+      return;
+    }
+    const savedCounts = state.factoryCounts;
+    state.factoryCounts = {...savedCounts,[id]:count};
+    if(!save())state.factoryCounts = savedCounts;
+    renderFactoryProduction();
+  });
+  $('researchCollectFactories').addEventListener('click',()=>{
+    showFactoryClaim = true;
+    renderFactoryClaim(factoryDailyProduction(state.current,state.factoryCounts));
+  });
 
   function render(){
     const {current,target,notes,speedPlan,initialSpeedOverride:initialSpeed} = state;
