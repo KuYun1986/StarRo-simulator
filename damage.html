@@ -26,7 +26,7 @@
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=test-monster"></script>
+  <script defer src="front-gear-reference.js?v=recognized-spell"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=auto-weapon-balance"></script>
+  <script defer src="damage-calculator.js?v=recognized-spell"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -294,6 +294,16 @@
         <p id="damageDetailedAttackHint" class="tiny" hidden>六段公式會分別計算素質、武器與卡裝。 <a href="#damageDetailedFields" id="damageDetailedAttackLink">前往六段輸入</a></p>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
         <p class="tiny damage-effective-stat" id="damageEffectiveAttack" hidden></p>
+        <div class="damage-plan-group" data-damage-mode="magic" hidden>
+          <label><input id="damageMagicAwakening" type="checkbox" data-damage-persist aria-describedby="damageMagicAwakeningStatus"> 魔法醒悟</label>
+          <div id="damageMagicAwakeningSettings" hidden>
+            <p class="tiny" id="damageMagicAwakeningStatus" role="status"></p>
+            <label>武器上限追加 MATK（選填）
+              <input id="damageMagicAwakeningMatk" type="number" min="0" step="1" inputmode="numeric" data-damage-persist aria-describedby="damageMagicAwakeningHint">
+            </label>
+            <p class="tiny" id="damageMagicAwakeningHint">留空按公開 Renewal 資料估算。已知實際值時，可填武器擲到上限時額外增加的 MATK。</p>
+          </div>
+        </div>
         <label><span id="damageReductionLabel">目標減傷係數</span>
           <select id="damageReduction" aria-labelledby="damageReductionLabel" data-damage-persist>
             <option value="0">不減傷</option>

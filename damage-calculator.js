@@ -55,6 +55,24 @@
   const magicDefense = (mdef,ignorePercent)=>hardDefense(mdef,ignorePercent,1000);
   const defaultTargetDefense = 50;
 
+  // Renewal weapon refinement: per level through +15, from +16, safe limit, random MATK per extra level.
+  const weaponRefineRates = [null,[2,3,7,3],[3,5,6,5],[5,7,5,8],[7,10,4,14],[8,8,20,0]];
+  const renewalGradeRefine = {D:10,C:30,B:50,A:100};
+
+  function renewalWeaponMatkUpperBonus(weapon,{baseMatk,refineMatk}={}){
+    const level = weapon['武器等級'];
+    const rates = weaponRefineRates[level];
+    const base = baseMatk ?? weapon.baseMatkForRoll ?? weapon.MATK;
+    if(!rates || !Number.isFinite(base))return null;
+    const [early,late,safe,randomPerLevel] = rates;
+    const refine = Math.min(20,Number(weapon.refine)||0);
+    const normalRefine = refine*(refine<=15 ? early : late);
+    const gradeBonus = level===5 ? Math.floor(normalRefine*(renewalGradeRefine[weapon.grade]||0)/100) : 0;
+    const weaponMatk = base+(refineMatk ?? normalRefine+gradeBonus);
+    const maxRandomRefine = Math.max(0,(refine-safe)*randomPerLevel-1);
+    return Math.floor(weaponMatk*level/10)+maxRandomRefine;
+  }
+
   function damageCriticalFactors(values,base){
     return values.criticalMode==='none' ? {crit:1,crate:1}
       : criticalFactors(values.crit,values.crate,values.criticalMode,base);
@@ -120,12 +138,12 @@
     } : null;
   }
 
-  function detailedMagicDamage({inputs,values,skill,groups,reduction,critical,hitMultiplier=1,mdefMultiplier=1}){
+  function detailedMagicDamage({inputs,values,skill,groups,reduction,critical,hitMultiplier=1,mdefMultiplier=1,weaponMatkUpperBonus=0}){
     const {traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,areaDamage} = inputs;
     if(![traitMatk,weaponMatk,refineMatk,equipmentMatk,specificSkill,allSkill,
       areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
-    const weapon = weaponMatk+refineMatk;
+    const weapon = weaponMatk+refineMatk+weaponMatkUpperBonus;
     const back = weapon+equipmentMatk;
     const {crit,crate} = damageCriticalFactors(values,values.criticalMode?140:100);
     const totalMatk = (traitMatk+back)*factor(values.matkPercent)*factor(values.element)*factor(values.race)*
@@ -185,7 +203,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -1260,7 +1278,7 @@
       if(item){
         const source = name+' '+label;
         add(source,item[3],item[4]);
-        if(name==='武器')Object.assign(weapon,item[2],{id:frontItemId(row)});
+        if(name==='武器')Object.assign(weapon,item[2],{id:frontItemId(row),refine,grade});
       }
       if(name==='鞋子' && validBoot){
         add('鞋子 星魂 Lv.'+starSoulLevel,lifeCycle.starSoulEffects(starSoulLevel),[]);
@@ -3402,8 +3420,14 @@
     const weaponAtk = gear.weapon.ATK||0;
     const weaponAttackBonus = detailed ? 0 : weaponAtk*weaponAtkBonus;
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+weaponAttackBonus;
-    const attack = measuredPanel ? baseAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
+    const manualWeaponMatk = detailed && ($('detail-weaponMatk').value || advanced.refineMatk)
+      ? {baseMatk:value($('detail-weaponMatk'),null),refineMatk:advanced.refineMatk} : undefined;
+    const awakened = magic && $('damageMagicAwakening').checked;
+    const manualUpperBonus = value($('damageMagicAwakeningMatk'),null);
+    const maxMatkBonus = awakened ? manualUpperBonus ?? renewalWeaponMatkUpperBonus(gear.weapon,manualWeaponMatk) : null;
+    const panelAttack = measuredPanel ? baseAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
+    const attack = panelAttack+(detailed ? 0 : maxMatkBonus ?? 0);
     const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || detailed && magic)
       ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
     const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
@@ -3435,7 +3459,7 @@
     const detailArgs = {
       inputs:detailInputs,groups:finalGroupValues,
       values,skill,reduction,critical,ranged:range!=='近距離',meleeBonus:gearValue('range'),hitMultiplier:matchup.multiplier,
-      mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier
+      mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,weaponMatkUpperBonus:maxMatkBonus ?? 0
     };
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
@@ -3451,7 +3475,7 @@
     const aspd = readBattleAspd(gear.buffs,front);
     const timing = castTiming(gear.panel);
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
-    return {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,
+    return {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -3511,7 +3535,7 @@
     const stats = skillBonuses(gear.skill);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
-    const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,
+    const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate} = calculated;
     renderTraitPanel(stats);
@@ -3526,6 +3550,15 @@
       effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack)
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
     }
+    $('damageMagicAwakeningSettings').hidden = !awakened;
+    const customGrade = gear.weapon.grade && !Object.hasOwn(renewalGradeRefine,gear.weapon.grade);
+    const customRefine = Number(gear.weapon.refine)>20;
+    const publicEstimate = customGrade || customRefine ? '。繁星評級及高精煉的追加量待核對' : '（Renewal 參考）';
+    $('damageMagicAwakeningStatus').textContent = !awakened ? ''
+      : maxMatkBonus===null ? '請選擇已有基礎 MATK 資料的武器，或填入武器上限增加量。'
+      : !Number.isFinite(maxMatkBonus) ? '武器上限追加 MATK 請填 0 以上的整數。'
+      : '武器擲值取上限，MATK +'+displayNumber.format(maxMatkBonus)+
+        (manualUpperBonus===null ? publicEstimate : '（手填）')+'。';
     $('detail-weaponAtk').placeholder = gear.weapon.ATK ?? '';
     $('detail-weaponMatk').placeholder = gear.weapon.MATK ?? '';
     renderEquipmentStats(mode,gear,scaledCrystals);
@@ -3560,6 +3593,7 @@
         if(magic)appendTotal(totals,'traitMatk','素質 MATK（含配點）',detailInputs.traitMatk);
       }
       else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack);
+      if(awakened && Number.isFinite(maxMatkBonus))appendTotal(totals,'weaponMatkUpper','魔法醒悟追加 MATK',maxMatkBonus);
       for(const [key,label] of fields){
         const points = ['patk','smatk','crate'].includes(key);
         const activeLabel = key==='final' ? finalLabel : key==='range' && range ? range+'傷害' : label.replace('（%）','');
