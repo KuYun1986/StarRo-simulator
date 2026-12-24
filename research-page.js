@@ -15,8 +15,28 @@
   ];
   const cells = new Map(branches.flatMap(rows=>rows.flatMap((row,index)=>
     row.split(' ').map((id,column)=>[id,[index+1,column+1]]))));
-  const glyphs = {strength:'STR',agility:'AGI',vitality:'VIT',intelligence:'INT',dexterity:'DEX',luck:'LUK',
-    pow:'POW',sta:'STA',wis:'WIS',spl:'SPL',con:'CON',crt:'CRT',all:'ALL',aspd:'SPD',cooldown:'CD',critical:'CRI'};
+  // Atlas rows match the five columns in assets/research.
+  const atlasRows = {
+    combat: [
+      'enhance physical magic strength agility',
+      'vitality intelligence dexterity luck all',
+      'shortWeapon longWeapon powerMagic critical accuracy',
+      'healing criticalDamage aspd delay cooldown',
+      'pow sta wis spl con',
+      'crt traits specialCrit specialPhysical specialMagic'
+    ],
+    production: [
+      'productivity treasure duration development experience',
+      'weight refine drop cart grade',
+      'breakthrough idle poringFactory instance coinFactory',
+      'pointFactory productionBranch gameFactory gachaFactory support',
+      'refineFactory petFactory pet cardFactory cardCarving',
+      'adventure gemFactory gemProcessing specialization'
+    ]
+  };
+  const iconPositions = new Map(Object.entries(atlasRows).flatMap(([atlas,rows])=>rows.flatMap((ids,row)=>
+    ids.split(' ').map((id,column)=>[id,{atlas,position:(column*25)+'% '+(row*20)+'%'}])
+  )));
   let loadedDraft = null;
   let invalidDraft = false;
   function load(){
@@ -100,6 +120,14 @@
     render();
   }
 
+  function setResearchArt(element,id){
+    const art = iconPositions.get(id);
+    element.hidden = !art;
+    if(!art)return;
+    element.dataset.atlas = art.atlas;
+    element.style.backgroundPosition = art.position;
+  }
+
   function renderCatalog(){
     const query = $('researchSearch').value.trim();
     const groupFilter = $('researchGroup').value;
@@ -133,9 +161,9 @@
           (target>current?'，目標等級 '+target:'')+(needed?'，必要前置':''));
         button.title = button.getAttribute('aria-label');
         const icon = document.createElement('span');
-        icon.className = 'research-node-glyph';
+        icon.className = 'research-art';
         icon.setAttribute('aria-hidden','true');
-        icon.textContent = glyphs[item.id] || item.name.slice(0,1);
+        setResearchArt(icon,item.id);
         const name = document.createElement('span');
         name.className = 'research-node-name';
         name.textContent = item.name;
@@ -215,6 +243,7 @@
 
   function renderInspector(){
     $('researchName').textContent = selected.name;
+    setResearchArt($('researchSelectedArt'),selected.id);
     $('researchCategory').textContent = groups.find(([id])=>id===selected.group)[1];
     $('researchLevelNote').textContent = selected.max===null ? '最高等級待確認。' : '最高 Lv. '+selected.max;
     const requirements = requirementsFor(selected,state.notes);

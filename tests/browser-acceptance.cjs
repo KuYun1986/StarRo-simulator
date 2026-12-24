@@ -2805,6 +2805,25 @@ const server=http.createServer((req,res)=>{
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');
         assert.equal(await tree.count(),59);
+        const icons=await tree.locator('.research-art').evaluateAll(nodes=>nodes.map(node=>{
+          const style=getComputedStyle(node);
+          return [node.dataset.atlas,style.backgroundPosition];
+        }));
+        assert.equal(icons.length,59);
+        assert.equal(new Set(icons.map(([atlas,position])=>atlas+position)).size,59);
+        assert.deepEqual([...new Set(icons.map(([atlas])=>atlas))],['combat','production']);
+        for(const atlas of ['combat','production']){
+          const dimensions=await p.locator('.research-art[data-atlas="'+atlas+'"]').first().evaluate(async node=>{
+            const image=new Image();
+            image.src=getComputedStyle(node).backgroundImage.slice(5,-2);
+            await image.decode();
+            return [image.naturalWidth,image.naturalHeight];
+          });
+          assert.deepEqual(dimensions,[320,384]);
+        }
+        const selectedArt=p.locator('#researchSelectedArt');
+        assert.equal(await selectedArt.getAttribute('data-atlas'),'production');
+        assert.equal(await selectedArt.evaluate(node=>node.style.backgroundPosition),'0% 40%');
         assert.equal(await p.locator('#researchCatalog > section').count(),2);
         assert.deepEqual(await p.locator('[data-research-id="breakthrough"]').evaluate(button=>
           [button.parentElement.style.gridRow,button.parentElement.style.gridColumn]),['6','2']);
@@ -2839,6 +2858,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#researchTarget').inputValue(),'1');
         assert.equal(await p.locator('#researchActual').textContent(),'48 分鐘');
         await p.locator('#researchCatalog [data-research-id="intelligence"]').click();
+        assert.equal(await selectedArt.getAttribute('data-atlas'),'combat');
+        assert.equal(await selectedArt.evaluate(node=>node.style.backgroundPosition),'25% 20%');
         await p.locator('#researchCurrent').fill('2');
         await p.locator('#researchTarget').fill('5');
         await p.locator('#researchCombatEditor > summary').click();
