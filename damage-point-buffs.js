@@ -96,17 +96,36 @@ const STARRO_POINT_BUFFS = (() => {
     '奧丁的祝福':[['近/遠距離物理傷害',100,'%'],['全屬性魔法傷害',100,'%']]
   };
 
-  function selection({budget=defaultBudget,selected,vip}){
-    let spent = 0;
-    const choices = entries.filter(({id})=>selected.has(id)).map(entry=>{
+  const fiveElements = new Set(['water','wind','earth','fire','neutral']);
+  const automaticByMode = {
+    magic:[60,59],
+    physical:[60,59,54,56,10,35,45,6]
+  };
+
+  function selection({budget=defaultBudget,selected,vip,discount=0,automatic=false,mode,element,critical}){
+    let spentHundredths = 0;
+    function quote(entry,auto=false){
       const {id,name,tier,cost} = entry;
       const diamondService = name==='祝福讚歌' && vip.has('diamond');
-      const price = diamondService ? 0 : cost ?? selected.get(id);
+      const basePrice = diamondService ? 0 : cost ?? selected.get(id);
+      const cents = Number.isFinite(basePrice) ? Math.round(basePrice*(100-discount)) : null;
       const eligible = !tier || vip.has(tier) || diamondService;
-      if(eligible && Number.isFinite(price))spent += price;
-      return {...entry,price,eligible,diamondService};
-    });
-    const overBudget = spent>budget;
+      return {...entry,price:cents===null?null:cents/100,cents,eligible,diamondService,automatic:auto};
+    }
+    const choices = entries.filter(({id})=>selected.has(id)).map(entry=>quote(entry));
+    for(const choice of choices)if(choice.eligible && choice.cents!==null)spentHundredths += choice.cents;
+    const limit = budget*100;
+    const overBudget = spentHundredths>limit;
+    if(automatic && discount>0 && !overBudget && automaticByMode[mode]){
+      const priority = [...automaticByMode[mode],...(fiveElements.has(element)?[58]:[]),...(critical?[28]:[])];
+      for(const id of priority){
+        if(selected.has(id))continue;
+        const choice = quote(entries.find(entry=>entry.id===id),true);
+        if(!choice.eligible || choice.cents===null || spentHundredths+choice.cents>limit)continue;
+        choices.push(choice);
+        spentHundredths += choice.cents;
+      }
+    }
     const active = overBudget ? [] : choices.filter(choice=>choice.eligible && Number.isFinite(choice.price));
     const levels = {};
     const effects = active.flatMap(({name})=>{
@@ -116,7 +135,7 @@ const STARRO_POINT_BUFFS = (() => {
       }
       return (battleEffects[name]||[]).map(([label,value,unit=''])=>({source:'右上角 Buff・'+name,name:label,value,unit}));
     });
-    return {budget,spent,overBudget,choices,active,levels,effects};
+    return {budget,spent:spentHundredths/100,remaining:(limit-spentHundredths)/100,overBudget,choices,active,levels,effects,discount};
   }
 
   return {entries,preset,tierNames,defaultBudget,selection};
