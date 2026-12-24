@@ -42,7 +42,7 @@
   gap: 3px;
   min-height: 58px;
   height: 100%;
-  padding: 9px 2px 4px;
+  padding: 4px 2px;
   text-align: center;
   border-color: #bdcfd3;
   color: #233c4a;
@@ -51,20 +51,7 @@
 #researchCatalog button.research-needed { background-color: #dcebee; border-color: #8eacb7; }
 #researchCatalog button.research-target-node { background-color: #f8ead3; border-color: #a26c29; }
 #researchCatalog button[aria-pressed=true] { outline: 2px solid #2e6077; outline-offset: 1px; }
-/* The sprites are five columns by six rows at both display sizes. */
-.research-art {
-  display: block;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  background-repeat: no-repeat;
-  background-size: 500% 600%;
-}
-.research-art[data-atlas="combat"] { background-image: url("assets/research/combat.webp"); }
-.research-art[data-atlas="production"] { background-image: url("assets/research/production.webp"); }
-.research-selection { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.research-selection .research-art { width: 44px; height: 44px; }
-.research-selection h2 { margin: 0; }
+.research-node-glyph { display: grid; place-items: center; min-width: 25px; height: 22px; padding-inline: 2px; border-radius: 4px; background: #284957; color: #fff; font-weight: 700; font-size: .73rem; }
 .research-node-name { font-size: .77rem; line-height: 1.14; overflow-wrap: anywhere; }
 #researchCatalog .research-node-target, #researchCatalog .research-node-current {
   position: absolute;
