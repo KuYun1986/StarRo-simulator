@@ -3384,9 +3384,9 @@ const server=http.createServer((req,res)=>{
         assert.equal(await awakening.isChecked(),false);
         await awakening.check();
         assert.equal(await p.locator('#damageMatkSum').textContent(),'2,000');
-        assert.equal(await bonusValue('attack').textContent(),'2,225');
-        assert.equal(await bonusValue('weaponMatkUpper').textContent(),'225');
-        assert.ok(Math.abs(await amount('#damageBefore')-normalComet*2225/2000)<.05);
+        assert.equal(await bonusValue('attack').textContent(),'2,305');
+        assert.equal(await bonusValue('weaponMatkUpper').textContent(),'305');
+        assert.ok(Math.abs(await amount('#damageBefore')-normalComet*2305/2000)<.05);
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),originalCometRatio);
         assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_damage_loadout')).damageMagicAwakening),true);
         await upperMatk.fill('200');
@@ -3394,7 +3394,7 @@ const server=http.createServer((req,res)=>{
         await formulaMode.selectOption('detailed');
         const awakenedWeaponMatk=await readStage('stage2');
         await upperMatk.clear();
-        assert.equal(await readStage('stage2'),awakenedWeaponMatk+25);
+        assert.equal(await readStage('stage2'),awakenedWeaponMatk+105);
         await awakening.uncheck();
         assert.equal(awakenedWeaponMatk-await readStage('stage2'),200);
         await formulaMode.selectOption('panel');

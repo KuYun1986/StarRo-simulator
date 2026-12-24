@@ -4,6 +4,7 @@
 
 ## 2026-12-25｜測傷魔法醒悟
 
+- 依繁星評級說明，五級武器 S、SS、SSS 在魔法醒悟的武器擲值中承接 A 級的精煉 MATK +100%。已抄入面板的 MATK 及 S.MATK 仍各計一次。
 - 新增魔法醒悟開關，面板式與六段式只加上武器擲到上限的 MATK。預設依公開資料試算，提供手填追加量供繁星武器校正。 [Renewal MATK 取值](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/status.cpp#L6294) · [精煉參考](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/refine.yml)
 
 ## 2026-12-25｜武器自動開啟繁星技能平衡
