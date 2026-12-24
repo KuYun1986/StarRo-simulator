@@ -1619,7 +1619,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await after.textContent(),'215,887.5');
         await formulaMode.selectOption('panel');
         await mode.selectOption('');
-        await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).uncheck();
+        await p.getByRole('checkbox',{name:'繁星技能平衡',exact:true}).uncheck();
         assert.equal(await after.textContent(),'171,000');
         assert.deepEqual(await reduction.locator('option').allTextContents(),[
           '不減傷','-90%','-99%','-99.9%','-99.99%','-99.93%［地獄副本］',
@@ -2063,7 +2063,7 @@ const server=http.createServer((req,res)=>{
         const planStats={STR:90,DEX:20,POW:100,SPL:90,CON:20,CRT:6,STA:3,WIS:3};
         for(const [key,amount] of Object.entries(planStats))await p.locator('#damagePlan-'+key).fill(String(amount));
         await mode.selectOption('magic');
-        await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).uncheck();
+        await p.getByRole('checkbox',{name:'繁星技能平衡',exact:true}).uncheck();
         await applyCollection.uncheck();
         await skill.selectOption('冰刃斬');
         const planSpl=p.locator('#damagePlan-SPL');
@@ -2127,7 +2127,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#damageUseStatPlan').isChecked());
         assert.equal(await stages.locator('[data-bonus-key="stage1"]').textContent(),'1,330.67');
 
-        await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).check();
+        await p.getByRole('checkbox',{name:'繁星技能平衡',exact:true}).check();
         await mode.selectOption('magic');
         await job.selectOption('元素支配者');
         await skill.selectOption('鑽石風暴');
@@ -2580,9 +2580,9 @@ const server=http.createServer((req,res)=>{
         await matkRear.clear();
         await matk.clear();
         assert.equal(await p.locator('#damageEffectiveAttack').textContent(),'目前固定加成 MATK +240');
-        const gearToggle=p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true});
+        const gearToggle=p.getByRole('checkbox',{name:'繁星技能平衡',exact:true});
         await gearToggle.uncheck();
-        assert.match(await p.locator('#damageMessage').textContent(),/裝備加成與武器附魔目前關閉/);
+        assert.match(await p.locator('#damageMessage').textContent(),/繁星技能平衡與裝備效果目前關閉/);
         assert.ok(await p.locator('#damageAppliedGearSection').isHidden());
         assert.ok(await p.locator('#damagePlanEffective-SPL').getAttribute('hidden')!==null);
         await gearToggle.check();
@@ -2891,16 +2891,25 @@ const server=http.createServer((req,res)=>{
         await formulaMode.selectOption('detailed');
         const energyStatus=p.locator('#skillMultiplierEnergyStatus');
         for(const [family,id,label] of [
-          ['懺悔','540015','悔恨能量'],['神話','540011','生體能量'],['善惡','550088','善惡能量']
+          ['神話','540011','生體能量'],['懺悔','540015','悔恨能量'],['善惡','550088','善惡能量']
         ]){
+          await gearToggle.uncheck();
+          await weaponModels.evaluate(select=>{select.closest('details').open=false;});
           await p.locator('#frontSlot4').selectOption(family);
+          assert.ok(await gearToggle.isChecked());
+          assert.ok(await weaponModels.isVisible());
+          await gearToggle.uncheck();
           await weaponModels.selectOption(id);
+          assert.ok(await gearToggle.isChecked());
           assert.ok((await energyOptions()).includes(label+'(聖光打擊)'));
           assert.ok(!(await energyOptions()).some(name=>name.includes('冰刃斬')));
           assert.match(await energyStatus.textContent(),/目前 \+0%/);
           const before=await amount('#damageAfter');
           assert.ok(before>0);
+          await gearToggle.uncheck();
           await fourthWeaponEnchant.selectOption('server:'+label+'(聖光打擊)');
+          assert.ok(await gearToggle.isChecked());
+          assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_damage_loadout')).damageUseGear),true);
           assert.match(await energyStatus.textContent(),/已啟用繁星技能平衡 484%/);
           assert.ok(Math.abs(await amount('#damageAfter')-before*5.84)<0.05);
         }
@@ -2958,7 +2967,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageHeadgearPresets summary').click();
         const headgearPreset=p.getByLabel('頭中下套裝',{exact:true});
         const applyHeadgear=p.getByRole('button',{name:'套用頭中下裝備',exact:true});
-        await p.getByRole('checkbox',{name:'套用裝備、寵物與符文加成',exact:true}).check();
+        await p.getByRole('checkbox',{name:'繁星技能平衡',exact:true}).check();
         await mode.selectOption('magic');
         await headgearPreset.selectOption('scarf');
         await applyHeadgear.click();

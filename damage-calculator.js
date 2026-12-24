@@ -3276,7 +3276,7 @@
     $('damageCompareResults').hidden = !ready;
     const status = $('damageCompareStatus');
     if(!ready){
-      status.textContent = !row ? '請先選擇比較部位。' : applyGear.checked ? '選擇兩件裝備以查看差異。' : '請先勾選「套用裝備、寵物與符文加成」。';
+      status.textContent = !row ? '請先選擇比較部位。' : applyGear.checked ? '選擇兩件裝備以查看差異。' : '請先開啟「繁星技能平衡」。';
       return;
     }
     const [a,b] = comparisonSides.map(side=>comparisonScenario(row,side,context,gear,calculated));
@@ -3646,7 +3646,7 @@
       : !Number.isFinite(detailed ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
       : !detailed && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
       : '請核對傷害面板數值。';
-    const gearMessage = applyGear.checked ? '' : '裝備加成與武器附魔目前關閉。';
+    const gearMessage = applyGear.checked ? '' : '繁星技能平衡與裝備效果目前關閉。';
     $('damageMessage').textContent = [gearMessage,damageMessage].filter(Boolean).join(' ');
     renderCastComparison();
     renderEquipmentComparison(context,gear,calculated);
@@ -3730,6 +3730,13 @@
       renderDamage();
     }
   });
+  const balanceWeapon = frontProfiles.find(row=>row.name==='武器');
+  function enableWeaponBalance(){
+    if(!Object.hasOwn(STARRO_WEAPON_ENERGIES.labels,balanceWeapon.equipment.value))return;
+    applyGear.checked = true;
+    balanceWeapon.group.open = true;
+  }
+
   page.addEventListener('input', event => {
     if(['frontCard6','frontSlot6','frontVariant6'].includes(event.target.id))$('frontCardCondition6').checked = false;
     if(['frontSlot7','frontEnchant7-3'].includes(event.target.id))$('damageShoeAwakeningActive').checked = false;
@@ -3786,6 +3793,10 @@
       legacyEnchant.remove();
       if(event.target.options.length===1)event.target.parentElement.hidden = true;
     }
+    const weaponSelection = event.target===balanceWeapon.equipment || event.target===balanceWeapon.variant;
+    const weaponEnchant = balanceWeapon.enchants.some(({hole,select})=>
+      (hole===3 || hole===4) && event.target===select && !select.selectedOptions[0]?.disabled);
+    if(event.target.value && (weaponSelection || weaponEnchant))enableWeaponBalance();
     if(event.target.stacks)event.target.stacks.value='0';
     if(event.target.checked && event.target.id==='damageSupport-bragi')$('damageSupport-sunset').checked = false;
     if(event.target.checked && event.target.id==='damageSupport-sunset')$('damageSupport-bragi').checked = false;
@@ -3845,6 +3856,7 @@
         refreshFrontProfile(row,family ? {[row.variant.id]:item.id} : {});
         refreshFrontCards();
         row.group.open = true;
+        if(row===balanceWeapon)enableWeaponBalance();
         saveLoadout();
         renderDamage();
       }

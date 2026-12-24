@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-25｜武器自動開啟繁星技能平衡
+
+- 選擇神話、懺悔或善惡武器及專屬附魔時，自動開啟繁星技能平衡並展開武器附魔。開關更名並標示裝備、附魔、寵物及符文的套用範圍。 [PR #97](https://github.com/KuYun1986/StarRo-simulator/pull/97)
+
 ## 2026-12-24｜測傷面板手填欄位
 
 - 面板式同時顯示 ATK 和 MATK 的前段、後段與合計。配點提示可直接展開傷害加成，填寫 P.ATK、S.MATK 和 C.RATE。六段式可從結果上方直達拆項輸入。 [PR #96](https://github.com/KuYun1986/StarRo-simulator/pull/96)
