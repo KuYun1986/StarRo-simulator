@@ -24,7 +24,7 @@
 - 傷害區加入極限藥水、頂級滿漢全席、真萬能年糕、攻速增加濃縮汁、爪哇糖與三款攻速藥水。推薦配裝預設食用道具，可取消勾選。滿漢全席依台版 +6 預設，支援本服覆寫。輔助技能按技能等級或主教 Job 套用至素質、詠唱、共同延遲及 ASPD。 [台版道具資料](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua) · [台版技能描述](https://github.com/Landgris/ROCalculator/blob/b70700e2f44511e4e706db5311c4cf9095f78cf4/data/grf/standard/skilldescript.lua) · [Renewal ASPD](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/status.cpp)
 - 面板以 ASPD 193 判斷是否達標，估算從玩家輸入的加輔助前面板開始。實測 ASPD 優先並可代入出手上限。一鍵套用配裝時清除上一套的實測值，復原會帶回原值。固定詠唱與共同延遲的手填基礎秒數可計入輔助減免並反映在 DPS。
 - 技能選用時自動帶入公開 Renewal 的基礎冷卻，支援技能等級與本服手動覆寫。阿莉緹亞的雷霆召喚及大地尖刺待確認。古雲一至五階顯示套上配裝後的素質無詠與零冷卻差額。門檻推薦可重配超出的素質，或把多餘冷卻石換成階段傷害石，沿用競標詞條、冷卻書與已勾選收藏。 [Renewal 技能庫](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/skill_db.yml)
-- 傷害區顯示減傷後單下與每秒傷害。素質達 2 × DEX ＋ INT ≥ 530 時，按每秒最高 7 次與已知剩餘冷卻試算。冷卻石、已核對全技能冷卻、競標與寵物冷卻詞及 UR 冷卻書計入縮減。 [Renewal 素質門檻](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54)
+- 傷害區顯示減傷後單下與每秒傷害。減傷後的單下傷害若為負數，按 1 顯示並帶入裝備比較及 DPS。素質達 2 × DEX ＋ INT ≥ 530 時，按每秒最高 7 次與已知剩餘冷卻試算。冷卻石、已核對全技能冷卻、競標與寵物冷卻詞及 UR 冷卻書計入縮減。 [Renewal 素質門檻](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54)
 - 古雲一至五階可預覽、套用和復原推薦配點。依等級點數上限優先配置 DEX、INT，再按物理近距、遠距或法系分配。
 - 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、encyclopedia、equipment-atlas、guyun、monsters、research、admin 共用十四個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
@@ -61,6 +61,7 @@
 - 奧林帕斯之翼 LT 的第 3 洞與第 4 洞依本服截圖計算精煉、評級與目標條件。古雲四、五階的法系套用靈能之力與秘典 Lv.3，物理套用鬥魂之力與怒焰 Lv.3。
 - 披肩的「生命」可選生命循環：春、夏、秋、冬。傷害區計算四季的本體、精煉與評級效果，並依洞位提供殿堂附魔、殿堂能量與當季生命 20Lv。古雲二、三階配裝帶入對應的已核對附魔。
 - 披肩的「吉芬」可選魔法屏障斗篷、魔法屏障披肩、暴力魔法斗篷及暴力魔法披肩。手動確認搭配鎧甲後，按鎧甲精煉計算已核對的套裝效果。
+- 生命披和吉芬披的四款型號在正面裝及裝備比較顯示用途。生命循環：冬為「爆擊通用」。裝備比較可從測傷區上方、結果旁或網址錨點直接開啟。
 - 四款吉芬披肩共用第 2～4 洞附魔，第 2 洞為解放，第 3、4 洞分別收錄五、四項。詠頌可記錄選擇，效果待核對。
 - 頭下 (IRO)群星的祝福可搭配六種已核對的鎧甲星團 Lv.3。物理五階使用魂火 Lv.5，法系五階使用念想 Lv.5。部位附魔取頭上、鎧甲及披肩精煉，升級的腔棘魚卡片則按已插卡的頭飾精煉計算。
 - 屬性克制石將命中相剋倍率與攻擊屬性增傷分開。兩系與兩種公式都使用糖果／肯貝特轉屬後的屬性選取增傷，再按目標屬性與等級計入相剋倍率。無屬性目標為 100%，地屬性免於萬紫千紅降火耐。 [Renewal 試算來源](https://github.com/rathena/rathena/blob/master/db/re/attr_fix.yml)

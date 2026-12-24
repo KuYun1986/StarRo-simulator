@@ -2810,7 +2810,17 @@ const server=http.createServer((req,res)=>{
         const capeBefore=await equippedCape.inputValue();
         const savedGear=()=>p.evaluate(()=>localStorage.getItem('starro_damage_loadout'));
         const saveBefore=await savedGear();
-        await p.locator('#damageEquipmentComparison > summary').click();
+        const comparisonPanel=p.locator('#damageEquipmentComparison');
+        await p.locator('#damageCompareTopLink').click();
+        assert.equal(new URL(p.url()).hash,'#damageEquipmentComparison');
+        assert.equal(await comparisonPanel.evaluate(panel=>panel.open),true);
+        const comparisonItemB=p.locator('#damageCompareItemB');
+        for(const [id,role] of [
+          ['480065','近物'],['480066','法系／治療'],['480067','遠物'],['480068','坦型／物魔通用'],
+          ['480349','近物'],['480350','遠物'],['480351','法系'],['480352','爆擊通用']
+        ])assert.ok((await comparisonItemB.locator('option[value="'+id+'"]').textContent()).endsWith('｜'+role));
+        await comparisonItemB.selectOption('480352');
+        assert.equal(await p.locator('#damageCompareUsageB').textContent(),'適合爆擊通用');
         await p.getByRole('button',{name:'比較生命披與吉芬披',exact:true}).click();
         assert.equal(await p.locator('#damageCompareItemA').inputValue(),'480066');
         assert.equal(await p.locator('#damageCompareItemB').inputValue(),'480351');
@@ -2830,6 +2840,20 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageCompareItemA').selectOption('current');
         assert.equal(await equipDamage.locator('td').first().textContent(),await p.locator('#damageAfter').textContent());
         assert.equal(await p.locator('#damageCompareDamage tr').nth(1).locator('td').first().textContent(),await p.locator('#damageDps').textContent());
+        const finalDamage=p.locator('#panel-final');
+        const priorFinal=await finalDamage.inputValue();
+        const reduction=p.locator('#damageReduction');
+        const priorReduction=await reduction.inputValue();
+        await finalDamage.evaluate(input=>{input.closest('details').open=true;});
+        await reduction.selectOption('99.93');
+        await finalDamage.fill('-100000');
+        assert.ok(await amount('#damageBefore')<0);
+        assert.equal(await p.locator('#damageAfter').textContent(),'1');
+        assert.deepEqual(await equipDamage.locator('td').allTextContents(),['1','1','0%']);
+        await finalDamage.fill(priorFinal);
+        await reduction.selectOption(priorReduction);
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await comparisonPanel.evaluate(panel=>panel.open),true);
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');
