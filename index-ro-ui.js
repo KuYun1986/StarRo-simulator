@@ -66,7 +66,9 @@
         <a class="ro-portal" href="enchant.html"><strong>✨ 附魔區</strong><span>龍甲、善惡、時光靴、各種附魔模擬</span></a>
         <a class="ro-portal" href="identify.html"><strong>🔍 洗詞鑑定區</strong><span>華金兩種、競標針、鑑定棒整合入口</span></a>
         <a class="ro-portal" href="collection.html"><strong>📚 收藏區</strong><span>收藏效果與需求快速查閱</span></a>
-        <a class="ro-portal" href="equipment.html"><strong>💰 裝備成本區</strong><span>材料單價、服務價格與製作試算</span></a>
+        <a class="ro-portal" href="encyclopedia.html"><strong>📖 圖鑑區</strong><span>裝備圖鑑與怪物圖鑑</span></a>
+        <a class="ro-portal" href="equipment.html"><strong>💰 治裝區</strong><span>裝備材料與製作試算</span></a>
+        <a class="ro-portal" href="guyun.html"><strong>🔨 古雲代敲</strong><span>代敲與代評費用試算</span></a>
         <a class="ro-portal" href="shadow.html"><strong>💎 影子區</strong><span>影子裝備與結晶計算</span></a>
         <a class="ro-portal" href="admin.html"><strong>🔐 管理後台</strong><span>同步中心、版本歷史、雲端設定管理</span></a>
       </div>`;

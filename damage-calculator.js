@@ -533,8 +533,8 @@
 
   function equipmentCatalogLink(query,label='查看裝備圖鑑'){
     const link = document.createElement('a');
-    const params = new URLSearchParams({tab:'equipment',q:query.replace(/\s*\[\d+\]\s*$/,'')});
-    link.href = 'collection.html?'+params+'#catalogSearch';
+    const params = new URLSearchParams({q:query.replace(/\s*\[\d+\]\s*$/,'')});
+    link.href = 'equipment-atlas.html?'+params+'#catalogSearch';
     link.target = '_blank';
     link.rel = 'noopener';
     link.textContent = label;

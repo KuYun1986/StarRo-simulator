@@ -34,7 +34,9 @@ const imageHtml=(src,icon='🎁',loading='lazy')=>{
   const url=safeImage(src);
   return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
-const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',usage:'',distance:''};
+const equipmentAtlas=document.body.hasAttribute('data-equipment-atlas');
+const collectionLink=equipmentAtlas?'collection.html':'';
+const state={tab:equipmentAtlas?'equipment':'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',usage:'',distance:''};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const collectionSimulation=window.StarroCollectionSimulation;
 const {normalizeSavedKey,keyOf,progressKey,loadSelection,collectionUsageTags,collectionUsageLabels}=collectionSimulation;
@@ -162,12 +164,12 @@ function relatedCollectionHtml(items){
 function confirmedExchangeLink(itemId){
   const rules=gachaCatalog.confirmedExchanges;
   const rule=rules.find(entry=>entry.input===itemId)||rules.find(entry=>entry.id===itemId);
-  return rule?'<p><a href="?tab=gacha&amp;view=exchange&amp;target='+encodeURIComponent(rule.id)+
+  return rule?'<p><a href="'+collectionLink+'?tab=gacha&amp;view=exchange&amp;target='+encodeURIComponent(rule.id)+
     '#catalogExchange">查看 5 換 1 路線<strong> · '+esc(rule.name)+'</strong></a></p>':'';
 }
 function poolLink({id,name,channel='shop'},label){
   const filter=id?'pool='+encodeURIComponent(id):'q='+encodeURIComponent(name);
-  return '<a href="?tab=gacha&amp;view=pools&amp;channel='+encodeURIComponent(channel)+'&amp;'+filter+
+  return '<a href="'+collectionLink+'?tab=gacha&amp;view=pools&amp;channel='+encodeURIComponent(channel)+'&amp;'+filter+
     '#catalogResults">'+esc(label||name+(id?'（'+id+'）':''))+'</a>';
 }
 function registeredSourceHtml(source){
@@ -441,6 +443,16 @@ function renderSimulation(){
   return sim;
 }
 function render(){
+  if(equipmentAtlas){
+    loadSupplementalEquipment();
+    for(const button of $('catalogWeaponSeries').querySelectorAll('button')){
+      const active=button.dataset.series===state.series;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+    }
+    renderResultPage(equipmentEntries().filter(equipmentFilters),renderEquipmentCard,{equipment:true});
+    return;
+  }
   const collections=allCollections(),allPools=pools(state.tab==='all'?'all':state.gachaChannel);
   const sim=renderSimulation();
   renderBulkScope(collections);
@@ -449,9 +461,9 @@ function render(){
   collectionCovers??=window.StarroReferenceLookup.buildCollectionCovers(collections,catalog());
   $('catalogTotal').textContent=collections.length.toLocaleString('zh-TW');
   $('catalogPoolTotal').textContent=allPools.length.toLocaleString('zh-TW');
-  const unified=state.tab==='all',gacha=state.tab==='gacha',equipment=state.tab==='equipment';
-  if(equipment || (unified&&state.query.trim()))loadSupplementalEquipment();
-  const tabs={all:'catalogTabAll',collection:'catalogTabCollection',special:'catalogTabSpecial',equipment:'catalogTabEquipment',gacha:'catalogTabGacha'};
+  const unified=state.tab==='all',gacha=state.tab==='gacha';
+  if(unified&&state.query.trim())loadSupplementalEquipment();
+  const tabs={all:'catalogTabAll',collection:'catalogTabCollection',special:'catalogTabSpecial',gacha:'catalogTabGacha'};
   for(const [key,id] of Object.entries(tabs)){
     $(id).classList.toggle('active',state.tab===key);
     $(id).setAttribute('aria-selected',String(state.tab===key));
@@ -463,14 +475,7 @@ function render(){
   $('catalogResults').hidden=exchange;
   $('catalogPagination').hidden=exchange;
   $('catalogGroupMenu').hidden=!unified;
-  $('catalogProgress').hidden=gacha||equipment;
-  const seriesFilter=$('catalogWeaponSeries');
-  seriesFilter.hidden=!equipment;
-  for(const button of seriesFilter.querySelectorAll('button')){
-    const active=button.dataset.series===state.series;
-    button.classList.toggle('active',active);
-    button.setAttribute('aria-pressed',String(active));
-  }
+  $('catalogProgress').hidden=gacha;
   $('catalogViewSwitch').hidden=!gacha;
   $('catalogGachaChannel').hidden=!gacha;
   for(const button of $('catalogGachaChannel').querySelectorAll('button')){
@@ -500,10 +505,20 @@ function render(){
     : '';
   let results;
   if(unified)results=mixed.entries;
-  else if(equipment)results=equipmentEntries().filter(equipmentFilters);
   else if(!gacha)results=collections.filter(collectionFilters);
   else if(state.view==='pools')results=allPools.filter(gachaFilters);
   else results=allItems(state.gachaChannel).filter(itemFilters);
+  const card=(x,i)=>{
+    const kind=unified?x.kind:(gacha?(state.view==='pools'?'pool':'drop'):'collection');
+    const entry=unified?x.entry:x;
+    if(kind==='equipment')return renderEquipmentCard(entry,i);
+    if(kind==='pool')return renderPoolCard(entry,i);
+    if(kind==='drop')return renderItemCard(entry,i);
+    return renderCollectionCard(entry,i);
+  };
+  renderResultPage(results,card,{unified,emptyGacha:gacha&&!allPools.length});
+}
+function renderResultPage(results,card,{equipment=false,unified=false,emptyGacha=false}={}){
   const totalPages=Math.max(1,Math.ceil(results.length/state.pageSize));
   state.page=Math.min(state.page,totalPages);
   const start=(state.page-1)*state.pageSize;
@@ -519,22 +534,14 @@ function render(){
     : (unified?'全部類型｜':'')+'符合條件 '+results.length.toLocaleString('zh-TW')+' 筆｜每頁 '+state.pageSize+' 筆';
   $('catalogPage').textContent='第 '+state.page+' / '+totalPages+' 頁';
   $('catalogPrev').disabled=state.page<=1;$('catalogNext').disabled=state.page>=totalPages;
-  const card=(x,i)=>{
-    const kind=unified?x.kind:(equipment?'equipment':gacha?(state.view==='pools'?'pool':'drop'):'collection');
-    const entry=unified?x.entry:x;
-    if(kind==='equipment')return renderEquipmentCard(entry,i);
-    if(kind==='pool')return renderPoolCard(entry,i);
-    if(kind==='drop')return renderItemCard(entry,i);
-    return renderCollectionCard(entry,i);
-  };
   $('catalogResults').innerHTML=rendered.length?rendered.map(card).join(''):
     '<div class="catalog-empty">'+(equipment&&loadingEquipment?'正在讀取裝備資料。':
-      gacha&&!allPools.length?'尚未登錄此類轉蛋資料。':'沒有符合條件的項目，請調整關鍵字或分類。')+'</div>';
+      emptyGacha?'尚未登錄此類轉蛋資料。':'沒有符合條件的項目，請調整關鍵字或分類。')+'</div>';
 }
 
 function detailHeader(name,src,kind){
   return '<div class="catalog-detail-head">'+imageHtml(src,kind==='collection'?'📚':'🎁','eager')+
-    '<div><h2 id="catalogDialogTitle">'+esc(name)+'</h2><p>'+esc(kind==='collection'?'收藏效果、需求與轉蛋來源':'轉蛋獎品與來源')+'</p></div></div>';
+    '<div><h2 id="catalogDialogTitle">'+esc(name)+'</h2><p>'+esc(kind==='equipment'?'裝備能力與取得來源':kind==='collection'?'收藏效果、需求與轉蛋來源':'轉蛋獎品與來源')+'</p></div></div>';
 }
 function detailSection(title,items,format=esc){
   return '<div class="catalog-detail-section"><h3>'+esc(title)+'</h3>'+(items.length?
@@ -961,134 +968,28 @@ function initExchange(){
   for(const field of [target,goal,custom])field.addEventListener('change',calculate);
   calculate();
 }
-function init(){
-  initExchange();
-  $('simSelectAll').onclick=()=>bulkSelect(true);
-  $('simClearFiltered').onclick=()=>bulkSelect(false,true);
-  $('simClearAll').onclick=()=>bulkSelect(false);
-  $('catalogJroUsageFilter').onchange=event=>{state.usage=event.target.value;state.page=1;render();};
-  $('catalogPhysicalDistance').onchange=event=>{state.distance=event.target.value;state.page=1;render();};
-  $('catalogJroIncludeCommon').onchange=()=>renderCollectionUsage(allCollections());
-  $('catalogJroUsage').addEventListener('click',event=>{
-    const action=event.target.closest('button[data-usage-pick]');
-    if(action)selectCollectionUsage(action.dataset.usagePick);
-  });
-  $('simLocalSave').onclick=()=>{try{saveLocalProgress();}catch(e){$('simSaveStatus').textContent='本機保存失敗，請檢查瀏覽器儲存權限。';}};
-  $('simExportExcel').onclick=()=>{try{exportCollectionExcel();}catch(e){$('simSaveStatus').textContent='Excel 匯出失敗：'+e.message;}};
-  $('simExportBackup').onclick=()=>downloadCollectionFile(JSON.stringify({version:1,selected:[...selected],missing:[...missingSet()]},null,2),'繁星收藏備份.json','application/json');
-  $('simImportBackup').onclick=()=>$('simBackupFile').click();
-  $('simBackupFile').addEventListener('change',async e=>{
-    const file=e.target.files?.[0];if(!file)return;
-    try{
-      if(file.size>8*1024*1024)throw Error('備份檔案超過 8 MB');
-      const isExcel=/\.xlsx$/i.test(file.name);
-      const d=isExcel?window.StarroCollectionExport.readSelection(await file.arrayBuffer()):JSON.parse(await file.text());
-      const values=Array.isArray(d)?d:d?.selected;
-      if(!Array.isArray(values)||values.some(v=>typeof v!=='string'||!v.trim())||
-        (d?.missing!==undefined&&(!Array.isArray(d.missing)||d.missing.some(v=>typeof v!=='string'))))throw Error('備份格式錯誤');
-      const valid=new Set(allCollections().map(keyOf)),next=new Set(values.map(normalizeSavedKey));
-      const unknown=[...next].filter(k=>!valid.has(k));
-      if(unknown.length)throw Error('有 '+unknown.length+' 項收藏未對應目前圖鑑，本機收藏保留');
-      if(!confirm('將本機收藏替換為備份中的 '+next.size+' 項？'))return;
-      localStorage.setItem('starro_collection_previous_selection',JSON.stringify([...selected]));
-      localStorage.setItem(progressKey,JSON.stringify([...next]));
-      selected=next;
-      window.StarroCollectionCloud?.pauseAutosave();
-      render();
-      if(d.missing!==undefined){
-        localStorage.setItem(missingKey,JSON.stringify(d.missing));
-        renderRequiredSummary(allCollections());
-      }
-      $('simSaveStatus').textContent='已還原 '+next.size+' 項本機收藏；如需雲端備份，請按儲存到雲端。';
-    }catch(err){$('simSaveStatus').textContent='還原失敗：'+err.message;}finally{e.target.value='';}
-  });
-  $('simRequiredList').addEventListener('change',e=>{const t=e.target.closest('[data-missing-name]');if(!t)return;const m=missingSet();if(t.checked)m.delete(t.dataset.missingName);else m.add(t.dataset.missingName);try{localStorage.setItem(missingKey,JSON.stringify([...m]));}catch(e){}renderRequiredSummary(allCollections());});
-  try{const caps=JSON.parse(localStorage.getItem(SIM_CAP_KEY)||'{}');for(const id of ['simNormalCap','simSpecialCap'])if(Number.isFinite(caps[id]))$(id).value=id==='simSpecialCap'&&caps[id]===600?800:caps[id];}catch(e){}
-  for(const id of ['simNormalCap','simSpecialCap'])$(id).addEventListener('input',()=>{
-    try{localStorage.setItem(SIM_CAP_KEY,JSON.stringify({simNormalCap:Number($('simNormalCap').value),simSpecialCap:Number($('simSpecialCap').value)}));}catch(e){}
-    renderSimulation();
-  });
-  const slotChoices=slots.slice(1);
-  $('catalogSlots').innerHTML=slotChoices.map(x=>'<label><input type="checkbox" value="'+esc(x)+'"> '+esc(x)+'</label>').join('');
-  const syncLabels=()=>{
-    $('catalogSlotLabel').textContent=state.slots.length
+function syncSlotLabel(){
+  $('catalogSlotLabel').textContent=state.slots.length
       ? '裝備分類：'+(state.slots.length<=2?state.slots.join('、'):'已選 '+state.slots.length+' 種')
       : '裝備分類：全部';
-    $('catalogRankLabel').textContent=state.gachaRanks.length
-      ? '獎級：'+state.gachaRanks.map(rank=>rank==='unknown'?'待確認':rank).join('、')
-      : '獎級：全部';
-    $('catalogGroupLabel').textContent=state.groups.length
-      ? '收藏分類：'+(state.groups.length<=2?state.groups.join('、'):'已選 '+state.groups.length+' 種')
-      : '收藏分類：全部';
-  };
-  $('catalogSlots').addEventListener('change',()=>{
-    state.slots=[...$('catalogSlots').querySelectorAll('input:checked')].map(x=>x.value);
-    state.page=1;syncLabels();render();
-  });
-  $('catalogGroups').addEventListener('change',()=>{
-    state.groups=[...$('catalogGroups').querySelectorAll('input:checked')].map(x=>x.value);
-    state.page=1;syncLabels();render();
-  });
-  $('catalogRankOptions').innerHTML=[...gachaCatalog.ranks,'unknown'].map(rank=>
-    '<label><input type="checkbox" value="'+rank+'"> '+(rank==='unknown'?'待確認':rank)+'</label>').join('');
-  $('catalogRankOptions').addEventListener('change',()=>{
-    state.gachaRanks=[...$('catalogRankOptions').querySelectorAll('input:checked')].map(x=>x.value);
-    state.page=1;syncLabels();render();
-  });
+}
+function closeFilterMenus(menuIds){
   document.addEventListener('click',event=>{
-    for(const id of ['catalogGroupMenu','catalogSlotMenu','catalogRankMenu']){
+    for(const id of menuIds){
       const menu=$(id);
       if(menu.open&&!menu.contains(event.target))menu.open=false;
     }
   });
-  syncLabels();
-  $('catalogTabAll').onclick=()=>{state.tab='all';state.page=1;render()};
-  $('catalogTabCollection').onclick=()=>{state.tab='collection';state.page=1;render()};
-  $('catalogTabSpecial').onclick=()=>{state.tab='special';state.page=1;render()};
-  $('catalogTabGacha').onclick=()=>{state.tab='gacha';state.page=1;render()};
-  $('catalogTabEquipment').onclick=()=>{state.tab='equipment';state.page=1;render()};
-  $('catalogWeaponSeries').addEventListener('click',event=>{
-    const button=event.target.closest('button[data-series]');
-    if(button){state.series=button.dataset.series;state.page=1;render()}
+}
+function initBrowseControls(){
+  $('catalogSlots').innerHTML=slots.slice(1).map(x=>'<label><input type="checkbox" value="'+esc(x)+'"> '+esc(x)+'</label>').join('');
+  $('catalogSlots').addEventListener('change',()=>{
+    state.slots=[...$('catalogSlots').querySelectorAll('input:checked')].map(x=>x.value);
+    state.page=1;syncSlotLabel();render();
   });
-  function changeGachaChannel(channel){
-    Object.assign(state,{gachaChannel:channel,gachaRanks:[],view:'pools',page:1});
-    for(const control of $('catalogRankOptions').querySelectorAll('input'))control.checked=false;
-    syncLabels();render();
-  }
-  $('catalogGachaChannel').addEventListener('click',event=>{
-    const button=event.target.closest('button[data-channel]');
-    if(!button)return;
-    const displayed=state.gachaChannel==='shop'?'shop':'red';
-    if(displayed!==button.dataset.channel)changeGachaChannel(button.dataset.channel);
-    else if(displayed==='shop'&&state.view!=='pools'){
-      Object.assign(state,{view:'pools',page:1});
-      render();
-    }
-  });
-  $('catalogRedFilter').addEventListener('change',event=>changeGachaChannel(event.target.value));
-  $('catalogViewSwitch').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){state.view=b.dataset.view;state.page=1;render()}});
   $('catalogSearch').addEventListener('input',e=>{state.query=e.target.value;state.page=1;render()});
-  for(const [id,key] of [['catalogProgress','progress']]){
-    $(id).onchange=e=>{state[key]=e.target.value;state.page=1;render()};
-  }
   $('catalogPrev').onclick=()=>{state.page--;render();window.scrollTo({top:250,behavior:'smooth'})};
   $('catalogNext').onclick=()=>{state.page++;render();window.scrollTo({top:250,behavior:'smooth'})};
-  $('catalogReset').onclick=()=>{
-    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],series:'',page:1,usage:'',distance:''});
-    ['catalogSearch'].forEach(id=>$(id).value='');
-    ['catalogProgress'].forEach(id=>$(id).value='all');
-    document.querySelectorAll('#catalogSlots input,#catalogGroups input,#catalogRankOptions input').forEach(x=>x.checked=false);
-    syncLabels();
-    render();
-  };
-  $('catalogResults').addEventListener('change',e=>{
-    const pick=e.target.closest('input[data-pick-key]');if(!pick)return;
-    if(pick.checked)selected.add(pick.dataset.pickKey);else selected.delete(pick.dataset.pickKey);
-    localStorage.setItem(progressKey,JSON.stringify([...selected]));
-    window.StarroCollectionCloud?.scheduleSave();
-    render();
-  });
   $('catalogResults').addEventListener('click',e=>{
     const itemButton=e.target.closest('button[data-equipment-name]');
     if(itemButton){
@@ -1141,6 +1042,136 @@ function init(){
     collectionCovers=null;
     render();
   });
+}
+function initEquipmentAtlas(){
+  closeFilterMenus(['catalogSlotMenu']);
+  $('catalogWeaponSeries').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-series]');
+    if(button){state.series=button.dataset.series;state.page=1;render()}
+  });
+  const params=new URLSearchParams(location.search);
+  const series=params.get('series');
+  if([...$('catalogWeaponSeries').querySelectorAll('button')].some(button=>button.dataset.series===series))state.series=series;
+  state.query=params.get('q')||'';
+  $('catalogSearch').value=state.query;
+  $('catalogReset').onclick=()=>{
+    Object.assign(state,{query:'',slots:[],series:'',page:1});
+    $('catalogSearch').value='';
+    document.querySelectorAll('#catalogSlots input:checked').forEach(input=>input.checked=false);
+    syncSlotLabel();
+    render();
+  };
+  render();
+}
+function init(){
+  initBrowseControls();
+  if(equipmentAtlas){initEquipmentAtlas();return;}
+  initExchange();
+  $('simSelectAll').onclick=()=>bulkSelect(true);
+  $('simClearFiltered').onclick=()=>bulkSelect(false,true);
+  $('simClearAll').onclick=()=>bulkSelect(false);
+  $('catalogJroUsageFilter').onchange=event=>{state.usage=event.target.value;state.page=1;render();};
+  $('catalogPhysicalDistance').onchange=event=>{state.distance=event.target.value;state.page=1;render();};
+  $('catalogJroIncludeCommon').onchange=()=>renderCollectionUsage(allCollections());
+  $('catalogJroUsage').addEventListener('click',event=>{
+    const action=event.target.closest('button[data-usage-pick]');
+    if(action)selectCollectionUsage(action.dataset.usagePick);
+  });
+  $('simLocalSave').onclick=()=>{try{saveLocalProgress();}catch(e){$('simSaveStatus').textContent='本機保存失敗，請檢查瀏覽器儲存權限。';}};
+  $('simExportExcel').onclick=()=>{try{exportCollectionExcel();}catch(e){$('simSaveStatus').textContent='Excel 匯出失敗：'+e.message;}};
+  $('simExportBackup').onclick=()=>downloadCollectionFile(JSON.stringify({version:1,selected:[...selected],missing:[...missingSet()]},null,2),'繁星收藏備份.json','application/json');
+  $('simImportBackup').onclick=()=>$('simBackupFile').click();
+  $('simBackupFile').addEventListener('change',async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{
+      if(file.size>8*1024*1024)throw Error('備份檔案超過 8 MB');
+      const isExcel=/\.xlsx$/i.test(file.name);
+      const d=isExcel?window.StarroCollectionExport.readSelection(await file.arrayBuffer()):JSON.parse(await file.text());
+      const values=Array.isArray(d)?d:d?.selected;
+      if(!Array.isArray(values)||values.some(v=>typeof v!=='string'||!v.trim())||
+        (d?.missing!==undefined&&(!Array.isArray(d.missing)||d.missing.some(v=>typeof v!=='string'))))throw Error('備份格式錯誤');
+      const valid=new Set(allCollections().map(keyOf)),next=new Set(values.map(normalizeSavedKey));
+      const unknown=[...next].filter(k=>!valid.has(k));
+      if(unknown.length)throw Error('有 '+unknown.length+' 項收藏未對應目前圖鑑，本機收藏保留');
+      if(!confirm('將本機收藏替換為備份中的 '+next.size+' 項？'))return;
+      localStorage.setItem('starro_collection_previous_selection',JSON.stringify([...selected]));
+      localStorage.setItem(progressKey,JSON.stringify([...next]));
+      selected=next;
+      window.StarroCollectionCloud?.pauseAutosave();
+      render();
+      if(d.missing!==undefined){
+        localStorage.setItem(missingKey,JSON.stringify(d.missing));
+        renderRequiredSummary(allCollections());
+      }
+      $('simSaveStatus').textContent='已還原 '+next.size+' 項本機收藏；如需雲端備份，請按儲存到雲端。';
+    }catch(err){$('simSaveStatus').textContent='還原失敗：'+err.message;}finally{e.target.value='';}
+  });
+  $('simRequiredList').addEventListener('change',e=>{const t=e.target.closest('[data-missing-name]');if(!t)return;const m=missingSet();if(t.checked)m.delete(t.dataset.missingName);else m.add(t.dataset.missingName);try{localStorage.setItem(missingKey,JSON.stringify([...m]));}catch(e){}renderRequiredSummary(allCollections());});
+  try{const caps=JSON.parse(localStorage.getItem(SIM_CAP_KEY)||'{}');for(const id of ['simNormalCap','simSpecialCap'])if(Number.isFinite(caps[id]))$(id).value=id==='simSpecialCap'&&caps[id]===600?800:caps[id];}catch(e){}
+  for(const id of ['simNormalCap','simSpecialCap'])$(id).addEventListener('input',()=>{
+    try{localStorage.setItem(SIM_CAP_KEY,JSON.stringify({simNormalCap:Number($('simNormalCap').value),simSpecialCap:Number($('simSpecialCap').value)}));}catch(e){}
+    renderSimulation();
+  });
+  const syncLabels=()=>{
+    syncSlotLabel();
+    $('catalogRankLabel').textContent=state.gachaRanks.length
+      ? '獎級：'+state.gachaRanks.map(rank=>rank==='unknown'?'待確認':rank).join('、')
+      : '獎級：全部';
+    $('catalogGroupLabel').textContent=state.groups.length
+      ? '收藏分類：'+(state.groups.length<=2?state.groups.join('、'):'已選 '+state.groups.length+' 種')
+      : '收藏分類：全部';
+  };
+  $('catalogGroups').addEventListener('change',()=>{
+    state.groups=[...$('catalogGroups').querySelectorAll('input:checked')].map(x=>x.value);
+    state.page=1;syncLabels();render();
+  });
+  $('catalogRankOptions').innerHTML=[...gachaCatalog.ranks,'unknown'].map(rank=>
+    '<label><input type="checkbox" value="'+rank+'"> '+(rank==='unknown'?'待確認':rank)+'</label>').join('');
+  $('catalogRankOptions').addEventListener('change',()=>{
+    state.gachaRanks=[...$('catalogRankOptions').querySelectorAll('input:checked')].map(x=>x.value);
+    state.page=1;syncLabels();render();
+  });
+  closeFilterMenus(['catalogGroupMenu','catalogSlotMenu','catalogRankMenu']);
+  syncLabels();
+  $('catalogTabAll').onclick=()=>{state.tab='all';state.page=1;render()};
+  $('catalogTabCollection').onclick=()=>{state.tab='collection';state.page=1;render()};
+  $('catalogTabSpecial').onclick=()=>{state.tab='special';state.page=1;render()};
+  $('catalogTabGacha').onclick=()=>{state.tab='gacha';state.page=1;render()};
+  function changeGachaChannel(channel){
+    Object.assign(state,{gachaChannel:channel,gachaRanks:[],view:'pools',page:1});
+    for(const control of $('catalogRankOptions').querySelectorAll('input'))control.checked=false;
+    syncLabels();render();
+  }
+  $('catalogGachaChannel').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-channel]');
+    if(!button)return;
+    const displayed=state.gachaChannel==='shop'?'shop':'red';
+    if(displayed!==button.dataset.channel)changeGachaChannel(button.dataset.channel);
+    else if(displayed==='shop'&&state.view!=='pools'){
+      Object.assign(state,{view:'pools',page:1});
+      render();
+    }
+  });
+  $('catalogRedFilter').addEventListener('change',event=>changeGachaChannel(event.target.value));
+  $('catalogViewSwitch').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){state.view=b.dataset.view;state.page=1;render()}});
+  for(const [id,key] of [['catalogProgress','progress']]){
+    $(id).onchange=e=>{state[key]=e.target.value;state.page=1;render()};
+  }
+  $('catalogReset').onclick=()=>{
+    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],series:'',page:1,usage:'',distance:''});
+    ['catalogSearch'].forEach(id=>$(id).value='');
+    ['catalogProgress'].forEach(id=>$(id).value='all');
+    document.querySelectorAll('#catalogSlots input,#catalogGroups input,#catalogRankOptions input').forEach(x=>x.checked=false);
+    syncLabels();
+    render();
+  };
+  $('catalogResults').addEventListener('change',e=>{
+    const pick=e.target.closest('input[data-pick-key]');if(!pick)return;
+    if(pick.checked)selected.add(pick.dataset.pickKey);else selected.delete(pick.dataset.pickKey);
+    localStorage.setItem(progressKey,JSON.stringify([...selected]));
+    window.StarroCollectionCloud?.scheduleSave();
+    render();
+  });
   window.addEventListener('storage',e=>{if(e.key===progressKey){selected=loadSelection();render()}});
   const params=new URLSearchParams(location.search);
   if(params.get('tab')==='all')state.tab='all';
@@ -1151,9 +1182,6 @@ function init(){
     if(['red','bonus','xr'].includes(params.get('channel')))state.gachaChannel=params.get('channel');
     if(['items','pools','exchange'].includes(params.get('view')))state.view=params.get('view');
   }
-  if(params.get('tab')==='equipment')state.tab='equipment';
-  const series=params.get('series');
-  if(state.tab==='equipment'&&[...$('catalogWeaponSeries').querySelectorAll('button')].some(button=>button.dataset.series===series))state.series=series;
   const poolId=state.tab==='gacha'&&state.view==='pools'?params.get('pool'):null;
   const query=poolId||params.get('q');
   if(query){state.query=query;$('catalogSearch').value=query;}

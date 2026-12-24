@@ -23,17 +23,18 @@ const server=http.createServer((req,res)=>{
   const base='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({headless:true});
   const failures=[],details=[];
-  const pages=['skills.html','damage.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html','monsters.html','research.html'];
+  const pages=['skills.html','damage.html','index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','catalog.html','encyclopedia.html','equipment-atlas.html','guyun.html','monsters.html','research.html'];
   const expectedNav=[
     ['index.html','🏠 主頁'],['game.html','🎮 遊戲區'],
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
-    ['collection.html','📚 收藏專區'],
-    ['equipment.html','💰 裝備成本區'],['CASH.html','💳 現金區'],
-    ['shadow.html','💎 影子區'],['damage.html','⚔️ 測傷區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],['research.html','🔬 科技區'],
+    ['collection.html','📚 收藏專區'],['encyclopedia.html','📖 圖鑑區'],
+    ['equipment.html','💰 治裝區'],['guyun.html','🔨 古雲代敲'],['CASH.html','💳 現金區'],
+    ['shadow.html','💎 影子區'],['damage.html','⚔️ 測傷區'],['skills.html','⚔️ 技能區'],['research.html','🔬 科技區'],
     ['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
-    const canonical=url==='catalog.html'?'collection.html':url;
+    const parents={'catalog.html':'collection.html','equipment-atlas.html':'encyclopedia.html','monsters.html':'encyclopedia.html'};
+    const canonical=parents[url]||url;
     const links=page.locator('.starro-global-nav a, .starro-account-actions a[href="admin.html"]');
     await links.first().waitFor({timeout:10000});
     const actual=await links.evaluateAll(elements=>elements.map(link=>({
@@ -44,16 +45,14 @@ const server=http.createServer((req,res)=>{
     assert.equal(actual.length,expectedNav.length,url+' unified navigation entrance count is wrong');
     assert.deepEqual(actual.map(link=>[link.href,link.label]).sort(),expectedNav.slice().sort(),url+' navigation labels or order differ');
     assert.deepEqual(actual.filter(link=>link.current==='page').map(link=>link.href),[canonical],url+' current-page marker is wrong');
-    const skillIndex=actual.findIndex(link=>link.href==='skills.html');
-    assert.equal(actual[skillIndex-1]?.href,'damage.html',url+' should put damage next to skills');
-    assert.equal(actual[skillIndex+1]?.href,'monsters.html',url+' should put the monster guide next to skills');
-    if(url==='skills.html'){
-      const skills=await page.locator('.starro-global-nav a[href="skills.html"]').boundingBox();
-      const monsters=await page.locator('.starro-global-nav a[href="monsters.html"]').boundingBox();
-      assert.ok(monsters.x>skills.x&&Math.abs(monsters.y-skills.y)<1,'The monster guide should be on the right of skills');
-        const damage=await page.locator('.starro-global-nav a[href="damage.html"]').boundingBox();
-        assert.ok(damage.x<skills.x&&Math.abs(damage.y-skills.y)<1,'Damage should be on the left of skills');
-    }
+    const destinations=actual.map(link=>link.href);
+    const collectionIndex=destinations.indexOf('collection.html');
+    const craftIndex=destinations.indexOf('equipment.html');
+    const skillIndex=destinations.indexOf('skills.html');
+    assert.equal(destinations[collectionIndex+1],'encyclopedia.html',url+' should put the atlas next to collections');
+    assert.equal(destinations[craftIndex+1],'guyun.html',url+' should put services next to crafting');
+    assert.equal(destinations[skillIndex-1],'damage.html',url+' should put damage next to skills');
+    assert.equal(destinations[skillIndex+1],'research.html',url+' should put research next to skills');
     const notVisible=await links.evaluateAll(elements=>elements.filter(link=>{
       const rect=link.getBoundingClientRect();
       const style=getComputedStyle(link);
@@ -96,7 +95,7 @@ const server=http.createServer((req,res)=>{
       await p.waitForTimeout(350);
       await verifyUnifiedNav(p,url);
       assert.equal(await p.locator('link[href*="starro-polish.css"]').count(),1);
-      const isCatalog=url==='collection.html'||url==='catalog.html';
+      const isCatalog=['collection.html','catalog.html','encyclopedia.html','equipment-atlas.html'].includes(url);
       if(!isCatalog){
         assert.equal(await p.locator('link[href*="starro-gallery-unified.css"]').count(),1,'shared gallery palette not linked');
       }
@@ -104,7 +103,7 @@ const server=http.createServer((req,res)=>{
       assert.ok(scheme.includes('light'),'page did not adopt gallery light appearance');
       const theme=await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--cat-gold').trim());
       assert.ok(/^#[0-9a-f]{6}$/i.test(theme),'catalog theme token missing');
-      if(!['catalog.html','collection.html'].includes(url))assert.equal(await p.locator('script[src*="starro-polish.js"]').count(),1);
+      if(!isCatalog)assert.equal(await p.locator('script[src*="starro-polish.js"]').count(),1);
       assert.ok(await p.locator('h1').count()>=1,url+' is missing h1');
       const extent=await p.evaluate(()=>({scroll:document.documentElement.scrollWidth,window:innerWidth}));
       const nav=await p.locator('.ux-section-index').count();
@@ -496,6 +495,18 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#specialChips input:checked').count(),0,'special category clear failed');
       }
       if(url==='equipment.html'){
+        assert.deepEqual(await p.locator('#equipTabs button').allTextContents(),[
+          '現價','信念頭','伊斯頭','凱薩','龍甲','懺悔武器','神話／英雄LT武器','吉芬披','生命披','奧林披'
+        ]);
+        assert.equal(await p.locator('#serviceFeeSimulator').count(),0);
+        await p.locator('#equipTabs').getByRole('button',{name:'龍甲',exact:true}).click();
+        assert.notEqual(await p.locator('#costTotal').textContent(),'0 P');
+        await p.goto(base+'/equipment.html#serviceFeeSimulator');
+        await p.waitForURL('**/guyun.html#serviceFeeSimulator');
+        assert.ok(await p.locator('#serviceFeeSimulator').isVisible());
+      }
+      if(url==='guyun.html'){
+        assert.equal(await p.locator('#equipTabs').count(),0);
         await p.locator('#autoCurrentRefine').selectOption('13');
         await p.locator('#autoTargetRefine').selectOption('20');
         await p.locator('#autoApplyService').click();
@@ -652,10 +663,95 @@ const server=http.createServer((req,res)=>{
         await p.locator('.item-detail-close').click();
         await p.locator('#search').fill('');
       }
+      if(url==='encyclopedia.html'){
+        const guides=p.getByRole('navigation',{name:'圖鑑列表'});
+        assert.equal(await guides.getByRole('link',{name:'裝備圖鑑',exact:true}).getAttribute('href'),'equipment-atlas.html');
+        await guides.getByRole('link',{name:'怪物圖鑑',exact:true}).click();
+        await p.waitForURL('**/monsters.html');
+        await p.getByRole('link',{name:/返回圖鑑區/}).click();
+        await p.waitForURL('**/encyclopedia.html');
+      }
+      if(url==='equipment-atlas.html'){
+        for(const legacy of ['collection.html','catalog.html']){
+          await p.goto(base+'/'+legacy+'?tab=equipment&q=500019&series='+encodeURIComponent('懺悔武器')+'#catalogSearch');
+          await p.waitForURL(url=>url.pathname.endsWith('/equipment-atlas.html'));
+          assert.equal(await p.locator('#catalogSearch').inputValue(),'500019');
+          assert.equal(await p.getByRole('button',{name:'懺悔武器',exact:true}).getAttribute('aria-pressed'),'true');
+          assert.equal(new URL(p.url()).hash,'#catalogSearch');
+        }
+        await p.locator('#catalogReset').click();
+        await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
+        assert.ok(await p.locator('.catalog-card').count()>=1,'equipment lookup missing');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.ok(await p.locator('#catalogDialogContent').getByText('裝備詳細資料').count()>=1,'equipment details section missing');
+        const officialText=await p.locator('#catalogDialogContent').textContent();
+        assert.ok(officialText.includes('All State+5'),'verified official LT ability not displayed');
+        const citation=await p.locator('#catalogDialogContent .starro-data-source-note a[href*="ro.gnjoy.com.tw"]').first().getAttribute('href');
+        assert.ok(citation?.includes('205519'),'specific official source URL is not in detail footer');
+        assert.ok(await p.locator('#catalogDialogContent a[href*="google.com/search"]').count()>=1,'online equipment name search missing');
+        await p.locator('#catalogDialogClose').click();
+        for(const [itemId,baseEffect,gradeEffect,starroGradeEffect] of [
+          ['640036','MATK+290。','[B階級] 對全種族對象(玩家人類型除外)的魔法傷害+10%。','[B] 對全種族怪物的魔法攻擊+10%。'],
+          ['630027','MHP+5%、POW+2。','[A階級] 對全屬性對象的物理傷害+10%。','[A] 對全屬性怪物的物理攻擊+10%。']
+        ]){
+          await p.locator('#catalogSearch').fill(itemId);
+          await p.locator('button[data-action="equipment"]').first().click();
+          const dialog=p.locator('#catalogDialogContent');
+          const ability=dialog.locator('.catalog-equipment-meta>div').filter({hasText:'能力／效果'}).locator('dd');
+          assert.ok((await ability.innerText()).split('\n').length>=5);
+          assert.ok((await ability.innerText()).split('\n').includes(starroGradeEffect));
+          assert.doesNotMatch(await ability.textContent(),/\\n/);
+          const description=dialog.locator('.catalog-item-description');
+          assert.match(await description.textContent(),/\[各階級追加能力\]/);
+          assert.ok((await description.innerText()).split('\n').includes(gradeEffect));
+          assert.ok((await description.innerText()).split('\n').includes(baseEffect));
+          assert.ok((await description.innerText()).split('\n').includes('插槽 : 2'));
+          await p.locator('#catalogDialogClose').click();
+        }
+        await p.locator('#catalogSearch').fill('善惡武器');
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 46 筆/);
+        await p.locator('#catalogSearch').fill('510092');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖耀之光短劍/);
+        assert.match(await p.locator('.catalog-item-description').innerText(),/\[D階級\] 近距離物理傷害\+10%/);
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('神話武器');
+        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 37 筆/);
+        await p.locator('#catalogSearch').fill('聖光劍-LT');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖光劍-LT/);
+        assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogSearch').fill('');
+        const weaponSeries=p.getByRole('group',{name:'武器系列',exact:true});
+        for(const [series,count] of [['懺悔武器',38],['神話武器',37],['善惡武器',46]]){
+          const filter=weaponSeries.getByRole('button',{name:series,exact:true});
+          await filter.click();
+          assert.equal(await filter.getAttribute('aria-pressed'),'true');
+          assert.match(await p.locator('#catalogStatus').textContent(),new RegExp('符合條件 '+count+' 筆'));
+        }
+        await weaponSeries.getByRole('button',{name:'懺悔武器',exact:true}).click();
+        await p.locator('#catalogSearch').fill('500019');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.match(await p.locator('#catalogDialogTitle').textContent(),/懺悔覺醒羅馬短劍/);
+        assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogReset').click();
+        assert.equal(await weaponSeries.getByRole('button',{name:'全部系列',exact:true}).getAttribute('aria-pressed'),'true');
+        await p.locator('#catalogSearch').fill('2301');
+        await p.locator('button[data-action="equipment"]').first().click();
+        assert.equal(await p.locator('#catalogDialogTitle').textContent(),'棉襯衫');
+        await p.locator('.catalog-item-description').getByText(/系列/).waitFor();
+        assert.match(await p.locator('.catalog-item-description').textContent(),/重量/);
+        assert.match(await p.getByRole('link',{name:'在測傷區選用這件裝備'}).getAttribute('href'),/equipment=2301/);
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#catalogReset').click();
+      }
       if(url==='catalog.html'||url==='collection.html'){
         assert.equal(await p.locator('#charCalcLevel').count(),0);
         assert.equal(await p.locator('#characterCalcDetails a').getAttribute('href'),'skills.html#characterCalcDetails');
-        assert.equal(await p.getByRole('link',{name:'怪物圖鑑',exact:true}).getAttribute('href'),'monsters.html');
+        assert.equal(await p.getByRole('link',{name:'怪物圖鑑',exact:true}).count(),0);
+        assert.equal(await p.locator('#catalogTabEquipment').count(),0);
         assert.equal(await p.locator('#catalogTabSpecial').getAttribute('aria-selected'),'true');
         assert.ok(await p.locator('.catalog-save-note').isVisible(),'inline save reminder missing');
         await p.locator('#catalogTabCollection').click();
@@ -725,73 +821,6 @@ const server=http.createServer((req,res)=>{
         await p.locator('.catalog-equipment-row').first().click();
         assert.ok((await p.locator('#catalogDialogContent').textContent()).includes('被哪些收藏需要'),'reverse collection links missing');
         await p.locator('#catalogDialogClose').click();
-        await p.locator('#catalogTabEquipment').click();
-        await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
-        assert.ok(await p.locator('.catalog-card').count()>=1,'equipment lookup missing');
-        await p.locator('button[data-action="equipment"]').first().click();
-        assert.ok(await p.locator('#catalogDialogContent').getByText('裝備詳細資料').count()>=1,'equipment details section missing');
-        const officialText=await p.locator('#catalogDialogContent').textContent();
-        assert.ok(officialText.includes('All State+5'),'verified official LT ability not displayed');
-        const citation=await p.locator('#catalogDialogContent .starro-data-source-note a[href*="ro.gnjoy.com.tw"]').first().getAttribute('href');
-        assert.ok(citation?.includes('205519'),'specific official source URL is not in detail footer');
-        assert.ok(await p.locator('#catalogDialogContent a[href*="google.com/search"]').count()>=1,'online equipment name search missing');
-        await p.locator('#catalogDialogClose').click();
-        for(const [itemId,baseEffect,gradeEffect,starroGradeEffect] of [
-          ['640036','MATK+290。','[B階級] 對全種族對象(玩家人類型除外)的魔法傷害+10%。','[B] 對全種族怪物的魔法攻擊+10%。'],
-          ['630027','MHP+5%、POW+2。','[A階級] 對全屬性對象的物理傷害+10%。','[A] 對全屬性怪物的物理攻擊+10%。']
-        ]){
-          await p.locator('#catalogSearch').fill(itemId);
-          await p.locator('button[data-action="equipment"]').first().click();
-          const dialog=p.locator('#catalogDialogContent');
-          const ability=dialog.locator('.catalog-equipment-meta>div').filter({hasText:'能力／效果'}).locator('dd');
-          assert.ok((await ability.innerText()).split('\n').length>=5);
-          assert.ok((await ability.innerText()).split('\n').includes(starroGradeEffect));
-          assert.doesNotMatch(await ability.textContent(),/\\n/);
-          const description=dialog.locator('.catalog-item-description');
-          assert.match(await description.textContent(),/\[各階級追加能力\]/);
-          assert.ok((await description.innerText()).split('\n').includes(gradeEffect));
-          assert.ok((await description.innerText()).split('\n').includes(baseEffect));
-          assert.ok((await description.innerText()).split('\n').includes('插槽 : 2'));
-          await p.locator('#catalogDialogClose').click();
-        }
-        await p.locator('#catalogSearch').fill('善惡武器');
-        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 46 筆/);
-        await p.locator('#catalogSearch').fill('510092');
-        await p.locator('button[data-action="equipment"]').first().click();
-        assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖耀之光短劍/);
-        assert.match(await p.locator('.catalog-item-description').innerText(),/\[D階級\] 近距離物理傷害\+10%/);
-        await p.locator('#catalogDialogClose').click();
-        await p.locator('#catalogSearch').fill('神話武器');
-        assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 37 筆/);
-        await p.locator('#catalogSearch').fill('聖光劍-LT');
-        await p.locator('button[data-action="equipment"]').first().click();
-        assert.match(await p.locator('#catalogDialogTitle').textContent(),/聖光劍-LT/);
-        assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
-        await p.locator('#catalogDialogClose').click();
-        await p.locator('#catalogSearch').fill('');
-        const weaponSeries=p.getByRole('group',{name:'武器系列',exact:true});
-        for(const [series,count] of [['懺悔武器',38],['神話武器',37],['善惡武器',46]]){
-          const filter=weaponSeries.getByRole('button',{name:series,exact:true});
-          await filter.click();
-          assert.equal(await filter.getAttribute('aria-pressed'),'true');
-          assert.match(await p.locator('#catalogStatus').textContent(),new RegExp('符合條件 '+count+' 筆'));
-        }
-        await weaponSeries.getByRole('button',{name:'懺悔武器',exact:true}).click();
-        await p.locator('#catalogSearch').fill('500019');
-        await p.locator('button[data-action="equipment"]').first().click();
-        assert.match(await p.locator('#catalogDialogTitle').textContent(),/懺悔覺醒羅馬短劍/);
-        assert.match(await p.locator('.catalog-item-description').innerText(),/插槽 : 2/);
-        await p.locator('#catalogDialogClose').click();
-        await p.locator('#catalogReset').click();
-        assert.equal(await weaponSeries.getByRole('button',{name:'全部系列',exact:true}).getAttribute('aria-pressed'),'true');
-        await p.locator('#catalogSearch').fill('2301');
-        await p.locator('button[data-action="equipment"]').first().click();
-        assert.equal(await p.locator('#catalogDialogTitle').textContent(),'棉襯衫');
-        await p.locator('.catalog-item-description').getByText(/系列/).waitFor();
-        assert.match(await p.locator('.catalog-item-description').textContent(),/重量/);
-        assert.match(await p.getByRole('link',{name:'在測傷區選用這件裝備'}).getAttribute('href'),/equipment=2301/);
-        await p.locator('#catalogDialogClose').click();
-        await p.locator('#catalogReset').click();
         await p.locator('#catalogTabAll').click();
         await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
         assert.ok(await p.locator('#catalogResults button[data-action="equipment"]').count()>=1,'unified search did not include equipment');
@@ -1497,7 +1526,9 @@ const server=http.createServer((req,res)=>{
         await armorVariant.selectOption('450294');
         const kaisar=p.locator('.damage-front-profile').filter({has:armorVariant});
         const gearLink=await kaisar.getByRole('link',{name:'查看裝備圖鑑'}).getAttribute('href');
-        assert.equal(new URL(gearLink,base+'/').searchParams.get('q'),'朱比特輕甲-LT');
+        const gearUrl=new URL(gearLink,base+'/');
+        assert.equal(gearUrl.pathname,'/equipment-atlas.html');
+        assert.equal(gearUrl.searchParams.get('q'),'朱比特輕甲-LT');
         const pairings=kaisar.locator('.damage-card-pairs');
         assert.match(await pairings.textContent(),/滅絕木乃伊犬卡片（鞋子）/);
         assert.equal(await p.locator('#frontCard7 option[value="4658"]').count(),1);

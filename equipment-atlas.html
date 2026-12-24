@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8eff3">
+<title>裝備圖鑑｜繁星仙境</title>
+<link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
+<link rel="stylesheet" href="catalog.css?v=craft-atlas">
+<script src="starro-official-equipment.js?v=20261125-verified3"></script>
+<script src="starro-config.js"></script>
+<link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-sources-readability">
+<link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
+<script defer src="starro-global-navigation.js?v=craft-atlas"></script>
+<link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
+<link rel="stylesheet" href="catalog-simulation.css?v=20261210-completion">
+</head>
+<body data-equipment-atlas>
+<main class="catalog-app">
+ <header class="catalog-head">
+  <div class="catalog-brand"><a href="index.html">✦ StarRo</a><span>裝備圖鑑</span></div>
+  <nav class="catalog-topnav starro-global-nav" data-starro-unified-nav aria-label="全站分區導覽">
+<a href="index.html">🏠 主頁</a>
+<a href="game.html">🎮 遊戲區</a>
+<a href="enchant.html">✨ 附魔區</a>
+<a href="identify.html">🔍 洗詞鑑定區</a>
+<a href="collection.html">📚 收藏專區</a>
+<a href="encyclopedia.html" aria-current="page">📖 圖鑑區</a>
+<a href="equipment.html">💰 治裝區</a>
+<a href="guyun.html">🔨 古雲代敲</a>
+<a href="CASH.html">💳 現金區</a>
+<a href="shadow.html">💎 影子區</a>
+<a href="damage.html">⚔️ 測傷區</a>
+<a href="skills.html">⚔️ 技能區</a>
+<a href="research.html">🔬 科技區</a>
+<a href="admin.html">🔐 管理後台</a>
+</nav>
+ </header>
+ <section class="catalog-hero">
+  <div><p><a class="atlas-back" href="encyclopedia.html">← 返回圖鑑區</a></p><h1>裝備圖鑑</h1><p>依裝備、卡片名稱或道具編號查詢能力、取得來源與相關收藏。</p></div>
+ </section>
+ <section class="catalog-controls" aria-label="搜尋與篩選">
+  <div class="catalog-searchrow">
+   <label for="catalogSearch" class="visually-hidden">搜尋裝備或卡片</label>
+   <input id="catalogSearch" type="search" placeholder="輸入裝備、卡片名稱或道具編號…" autocomplete="off">
+  </div>
+  <div class="catalog-filters">
+   <details class="catalog-filter-menu" id="catalogSlotMenu">
+    <summary id="catalogSlotLabel">裝備分類：全部</summary>
+    <div id="catalogSlots" class="catalog-filter-menu__options" role="group" aria-label="勾選裝備分類"></div>
+   </details>
+  </div>
+  <div id="catalogWeaponSeries" class="catalog-view-switch" role="group" aria-label="武器系列">
+   <button type="button" data-series="" aria-pressed="true">全部系列</button>
+   <button type="button" data-series="懺悔武器" aria-pressed="false">懺悔武器</button>
+   <button type="button" data-series="神話武器" aria-pressed="false">神話武器</button>
+   <button type="button" data-series="善惡武器" aria-pressed="false">善惡武器</button>
+  </div>
+  <div class="catalog-network-search"><span>站內找不到？可直接查詢其他 RO 道具資料。</span><a id="catalogOnlineSearch" href="https://www.divine-pride.net/database/item" target="_blank" rel="noopener noreferrer">🌐 搜尋網路裝備資訊</a></div>
+  <div class="catalog-status"><span id="catalogStatus" role="status">載入裝備資料中…</span><button id="catalogReset" type="button">清除條件</button></div>
+ </section>
+ <section id="catalogResults" class="catalog-grid" aria-label="查詢結果"></section>
+ <nav id="catalogPagination" class="catalog-pagination" aria-label="結果分頁"><button type="button" id="catalogPrev">← 上一頁</button><span id="catalogPage"></span><button type="button" id="catalogNext">下一頁 →</button></nav>
+</main>
+<dialog id="catalogDialog" class="catalog-dialog" aria-labelledby="catalogDialogTitle"><button type="button" class="catalog-close" id="catalogDialogClose" aria-label="關閉">✕</button><div id="catalogDialogContent"></div></dialog>
+<script src="collection-data.js?v=20261205-source18"></script>
+<script src="reference-items.js?v=20261125-reference"></script>
+<script src="starro-equipment-enrichment.js?v=20261210-base-index"></script>
+<script src="catalog-reference-data.js?v=penitent-sword-mace"></script>
+<script src="catalog-twro-item-descriptions.js?v=weapon-series-filter"></script>
+<script src="catalog-reference-lookup.js?v=weapon-series-filter"></script>
+<script src="starro-online-lookup.js?v=20261125-online"></script>
+<script src="collection-simulation-core.js?v=collection-usage"></script>
+<script src="catalog-gacha.js?v=20261223-bonus-order"></script>
+<script src="equipment-search.js?v=20261224"></script>
+<script src="catalog.js?v=craft-atlas"></script>
+</body>
+</html>

@@ -3,6 +3,8 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
+- 治裝區保留九種裝備製作與共用現價。古雲代敲獨立為一頁，提供代敲與代評、材料價格、P 點換算及盧恩出租，沿用原有瀏覽器價格和舊服務錨點。
+- 收藏專區右側提供圖鑑區入口，下設裝備圖鑑與怪物圖鑑。舊收藏裝備連結會帶著關鍵字與系列轉到裝備圖鑑。
 - 普通收藏與 JRO 收藏共用用途篩選。已登錄效果可同時命中冷卻、物理、法系及通用。物理分近距與遠距，共用物理兩者皆適用；技能後延遲與詠唱等仍可列通用。快速勾選作用於目前的收藏類型。
 - 測傷區沿用原 damage.html 網址。頁面底部的科技素質開關讀取科技區保存的目前等級，已核對或手填的該級能力納入傷害、攻速及五階門檻。科技支援 JSON 匯出、匯入、上一份回復與既有 Google 配裝備份。
 - 科技區可搜尋戰鬥與生產探索科技，設定目前和目標等級，依已核對的前置安排研究。研發突破 Lv.1～5 的畫面時間為 24／48／96／192／384 小時，需掉寶、手推車、評級各 Lv.5。未提供的資料可手填並保存在本機，計畫摘要標示尚缺的時間與前置。
@@ -13,16 +15,16 @@
 - 技能選用時自動帶入公開 Renewal 的基礎冷卻，支援技能等級與本服手動覆寫。阿莉緹亞的雷霆召喚及大地尖刺待確認。古雲一至五階顯示套上配裝後的素質無詠與零冷卻差額。門檻推薦可重配超出的素質，或把多餘冷卻石換成階段傷害石，沿用競標詞條、冷卻書與已勾選收藏。 [Renewal 技能庫](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/skill_db.yml)
 - 傷害區顯示減傷後單下與每秒傷害。素質達 2 × DEX ＋ INT ≥ 530 時，按每秒最高 7 次與已知剩餘冷卻試算。冷卻石、已核對全技能冷卻、競標與寵物冷卻詞及 UR 冷卻書計入縮減。 [Renewal 素質門檻](https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54)
 - 古雲一至五階可預覽、套用和復原推薦配點。依等級點數上限優先配置 DEX、INT，再按物理近距、遠距或法系分配。
-- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、monsters、research、admin 共用十三個入口（starro-global-navigation.*），以現行頁面標題為準。
+- 靜態 HTML/JavaScript/CSS，GitHub Pages。首頁、equipment、identify、enchant、shadow、damage、skills、game、CASH、collection、catalog、encyclopedia、equipment-atlas、guyun、monsters、research、admin 共用十四個入口（starro-global-navigation.*），以現行頁面標題為準。
 - 裝備精煉、評級、代敲/代評、洗詞鑑定、機率與成本等以實際頁面設定計算；starro-config.js、equipment-data.js、cms-definitions.js 管理配置。歷史與現行價格不同時必須區分。
 - 競標服裝鑑定針依遊戲截圖提供 23／30／24 種詞條。第 2 詞出現率 50%，第 2 詞出現後再以 10% 判定第 3 詞。任一特殊詞單抽機率約 0.01984%，理論期望 5,040 抽。
 - 收藏整合：catalog.html / collection.html；catalog.js、collection-data.js、catalog-reference-data.js、reference-items.js、starro-equipment-enrichment.js、starro-official-equipment.js、collection-simulation-core.js、collection-export.js、collection-cloud.js。collection-advanced.html 為相容入口，不另開舊版。
 - 裝備與道具明細的描述、能力及基本資料共用換行處理。1,455 筆以繁星圖鑑核對，六筆星座之印子品項保有原始效果，六把善惡及 37 把神話武器由台灣版補入。共附 731 筆台灣版道具說明，其中 131 筆有階級追加能力段落。 [繁星圖鑑](https://ro-collectitem-yuno.netlify.app/) · [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
-- 裝備百科及傷害區共用 10,370 筆可核對的台灣版裝備與卡片索引，詳細說明按需載入，原有繁星資料優先。傷害區可按部位搜尋名稱或編號，加入正面及影子欄位。 [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
+- 裝備圖鑑及測傷區共用 10,370 筆可核對的台灣版裝備與卡片索引，詳細說明按需載入，原有繁星資料優先。傷害區可按部位搜尋名稱或編號，加入正面及影子欄位。 [台灣版道具文字](https://github.com/z2911902/ROItemSearchApp/blob/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data/iteminfo_new.lua)
 - 收藏專區轉蛋道具的紅利 1～63 號與 XR 1～36 號分系列按期數升序，合併清單先列紅利。5 換 1 的相關獎池沿用系列及期數順序。
 - JRO 收藏依效果分為物理 30、法系 23、通用 139 項，另有 7 項效果待補。治癒、減傷、冷卻、攻速及功能性技能等輔助效果，連同含獨立輔助能力的混合收藏，都歸通用。按類別可篩選或一鍵勾選全部分頁，物理、法系可選擇包含通用。
-- 收藏專區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
-- 怪物圖鑑入口位於技能區右側。結果縮圖延後載入，詳情按怪物編號顯示原來源圖片。 [Divine Pride](https://www.divine-pride.net/)
+- 圖鑑區的 `monsters.html` 可查 rAthena 公開怪物及掉落，Renewal 2,675 筆、Pre-Renewal 1,004 筆。支援以怪物或道具搜尋，依階級、種族、屬性、屬性等級及體型篩選，分列一般掉落、MVP 獎勵及地圖限定掉落。 [資料來源與授權](data/monsters/README.md)
+- 怪物圖鑑入口位於圖鑑區。結果縮圖延後載入，詳情按怪物編號顯示原來源圖片。 [Divine Pride](https://www.divine-pride.net/)
 - admin.html 與 admin-*.js、catalog-admin.js 為管理、資料/設定及照片管理；前台共用設定。JRO 預設，普通可切換。來源與效果需逐項核實。
 - UI 共享主題與 contrast AA CSS，桌面/手機、瀏覽器及資料 regression。
 - `damage.html` 由技能區左側進入，共用職業、素質與倍率。目標減傷依使用者提供的預設，地獄副本 99.93% 會保留傷害的 0.07%。中間人物按四轉職業顯示對應的原創像素插圖。

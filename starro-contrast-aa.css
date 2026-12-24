@@ -209,7 +209,7 @@ body #adminApp .ux-admin-tools :is(.tiny,p,span){
   color:#405a6b!important;
 }
 body #adminApp a[href="catalog.html"],
-body #adminApp a[href="catalog.html?tab=equipment"]{
+body #adminApp a[href="equipment-atlas.html"]{
   color:#2c536b!important;
 }
 body #adminApp label[for="adminUxSearch"]{

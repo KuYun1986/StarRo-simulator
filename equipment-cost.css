@@ -1,0 +1,59 @@
+:root{--bg:#080c12;--card:#10161e;--card2:#151c26;--line:#27313d;--text:#f4f7fb;--muted:#8f9bad;--accent:#55d35a;--blue:#67a0ff;--gold:#ffc42d;--danger:#ff5c42}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 15% -10%,rgba(48,90,130,.18),transparent 28%),linear-gradient(180deg,#070a0f,#0b1017 42%,#080c12);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+.wrap{max-width:1320px;margin:auto;padding:22px}
+h1{font-size:30px;margin:4px 0 10px;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+h1:before{content:"✦";display:grid;place-items:center;width:40px;height:40px;border:1px solid #d83b32;border-radius:9px}
+h2{margin:0 0 12px}
+.sub,.tiny{color:var(--muted)} .tiny{font-size:13px}
+.topnav,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap}
+.topnav{margin:14px 0 18px}
+.tabs{margin:12px 0 14px}
+.game-page-link,button{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:9px;border:1px solid #3a4654;background:linear-gradient(180deg,#1b2430,#141b25);color:#f5f7fb;text-decoration:none;font-weight:700;min-height:42px;cursor:pointer}
+button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;border-color:#319842!important}
+.card{background:linear-gradient(145deg,rgba(20,27,36,.97),rgba(12,17,24,.98));border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:20px;margin:14px 0}
+.table-wrap{overflow-x:auto}
+.cost-table{width:100%;border-collapse:collapse;margin-top:12px;min-width:850px}
+.cost-table th,.cost-table td{padding:10px 8px;border-bottom:1px solid #27313b;text-align:left;vertical-align:middle}
+.cost-table th{color:#aeb9c8;font-size:13px}
+.cost-table input{width:100%;background:#0b1119;color:var(--text);border:1px solid #34404e;border-radius:9px;min-height:40px;padding:8px 10px;font:inherit}
+.cost-table .qty{min-width:110px} .cost-table .pack{min-width:110px} .cost-table .price{min-width:130px}
+.money{font-variant-numeric:tabular-nums;font-weight:800;color:#7ee0a1;white-space:nowrap}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.stat{background:linear-gradient(180deg,rgba(17,24,34,.96),rgba(11,16,23,.96));border:1px solid #28323e;border-radius:10px;padding:14px}
+.label{color:#aab5c4;font-size:13px;font-weight:700} .stat b{font-size:22px;display:block;margin-top:5px}
+.actions{margin-top:14px}
+.note{margin-top:12px;padding:12px;border:1px solid #28323e;border-radius:10px;background:#0b1119;line-height:1.8}
+.zero{color:#ffb36a}
+@media(max-width:720px){.wrap{padding:12px}h1{font-size:23px}.card{padding:14px}.summary{grid-template-columns:1fr}.tabs button{flex:1 1 145px}}
+
+.quick-calc{
+  margin-top:14px;border:1px solid #2d405e;border-radius:14px;background:#101824;padding:14px
+}
+.quick-calc h2{margin:0 0 10px;font-size:20px}
+.quick-calc-grid{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:8px;align-items:end}
+.quick-calc label{font-size:12px;color:#9fb0c8;font-weight:800}
+.quick-calc input,.quick-calc select{
+  width:100%;height:38px;border-radius:8px;border:1px solid #354762;
+  background:#0b1421;color:#eef4ff;padding:0 9px;font-size:15px
+}
+.quick-calc-result{margin-top:10px;padding:12px;border:1px solid #2e4869;border-radius:10px;background:#0c1524}
+.quick-calc-result .big{font-size:24px;font-weight:900}
+.quick-calc-note{font-size:12px;color:#8fa0ba;margin-top:7px;line-height:1.6}
+@media(max-width:760px){.quick-calc-grid{grid-template-columns:1fr 1fr}}
+
+.page-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap
+}
+.admin-entry{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:38px;padding:8px 13px;border-radius:9px;
+  border:1px solid #56657a;background:linear-gradient(180deg,#202b39,#151d28);
+  color:#f4f7fb;text-decoration:none;font-weight:900;white-space:nowrap
+}
+.admin-entry:hover{filter:brightness(1.08)}
+
+.auto-service-grid{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:10px}
+.auto-service-grid label{font-size:12px;color:#aebdd0;font-weight:800}
+.auto-service-grid select{display:block;width:100%;margin-top:5px;min-height:40px;padding:7px;border-radius:8px;border:1px solid #34465f;background:#0b1119;color:#fff}
+@media(max-width:850px){.auto-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
