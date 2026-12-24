@@ -255,7 +255,7 @@ a{color:#77a9ff}
 </style>
 <script src="supabase-config.js"></script>
 <script src="starro-config.js"></script>
-<script src="cms-definitions.js"></script>
+<script src="cms-definitions.js?v=weapon-final-chip"></script>
 <link rel="stylesheet" href="ro-front-theme.css">
 <link rel="stylesheet" href="front-cms.css">
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
@@ -443,7 +443,7 @@ a{color:#77a9ff}
 </section>
 
 <section class="card">
-<h2>💠 武器指定晶片</h2>
+<h2>💠 武器終傷晶片</h2>
 <p class="tiny">
 每次 <b>49 紅利</b>，直接鑑定第5詞：<b>全技能最終傷害 +1～25%</b>。階級標示：一般／高級／稀有／頂級。
 </p>
@@ -1694,7 +1694,7 @@ function renderUR(){
 function resetUR(){urG={draws:0,book:0,huajin:0};urNow.innerHTML="";urStats.innerHTML="";urDist.innerHTML=""}
 
 
-/* ===== 進階武器鑑定 / 武器指定晶片 ===== */
+/* ===== 進階武器鑑定 / 武器終傷晶片 ===== */
 let advWeaponState={draws:0,fourth:0,top:[]};
 const ADV_WEAPON_COST=19;
 
@@ -1887,7 +1887,7 @@ function weaponChipOne(){
   const isMax=value===25;
   weaponChipState.top.push({draw:weaponChipState.draws,value,tier:rolled.tier,isMax});
   if(isMax){
-    starroSaiGaoBroadcast("武器指定晶片",`第5詞 全技能最終傷害 +${value}%`,weaponChipState.draws,WEAPON_CHIP_COST);
+    starroSaiGaoBroadcast("武器終傷晶片",`第5詞 全技能最終傷害 +${value}%`,weaponChipState.draws,WEAPON_CHIP_COST);
   }
   weaponChipState.top.sort((a,b)=>b.value-a.value || a.draw-b.draw);
   weaponChipState.top=weaponChipState.top.slice(0,10);

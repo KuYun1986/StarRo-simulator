@@ -17,7 +17,7 @@ const StarroDamageLoadout = (() => {
   register(['S.MATK%'],'smatkIncrease','magic');
   register(['C.RATE%'],'crateIncrease');
   register(['暴擊傷害%','爆擊傷害%'],'crit');
-  register(['物理終傷%'],'final','physical');
+  register(['物理攻擊傷害%','物理終傷%'],'final','physical');
   register(['魔法終傷%'],'final','magic');
   register(['全技能傷害%'],'allSkill');
   register(['特定技能增傷%'],'specificSkill');
@@ -118,6 +118,7 @@ const StarroDamageLoadout = (() => {
     register(['對首領類魔物的'+type+'攻擊增加%'],'rank',mode,'首領');
     register(['對一般和首領階級的'+type+'傷害%'],'rank',mode,'一般或首領魔物');
     register(['對中、大型對象的'+type+'傷害%'],'size',mode,'中型或大型目標');
+    register(['對小型對象的'+type+'傷害%'],'size',mode,'小型目標');
     register(['對種族'+type+'攻擊%'],'race',mode);
     register(['對屬性'+type+'攻擊%'],'element',mode);
     register(['對人類型、玩家人類型、天使型的'+type+'傷害%'],'race',mode,'人類型／玩家人類型／天使型');
@@ -140,7 +141,7 @@ const StarroDamageLoadout = (() => {
     const conditions = {
       '近距離':attackRange==='近距離','遠距離':attackRange==='遠距離','首領':rank==='boss',
       '一般或首領魔物':(rank==='normal'||rank==='boss')&&race!=='player',
-      '背面':position==='back','範圍':area==='area','單體':area==='single','中型或大型目標':size==='medium'||size==='large',
+      '背面':position==='back','範圍':area==='area','單體':area==='single','中型或大型目標':size==='medium'||size==='large','小型目標':size==='small',
       '闇屬性':element==='dark','無形':race==='formless','爆擊':critical,
       '人類型／玩家人類型／天使型':['human','player','angel'].includes(race),
       '五行屬性敵人':['water','wind','earth','fire','neutral'].includes(element)

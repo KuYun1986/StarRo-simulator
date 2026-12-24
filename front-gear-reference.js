@@ -159,7 +159,10 @@ const verifiedCapeCards = {
 const upgradedCapeCards = {};
 const upgradedCapeJobs = {"27062":"禁咒魔導士"};
 const upgradedCapeGear = {};
-const legacyCapeCardIds = {};
+const legacyCardIds = {
+  "weapon-card:夏日的扭曲之神":"300668",
+  "weapon-card:夏日的榮可兒":"300669"
+};
 for(const [job,cards] of Object.entries(upgradedCapeSeries)){
   upgradedCapeCards[job] = cards.map(name=>{
     const legacyKey = "cape-card:"+name;
@@ -169,22 +172,20 @@ for(const [job,cards] of Object.entries(upgradedCapeSeries)){
       ...verified.stats.map(row=>[...row,{baseMin:verified.baseMin}]),...verified.effects,
       ...verified.stats.map(row=>[...row,{min:10}])
     ] : [];
-    if(verified)legacyCapeCardIds[legacyKey] = key;
+    if(verified)legacyCardIds[legacyKey] = key;
     upgradedCapeJobs[key] = job;
     upgradedCapeGear[key] = [name,"披肩",effects,[],verified?.notes || []];
     return key;
   });
 }
 upgradedCapeCards["禁咒魔導士"].unshift("27062");
-const upgradedCardsBySlot = {
-  "頭飾":["300680","300756"],"武器":["300620","300621"],"鞋子":["300681"],"飾品":["300619"]
-};
-const jroCardsBySlot = {
-  "頭飾":["27128","65694","300138"],
-  "武器":["31005","weapon-card:夏日的扭曲之神","weapon-card:夏日的榮可兒"]
+const verifiedCardsBySlot = {
+  "頭飾":["300680","300756","27128","65694","300138"],
+  "武器":["300620","300621","31005","300668","300669","300520","300507"],
+  "鞋子":["300681"],"飾品":["300619"]
 };
 const STARRO_FRONT_REFERENCE = {
-  geffenArmors,headgearPairs,convictionByJob,convictionHeads,upgradedCapeCards,upgradedCapeJobs,legacyCapeCardIds,upgradedCardsBySlot,jroCardsBySlot,
+  geffenArmors,headgearPairs,convictionByJob,convictionHeads,upgradedCapeCards,upgradedCapeJobs,legacyCardIds,verifiedCardsBySlot,
   capeUsage:{
     "480065":capeRoles.melee,"480066":capeRoles.magicHealing,"480067":capeRoles.ranged,"480068":capeRoles.tank,
     "480349":capeRoles.melee,"480350":capeRoles.ranged,"480351":capeRoles.magic,"480352":capeRoles.critical
@@ -2136,8 +2137,16 @@ const STARRO_FRONT_REFERENCE = {
       ["ATK",100,"",{swordOnly:true}],["MATK",100,"",{swordOnly:true}],
       ["ATK",2,"",{pair:"(JRO)深淵之王",baseStep:1}],["MATK",2,"",{pair:"(JRO)深淵之王",baseStep:1}]
     ],[]],
-    "weapon-card:夏日的扭曲之神": ["(JRO)夏日的扭曲之神卡片","武器",[],[]],
-    "weapon-card:夏日的榮可兒": ["(JRO)夏日的榮可兒卡片","武器",[],[]],
+    "300668": ["(JRO)夏日的扭曲之神卡片","武器",[
+      ["MATK",10,"%"],["MATK",1,"%",{baseStep:10}],
+      ["無視所有種族的魔法防禦",50,"%",{pair:"(JRO)世界根源",mode:"magic"}],
+      ["魔法命中時有機率觸發，每秒恢復 HP 10%，持續 10 秒",null,"",{pair:"(JRO)世界根源",mode:"magic"}]
+    ],[]],
+    "300669": ["(JRO)夏日的榮可兒卡片","武器",[
+      ["物理攻擊傷害",10,"%"],["物理攻擊傷害",1,"%",{baseStep:10}],
+      ["近/遠距離物理傷害",10,"%",{pair:"(JRO)惡魔之爪",mode:"physical"}],
+      ["物理命中時有機率觸發，10 秒內吸收造成傷害的 1% 為 HP",null,"",{pair:"(JRO)惡魔之爪",mode:"physical"}]
+    ],[]],
     "31023": ["席琳基米卡片","武器",[["MATK",10,"%"]],[]],
     "65283": ["(JRO)E-EA2S卡片","飾品",[],["遠距離物理攻擊力+3%","受到風屬性攻擊的傷害減少5%。"]],
     "65284": ["(JRO)EL-A17T卡片","頭飾",[],["受到地屬性、聖屬性攻擊的傷害減少10%。","精鍊值每+1，「加農砲」技能傷害+10%。"]],
@@ -2622,7 +2631,9 @@ const STARRO_FRONT_REFERENCE = {
     "300497": ["秘密之翼雷基卡片","武器",[],["全屬性魔法傷害增加10%","對人形和無形敵人的魔法傷害增加15%","裝備雙手劍、雙手槍、雙手杖、雙手斧、拳刃、弓、風魔飛鏢、槍械類武器時,減少來自小型和大型人的物理/魔法傷害15%"]],
     "300505": ["海風鳥卡片","鞋子",[["ATK",8,"%"]],["對動物系的物理傷害+12%","對動物系的物理傷害+8%"]],
     "300506": ["腳貝貝卡片","武器",[],["對小型怪物的物理傷害+10%","裝備五級武器時,對小型怪物的物理傷害+10%"]],
-    "300507": ["貝雷波利卡片","武器",[],["對小型怪物的魔法傷害+10%","裝備五級武器時,對小型怪物的魔法傷害+10%"]],
+    "300507": ["貝雷波利卡片","武器",[
+      ["對小型對象的魔法傷害",10,"%"],["對小型對象的魔法傷害",10,"%",{weaponLevel:5}]
+    ],[]],
     "300508": ["嘟嘟魚卡片","鞋子",[["MATK",5,"%"]],["對不死系怪物的魔法傷害+10%","對不死系怪物的魔法傷害+7%"]],
     "300509": ["書信怪卡片","鞋子",[["ATK",8,"%"]],["對昆蟲系怪物的物理傷害+12%","對昆蟲系怪物的物理傷害+8%"]],
     "300510": ["海天使卡片","鞋子",[["ATK",8,"%"]],["對惡魔系物理傷害+12%","對惡魔系物理傷害+8%"]],
@@ -2635,7 +2646,12 @@ const STARRO_FRONT_REFERENCE = {
     "300517": ["耶斯特談判家卡片","披肩",[["FLEE",30,""],["CRI",-15,""],["遠距離物理傷害",10,"%"],["遠距離物理傷害",7,"%",{"step":3}]],["與「耶斯可普斯巫師卡片」同時裝備時，遠距離物理傷害+15%、對全屬性敵人的物理傷害+15%。","與「耶斯可普斯守衛卡片」同時裝備時，遠距離物理傷害+15%、對全屬性敵人的物理傷害+15%。"]],
     "300518": ["耶斯特廚師卡片","鞋子",[["MATK",5,"%"]],["對龍族怪物的魔法傷害+10%","對龍族怪物的魔法傷害+7%"]],
     "300519": ["耶爾米卡片","武器",[],["對中/大型怪物的物理傷害+10%","裝備五級武器時,對中/大型怪物的物理傷害+10%","與「腳貝貝卡片」同時裝備時，對全體型怪物的物理傷害+15%、裝備五級的雙手武器時，P.ATK + 5，對全體型怪物的物理傷害+25%。"]],
-    "300520": ["耶爾米傳教士卡片","武器",[],["對中/大型怪物的魔法傷害+10%","裝備五級武器時,對中/大型怪物的魔法傷害+10%","與「貝雷波利卡片」同時裝備時，對全體型敵人的魔法傷害+15%、裝備五級雙手武器時，S.MATK + 5，對全體型敵人的魔法傷害+25%。"]],
+    "300520": ["耶爾米傳教士卡片","武器",[
+      ["對中、大型對象的魔法傷害",10,"%"],["對中、大型對象的魔法傷害",10,"%",{weaponLevel:5}],
+      ["全體型魔法傷害",15,"%",{pairCard:"300507"}],
+      ["S.MATK",5,"",{pairCard:"300507",weaponLevel:5,twoHanded:true}],
+      ["全體型魔法傷害",25,"%",{pairCard:"300507",weaponLevel:5,twoHanded:true}]
+    ],[]],
     "300521": ["耶爾朵斯審問官卡片","披肩",[["FLEE",30,""],["變動詠唱",-15,"%"]],["火、無、聖、暗、念屬性魔法攻擊+10%","火、無、聖、暗、念屬性魔法攻擊+7%","與「耶爾圖斯巫師卡片」同時裝備時，火、無、聖、暗、念屬性魔法攻擊+15%、對全屬性敵人的魔法攻擊+15%。"]],
     "300522": ["耶爾朵斯裁判官卡片","披肩",[["FLEE",30,""],["變動詠唱",-15,"%"]],["風、水、地、毒、不死屬性魔法攻擊+10%","風、水、地、毒、不死屬性魔法攻擊+7%","與「耶爾圖斯巫師卡片」同時裝備時，風、水、地、毒、不死屬性魔法攻擊+15%、對全屬性敵人的魔法攻擊+15%。"]],
     "300523": ["耶爾朵斯執行者卡片","鎧甲",[["CRI",5,""],["爆擊傷害",12,"%"],["CRI",5,"",{"min":9}],["CRI",6,"",{"min":11}]],[]],

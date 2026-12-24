@@ -54,8 +54,8 @@ test('upgraded cape cards use the matching job and the documented special cards 
  assert.equal(Object.keys(front.upgradedCapeCards).length,20);
  assert.equal(Object.keys(front.upgradedCapeJobs).length,42);
  assert.deepEqual(Array.from(front.upgradedCapeCards['禁咒魔導士']),['27062','300571','300912']);
- assert.equal(front.legacyCapeCardIds['cape-card:升級闇●咒術士 凱特莉娜卡片'],'300571');
- assert.equal(front.legacyCapeCardIds['cape-card:升級的禁咒魔導士卡片'],'300912');
+ assert.equal(front.legacyCardIds['cape-card:升級闇●咒術士 凱特莉娜卡片'],'300571');
+ assert.equal(front.legacyCardIds['cape-card:升級的禁咒魔導士卡片'],'300912');
  for(const [job,cards] of Object.entries(front.upgradedCapeCards)){
   for(const card of cards){
    assert.equal(front.upgradedCapeJobs[card],job);
@@ -66,7 +66,7 @@ test('upgraded cape cards use the matching job and the documented special cards 
  for(const [id,job,baseMin] of [['300757','盧恩龍爵',200],['300758','天籟頌者',175],['300759','帝國聖衛軍',175],['300912','禁咒魔導士',200]]){
   const [name,,effects]=front.cards[id];
   assert.equal(front.upgradedCapeJobs[id],job);
-  assert.equal(front.legacyCapeCardIds['cape-card:'+name],id);
+  assert.equal(front.legacyCardIds['cape-card:'+name],id);
   assert.deepEqual(Array.from(effects.filter(([name])=>name==='全屬性'),effect=>effect[3].baseMin ?? effect[3].min),[baseMin,10]);
   assert.deepEqual(Array.from(effects.filter(([name])=>name==='全特殊屬性'),effect=>effect[3].baseMin ?? effect[3].min),[baseMin,10]);
  }
@@ -82,18 +82,24 @@ test('upgraded cape cards use the matching job and the documented special cards 
  for(const [id,job,types,jobEffects] of extendedCards){
   const [name,,effects]=front.cards[id];
   assert.equal(front.upgradedCapeJobs[id],job);
-  assert.equal(front.legacyCapeCardIds['cape-card:'+name],id);
+  assert.equal(front.legacyCardIds['cape-card:'+name],id);
   assert.deepEqual(Array.from(effects,([label,value,unit,condition])=>[label,value,unit,condition&&{...condition}]),[
    ['全屬性',15,'',{baseMin:175}],
    ...types.flatMap(type=>[['全體型'+type+'傷害',4,'%',{step:3}],['全種族'+type+'傷害',15,'%',undefined]]),
    ...jobEffects.map(effect=>[...effect,undefined]),['全屬性',15,'',{min:10}]
   ]);
  }
- for(const groups of [front.upgradedCardsBySlot,front.jroCardsBySlot]){
-  for(const [slot,cards] of Object.entries(groups)){
-   for(const card of cards)assert.equal(front.cards[card][1],slot);
-  }
+ for(const [slot,cards] of Object.entries(front.verifiedCardsBySlot)){
+  for(const card of cards)assert.equal(front.cards[card][1],slot);
  }
+ assert.equal(front.legacyCardIds['weapon-card:夏日的扭曲之神'],'300668');
+ assert.equal(front.legacyCardIds['weapon-card:夏日的榮可兒'],'300669');
+ for(const id of ['300668','300669','300507','300520'])assert.ok(front.verifiedCardsBySlot.武器.includes(id));
+ const pair=front.cards['300520'][2].filter(([, , ,condition])=>condition?.pairCard==='300507');
+ assert.deepEqual(Array.from(pair,([name,value,unit,condition])=>[name,value,unit,condition.weaponLevel??null]),[
+  ['全體型魔法傷害',15,'%',null],['S.MATK',5,'',5],['全體型魔法傷害',25,'%',5]
+ ]);
+ assert.ok(pair.slice(1).every(([, , ,condition])=>condition.twoHanded));
  assert.equal(front.gear['400401'],undefined);
 });
 test('catalog equipment restores imported line breaks and retains TWRO supplemental details',()=>{
