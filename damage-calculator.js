@@ -3358,8 +3358,15 @@
     const derived = allocated ? charPoints.traitPanel(allocated,stats) : null;
     const gearValue = key => gear.panel.get(key)||0;
     const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
-    const attackInput = $(magic ? 'damageMatk' : 'damageAtk');
-    const baseAttack = value(attackInput,magic ? matkBase+(gear.weapon.MATK||0) : NaN);
+    const attackInputId = magic ? 'damageMatk' : 'damageAtk';
+    const attackInput = $(attackInputId);
+    const rearAttackInput = $(attackInputId+'Rear');
+    const hasRearAttack = rearAttackInput.value!=='' || rearAttackInput.validity.badInput;
+    const hasPanelAttack = hasRearAttack || attackInput.value!=='' || attackInput.validity.badInput;
+    const panelAttack = hasPanelAttack && attackInput.validity.valid && rearAttackInput.validity.valid
+      ? value(attackInput)+value(rearAttackInput) : NaN;
+    const measuredPanel = !detailed && hasRearAttack;
+    const baseAttack = hasPanelAttack ? panelAttack : magic ? matkBase+(gear.weapon.MATK||0) : NaN;
     const collection = collectionDamageValues(collectionTotals,mode,range);
     const fields = panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode);
     const values = Object.fromEntries(fields.map(([key]) => [
@@ -3385,9 +3392,10 @@
     const weaponSizeIgnored = Boolean(gearValue('ignoreWeaponSize'));
     const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
     const weaponSizeMultiplier = appliedSizeRate/100;
-    const weaponAttackBonus = detailed ? 0 : (gear.weapon.ATK||0)*weaponAtkBonus;
+    const weaponAtk = gear.weapon.ATK||0;
+    const weaponAttackBonus = detailed ? 0 : weaponAtk*weaponAtkBonus;
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+weaponAttackBonus;
-    const attack = baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
+    const attack = measuredPanel ? baseAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const finalBonus = key => detailed && magic && !critical && key==='critFinal'
       ? 0 : (detailed ? (advanced[key]??0) : 0)+gearValue(key);
@@ -3423,10 +3431,11 @@
       mdefMultiplier:mdef.multiplier,weaponSizeMultiplier
     };
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
-      ? Math.min(baseAttack,gear.weapon.ATK||0)+weaponAttackBonus : 0;
+      ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
     const result = detailed ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
       : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
-        mdefMultiplier:mdef.multiplier,weaponSizeMultiplier,weaponAttack});
+        mdefMultiplier:mdef.multiplier,weaponSizeMultiplier,
+        weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack});
     const dex = (allocated?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+stats.DEX;
     const int = (allocated?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+stats.INT;
     const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
@@ -3435,7 +3444,7 @@
     const aspd = readBattleAspd(gear.buffs,front);
     const timing = castTiming(gear.panel);
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
-    return {result,attack,attackInput,attackBonus,baseAttack,matkBase,derived,collection,fields,values,
+    return {result,attack,attackInputId,attackBonus,baseAttack,hasPanelAttack,panelAttack,measuredPanel,matkBase,derived,collection,fields,values,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,sizeRate,appliedSizeRate};
   }
@@ -3451,6 +3460,7 @@
     }
     $('damageAtkLabel').hidden = mode!=='physical' || detailed;
     $('damageMatkLabel').hidden = !magic || detailed;
+    $('damagePanelAttackHint').hidden = detailed || !mode;
     $('damageDetailedFields').hidden = !detailed;
     $('damageDetailedResults').hidden = !detailed;
     const finalLabel = detailed ? (magic ? '法終傷' : '物終傷') : '其他終傷';
@@ -3491,15 +3501,16 @@
     const stats = skillBonuses(gear.skill);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
-    const {result,attack,attackInput,attackBonus,baseAttack,matkBase,derived,collection,fields,values,
+    const {result,attack,attackInputId,attackBonus,baseAttack,hasPanelAttack,panelAttack,measuredPanel,matkBase,derived,collection,fields,values,
       detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,sizeRate,appliedSizeRate} = calculated;
     renderTraitPanel(stats);
-    $('damageMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
+    $(attackInputId+'Sum').value = Number.isFinite(panelAttack) ? displayNumber.format(panelAttack) : '—';
+    $('damageMatk').placeholder = magic && allocated && !measuredPanel ? '依配點自動計算' : '';
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     const effectiveAttack = $('damageEffectiveAttack');
     const attackName = magic ? 'MATK' : 'ATK';
-    effectiveAttack.hidden = detailed || !mode || (!Number.isFinite(attack) && !attackBonus);
+    effectiveAttack.hidden = detailed || !mode || measuredPanel || (!Number.isFinite(attack) && !attackBonus);
     if(!effectiveAttack.hidden){
       effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack)
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
@@ -3518,7 +3529,7 @@
         : applies ? '請核對爆傷與 C.RATE。' : '本次以未爆擊試算。';
     }else criticalStatus.textContent = '';
     const matkOutput = $('damageMatkEstimate');
-    matkOutput.hidden = !magic || !allocated || Boolean((detailed ? $('detail-traitMatk') : attackInput).value);
+    matkOutput.hidden = !magic || !allocated || (detailed ? Boolean($('detail-traitMatk').value) : hasPanelAttack);
     if(!matkOutput.hidden)matkOutput.textContent = '配點素質 MATK '+displayNumber.format(matkBase+(derived?.MATK||0));
 
     $('damageActiveFormula').textContent = detailed

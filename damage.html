@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=stat-screenshot">
+  <link rel="stylesheet" href="damage.css?v=panel-attack-parts">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=custom-weapon-enchants"></script>
+  <script defer src="damage-calculator.js?v=panel-attack-parts"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -127,7 +127,7 @@
         </fieldset>
         <div class="damage-collections">
           <label><input id="damageUseStatPlan" type="checkbox" data-damage-persist aria-describedby="damageStatPlanStatus"> 套用角色配點</label>
-          <p class="tiny" id="damageStatPlanPanelHint" hidden>手填的 ATK、MATK、P.ATK、S.MATK 和 C.RATE 請填未含這裡的四轉換算值。</p>
+          <p class="tiny" id="damageStatPlanPanelHint" hidden>手填的 P.ATK、S.MATK、C.RATE 與加成前的 ATK、MATK 請填未含四轉換算的值。</p>
           <p id="damageStatPlanStatus" class="tiny" role="status"></p>
           <details id="damageTraitPanel" hidden>
             <summary>四轉衍生面板</summary>
@@ -268,14 +268,27 @@
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
         <div id="damagePortrait" class="damage-portrait" role="img" aria-label="禁咒魔導士" data-portrait="arch-mage"></div>
         <h2 id="damageJob">禁咒魔導士</h2>
-        <div class="damage-fields">
-          <label id="damageAtkLabel" data-damage-mode="physical">面板 ATK
-            <input id="damageAtk" type="number" min="0" step="any" inputmode="decimal" data-damage-persist>
-          </label>
-          <label id="damageMatkLabel" data-damage-mode="magic">面板 MATK
-            <input id="damageMatk" type="number" min="0" step="any" inputmode="decimal" data-damage-persist>
-          </label>
-        </div>
+        <fieldset id="damageAtkLabel" class="damage-panel-attack" data-damage-mode="physical" aria-describedby="damagePanelAttackHint" hidden>
+          <legend>面板 ATK</legend>
+          <div class="damage-panel-attack-parts">
+            <label>前段<input id="damageAtk" aria-label="面板 ATK 前段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+            <span aria-hidden="true">＋</span>
+            <label>後段<input id="damageAtkRear" aria-label="面板 ATK 後段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+            <span aria-hidden="true">＝</span>
+            <div class="damage-panel-attack-total">合計<output id="damageAtkSum" for="damageAtk damageAtkRear" aria-label="面板 ATK 合計">—</output></div>
+          </div>
+        </fieldset>
+        <fieldset id="damageMatkLabel" class="damage-panel-attack" data-damage-mode="magic" aria-describedby="damagePanelAttackHint">
+          <legend>面板 MATK</legend>
+          <div class="damage-panel-attack-parts">
+            <label>前段<input id="damageMatk" aria-label="面板 MATK 前段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+            <span aria-hidden="true">＋</span>
+            <label>後段<input id="damageMatkRear" aria-label="面板 MATK 後段" type="number" min="0" step="any" inputmode="decimal" data-damage-persist></label>
+            <span aria-hidden="true">＝</span>
+            <div class="damage-panel-attack-total">合計<output id="damageMatkSum" for="damageMatk damageMatkRear" aria-label="面板 MATK 合計">—</output></div>
+          </div>
+        </fieldset>
+        <p id="damagePanelAttackHint" class="tiny">照遊戲面板填前段與後段，合計直接帶入測傷。後段為零請填 0，留空時以前段作為加成前的基礎值。</p>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
         <p class="tiny damage-effective-stat" id="damageEffectiveAttack" hidden></p>
         <label><span id="damageReductionLabel">目標減傷係數</span>
@@ -354,7 +367,7 @@
         <details class="damage-plan-group" id="damageVip">
           <summary>VIP 疊加</summary>
           <div class="damage-fields damage-buff-options" id="damageVipOptions"></div>
-          <p class="tiny">可同時勾選已啟用的 VIP。請填未含勾選中 VIP 加成的面板與素質。</p>
+          <p class="tiny">可同時勾選已啟用的 VIP。請填未含 VIP 加成的素質與加成前面板。</p>
           <p class="tiny" id="damageVipTotals" role="status"></p>
           <div id="damageVipServices" hidden>
             <p class="tiny" id="damageVipPerks"></p>
@@ -454,7 +467,7 @@
       <h2 id="damageStatsTitle">傷害面板</h2>
       <section class="damage-collections" aria-label="收藏套用">
         <label><input id="damageUseCollection" type="checkbox" checked data-damage-persist> 套用已勾選收藏</label>
-        <p class="tiny">開啟時，請填寫尚未計入收藏的面板與素質。若填的是遊戲內已含收藏的總值，請取消勾選。</p>
+        <p class="tiny">開啟時，請填尚未計入收藏的素質與加成前面板。輸入前、後段的 ATK 或 MATK 直接採用合計。</p>
         <details>
           <summary id="damageCollectionSummary">收藏能力</summary>
           <dl id="damageCollectionEffects"></dl>
@@ -628,7 +641,7 @@
       </details>
       <div class="damage-collections">
         <label><input type="checkbox" id="damageUseGear" checked data-damage-persist> 套用裝備、寵物與符文加成</label>
-        <p class="tiny">若面板已包含這些加成，可取消套用以免重複計算。</p>
+        <p class="tiny">輸入前、後段的 ATK 或 MATK 直接採用合計。其他已包含在手填面板的加成可取消套用。</p>
         <p class="tiny" id="damageActiveFormula"></p>
         <dl id="damageTotalValues" aria-label="公式使用的面板與加成"></dl>
         <dl id="damageDetailedResults" aria-label="六段試算結果" hidden></dl>
@@ -641,7 +654,7 @@
     <section class="card damage-section damage-collections" id="damageResearch" aria-labelledby="damageResearchTitle">
       <h2 id="damageResearchTitle">科技素質</h2>
       <label><input id="damageUseResearch" type="checkbox" data-damage-persist> 套用已保存的科技</label>
-      <p class="tiny">使用科技區已保存的目前等級。開啟時，請填未含這些科技加成的面板。</p>
+      <p class="tiny">使用科技區已保存的目前等級。開啟時，請填未含科技的加成前面板。</p>
       <p id="damageResearchStatus" class="tiny" role="status"></p>
       <details>
         <summary id="damageResearchSummary">科技能力</summary>
