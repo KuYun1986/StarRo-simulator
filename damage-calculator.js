@@ -386,7 +386,14 @@
       {cards:['300669'],pair:'(JRO)惡魔之爪',label:'已搭配 (JRO)惡魔之爪',suffix:'DemonClaw'}
     ],
     '頭飾':[{cards:['65694'],pair:'神力狀態',label:'已觸發神力狀態'}],
-    '披肩':[{cards:['27062','300571'],pair:'闇●超魔導師變身',label:'已搭配對應真●咒術士卡片並觸發變身'}]
+    '披肩':[{cards:['27062','300571'],pair:'闇●超魔導師變身',label:'已搭配對應真●咒術士卡片並觸發變身'},
+      ...Object.entries(frontReference.upgradedCapeJobs).filter(([id])=>+id>=300567 && +id<=300579 && id!=='300571')
+        .map(([id])=>({
+          cards:[id],pair:frontReference.cards[id][2].find(row=>row[3]?.pair?.endsWith("變身"))[3].pair,
+          label:'已搭配對應真●卡片並觸發變身',suffix:'Transform'+id
+        })),
+      {cards:['300577'],pair:'使用弓',label:'目前使用弓（ATK +15%）',suffix:'Bow'}
+    ]
   };
   for(const family of frontEquipmentChoices['武器']){
     for(const id of frontReference.families[family])weaponFamilies.set(id,family);
@@ -733,7 +740,7 @@
 
   function cardFits({name,position},id){
     const job = frontReference.upgradedCapeJobs[id];
-    return (!job || job===equipmentJob()) && [name,position,'全部'].includes(frontReference.cards[id]?.[1]);
+    return (!job || frontReference.upgradedCapeCards[equipmentJob()]?.includes(id)) && [name,position,'全部'].includes(frontReference.cards[id]?.[1]);
   }
 
   function resolveFrontCard(row,previous){
