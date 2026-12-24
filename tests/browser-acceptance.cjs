@@ -2814,6 +2814,17 @@ const server=http.createServer((req,res)=>{
         await p.locator('#researchSearch').clear();
         assert.equal(await p.locator('#researchName').textContent(),'研發突破');
         assert.equal(await p.locator('#researchLevels tr').count(),5);
+        for(const [id,label] of [
+          ['physical','ATK'],['magic','MATK'],['accuracy','HIT'],
+          ['specialCrit','CRATE'],['specialPhysical','PATK'],['specialMagic','SMATK']
+        ])assert.equal(await p.locator('[data-research-id="'+id+'"] .research-node-glyph').textContent(),label);
+        assert.equal(await p.locator('[data-research-id="shortWeapon"] .research-node-name').textContent(),'近距離');
+        assert.equal(await p.locator('[data-research-id="longWeapon"] .research-node-name').textContent(),'遠距離');
+        await p.locator('#researchSearch').fill('smatk');
+        assert.deepEqual(await tree.locator('.research-node-glyph').allTextContents(),['SMATK']);
+        await p.locator('#researchSearch').clear();
+        await p.locator('[data-research-id="shortWeapon"]').click();
+        assert.equal(await p.locator('#researchName').textContent(),'短兵器');
         const currentLevels=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('starro_research_plan')).current);
         await p.locator('#researchCatalog [data-research-id="traits"]').click();
         assert.deepEqual(await p.locator('#researchCurrent option').allTextContents(),[
@@ -2827,18 +2838,27 @@ const server=http.createServer((req,res)=>{
         assert.equal(filled.enhance,1);
         assert.equal(filled.development,undefined);
         assert.match(await p.locator('#researchCurrentStatus').textContent(),/已補齊 26 項前置科技/);
+        const tileColor=id=>p.locator('#researchCatalog [data-research-id="'+id+'"]')
+          .evaluate(node=>getComputedStyle(node).backgroundColor);
+        assert.equal(await tileColor('traits'),'rgb(209, 234, 217)');
+        assert.equal(await tileColor('cooldown'),'rgb(158, 210, 168)');
 
         await p.getByRole('button',{name:'戰鬥全滿',exact:true}).click();
         filled=await currentLevels();
         assert.equal(Object.keys(filled).length,30);
         assert.equal(filled.traits,5);
         assert.equal(filled.specialMagic,10);
+        assert.equal(await tileColor('traits'),'rgb(158, 210, 168)');
+        assert.match(await tree.filter({hasText:'特殊魔法'}).getAttribute('aria-label'),/已滿級/);
+        assert.equal(await tileColor('gemFactory'),'rgb(245, 246, 247)');
         assert.match(await p.locator('#researchBulkStatus').textContent(),/強化 Lv\. 1/);
         await p.getByRole('button',{name:'生產全滿',exact:true}).click();
         filled=await currentLevels();
         assert.equal(Object.keys(filled).length,59);
         assert.equal(filled.specialization,5);
         assert.equal(filled.gemProcessing,10);
+        assert.equal(await tileColor('gemFactory'),'rgb(158, 210, 168)');
+        assert.equal(await tileColor('productivity'),'rgb(209, 234, 217)');
         assert.match(await p.locator('#researchBulkStatus').textContent(),/生產力 Lv\. 1/);
         const dailyFactories=p.locator('#researchFactoryOutput tr');
         assert.equal(await dailyFactories.count(),8);
