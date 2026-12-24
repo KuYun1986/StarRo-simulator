@@ -139,7 +139,7 @@ async function clickIf(p,selector){
      await runAxe(p,report,file,mode,'research-expanded');
      await p.locator('#researchClearTargets').click();
      await p.locator('#researchCatalog [data-research-id="cooldown"]').click();
-     await p.locator('#researchTarget').fill('5');
+     await p.locator('#researchTarget').selectOption('5');
      await p.locator('#researchToggleRecommendation').click();
      await runAxe(p,report,file,mode,'research-recommendation');
     }else if(file==='enchant.html'){

@@ -2814,12 +2814,39 @@ const server=http.createServer((req,res)=>{
         await p.locator('#researchSearch').clear();
         assert.equal(await p.locator('#researchName').textContent(),'研發突破');
         assert.equal(await p.locator('#researchLevels tr').count(),5);
+        const currentLevels=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('starro_research_plan')).current);
+        await p.locator('#researchCatalog [data-research-id="traits"]').click();
+        assert.deepEqual(await p.locator('#researchCurrent option').allTextContents(),[
+          'Lv. 0','Lv. 1','Lv. 2','Lv. 3','Lv. 4','Lv. 5'
+        ]);
+        await p.locator('#researchCurrent').selectOption('1');
+        let filled=await currentLevels();
+        assert.equal(filled.traits,1);
+        assert.equal(filled.cooldown,5);
+        assert.equal(filled.pow,5);
+        assert.equal(filled.enhance,1);
+        assert.equal(filled.development,undefined);
+        assert.match(await p.locator('#researchCurrentStatus').textContent(),/已補齊 26 項前置科技/);
+
+        await p.getByRole('button',{name:'戰鬥全滿',exact:true}).click();
+        filled=await currentLevels();
+        assert.equal(Object.keys(filled).length,30);
+        assert.equal(filled.traits,5);
+        assert.equal(filled.specialMagic,10);
+        assert.match(await p.locator('#researchBulkStatus').textContent(),/強化 Lv\. 1/);
+        await p.getByRole('button',{name:'生產全滿',exact:true}).click();
+        filled=await currentLevels();
+        assert.equal(Object.keys(filled).length,59);
+        assert.equal(filled.specialization,5);
+        assert.equal(filled.gemProcessing,10);
+        assert.match(await p.locator('#researchBulkStatus').textContent(),/生產力 Lv\. 1/);
+        await p.locator('#researchResetCurrent').click();
         await p.locator('#researchCatalog [data-research-id="physical"]').click();
         assert.match(await p.locator('#researchPrerequisites').textContent(),/強化 Lv\. 1/);
         assert.match(await p.locator('#researchLevels tr').last().textContent(),/4 小時.*ATK \+100/);
         await p.locator('#researchCatalog [data-research-id="cooldown"]').click();
         assert.match(await p.locator('#researchLevels tr').first().textContent(),/全技能冷卻 −0\.02秒/);
-        await p.locator('#researchTarget').fill('5');
+        await p.locator('#researchTarget').selectOption('5');
         const recommendation=p.locator('#researchRecommendation');
         await recommendation.getByRole('button',{name:'查看推薦順序',exact:true}).waitFor();
         assert.match(await recommendation.textContent(),/研發科技 Lv\. 5/);
@@ -2842,7 +2869,7 @@ const server=http.createServer((req,res)=>{
           await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
           assert.match(await p.locator('#researchPrerequisites').textContent(),/角色 Lv\. 250/);
           assert.match(await p.locator('#researchLevels tr').first().textContent(),/5 分鐘/);
-          await p.getByRole('button',{name:'目標等級加一',exact:true}).click();
+          await p.locator('#researchTarget').selectOption('1');
         }
         assert.match(await p.locator('#researchPlanStatus').textContent(),/需要角色 Lv\. 250/);
         assert.equal(await p.locator('#researchActual').textContent(),'10 分鐘');
@@ -2853,14 +2880,16 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#researchPlanStatus').textContent(),/需要角色 Lv\. 250/);
         for(const id of ['drop','cart','grade']){
           await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
-          await p.locator('#researchCurrent').fill('5');
+          await p.locator('#researchCurrent').selectOption('5');
         }
-        assert.equal(await p.locator('#researchActual').textContent(),'23.7 天');
+        assert.equal(await p.locator('#researchActual').textContent(),'21.3 天');
+        assert.match(await p.locator('#researchSpeedSummary').textContent(),/15%（依目前科技）/);
         await p.locator('#researchInitialSpeed').fill('25');
         assert.equal(await p.locator('#researchActual').textContent(),'19.9 天');
         assert.match(await p.locator('#researchSpeedSummary').textContent(),/25%（手填總值）/);
         await p.locator('#researchClearTargets').click();
         assert.equal(await p.locator('#researchTotalSteps').textContent(),'0');
+        await p.locator('#researchResetCurrent').click();
         await p.locator('#researchCatalog [data-research-id="specialization"]').click();
         assert.match(await p.locator('#researchPrerequisites').textContent(),/冒險 Lv\. 5.*寶石工廠 Lv\. 3/);
         assert.match(await p.locator('#researchLevels tr').last().textContent(),/32 天.*\+75%/);
@@ -2869,10 +2898,10 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#researchLevels tr').nth(5).textContent(),/待確認/);
         for(const id of ['treasure','duration']){
           await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
-          await p.locator('#researchCurrent').fill('3');
+          await p.locator('#researchCurrent').selectOption('3');
         }
         await p.locator('#researchCatalog [data-research-id="development"]').click();
-        await p.getByRole('button',{name:'目標等級加一',exact:true}).click();
+        await p.locator('#researchTarget').selectOption('1');
         await p.locator('#researchEditor > summary').click();
         await p.locator('#researchEditHours').fill('1');
         await p.locator('#researchEditSpeed').fill('20');
@@ -2884,12 +2913,12 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#researchTarget').inputValue(),'1');
         assert.equal(await p.locator('#researchActual').textContent(),'48 分鐘');
         await p.locator('#researchInitialSpeed').fill('');
-        await p.locator('#researchCurrent').fill('2');
+        await p.locator('#researchCurrent').selectOption('2');
         assert.match(await p.locator('#researchSpeedSummary').textContent(),/25%（依目前科技）/);
-        await p.locator('#researchCurrent').fill('0');
+        await p.locator('#researchCurrent').selectOption('0');
         await p.locator('#researchCatalog [data-research-id="intelligence"]').click();
-        await p.locator('#researchCurrent').fill('2');
-        await p.locator('#researchTarget').fill('5');
+        await p.locator('#researchCurrent').selectOption('2');
+        await p.locator('#researchTarget').selectOption('5');
         await p.locator('#researchCombatEditor > summary').click();
         await p.locator('#researchCombatLevel').fill('2');
         for(const [stat,amount] of [['INT','20'],['MATK','100'],['ASPD','1']]){
@@ -2899,7 +2928,7 @@ const server=http.createServer((req,res)=>{
         }
         await p.locator('#researchSaveProfile').click();
         assert.match(await p.locator('#researchSaveStatus').textContent(),/已保存 6 項目前科技/);
-        await p.locator('#researchCurrent').fill('5');
+        await p.locator('#researchCurrent').selectOption('5');
         const damage=await ctx.newPage();
         await damage.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
         assert.equal(await damage.locator('h1').textContent(),'測傷區');
@@ -2918,7 +2947,7 @@ const server=http.createServer((req,res)=>{
         assert.match(await damage.locator('#damageAspdStatus').textContent(),/193.*已達/);
         assert.match(await damage.locator('#damageResearchEffects').textContent(),/智力 Lv\.2.*INT \+20/);
         assert.notEqual(await damage.locator('#damageAfter').textContent(),originalDamage);
-        await p.locator('#researchCurrent').fill('2');
+        await p.locator('#researchCurrent').selectOption('2');
         await p.locator('#researchCombatStat').selectOption('INT');
         await p.locator('#researchCombatValue').fill('25');
         await p.getByRole('button',{name:'儲存能力',exact:true}).click();

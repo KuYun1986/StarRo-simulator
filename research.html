@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
-  <link rel="stylesheet" href="research.css?v=route-advice">
+  <link rel="stylesheet" href="research.css?v=level-controls">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
-  <script defer src="research-planner.js?v=route-advice"></script>
+  <script defer src="research-planner.js?v=level-controls"></script>
   <script defer src="research-profile.js?v=combat-data"></script>
-  <script defer src="research-page.js?v=route-advice"></script>
+  <script defer src="research-page.js?v=level-controls"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -43,10 +43,13 @@
           <span id="researchTreeCount"></span>
         </header>
         <div class="research-toolbar research-tree-controls">
+          <button type="button" data-fill-current="combat" title="將戰鬥科技的目前等級設為最高等級">戰鬥全滿</button>
+          <button type="button" data-fill-current="production" title="將生產科技的目前等級設為最高等級">生產全滿</button>
           <button type="button" id="researchResetCurrent">目前等級全部歸零</button>
           <button type="button" id="researchClearTargets">清除所有目標</button>
           <label><input type="checkbox" id="researchAutoBreakthrough"> 同時規劃研發突破 Lv.5</label>
         </div>
+        <p id="researchBulkStatus" class="research-note" role="status" hidden></p>
         <div class="research-toolbar">
           <label for="researchSearch">搜尋科技</label>
           <input type="search" id="researchSearch" autocomplete="off">
@@ -70,21 +73,14 @@
           <div class="research-level-controls">
             <div>
               <label for="researchCurrent">目前等級</label>
-              <div>
-                <button type="button" data-research-level="current" data-step="-1" aria-label="目前等級減一">−</button>
-                <input type="number" min="0" step="1" id="researchCurrent" value="0">
-                <button type="button" data-research-level="current" data-step="1" aria-label="目前等級加一">＋</button>
-              </div>
+              <select id="researchCurrent"><option value="0">Lv. 0</option></select>
             </div>
             <div>
               <label for="researchTarget">目標等級</label>
-              <div>
-                <button type="button" data-research-level="target" data-step="-1" aria-label="目標等級減一">−</button>
-                <input type="number" min="0" step="1" id="researchTarget" value="0">
-                <button type="button" data-research-level="target" data-step="1" aria-label="目標等級加一">＋</button>
-              </div>
+              <select id="researchTarget"><option value="0">Lv. 0</option></select>
             </div>
           </div>
+          <p id="researchCurrentStatus" class="research-note" role="status" hidden></p>
           <p id="researchLevelNote"></p>
           <h3>習得條件</h3>
           <div id="researchPrerequisites"></div>

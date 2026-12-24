@@ -170,6 +170,51 @@ const StarroResearchPlanner = (() => {
     return max===null ? number : Math.min(number,max);
   };
 
+  function availableLevels(item,current={},target={},notes={}){
+    const lastKnown = item.max??item.times.length;
+    const levels = Array.from({length:lastKnown+1},(_,level)=>level);
+    if(item.max!==null)return levels;
+    const saved = [current[item.id],target[item.id],...Object.keys(notes[item.id]?.levels||{})]
+      .map(Number).filter(level=>Number.isSafeInteger(level)&&level>lastKnown);
+    return [...levels,...[...new Set(saved)].sort((a,b)=>a-b)];
+  }
+
+  function recordCurrentLevels(current,updates,notes={}){
+    const completed = {...current};
+    const raised = new Set();
+    const visiting = new Set();
+    const checked = new Set();
+    for(const [id,level] of Object.entries(updates)){
+      completed[id] = levelNumber(level,byId.get(id).max);
+    }
+
+    function completeRequirements(id){
+      const item = byId.get(id);
+      if(visiting.has(id))throw new Error('前置條件形成循環，無法補齊 '+item.name+' 的目前等級。');
+      if(checked.has(id))return;
+      visiting.add(id);
+      for(const [required,level] of requirementsFor(item,notes)||[]){
+        if(level<=0)continue;
+        const prerequisite = byId.get(required);
+        if(level>levelNumber(level,prerequisite.max)){
+          throw new Error(prerequisite.name+' 的前置等級超過已知上限。');
+        }
+        if(levelNumber(completed[required],prerequisite.max)<level){
+          completed[required] = level;
+          if(!Object.hasOwn(updates,required))raised.add(required);
+        }
+        completeRequirements(required);
+      }
+      visiting.delete(id);
+      checked.add(id);
+    }
+
+    for(const id of Object.keys(updates)){
+      if(completed[id]>0)completeRequirements(id);
+    }
+    return {current:completed,raised};
+  }
+
   function levelDetails(item,level,notes={}){
     const change = notes[item.id]?.levels?.[level] || {};
     const inRange = level>=1 && (item.max===null || level<=item.max);
@@ -370,7 +415,7 @@ const StarroResearchPlanner = (() => {
     return {route,minutesSaved:direct.actual-route.actual,extra};
   }
 
-  return {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan,recommendAcceleration};
+  return {groups,items,byId,levelNumber,availableLevels,recordCurrentLevels,levelDetails,requirementsFor,speedAtLevel,plan,recommendAcceleration};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = StarroResearchPlanner;

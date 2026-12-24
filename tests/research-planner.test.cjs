@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {items,levelDetails,byId,speedAtLevel,plan,recommendAcceleration} = require('../research-planner.js');
+const {items,levelDetails,byId,speedAtLevel,plan,recommendAcceleration,availableLevels,recordCurrentLevels} = require('../research-planner.js');
 
 test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',()=>{
   for(const id of ['enhance','productivity']){
@@ -15,6 +15,48 @@ test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',(
   assert.deepEqual(result.steps.map(({duration,cumulative})=>[duration,cumulative]),[[5,5],[5,10]]);
   assert.equal(result.actual,10);
   assert.equal(plan({current:{enhance:1},target:{enhance:1}}).requiredCharacterLevel,0);
+});
+
+test('記錄特殊屬性目前 Lv.1 會補齊多層必要前置且保留較高等級',()=>{
+  const before = {pow:8,magic:5,development:2};
+  const {current,raised} = recordCurrentLevels(before,{traits:1});
+  assert.deepEqual(before,{pow:8,magic:5,development:2});
+  for(const id of ['sta','wis','spl','con','crt','cooldown','criticalDamage','aspd','delay','all',
+    'shortWeapon','longWeapon','powerMagic','strength','agility','vitality','intelligence','dexterity','luck']){
+    assert.equal(current[id],5,id);
+  }
+  assert.equal(current.enhance,1);
+  assert.equal(current.physical,3);
+  assert.equal(current.traits,1);
+  assert.equal(current.pow,8);
+  assert.equal(current.magic,5);
+  assert.equal(current.development,2);
+  assert.ok(raised.has('cooldown'));
+  assert.equal(raised.has('traits'),false);
+  assert.deepEqual(recordCurrentLevels(current,{traits:0}).current,{...current,traits:0});
+});
+
+test('目前等級自動完成可跨分類，遇到循環或超上限則停止',()=>{
+  const current = recordCurrentLevels({}, {specialization:1}).current;
+  assert.equal(current.adventure,5);
+  assert.equal(current.poringFactory,1);
+  assert.equal(current.breakthrough,5);
+  assert.equal(current.development,3);
+  assert.equal(current.productivity,1);
+  for(const id of ['coinFactory','gameFactory','refineFactory','cardFactory','gemFactory']){
+    assert.equal(current[id],3,id);
+  }
+  assert.throws(()=>recordCurrentLevels({}, {physical:1},{
+    physical:{requirements:[['magic',1]]},magic:{requirements:[['physical',1]]}
+  }),/循環/);
+  assert.throws(()=>recordCurrentLevels({}, {physical:1},{physical:{requirements:[['magic',7]]}}),/超過已知上限/);
+});
+
+test('等級選單依最高等級，未知上限保留既有與自填級數',()=>{
+  assert.deepEqual(availableLevels(byId.get('traits')),[0,1,2,3,4,5]);
+  assert.deepEqual(availableLevels(byId.get('enhance'),{enhance:12},{enhance:5},{
+    enhance:{levels:{3:{minutes:10},12:{minutes:30}}}
+  }),[0,1,3,5,12]);
 });
 
 test('突破合併完整前置，已完成的等級不再排程',()=>{
