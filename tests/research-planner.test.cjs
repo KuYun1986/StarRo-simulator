@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
-const {items,levelDetails,byId,speedAtLevel,plan} = require('../research-planner.js');
+const {items,levelDetails,byId,speedAtLevel,plan,recommendAcceleration} = require('../research-planner.js');
 
 test('強化與生產力需要角色 250 等，兩項各五分鐘依序完成',()=>{
   for(const id of ['enhance','productivity']){
@@ -120,6 +120,37 @@ test('戰鬥科技有完整逐級資料與樹狀前置',()=>{
   assert.equal(result.targets.get('enhance'),1);
   assert.equal(result.targets.get('cooldown'),5);
   assert.deepEqual(result.steps.slice(-3).map(step=>step.id),['specialCrit','specialPhysical','specialMagic']);
+});
+
+test('冷卻 Lv.5 會比較含加速前置的總耗時，從零推薦研發科技 Lv.5',()=>{
+  const target = {cooldown:5};
+  const input = {target};
+  const direct = plan(input);
+  const {route,minutesSaved,extra} = recommendAcceleration(input,direct);
+  assert.deepEqual(target,{cooldown:5});
+  assert.equal(byId.get('development').name,'研發科技');
+  assert.equal(direct.actual,214655);
+  assert.deepEqual(extra,[{id:'development',name:'研發科技',level:5}]);
+  assert.equal(route.targets.get('treasure'),3);
+  assert.equal(route.targets.get('duration'),3);
+  const lastSpeed = route.steps.findIndex(step=>step.id==='development'&&step.level===5);
+  const firstCooling = route.steps.findIndex(step=>step.id==='cooldown');
+  assert.ok(lastSpeed>=0 && firstCooling>lastSpeed);
+  assert.equal(route.steps[firstCooling].startingSpeed,25);
+  assert.ok(Math.abs(route.actual-182728.4127611519)<1e-7);
+  assert.ok(Math.abs(minutesSaved/1440-22.1712411381)<1e-7);
+  assert.equal(route.steps.at(-1).cumulative,route.actual);
+});
+
+test('加速路線只推薦值得升的級數，未知耗時不產生結論',()=>{
+  const current = {criticalDamage:5,aspd:5,delay:5,treasure:3,duration:3,productivity:1};
+  const short = recommendAcceleration({target:{enhance:1}});
+  assert.equal(short.route,null);
+  const medium = recommendAcceleration({current,target:{cooldown:5}});
+  assert.deepEqual(medium.extra,[{id:'development',name:'研發科技',level:1}]);
+  assert.ok(medium.minutesSaved>0);
+  assert.equal(recommendAcceleration({target:{cardCarving:6}}),null);
+  assert.equal(recommendAcceleration({current,target:{cooldown:5,development:1}}).route,null);
 });
 
 test('循環前置顯示問題，已符合的需求可直接略過',()=>{

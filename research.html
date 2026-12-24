@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
-  <link rel="stylesheet" href="research.css?v=tree-stats">
+  <link rel="stylesheet" href="research.css?v=route-advice">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
-  <script defer src="research-planner.js?v=combat-data"></script>
+  <script defer src="research-planner.js?v=route-advice"></script>
   <script defer src="research-profile.js?v=combat-data"></script>
-  <script defer src="research-page.js?v=combat-data"></script>
+  <script defer src="research-page.js?v=route-advice"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -141,6 +141,17 @@
         </div>
         <p id="researchSpeedSummary" class="research-note"></p>
         <p id="researchPlanStatus" role="status">選擇科技並設定目標等級。</p>
+        <section class="research-recommendation" id="researchRecommendation" aria-labelledby="researchRecommendationTitle" hidden>
+          <h3 id="researchRecommendationTitle">省時推薦</h3>
+          <p id="researchRecommendationStatus" role="status"></p>
+          <dl class="research-comparison" id="researchTimeComparison" hidden>
+            <div><dt>原規劃</dt><dd id="researchDirectTime"></dd></div>
+            <div><dt>推薦路線</dt><dd id="researchRecommendedTime"></dd></div>
+            <div><dt>預估省下</dt><dd id="researchTimeSaved"></dd></div>
+          </dl>
+          <p class="research-note" id="researchRecommendationMaterials" hidden></p>
+          <button type="button" id="researchToggleRecommendation" aria-controls="researchQueue" hidden>查看推薦順序</button>
+        </section>
         <h3>研究順序與材料</h3>
         <p class="research-note">一次只能研究一項科技。完成目前升級後，才能開始下一項科技或繼續升同一項。排程會先安排增加研發速度的科技及其前置。完成升級後，速度加成才用於後續研究。</p>
         <ul id="researchMaterials"></ul>

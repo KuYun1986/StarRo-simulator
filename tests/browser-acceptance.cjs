@@ -2819,6 +2819,25 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#researchLevels tr').last().textContent(),/4 小時.*ATK \+100/);
         await p.locator('#researchCatalog [data-research-id="cooldown"]').click();
         assert.match(await p.locator('#researchLevels tr').first().textContent(),/全技能冷卻 −0\.02秒/);
+        await p.locator('#researchTarget').fill('5');
+        const recommendation=p.locator('#researchRecommendation');
+        await recommendation.getByRole('button',{name:'查看推薦順序',exact:true}).waitFor();
+        assert.match(await recommendation.textContent(),/研發科技 Lv\. 5/);
+        assert.equal(await p.locator('#researchDirectTime').textContent(),'149.1 天');
+        assert.equal(await p.locator('#researchRecommendedTime').textContent(),'126.9 天');
+        assert.equal(await p.locator('#researchTimeSaved').textContent(),'22.2 天');
+        const tileColors=await p.locator('#researchCatalog').evaluate(root=>['development','physical','cooldown'].map(id=>
+          getComputedStyle(root.querySelector('[data-research-id="'+id+'"]')).backgroundColor));
+        assert.deepEqual(tileColors,['rgb(245, 246, 247)','rgb(186, 220, 241)','rgb(255, 218, 140)']);
+        await recommendation.getByRole('button',{name:'查看推薦順序',exact:true}).click();
+        assert.match(await p.locator('#researchPlanStatus').textContent(),/預覽推薦路線/);
+        assert.equal(await p.locator('#researchActual').textContent(),'126.9 天');
+        const queue=await p.locator('#researchQueue td:nth-child(2)').allTextContents();
+        assert.ok(queue.indexOf('研發科技')>=0 && queue.lastIndexOf('研發科技')<queue.indexOf('冷卻'));
+        assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_research_plan')).target.development),undefined);
+        await recommendation.getByRole('button',{name:'返回原規劃順序',exact:true}).click();
+        assert.equal(await p.locator('#researchActual').textContent(),'149.1 天');
+        await p.locator('#researchClearTargets').click();
         for(const id of ['enhance','productivity']){
           await p.locator('#researchCatalog [data-research-id="'+id+'"]').click();
           assert.match(await p.locator('#researchPrerequisites').textContent(),/角色 Lv\. 250/);

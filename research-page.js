@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan} = StarroResearchPlanner;
+  const {groups,items,byId,levelNumber,levelDetails,requirementsFor,speedAtLevel,plan,recommendAcceleration} = StarroResearchPlanner;
   const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
@@ -38,7 +38,8 @@
       : Number(saved.initialSpeed)>0 ? Number(saved.initialSpeed) : null
   };
   let selected = byId.get(saved.selected) || byId.get('breakthrough');
-  let result;
+  let result, recommendation, lastPlanKey;
+  let showRecommended = false;
 
   function snapshot(){
     return {...state,selected:selected.id};
@@ -104,6 +105,8 @@
   }
 
   function renderCatalog(){
+    const preview = showRecommended ? recommendation?.route : null;
+    const visiblePlan = preview || result;
     const query = $('researchSearch').value.trim();
     const groupFilter = $('researchGroup').value;
     let seen = 0;
@@ -127,9 +130,11 @@
         button.dataset.researchId = item.id;
         button.setAttribute('aria-pressed',item===selected);
         const current = levelNumber(state.current[item.id],item.max);
-        const target = result.targets.get(item.id) ?? current;
-        const needed = result.ancestor.has(item.id);
-        const goal = (state.target[item.id]||0)>current || (item.id==='breakthrough' && state.withBreakthrough && target>current);
+        const target = visiblePlan.targets.get(item.id) ?? current;
+        const needed = visiblePlan.ancestor.has(item.id);
+        const goal = (state.target[item.id]||0)>current ||
+          (item.id==='breakthrough' && state.withBreakthrough && target>current) ||
+          Boolean(preview && recommendation.extra.some(extra=>extra.id===item.id));
         button.classList.toggle('research-needed',needed);
         button.classList.toggle('research-target-node',goal);
         button.setAttribute('aria-label',item.name+'，目前等級 '+current+
@@ -275,9 +280,44 @@
     }
   }
 
+  function renderRecommendation(){
+    $('researchRecommendation').hidden = !result.stepCount;
+    const route = recommendation?.route;
+    const toggle = $('researchToggleRecommendation');
+    toggle.hidden = !route;
+    $('researchTimeComparison').hidden = !route;
+    $('researchRecommendationMaterials').hidden = !route;
+    const status = $('researchRecommendationStatus');
+    if(!route){
+      status.textContent = recommendation ? '依目前等級與已知耗時，直接完成原規劃即可。'
+        : '部分前置或耗時待確認，補齊後即可比較路線。';
+      return;
+    }
+    const extra = recommendation.extra.map(({name,level})=>name+' Lv. '+level).join('、');
+    status.textContent = extra ? '建議加點'+extra+'。比較已算入加速科技及其前置耗時。'
+      : '建議先完成提供速度加成的步驟。';
+    $('researchDirectTime').textContent = duration(result.actual);
+    $('researchRecommendedTime').textContent = duration(route.actual);
+    $('researchTimeSaved').textContent = duration(recommendation.minutesSaved);
+
+    const additionalMaterials = [...route.materialTotals].flatMap(([name,amount])=>{
+      const difference = amount-(result.materialTotals.get(name)||0);
+      return difference>0 ? [name+' × '+format.format(difference)] : [];
+    });
+    const unknownSteps = route.unknownMaterials-result.unknownMaterials;
+    const notes = [
+      additionalMaterials.length && '額外已知材料：'+additionalMaterials.join('、'),
+      unknownSteps>0 && '新增 '+format.format(unknownSteps)+' 步的材料待確認'
+    ].filter(Boolean);
+    $('researchRecommendationMaterials').hidden = !notes.length;
+    $('researchRecommendationMaterials').textContent = notes.join('。')+(notes.length?'。':'');
+    toggle.textContent = showRecommended ? '返回原規劃順序' : '查看推薦順序';
+  }
+
   function renderPlan(){
+    const visiblePlan = (showRecommended && recommendation?.route) || result;
     const {messages,steps,stepCount,materialTotals,nominal,actual,unknownTime,unknownMaterials,uncertain,
-      requiredCharacterLevel,startingSpeed} = result;
+      requiredCharacterLevel,startingSpeed} = visiblePlan;
     $('researchSpeedSummary').textContent = '起始研發速度 '+format.format(startingSpeed)+'%'
       +(state.initialSpeedOverride===null ? '（依目前科技）。' : '（手填總值）。');
     const partial = unknownTime || messages.length;
@@ -285,7 +325,8 @@
     $('researchActual').textContent = partial && !actual ? '待確認' : duration(actual);
     $('researchTotalSteps').textContent = format.format(stepCount);
     $('researchPlanStatus').textContent = messages.length ? messages.join('。') : stepCount ? [
-      '規劃 '+format.format(result.targets.size)+' 項科技',
+      showRecommended ? '預覽推薦路線，共 '+format.format(visiblePlan.targets.size)+' 項科技'
+        : '規劃 '+format.format(visiblePlan.targets.size)+' 項科技',
       requiredCharacterLevel && '需要角色 Lv. '+requiredCharacterLevel,
       unknownTime && '有 '+format.format(unknownTime)+' 步時間待確認，時間合計僅含已知資料',
       uncertain.size && '有 '+format.format(uncertain.size)+' 項前置條件待確認'
@@ -310,12 +351,26 @@
   }
 
   function render(){
-    result = plan({...state,initialSpeed:state.initialSpeedOverride});
+    const {current,target,notes,withBreakthrough,initialSpeedOverride:initialSpeed} = state;
+    const input = {current,target,notes,withBreakthrough,initialSpeed};
+    const key = JSON.stringify(input);
+    if(key!==lastPlanKey){
+      lastPlanKey = key;
+      result = plan(input);
+      recommendation = recommendAcceleration(input,result);
+      if(!recommendation?.route)showRecommended = false;
+    }
     renderCatalog();
     renderInspector();
     renderCombatEditor();
+    renderRecommendation();
     renderPlan();
   }
+
+  $('researchToggleRecommendation').addEventListener('click',()=>{
+    showRecommended = !showRecommended;
+    render();
+  });
 
   function setLevel(key,raw){
     state[key][selected.id] = levelNumber(raw,selected.max);
