@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=panel-controls"></script>
+  <script defer src="damage-calculator.js?v=auto-weapon-balance"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -604,7 +604,8 @@
         </details>
       </details>
       <div class="damage-collections">
-        <label><input type="checkbox" id="damageUseGear" checked data-damage-persist> 套用裝備、寵物與符文加成</label>
+        <label><input type="checkbox" id="damageUseGear" checked data-damage-persist aria-describedby="damageGearScope"> 繁星技能平衡</label>
+        <p class="tiny" id="damageGearScope">同時套用裝備、武器附魔、寵物與符文效果。</p>
         <p class="tiny">輸入前、後段的 ATK 或 MATK 直接採用合計。其他已包含在手填面板的加成可取消套用。</p>
         <p class="tiny" id="damageActiveFormula"></p>
         <dl id="damageTotalValues" aria-label="公式使用的面板與加成"></dl>
