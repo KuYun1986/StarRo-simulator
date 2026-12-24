@@ -2207,7 +2207,12 @@ const server=http.createServer((req,res)=>{
         const thirdWeaponEnchant=p.getByLabel('武器第 3 洞附魔',{exact:true});
         const fourthWeaponEnchant=p.getByLabel('武器第 4 洞附魔',{exact:true});
         const energyOptions=()=>fourthWeaponEnchant.locator('option[value^="server:"]:not(:disabled)').allTextContents();
+        const newEnchantValues=menu=>menu.locator('option:not(:disabled)').evaluateAll(
+          options=>options.map(option=>option.value).filter(Boolean)
+        );
         assert.equal(await thirdWeaponEnchant.inputValue(),'68107');
+        assert.deepEqual(await newEnchantValues(thirdWeaponEnchant),['68102','68107']);
+        assert.ok((await newEnchantValues(fourthWeaponEnchant)).every(id=>id.startsWith('server:')));
         let weaponEffects=await p.locator('#damageLoadoutEffects').textContent();
         assert.match(weaponEffects,/惡意之石 Lv\.5・MATK \+125/);
         assert.match(weaponEffects,/惡意之石 Lv\.5 B 級・S\.MATK \+25/);
@@ -2770,6 +2775,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#frontSlot4').selectOption('神話');
         await weaponModels.selectOption('640011');
         assert.match(await weaponModels.locator('option:checked').textContent(),/鋼鐵魔杖-LT/);
+        assert.deepEqual(await newEnchantValues(thirdWeaponEnchant),['66593','66598']);
         const weaponRefine=p.getByLabel('武器精煉',{exact:true});
         await weaponRefine.evaluate(select=>select.closest('details').open=true);
         await weaponRefine.selectOption('21');
@@ -2792,7 +2798,7 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/生體能量\(神秘幻滅\)（目前技能不符）/);
         await p.locator('#frontSlot4').selectOption('懺悔');
         await weaponModels.selectOption('640014');
-        assert.ok(await thirdWeaponEnchant.locator('option[value="66593"]').count());
+        assert.deepEqual(await newEnchantValues(thirdWeaponEnchant),['66593','66598']);
         await thirdWeaponEnchant.selectOption('66598');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/魔法能量 5Lv S 級・對全體型魔物的魔法攻擊增加 \+18%/);
         assert.deepEqual(await energyOptions(),['悔恨能量(豔紅魔矢)','悔恨能量(冰刃斬)']);
@@ -3225,6 +3231,9 @@ const server=http.createServer((req,res)=>{
         await weaponEnergy.selectOption('server:生體能量(毀滅彗星)');
         const [withoutEnergy,withEnergy]=await equipDamage.locator('td').allTextContents();
         assert.ok(Number(withEnergy.replaceAll(',',''))>Number(withoutEnergy.replaceAll(',','')));
+        await comparisonItemB.selectOption('640037');
+        assert.deepEqual(await newEnchantValues(p.locator('#damageCompareEnchantsB-3')),['68102','68107']);
+        assert.ok((await newEnchantValues(weaponEnergy)).every(id=>id.startsWith('server:')));
 
         await comparisonSlot.selectOption('鞋子');
         assert.deepEqual(await Promise.all([comparisonItemA.inputValue(),comparisonItemB.inputValue()]),['','']);
@@ -3444,6 +3453,32 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageUseStatPlan').isChecked(),true);
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await planLevel.inputValue(),'285');
+
+        await job.selectOption('禁咒魔導士');
+        await p.evaluate(()=>{
+          const key='starro_damage_loadout';
+          const settings=JSON.parse(localStorage.getItem(key));
+          Object.assign(settings,{frontSlot4:'善惡',frontVariant4:'640037',
+            'frontEnchant4-3':'4832','frontEnchant4-4':'311395',damageType:'physical',damageAttackRange:'遠距離'});
+          localStorage.setItem(key,JSON.stringify(settings));
+        });
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await thirdWeaponEnchant.inputValue(),'4832');
+        assert.equal(await fourthWeaponEnchant.inputValue(),'311395');
+        assert.ok(await thirdWeaponEnchant.locator('option[value="4832"]:disabled:checked').count());
+        assert.ok(await fourthWeaponEnchant.locator('option[value="311395"]:disabled:checked').count());
+        const legacyWeaponEffects=await effects.textContent();
+        assert.ok(legacyWeaponEffects.includes('名弓Lv.1・遠距離物理傷害 +2%（已套用）'));
+        assert.ok(legacyWeaponEffects.includes('HIT 1Lv・HIT +5（已套用）'));
+        await thirdWeaponEnchant.selectOption('68102');
+        await fourthWeaponEnchant.selectOption('');
+        assert.equal(await thirdWeaponEnchant.locator('option[value="4832"]').count(),0);
+        assert.equal(await fourthWeaponEnchant.locator('option[value="311395"]').count(),0);
+        await front.selectOption('黯淡');
+        await weaponModels.selectOption('640034');
+        assert.equal(await thirdWeaponEnchant.isHidden(),true);
+        assert.equal(await fourthWeaponEnchant.isHidden(),true);
+        assert.equal(await p.locator('#frontEnchant4-2 option[value="311449"]').count(),1);
       }
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');

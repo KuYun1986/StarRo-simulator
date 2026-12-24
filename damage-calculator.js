@@ -893,7 +893,8 @@
     if(lifeSeasonEnchant)return hole===2 ? [lifeSeasonEnchant] : lifeCapeEnchants[hole] || [];
     if(frontReference.families['吉芬'].includes(itemId))return geffenCapeEnchants[hole] || [];
     if(soulEnchantHeadgear.has(itemId))return hole===4 ? soulEnchants : [];
-    const pools = frontReference.gear[itemId]?.[5] || [];
+    const customWeaponHole = slot==='武器' && (hole===3 || hole===4);
+    const pools = customWeaponHole && !includeLegacy ? [] : frontReference.gear[itemId]?.[5] || [];
     const ids = [...new Set(pools.flatMap(id => frontReference.pools[id][hole-1] || []))];
     if(hole===3){
       if(frontReference.families['善惡'].includes(itemId))return [...Object.keys(moralWeaponStones),...ids];
