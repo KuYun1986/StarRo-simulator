@@ -7,6 +7,7 @@
   const $ = id=>document.getElementById(id);
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
   const effectNumber = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
+  const expectedNumber = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:4});
   const branches = [
     ['. enhance .','physical . magic','strength agility vitality','intelligence dexterity luck','. all .',
       'shortWeapon longWeapon powerMagic','critical accuracy healing','criticalDamage aspd delay','. cooldown .',
@@ -358,19 +359,52 @@
     }
   }
 
+  function renderFactoryChances(factory){
+    const block = document.createElement('section');
+    const heading = document.createElement('h4');
+    heading.textContent = factory.upgradeName;
+    const subtitle = document.createElement('p');
+    subtitle.className = 'research-note';
+    subtitle.textContent = '24 小時抽 '+format.format(factory.amount)+' 次 · 成功額外獲得 '+factory.chances[0].item+' × 1';
+    const table = document.createElement('table');
+    table.setAttribute('aria-label',factory.upgradeName+'各級機率及期望值');
+    const header = table.createTHead().insertRow();
+    for(const column of ['等級','單次機率','期望中獎數']){
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = column;
+      header.append(cell);
+    }
+    const rows = table.createTBody();
+    for(const {level,chance,expected} of factory.chances){
+      const current = level===factory.upgradeLevel;
+      const row = appendRow(rows,[
+        'Lv. '+level+(current?'（目前）':''),
+        chance===null?'待確認':effectNumber.format(chance)+'%',
+        expected===null?'待確認':expectedNumber.format(expected)
+      ]);
+      row.classList.toggle('research-factory-current',current);
+    }
+    block.append(heading,subtitle,table);
+    return block;
+  }
+
   function renderFactoryProduction(){
     const body = $('researchFactoryOutput');
+    const factories = factoryDailyProduction(state.current);
     body.replaceChildren();
-    for(const {id,name,level,item,amount,upgrade} of factoryDailyProduction(state.current)){
+    for(const {id,name,level,item,amount,upgrade} of factories){
       const row = appendRow(body,[name,'Lv. '+level,level?item+' × '+format.format(amount):'未啟用']);
       row.dataset.factory = id;
       if(upgrade){
         const bonus = document.createElement('small');
         bonus.className = 'research-factory-upgrade';
-        bonus.textContent = upgrade.item+'升級機率'+(upgrade.chance===null?'待確認':' '+effectNumber.format(upgrade.chance)+'%');
+        bonus.textContent = upgrade.chance===null ? upgrade.item+'升級機率待確認'
+          : upgrade.item+'升級機率 '+effectNumber.format(upgrade.chance)+'% · 期望額外 +'+expectedNumber.format(upgrade.expected);
         row.lastElementChild.append(bonus);
       }
     }
+    $('researchFactoryChances').replaceChildren(...factories.filter(factory=>factory.chances.length).map(renderFactoryChances));
   }
 
   function render(){

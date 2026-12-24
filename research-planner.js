@@ -150,7 +150,7 @@ const StarroResearchPlanner = (() => {
       materials:materialByLevel('王牌硬幣',level=>level*100,true)
     }],
     ['gemProcessing',masteryTimes,[['gemFactory',5]],{
-      max:10,productionUpgrade:{item:'UR 寶石箱子',chancePerLevel:0.02},
+      max:10,productionUpgrade:{item:'UR(1) 寶箱',chancePerLevel:0.02},
       materials:materialByLevel('UR寶石碎片',level=>10*2**(level-1),true)
     }]
   ];
@@ -231,8 +231,14 @@ const StarroResearchPlanner = (() => {
       const product = factory.production;
       const upgrade = product.upgrade ? byId.get(product.upgrade) : null;
       const upgradeLevel = upgrade ? levelNumber(current[upgrade.id],upgrade.max) : 0;
-      return {id,name:factory.name,level,item:product.item,amount:level*product.perLevel*factoryHours,
-        upgrade:level && upgradeLevel ? factoryUpgrade(upgrade,upgradeLevel) : null};
+      const amount = level*product.perLevel*factoryHours;
+      const chances = upgrade ? Array.from({length:upgrade.max},(_,index)=>{
+        const rank = index+1;
+        const reward = factoryUpgrade(upgrade,rank);
+        return {level:rank,...reward,expected:reward.chance===null ? null : amount*reward.chance/100};
+      }) : [];
+      return {id,name:factory.name,level,item:product.item,amount,
+        upgradeName:upgrade?.name,upgradeLevel,chances,upgrade:level && upgradeLevel ? chances[upgradeLevel-1] : null};
     });
   }
 

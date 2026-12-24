@@ -145,8 +145,16 @@ test('每日工廠清單使用目前等級與每小時產量，另列升級機�
     ['coinFactory',1200000000],['gameFactory',720],['refineFactory',240],['cardFactory',480],
     ['gemFactory',240],['pointFactory',1200],['gachaFactory',120],['petFactory',120]
   ]);
-  assert.deepEqual(outputs.find(output=>output.id==='cardFactory').upgrade,{item:'王牌硬幣',chance:5});
-  assert.deepEqual(outputs.find(output=>output.id==='gemFactory').upgrade,{item:'UR 寶石箱子',chance:null});
+  const carving=outputs.find(output=>output.id==='cardFactory');
+  assert.deepEqual(carving.upgrade,{level:5,item:'王牌硬幣',chance:5,expected:24});
+  assert.equal(carving.chances.length,10);
+  assert.equal(carving.chances[5].expected,null);
+  const gems=outputs.find(output=>output.id==='gemFactory');
+  assert.equal(gems.amount,240);
+  assert.deepEqual(gems.upgrade,{level:6,item:'UR(1) 寶箱',chance:null,expected:null});
+  assert.equal(gems.chances[0].expected,0.048);
+  assert.equal(gems.chances[4].expected,0.24);
+  assert.equal(factoryDailyProduction({}).find(output=>output.id==='gemFactory').chances[4].expected,0);
   assert.equal(levelDetails(byId.get('cardFactory'),10).utility,'每 60 分鐘獲得卡片硬幣 × 20');
   assert.equal(factoryDailyProduction({coinFactory:1})[0].amount,120000000);
 });

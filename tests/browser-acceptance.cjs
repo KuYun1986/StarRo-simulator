@@ -2846,7 +2846,13 @@ const server=http.createServer((req,res)=>{
         assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*機率待確認/);
         await p.locator('#researchCatalog [data-research-id="cardCarving"]').click();
         await p.locator('#researchCurrent').selectOption('5');
-        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*王牌硬幣升級機率 5%/);
+        assert.match(await dailyFactories.filter({hasText:'卡片工廠'}).textContent(),/卡片硬幣 × 480.*王牌硬幣升級機率 5%.*期望額外 \+24/);
+        const carvingChances=p.getByRole('table',{name:'卡片雕刻工藝各級機率及期望值'});
+        assert.equal(await carvingChances.locator('tbody tr').count(),10);
+        assert.deepEqual(await carvingChances.locator('tbody tr').first().locator('td').allTextContents(),['Lv. 1','1%','4.8']);
+        const gemChances=p.getByRole('table',{name:'寶石加工各級機率及期望值'});
+        assert.deepEqual(await gemChances.locator('tbody tr').nth(4).locator('td').allTextContents(),['Lv. 5','0.1%','0.24']);
+        assert.deepEqual(await gemChances.locator('tbody tr').nth(5).locator('td').allTextContents(),['Lv. 6','待確認','待確認']);
         await p.locator('#researchResetCurrent').click();
         assert.equal(await dailyFactories.filter({hasText:'未啟用'}).count(),8);
         await p.locator('#researchCatalog [data-research-id="physical"]').click();

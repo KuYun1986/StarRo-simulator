@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
-  <link rel="stylesheet" href="research.css?v=factory-outputs">
+  <link rel="stylesheet" href="research.css?v=factory-expected">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
-  <script defer src="research-planner.js?v=factory-outputs"></script>
+  <script defer src="research-planner.js?v=factory-expected"></script>
   <script defer src="research-profile.js?v=combat-data"></script>
-  <script defer src="research-page.js?v=factory-outputs"></script>
+  <script defer src="research-page.js?v=factory-expected"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
@@ -172,6 +172,9 @@
           <thead><tr><th scope="col">工廠</th><th scope="col">目前等級</th><th scope="col">24 小時產量</th></tr></thead>
           <tbody id="researchFactoryOutput"></tbody>
         </table>
+        <h3>逐級中獎期望值</h3>
+        <p class="research-note">每取得一個寶石代幣或卡片硬幣就抽一次。成功會額外獲得一個獎品，期望值是長期平均。</p>
+        <div class="research-factory-chances" id="researchFactoryChances"></div>
       </section>
       </div>
     </div>
