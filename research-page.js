@@ -2,11 +2,32 @@
   'use strict';
 
   const {groups,items,byId,levelNumber,levelDetails,requirementsFor,plan} = StarroResearchPlanner;
+  const profile = StarroResearchProfile;
   const $ = id=>document.getElementById(id);
-  const storageKey = 'starro_research_plan';
   const format = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
+  const branches = [
+    ['. enhance .','physical . magic','strength agility vitality','intelligence dexterity luck','. all .',
+      'shortWeapon longWeapon powerMagic','critical accuracy healing','criticalDamage aspd delay','. cooldown .',
+      'pow sta wis','spl con crt','. traits .','specialCrit specialPhysical specialMagic'],
+    ['. productivity .','treasure . duration','. development .','experience weight refine','drop cart grade',
+      '. breakthrough .','idle poringFactory .','instance coinFactory pointFactory','productionBranch gameFactory gachaFactory',
+      'support refineFactory petFactory','pet cardFactory cardCarving','adventure gemFactory gemProcessing','. specialization .']
+  ];
+  const cells = new Map(branches.flatMap(rows=>rows.flatMap((row,index)=>
+    row.split(' ').map((id,column)=>[id,[index+1,column+1]]))));
+  const glyphs = {strength:'STR',agility:'AGI',vitality:'VIT',intelligence:'INT',dexterity:'DEX',luck:'LUK',
+    pow:'POW',sta:'STA',wis:'WIS',spl:'SPL',con:'CON',crt:'CRT',all:'ALL',aspd:'SPD',cooldown:'CD',critical:'CRI'};
+  let loadedDraft = null;
+  let invalidDraft = false;
   function load(){
-    try{return JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch{return {};}
+    try{
+      loadedDraft = localStorage.getItem(profile.draftKey);
+      return profile.parse(loadedDraft)||profile.parse(localStorage.getItem(profile.savedKey))||{};
+    }catch{
+      invalidDraft = loadedDraft!==null;
+      $('researchSaveStatus').textContent = '原科技資料無法讀取，原檔保留。可讀回已保存科技或匯入備份。';
+      try{return profile.parse(localStorage.getItem(profile.savedKey))||{};}catch{return {};}
+    }
   }
   const saved = load();
   const state = {
@@ -16,8 +37,43 @@
   let selected = byId.get(saved.selected) || byId.get('breakthrough');
   let result;
 
+  function snapshot(){
+    return {...state,selected:selected.id};
+  }
+
   function save(){
-    try{localStorage.setItem(storageKey,JSON.stringify({...state,selected:selected.id}));}catch{}
+    try{
+      if(invalidDraft || localStorage.getItem(profile.draftKey)!==loadedDraft){
+        $('researchSaveStatus').textContent = '本機科技原檔有變更。請先下載目前資料備份，再重新載入或還原。';
+        return false;
+      }
+      const raw = JSON.stringify(snapshot());
+      localStorage.setItem(profile.draftKey,raw);
+      loadedDraft = raw;
+      return true;
+    }catch{
+      $('researchSaveStatus').textContent = '本機科技無法儲存，可先下載備份。';
+      return false;
+    }
+  }
+
+  function savedProfile(){
+    return profile.parse(localStorage.getItem(profile.savedKey));
+  }
+
+  function renderSaveStatus(){
+    try{
+      const saved = savedProfile();
+      $('researchLoadProfile').disabled = !saved;
+      $('researchRestorePrevious').hidden = localStorage.getItem(profile.recoveryKey)===null;
+      if(!invalidDraft){
+        const date = saved && Number.isFinite(saved.savedAt) ? new Date(saved.savedAt).toLocaleString('zh-TW') : '';
+        $('researchSaveStatus').textContent = saved ? '已保存 '+profile.combat(saved).learned+' 項目前科技'+(date?' · '+date:'')
+          : '目前科技尚未保存為測傷用存檔。原有研究規劃會留在本機。';
+      }
+    }catch{
+      $('researchSaveStatus').textContent = '已有科技存檔無法讀取，原檔保留。';
+    }
   }
 
   function duration(minutes){
@@ -36,7 +92,9 @@
   function choose(item){
     selected = item;
     $('researchEditLevel').value = '1';
+    $('researchCombatLevel').value = Math.max(1,levelNumber(state.current[item.id],item.max));
     $('researchEditStatus').textContent = '';
+    $('researchCombatStatus').textContent = '';
     syncInspector();
     save();
     render();
@@ -45,26 +103,51 @@
   function renderCatalog(){
     const query = $('researchSearch').value.trim();
     const groupFilter = $('researchGroup').value;
+    let seen = 0;
     const sections = groups.filter(([id])=>!groupFilter || id===groupFilter).flatMap(([id,title])=>{
       const shown = items.filter(item=>item.group===id && item.name.includes(query));
       if(!shown.length)return [];
+      seen += shown.length;
       const section = document.createElement('section');
       const heading = document.createElement('h3');
       heading.textContent = title+'（'+shown.length+'）';
       const list = document.createElement('ul');
       for(const item of shown){
         const li = document.createElement('li');
+        if(!query && cells.has(item.id)){
+          const [row,column] = cells.get(item.id);
+          li.style.gridRow = row;
+          li.style.gridColumn = column;
+        }
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.researchId = item.id;
         button.setAttribute('aria-pressed',item===selected);
-        const progress = document.createElement('small');
         const current = levelNumber(state.current[item.id],item.max);
         const target = result.targets.get(item.id) ?? current;
-        progress.textContent = (target>current?current+' → '+target:'Lv. '+current)+
-          (result.ancestor.has(item.id)?' · 前置':'');
-        progress.classList.toggle('research-needed',result.ancestor.has(item.id));
-        button.append(document.createTextNode(item.name),progress);
+        const needed = result.ancestor.has(item.id);
+        const goal = (state.target[item.id]||0)>current || (item.id==='breakthrough' && state.withBreakthrough && target>current);
+        button.classList.toggle('research-needed',needed);
+        button.classList.toggle('research-target-node',goal);
+        button.setAttribute('aria-label',item.name+'，目前等級 '+current+
+          (target>current?'，目標等級 '+target:'')+(needed?'，必要前置':''));
+        button.title = button.getAttribute('aria-label');
+        const icon = document.createElement('span');
+        icon.className = 'research-node-glyph';
+        icon.setAttribute('aria-hidden','true');
+        icon.textContent = glyphs[item.id] || item.name.slice(0,1);
+        const name = document.createElement('span');
+        name.className = 'research-node-name';
+        name.textContent = item.name;
+        button.append(icon,name);
+        for(const [className,level,shown] of [['research-node-current',current,current>0],['research-node-target',target,target>current]]){
+          if(!shown)continue;
+          const badge = document.createElement('small');
+          badge.className = className;
+          badge.setAttribute('aria-hidden','true');
+          badge.textContent = level;
+          button.append(badge);
+        }
         li.append(button);
         list.append(li);
       }
@@ -72,6 +155,7 @@
       return [section];
     });
     $('researchCatalog').replaceChildren(...(sections.length?sections:[document.createTextNode('沒有符合的科技。')]));
+    $('researchTreeCount').textContent = seen+' 項';
   }
 
   function syncInspector(){
@@ -81,9 +165,10 @@
       if(selected.max===null)input.removeAttribute('max');
       else input.max = selected.max;
     }
-    const level = $('researchEditLevel');
-    if(selected.max===null)level.removeAttribute('max');
-    else level.max = selected.max;
+    for(const id of ['researchEditLevel','researchCombatLevel']){
+      if(selected.max===null)$(id).removeAttribute('max');
+      else $(id).max = selected.max;
+    }
     const options = items.filter(item=>item!==selected).map(item=>new Option(item.name,item.id));
     $('researchRequireItem').replaceChildren(...options);
     syncLevelEditor();
@@ -95,6 +180,37 @@
     $('researchEditSpeed').value = details.speed??'';
     $('researchEditMaterials').value = details.materials===null ? '' : details.materials.length
       ? details.materials.map(([name,count])=>name+' × '+count).join('、') : '無';
+  }
+
+  function renderCombatEditor(){
+    const level = Number($('researchCombatLevel').value)||1;
+    const {combat} = levelDetails(selected,level,state.notes);
+    $('researchCombatRank').textContent = selected.name+' Lv. '+level;
+    const list = $('researchCombatEffects');
+    list.className = 'research-combat-effects';
+    list.replaceChildren(...(combat||[]).map(([code,value])=>{
+      const [name,unit] = profile.stats.get(code);
+      const entry = document.createElement('span');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.dataset.removeCombat = code;
+      remove.setAttribute('aria-label','移除 '+name+unit);
+      remove.textContent = '×';
+      entry.append(document.createTextNode(name+' '+(value>0?'+':'')+format.format(value)+unit),remove);
+      return entry;
+    }));
+    if(!list.childElementCount)list.textContent = combat===null?'此等級的素質加成待確認。':'此等級已確認無素質加成。';
+  }
+
+  function saveCombat(combat){
+    const input = $('researchCombatLevel');
+    if(!input.validity.valid)return;
+    const level = Number(input.value);
+    const note = state.notes[selected.id] ||= {};
+    const levels = note.levels ||= {};
+    levels[level] = {...levels[level],combat};
+    if(save())$('researchCombatStatus').textContent = '已保存此等級的能力。按「保存目前科技」可更新測傷區。';
+    renderCombatEditor();
   }
 
   function renderInspector(){
@@ -169,6 +285,7 @@
     result = plan(state);
     renderCatalog();
     renderInspector();
+    renderCombatEditor();
     renderPlan();
   }
 
@@ -201,7 +318,8 @@
       const button = event.target.closest('button[data-research-id]');
       if(!button)return;
       choose(byId.get(button.dataset.researchId));
-      if(id==='researchCatalog' && matchMedia('(max-width: 760px)').matches)$('researchInspector').scrollIntoView({block:'start'});
+      if(id==='researchCatalog' && event.detail===0)$('researchCatalog').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+      if(id==='researchCatalog' && matchMedia('(max-width: 880px)').matches)$('researchInspector').scrollIntoView({block:'start'});
     });
   }
   $('researchPrerequisites').addEventListener('click',event=>{
@@ -257,9 +375,8 @@
     const speed = $('researchEditSpeed').value;
     const note = state.notes[selected.id] ||= {};
     const levels = note.levels ||= {};
-    levels[rank] = {minutes:hours===''?null:Number(hours)*60,speed:speed===''?null:Number(speed),materials};
-    $('researchEditStatus').textContent = '已儲存 Lv. '+rank+' 資料。';
-    save();
+    levels[rank] = {...levels[rank],minutes:hours===''?null:Number(hours)*60,speed:speed===''?null:Number(speed),materials};
+    if(save())$('researchEditStatus').textContent = '已儲存 Lv. '+rank+' 資料。';
     render();
   });
   $('researchRequireForm').addEventListener('submit',event=>{
@@ -276,6 +393,90 @@
   });
   $('researchConfirmNoRequirements').addEventListener('click',()=>saveRequirements([]));
 
+  $('researchCombatStat').replaceChildren(...[...profile.stats].map(([code,[name,unit]])=>new Option(name+unit,code)));
+  $('researchCombatLevel').value = Math.max(1,levelNumber(state.current[selected.id],selected.max));
+  $('researchCombatLevel').addEventListener('input',renderCombatEditor);
+  $('researchCombatForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const level = Number($('researchCombatLevel').value);
+    const entries = new Map(levelDetails(selected,level,state.notes).combat||[]);
+    entries.set($('researchCombatStat').value,Number($('researchCombatValue').value));
+    saveCombat([...entries]);
+    $('researchCombatValue').value = '';
+  });
+  $('researchCombatEffects').addEventListener('click',event=>{
+    const code = event.target.closest('[data-remove-combat]')?.dataset.removeCombat;
+    if(!code)return;
+    const level = Number($('researchCombatLevel').value);
+    const entries = levelDetails(selected,level,state.notes).combat.filter(([key])=>key!==code);
+    saveCombat(entries.length?entries:null);
+  });
+  $('researchConfirmNoStats').addEventListener('click',()=>saveCombat([]));
+
+  function restore(value){
+    const writes = new Map();
+    profile.addBundleWrites(localStorage,writes,value);
+    profile.applyWrites(localStorage,writes);
+    location.reload();
+  }
+
+  $('researchSaveProfile').addEventListener('click',()=>{
+    if(!save())return;
+    try{
+      const previous = savedProfile();
+      const next = {...snapshot(),savedAt:Date.now()};
+      if(previous && profile.combat(previous).learned && !profile.combat(next).learned &&
+          !confirm('要將目前的零等級保存為測傷用科技嗎？'))return;
+      const writes = new Map([[profile.savedKey,JSON.stringify(next)]]);
+      profile.addRecovery(localStorage,writes);
+      profile.applyWrites(localStorage,writes);
+      renderSaveStatus();
+    }catch(error){$('researchSaveStatus').textContent = error.message||'科技存檔失敗。';}
+  });
+  $('researchLoadProfile').addEventListener('click',()=>{
+    try{
+      const saved = savedProfile();
+      if(saved && confirm('以已保存的科技還原目前規劃？'))restore({version:1,draft:saved});
+    }catch(error){$('researchSaveStatus').textContent = error.message||'無法讀回科技存檔。';}
+  });
+  $('researchDownload').addEventListener('click',()=>{
+    let saved;
+    try{saved = savedProfile();}catch{}
+    const backup = {version:1,draft:snapshot(),...(saved?{saved}:{})};
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '繁星科技備份.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  $('researchImport').addEventListener('click',()=>$('researchImportFile').click());
+  $('researchImportFile').addEventListener('change',async event=>{
+    const file = event.target.files[0];
+    if(!file)return;
+    try{
+      if(file.size>8*1024*1024)throw new Error('科技備份檔案超過 8 MB。');
+      const data = JSON.parse(await file.text());
+      if(!profile.validateBundle(data))throw new Error('科技備份格式不符。');
+      if(confirm('要載入這份科技備份嗎？現有科技會另存為上一份。'))restore(data);
+    }catch(error){$('researchSaveStatus').textContent = error.message||'科技備份無法讀取。';}
+    finally{event.target.value = '';}
+  });
+  $('researchRestorePrevious').addEventListener('click',()=>{
+    try{
+      if(confirm('要還原上一次科技存檔嗎？目前的科技也會留作上一份。')){
+        profile.restorePrevious(localStorage);
+        location.reload();
+      }
+    }catch(error){$('researchSaveStatus').textContent = error.message||'無法還原上一份科技。';}
+  });
+  window.addEventListener('storage',event=>{
+    if(event.key===profile.draftKey && event.newValue!==loadedDraft){
+      $('researchSaveStatus').textContent = '另一個分頁已更新科技。若有未存變更，請先下載備份再重新整理。';
+    }else if(event.key===profile.savedKey || event.key===profile.recoveryKey)renderSaveStatus();
+  });
+
   syncInspector();
   render();
+  renderSaveStatus();
 })();

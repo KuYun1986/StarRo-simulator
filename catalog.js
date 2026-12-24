@@ -34,10 +34,16 @@ const imageHtml=(src,icon='🎁',loading='lazy')=>{
   const url=safeImage(src);
   return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
-const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',jroUsage:''};
+const state={tab:'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',usage:'',distance:''};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const collectionSimulation=window.StarroCollectionSimulation;
-const {normalizeSavedKey,keyOf,progressKey,loadSelection,jroCollectionUsage,jroUsageLabels}=collectionSimulation;
+const {normalizeSavedKey,keyOf,progressKey,loadSelection,collectionUsageTags,collectionUsageLabels}=collectionSimulation;
+const usageCache=new WeakMap();
+const distanceLabels={melee:'近距物理',ranged:'遠距物理'};
+function usageFor(item){
+  if(!usageCache.has(item))usageCache.set(item,collectionUsageTags(item));
+  return usageCache.get(item);
+}
 let selected=loadSelection();
 let cachedCollections;
 function catalog(){return window.StarroConfig?.get('features.catalog',{})||{}}
@@ -203,7 +209,7 @@ function equipmentDetailHtml(item){
   const online=window.StarroOnlineLookup?.render(item.name,info.itemId,ref||sourceSite)||'';
   const sources=registeredSources(item.name);
   return detailHeader(item.name,src,'equipment')+
-    (info.itemId ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">在傷害區選用這件裝備</a></p>' : '')+
+    (info.itemId ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">在測傷區選用這件裝備</a></p>' : '')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
     rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+twroItemDescription(info)+online+
@@ -257,10 +263,20 @@ function allItems(channel){
   cachedPrizes.set(channel,result);
   return result;
 }
+function matchesCollectionTab(item){
+  if(state.tab==='special')return ['特殊收藏','JRO收藏'].includes(item.group);
+  if(state.tab==='collection')return item.group==='普通收藏';
+  return true;
+}
+function editionUsageActive(){
+  return ['collection','special'].includes(state.tab);
+}
+function activeUsage(){
+  return state.usage==='physical' ? state.distance||'physical' : state.usage;
+}
 function collectionFilters(item){
-  if(state.tab==='special'&&!['特殊收藏','JRO收藏'].includes(item.group))return false;
-  if(state.tab==='special'&&state.jroUsage&&jroCollectionUsage(item)!==state.jroUsage)return false;
-  if(state.tab==='collection'&&item.group!=='普通收藏')return false;
+  if(!matchesCollectionTab(item))return false;
+  if(editionUsageActive()&&state.usage&&!usageFor(item).has(activeUsage()))return false;
   if(state.tab==='all'&&state.groups.length&&!state.groups.includes(item.group))return false;
   const chosen=selected.has(keyOf(item));
   if(state.progress==='saved'&&!chosen)return false;
@@ -428,7 +444,7 @@ function render(){
   const collections=allCollections(),allPools=pools(state.tab==='all'?'all':state.gachaChannel);
   const sim=renderSimulation();
   renderBulkScope(collections);
-  renderJroUsage(collections);
+  renderCollectionUsage(collections);
   renderRequiredSummary(collections);
   collectionCovers??=window.StarroReferenceLookup.buildCollectionCovers(collections,catalog());
   $('catalogTotal').textContent=collections.length.toLocaleString('zh-TW');
@@ -632,7 +648,8 @@ function exportCollectionExcel(){
 }
 function bulkScope(collections){
   if(!['all','collection','special'].includes(state.tab))return {active:false,items:[]};
-  const active=state.tab==='special'||(state.tab==='all'&&state.groups.length>0)||state.slots.length>0||Boolean(state.query.trim())||state.progress!=='all';
+  const active=state.tab==='special'||(editionUsageActive()&&Boolean(state.usage))||
+    (state.tab==='all'&&state.groups.length>0)||state.slots.length>0||Boolean(state.query.trim())||state.progress!=='all';
   return {active,items:active?collections.filter(collectionFilters):[]};
 }
 function renderBulkScope(collections){
@@ -646,29 +663,40 @@ function renderBulkScope(collections){
     ?'符合條件的收藏 '+scope.items.length.toLocaleString('zh-TW')+' 項；尚未勾選 '+remaining.toLocaleString('zh-TW')+' 項（含所有分頁）'
     :'請先選擇收藏分類、特殊收藏或其他篩選條件；不會直接全選全站。';
 }
-function jroUsageItems(collections,usage,includeCommon){
+function usageItems(collections,usage,includeCommon){
   return collections.filter(item=>{
-    const type=jroCollectionUsage(item);
-    return type===usage || (includeCommon && type==='common');
+    if(!matchesCollectionTab(item))return false;
+    const types=usageFor(item);
+    return types.has(usage) || (includeCommon && types.has('common'));
   });
 }
-function renderJroUsage(collections){
+function renderCollectionUsage(collections){
   const controls=$('catalogJroUsage');
-  controls.hidden=state.tab!=='special';
+  controls.hidden=!editionUsageActive();
   if(controls.hidden)return;
+  $('catalogCollectionUsageTitle').textContent=state.tab==='special'?'JRO 收藏用途':'普通收藏用途';
   const filter=$('catalogJroUsageFilter');
-  const includeCommon=$('catalogJroIncludeCommon').checked;
-  const missing=collections.filter(item=>['特殊收藏','JRO收藏'].includes(item.group)&&!jroCollectionUsage(item)).length;
-  for(const [usage,label] of Object.entries(jroUsageLabels)){
-    const total=jroUsageItems(collections,usage,false).length;
-    filter.querySelector('option[value="'+usage+'"]').textContent=label+'（'+total.toLocaleString('zh-TW')+'）';
-    const remaining=jroUsageItems(collections,usage,includeCommon).filter(item=>!selected.has(keyOf(item))).length;
-    const action=controls.querySelector('button[data-jro-pick="'+usage+'"]');
-    action.disabled=!remaining;
-    action.textContent='勾選全部'+label+'（'+remaining.toLocaleString('zh-TW')+'）';
+  const distance=$('catalogPhysicalDistance');
+  distance.parentElement.hidden=state.usage!=='physical';
+  distance.value=state.distance;
+  for(const [key,label] of Object.entries(distanceLabels)){
+    const count=usageItems(collections,key,false).length;
+    distance.querySelector('option[value="'+key+'"]').textContent=label+'（'+count.toLocaleString('zh-TW')+'）';
   }
-  filter.value=state.jroUsage;
-  $('catalogJroUsageHint').textContent='爆擊、雙系增傷，以及治癒、減傷、冷卻等輔助效果歸通用。各類一鍵勾選包含所有分頁。'+
+  const includeCommon=$('catalogJroIncludeCommon').checked;
+  const missing=collections.filter(item=>matchesCollectionTab(item)&&!usageFor(item).size).length;
+  for(const [usage,label] of Object.entries(collectionUsageLabels)){
+    const total=usageItems(collections,usage,false).length;
+    filter.querySelector('option[value="'+usage+'"]').textContent=label+'（'+total.toLocaleString('zh-TW')+'）';
+    const scope=usage==='physical'&&state.usage==='physical' ? activeUsage() : usage;
+    const withCommon=includeCommon&&['physical','magic'].includes(usage);
+    const remaining=usageItems(collections,scope,withCommon).filter(item=>!selected.has(keyOf(item))).length;
+    const action=controls.querySelector('button[data-usage-pick="'+usage+'"]');
+    action.disabled=!remaining;
+    action.textContent='勾選全部'+(distanceLabels[scope]||label)+'（'+remaining.toLocaleString('zh-TW')+'）';
+  }
+  filter.value=state.usage;
+  $('catalogJroUsageHint').textContent='冷卻依技能冷卻縮短分類，物理共用加成列入近距與遠距。複合效果可同時出現在多類。'+
     (missing?'另有 '+missing.toLocaleString('zh-TW')+' 項效果待補。':'');
 }
 function saveBulkSelection(next,message){
@@ -680,12 +708,13 @@ function saveBulkSelection(next,message){
   selected=next;state.page=1;render();
   $('simBulkStatus').textContent=message+' 雲端存檔保留，需手動儲存才會覆蓋。';
 }
-function selectJroUsage(usage){
-  if(state.tab!=='special'||!Object.hasOwn(jroUsageLabels,usage))return;
-  const includeCommon=$('catalogJroIncludeCommon').checked;
-  const keys=jroUsageItems(allCollections(),usage,includeCommon).map(keyOf).filter(key=>!selected.has(key));
+function selectCollectionUsage(usage){
+  if(!editionUsageActive()||!Object.hasOwn(collectionUsageLabels,usage))return;
+  const scope=usage==='physical'&&state.usage==='physical' ? activeUsage() : usage;
+  const includeCommon=$('catalogJroIncludeCommon').checked&&['physical','magic'].includes(usage);
+  const keys=usageItems(allCollections(),scope,includeCommon).map(keyOf).filter(key=>!selected.has(key));
   if(!keys.length)return;
-  const description=jroUsageLabels[usage]+(includeCommon&&usage!=='common'?'與通用':'');
+  const description=(distanceLabels[scope]||collectionUsageLabels[usage])+(includeCommon?'與通用':'');
   saveBulkSelection(new Set([...selected,...keys]),'已勾選 '+keys.length.toLocaleString('zh-TW')+' 項'+description+'收藏。');
 }
 function bulkSelect(all,filteredClear=false){
@@ -937,11 +966,12 @@ function init(){
   $('simSelectAll').onclick=()=>bulkSelect(true);
   $('simClearFiltered').onclick=()=>bulkSelect(false,true);
   $('simClearAll').onclick=()=>bulkSelect(false);
-  $('catalogJroUsageFilter').onchange=event=>{state.jroUsage=event.target.value;state.page=1;render();};
-  $('catalogJroIncludeCommon').onchange=()=>renderJroUsage(allCollections());
+  $('catalogJroUsageFilter').onchange=event=>{state.usage=event.target.value;state.page=1;render();};
+  $('catalogPhysicalDistance').onchange=event=>{state.distance=event.target.value;state.page=1;render();};
+  $('catalogJroIncludeCommon').onchange=()=>renderCollectionUsage(allCollections());
   $('catalogJroUsage').addEventListener('click',event=>{
-    const action=event.target.closest('button[data-jro-pick]');
-    if(action)selectJroUsage(action.dataset.jroPick);
+    const action=event.target.closest('button[data-usage-pick]');
+    if(action)selectCollectionUsage(action.dataset.usagePick);
   });
   $('simLocalSave').onclick=()=>{try{saveLocalProgress();}catch(e){$('simSaveStatus').textContent='本機保存失敗，請檢查瀏覽器儲存權限。';}};
   $('simExportExcel').onclick=()=>{try{exportCollectionExcel();}catch(e){$('simSaveStatus').textContent='Excel 匯出失敗：'+e.message;}};
@@ -1045,7 +1075,7 @@ function init(){
   $('catalogPrev').onclick=()=>{state.page--;render();window.scrollTo({top:250,behavior:'smooth'})};
   $('catalogNext').onclick=()=>{state.page++;render();window.scrollTo({top:250,behavior:'smooth'})};
   $('catalogReset').onclick=()=>{
-    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],series:'',page:1,jroUsage:''});
+    Object.assign(state,{query:'',groups:[],progress:'all',gachaRanks:[],slots:[],series:'',page:1,usage:'',distance:''});
     ['catalogSearch'].forEach(id=>$(id).value='');
     ['catalogProgress'].forEach(id=>$(id).value='all');
     document.querySelectorAll('#catalogSlots input,#catalogGroups input,#catalogRankOptions input').forEach(x=>x.checked=false);

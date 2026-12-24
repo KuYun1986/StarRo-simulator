@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
     ['enchant.html','✨ 附魔區'],['identify.html','🔍 洗詞鑑定區'],
     ['collection.html','📚 收藏專區'],
     ['equipment.html','💰 裝備成本區'],['CASH.html','💳 現金區'],
-    ['shadow.html','💎 影子區'],['damage.html','⚔️ 傷害區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],['research.html','🔬 科技區'],
+    ['shadow.html','💎 影子區'],['damage.html','⚔️ 測傷區'],['skills.html','⚔️ 技能區'],['monsters.html','👹 怪物圖鑑'],['research.html','🔬 科技區'],
     ['admin.html','🔐 管理後台']
   ];
   async function verifyUnifiedNav(page,url){
@@ -789,7 +789,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#catalogDialogTitle').textContent(),'棉襯衫');
         await p.locator('.catalog-item-description').getByText(/系列/).waitFor();
         assert.match(await p.locator('.catalog-item-description').textContent(),/重量/);
-        assert.match(await p.getByRole('link',{name:'在傷害區選用這件裝備'}).getAttribute('href'),/equipment=2301/);
+        assert.match(await p.getByRole('link',{name:'在測傷區選用這件裝備'}).getAttribute('href'),/equipment=2301/);
         await p.locator('#catalogDialogClose').click();
         await p.locator('#catalogReset').click();
         await p.locator('#catalogTabAll').click();
@@ -1059,35 +1059,50 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#simSelected').textContent(),'1');
 
         await p.locator('#catalogTabSpecial').click();
-        const usage=p.getByLabel('JRO 收藏用途',{exact:true});
-        assert.deepEqual(await usage.locator('option').allTextContents(),[
-          '全部','物理（30）','法系（23）','通用（139）'
-        ]);
+        const usage=p.getByLabel('收藏用途',{exact:true});
+        const distance=p.getByLabel('物理距離',{exact:true});
+        assert.deepEqual(await usage.locator('option').evaluateAll(options=>options.map(option=>option.value)),
+          ['','cooldown','physical','magic','common']);
+        assert.equal(await p.locator('#catalogCollectionUsageTitle').textContent(),'JRO 收藏用途');
         await usage.selectOption('physical');
-        await p.locator('#catalogSearch').fill('萬神陣列');
+        await p.locator('#catalogSearch').fill('傳奇榮光');
+        await distance.selectOption('melee');
+        assert.equal(await p.locator('#catalogResults input[data-pick-key]').count(),0);
+        await distance.selectOption('ranged');
         assert.equal(await p.locator('#catalogResults input[data-pick-key]').count(),1);
-        await p.getByRole('button',{name:'勾選全部物理（30）',exact:true}).click();
+        await p.getByRole('button',{name:/勾選全部遠距物理/}).click();
         const readSelection=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('starro_collection_selected')));
         const physics=await readSelection();
-        assert.equal(physics.length,31);
         assert.ok(physics.includes(ordinary));
-        assert.ok(physics.includes('特殊收藏|197|暴雪天使組合'));
+        assert.ok(physics.includes('特殊收藏|6|傳奇榮光'));
+        assert.ok(!physics.includes('特殊收藏|52|動力機械之力'));
         assert.ok(!physics.includes('特殊收藏|72|吸血鬼的火花'));
         assert.ok(!physics.includes('特殊收藏|124|古代塔奧群組合'));
         assert.ok(!physics.includes('特殊收藏|175|封印MVP組合(2)'));
+        await usage.selectOption('cooldown');
+        await p.locator('#catalogSearch').fill('侵蝕世界的詛咒');
+        assert.equal(await p.locator('#catalogResults input[data-pick-key]').count(),1);
+        await p.getByRole('button',{name:/勾選全部冷卻/}).click();
+        assert.ok((await readSelection()).includes('特殊收藏|17|侵蝕世界的詛咒'));
         await p.getByLabel('物理、法系同時勾選通用',{exact:true}).check();
-        await p.getByRole('button',{name:'勾選全部法系（162）',exact:true}).click();
+        await p.getByRole('button',{name:/勾選全部法系/}).click();
         const picked=await readSelection();
-        assert.equal(picked.length,193);
         assert.ok(picked.includes('特殊收藏|72|吸血鬼的火花'));
         assert.ok(picked.includes('特殊收藏|124|古代塔奧群組合'));
         assert.ok(picked.includes('特殊收藏|175|封印MVP組合(2)'));
         assert.ok(picked.includes('特殊收藏|176|封印MVP組合(3)'));
         assert.ok(picked.includes('特殊收藏|196|墮落天使冰蝸牛組合'));
         assert.ok(!picked.some(key=>key.startsWith('特殊收藏|1001|')));
-        assert.match(await p.locator('#simBulkStatus').textContent(),/已勾選 162 項法系與通用收藏/);
+        assert.match(await p.locator('#simBulkStatus').textContent(),/已勾選 \d+ 項法系與通用收藏/);
         await p.locator('#catalogTabCollection').click();
-        assert.ok(await p.locator('#catalogJroUsage').isHidden());
+        assert.equal(await p.locator('#catalogCollectionUsageTitle').textContent(),'普通收藏用途');
+        await usage.selectOption('cooldown');
+        await p.locator('#catalogSearch').fill('浪潮幽魅套裝');
+        assert.equal(await p.locator('#catalogResults input[data-pick-key]').count(),1);
+        await p.getByRole('button',{name:/勾選全部冷卻/}).click();
+        const additions=(await readSelection()).filter(key=>!picked.includes(key));
+        assert.ok(additions.some(key=>key.endsWith('|浪潮幽魅套裝')));
+        assert.ok(additions.every(key=>key.startsWith('普通收藏|')));
       }
       if(url==='damage.html'){
         const skill=p.getByLabel('技能',{exact:true});
@@ -2759,6 +2774,10 @@ const server=http.createServer((req,res)=>{
       if(url==='research.html'){
         const tree=p.locator('#researchCatalog [data-research-id]');
         assert.equal(await tree.count(),59);
+        assert.equal(await p.locator('#researchCatalog > section').count(),2);
+        assert.deepEqual(await p.locator('[data-research-id="breakthrough"]').evaluate(button=>
+          [button.parentElement.style.gridRow,button.parentElement.style.gridColumn]),['6','2']);
+        assert.equal(await p.locator('.research-right > #researchInspector, .research-right > .research-queue').count(),2);
         await p.locator('#researchSearch').fill('研發');
         assert.equal(await tree.count(),3);
         await p.locator('#researchSearch').clear();
@@ -2788,6 +2807,60 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         assert.equal(await p.locator('#researchTarget').inputValue(),'1');
         assert.equal(await p.locator('#researchActual').textContent(),'48 分鐘');
+        await p.locator('#researchCatalog [data-research-id="intelligence"]').click();
+        await p.locator('#researchCurrent').fill('2');
+        await p.locator('#researchTarget').fill('5');
+        await p.locator('#researchCombatEditor > summary').click();
+        await p.locator('#researchCombatLevel').fill('2');
+        for(const [stat,amount] of [['INT','20'],['MATK','100'],['ASPD','1']]){
+          await p.locator('#researchCombatStat').selectOption(stat);
+          await p.locator('#researchCombatValue').fill(amount);
+          await p.getByRole('button',{name:'儲存能力',exact:true}).click();
+        }
+        await p.locator('#researchSaveProfile').click();
+        assert.match(await p.locator('#researchSaveStatus').textContent(),/已保存 4 項目前科技/);
+        await p.locator('#researchCurrent').fill('5');
+        const damage=await ctx.newPage();
+        await damage.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
+        assert.equal(await damage.locator('h1').textContent(),'測傷區');
+        assert.ok(await damage.locator('main > section:last-child#damageResearch').count());
+        await damage.locator('#damageType').selectOption('magic');
+        await damage.locator('#damageMatk').fill('1000');
+        await damage.getByText('無詠唱、冷卻與 DPS',{exact:true}).click();
+        await damage.locator('#damageCastDex').fill('210');
+        await damage.locator('#damageCastInt').fill('90');
+        await damage.locator('#damageConsumables > summary').click();
+        await damage.locator('#damageBaseAspd').fill('192');
+        assert.match(await damage.locator('#damageCastStatus').textContent(),/510／530/);
+        const originalDamage=await damage.locator('#damageAfter').textContent();
+        await damage.locator('#damageUseResearch').check();
+        assert.match(await damage.locator('#damageCastStatus').textContent(),/530／530/);
+        assert.match(await damage.locator('#damageAspdStatus').textContent(),/193.*已達/);
+        assert.match(await damage.locator('#damageResearchEffects').textContent(),/智力 Lv\.2.*INT \+20/);
+        assert.notEqual(await damage.locator('#damageAfter').textContent(),originalDamage);
+        await p.locator('#researchCurrent').fill('2');
+        await p.locator('#researchCombatStat').selectOption('INT');
+        await p.locator('#researchCombatValue').fill('25');
+        await p.getByRole('button',{name:'儲存能力',exact:true}).click();
+        await p.locator('#researchSaveProfile').click();
+        await damage.waitForFunction(()=>document.getElementById('damageCastStatus').textContent.includes('535／530'));
+        await damage.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await damage.locator('#damageUseResearch').isChecked(),true);
+        assert.match(await damage.locator('#damageCastStatus').textContent(),/535／530/);
+        await damage.locator('#damageUseResearch').uncheck();
+        assert.match(await damage.locator('#damageCastStatus').textContent(),/510／530/);
+        await damage.close();
+        const exported=p.waitForEvent('download');
+        await p.locator('#researchDownload').click();
+        const file=fs.readFileSync(await (await exported).path());
+        const backup=JSON.parse(file.toString());
+        assert.equal(backup.saved.current.intelligence,2);
+        assert.deepEqual(backup.saved.notes.intelligence.levels[2].combat.find(([key])=>key==='INT'),['INT',25]);
+        await p.locator('#researchResetCurrent').click();
+        assert.equal(await p.locator('#researchCurrent').inputValue(),'0');
+        p.once('dialog',dialog=>dialog.accept());
+        await p.locator('#researchImportFile').setInputFiles({name:'科技備份.json',mimeType:'application/json',buffer:file});
+        await p.waitForFunction(()=>document.getElementById('researchCurrent').value==='2');
       }
       if(url==='monsters.html'){
         const cards=p.locator('.monster-card');

@@ -43,7 +43,8 @@ const StarroResearchPlanner = (() => {
     return {
       minutes:nonnegative(change.minutes) ?? item.times[level-1] ?? null,
       materials:Array.isArray(change.materials) ? change.materials : item.id==='breakthrough' ? [] : null,
-      speed:nonnegative(change.speed)
+      speed:nonnegative(change.speed),
+      combat:Array.isArray(change.combat) ? change.combat : null
     };
   }
 

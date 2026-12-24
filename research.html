@@ -10,40 +10,42 @@
   <link rel="stylesheet" href="starro-soft-backgrounds.css?v=20261125-soft1">
   <link rel="stylesheet" href="starro-global-navigation.css?v=20261223-damage">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
-  <link rel="stylesheet" href="research.css?v=2">
-  <script defer src="starro-global-navigation.js?v=20261224-research"></script>
-  <script defer src="research-planner.js?v=1"></script>
-  <script defer src="research-page.js?v=1"></script>
+  <link rel="stylesheet" href="research.css?v=tree-stats">
+  <script defer src="starro-global-navigation.js?v=test-damage"></script>
+  <script defer src="research-planner.js?v=stats"></script>
+  <script defer src="research-profile.js?v=1"></script>
+  <script defer src="research-page.js?v=tree-stats"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
 </head>
 <body>
   <main class="wrap research-page">
     <h1>科技區</h1>
     <nav class="starro-navigation starro-global-nav" data-starro-unified-nav aria-label="全站分區導覽">
-      <a href="index.html">🏠 主頁</a><a href="skills.html">⚔️ 技能區</a><a href="damage.html">⚔️ 傷害區</a>
+      <a href="index.html">🏠 主頁</a>
+      <a href="game.html">🎮 遊戲區</a>
+      <a href="enchant.html">✨ 附魔區</a>
+      <a href="identify.html">🔍 洗詞鑑定區</a>
+      <a href="collection.html">📚 收藏專區</a>
+      <a href="equipment.html">💰 裝備成本區</a>
+      <a href="CASH.html">💳 現金區</a>
+      <a href="shadow.html">💎 影子區</a>
+      <a href="damage.html">⚔️ 測傷區</a>
+      <a href="skills.html">⚔️ 技能區</a>
+      <a href="monsters.html">👹 怪物圖鑑</a>
       <a href="research.html" aria-current="page">🔬 科技區</a>
+      <a href="admin.html">🔐 管理後台</a>
     </nav>
-    <section class="card research-overview" aria-labelledby="researchOverviewTitle">
-      <div class="research-toolbar">
-        <h2 id="researchOverviewTitle">研究計畫</h2>
-        <button type="button" id="researchResetCurrent">目前等級全部歸零</button>
-        <button type="button" id="researchClearTargets">清除所有目標</button>
-      </div>
-      <div class="research-totals" aria-live="polite">
-        <div><span>說明時間</span><strong id="researchNominal">0 分鐘</strong></div>
-        <div><span>預估研究時間</span><strong id="researchActual">0 分鐘</strong></div>
-        <div><span>升級次數</span><strong id="researchTotalSteps">0</strong></div>
-      </div>
-      <div class="research-options">
-        <label for="researchInitialSpeed">起始研發速度加成（%）</label>
-        <input type="number" min="0" step="any" id="researchInitialSpeed" value="0">
-        <label><input type="checkbox" id="researchAutoBreakthrough"> 同時規劃研發突破 Lv.5</label>
-      </div>
-      <p id="researchPlanStatus" role="status">選擇科技並設定目標等級。</p>
-    </section>
     <div class="research-workspace">
       <section class="card research-catalog" aria-labelledby="researchCatalogTitle">
-        <h2 id="researchCatalogTitle">科技樹</h2>
+        <header class="research-card-header">
+          <h2 id="researchCatalogTitle">科技樹</h2>
+          <span id="researchTreeCount"></span>
+        </header>
+        <div class="research-toolbar research-tree-controls">
+          <button type="button" id="researchResetCurrent">目前等級全部歸零</button>
+          <button type="button" id="researchClearTargets">清除所有目標</button>
+          <label><input type="checkbox" id="researchAutoBreakthrough"> 同時規劃研發突破 Lv.5</label>
+        </div>
         <div class="research-toolbar">
           <label for="researchSearch">搜尋科技</label>
           <input type="search" id="researchSearch" autocomplete="off">
@@ -51,69 +53,118 @@
           <select id="researchGroup"><option value="">全部</option><option value="combat">戰鬥科技</option><option value="production">生產與探索</option></select>
         </div>
         <div id="researchCatalog"></div>
-      </section>
-      <section class="card research-inspector" id="researchInspector" aria-labelledby="researchName">
-        <p class="research-category" id="researchCategory"></p>
-        <h2 id="researchName">研發突破</h2>
-        <div class="research-level-controls">
-          <div>
-            <label for="researchCurrent">目前等級</label>
-            <div>
-              <button type="button" data-research-level="current" data-step="-1" aria-label="目前等級減一">−</button>
-              <input type="number" min="0" step="1" id="researchCurrent" value="0">
-              <button type="button" data-research-level="current" data-step="1" aria-label="目前等級加一">＋</button>
-            </div>
-          </div>
-          <div>
-            <label for="researchTarget">目標等級</label>
-            <div>
-              <button type="button" data-research-level="target" data-step="-1" aria-label="目標等級減一">−</button>
-              <input type="number" min="0" step="1" id="researchTarget" value="0">
-              <button type="button" data-research-level="target" data-step="1" aria-label="目標等級加一">＋</button>
-            </div>
-          </div>
+        <div class="research-legend" aria-label="科技格標記">
+          <span class="research-legend-target">目標</span><span class="research-legend-required">必要前置</span>
+          <span class="research-legend-current">目前等級</span>
         </div>
-        <p id="researchLevelNote"></p>
-        <h3>習得條件</h3>
-        <div id="researchPrerequisites"></div>
-        <div class="research-table-scroll">
+      </section>
+      <div class="research-right">
+        <section class="card research-inspector" id="researchInspector" aria-labelledby="researchName">
+          <div class="research-card-header research-settings-header">
+            <strong>科技設定</strong>
+            <a href="#researchCatalogTitle">回科技樹</a>
+          </div>
+          <p class="research-category" id="researchCategory"></p>
+          <h2 id="researchName">研發突破</h2>
+          <div class="research-level-controls">
+            <div>
+              <label for="researchCurrent">目前等級</label>
+              <div>
+                <button type="button" data-research-level="current" data-step="-1" aria-label="目前等級減一">−</button>
+                <input type="number" min="0" step="1" id="researchCurrent" value="0">
+                <button type="button" data-research-level="current" data-step="1" aria-label="目前等級加一">＋</button>
+              </div>
+            </div>
+            <div>
+              <label for="researchTarget">目標等級</label>
+              <div>
+                <button type="button" data-research-level="target" data-step="-1" aria-label="目標等級減一">−</button>
+                <input type="number" min="0" step="1" id="researchTarget" value="0">
+                <button type="button" data-research-level="target" data-step="1" aria-label="目標等級加一">＋</button>
+              </div>
+            </div>
+          </div>
+          <p id="researchLevelNote"></p>
+          <h3>習得條件</h3>
+          <div id="researchPrerequisites"></div>
+          <div class="research-table-scroll">
+            <table>
+              <caption>等級資料</caption>
+              <thead><tr><th scope="col">等級</th><th scope="col">說明時間</th><th scope="col">速度增加</th><th scope="col">材料</th></tr></thead>
+              <tbody id="researchLevels"></tbody>
+            </table>
+          </div>
+          <details id="researchEditor">
+            <summary>補充時間、材料與前置</summary>
+            <form id="researchLevelForm" class="research-editor-form">
+              <label>等級<input type="number" min="1" step="1" id="researchEditLevel" value="1" required></label>
+              <label>時間（小時）<input type="number" min="0" step="any" id="researchEditHours"></label>
+              <label>速度增加（%）<input type="number" min="0" step="any" id="researchEditSpeed"></label>
+              <label>材料<input type="text" id="researchEditMaterials" placeholder="材料 × 2、其他材料 × 3" maxlength="240"></label>
+              <button type="submit">儲存這級資料</button>
+            </form>
+            <p class="research-note">材料填「無」表示已確認無需材料。空白表示待確認。</p>
+            <form id="researchRequireForm" class="research-editor-form">
+              <label>前置科技<select id="researchRequireItem" required></select></label>
+              <label>所需等級<input type="number" min="1" step="1" id="researchRequireLevel" value="1" required></label>
+              <button type="submit">加入前置</button>
+              <button type="button" id="researchConfirmNoRequirements">確認無前置</button>
+            </form>
+            <p id="researchEditStatus" role="status"></p>
+          </details>
+          <details id="researchCombatEditor">
+            <summary>補充科技素質</summary>
+            <p class="research-note">填入該等級的總加成。詠唱、延遲與冷卻縮短請填負值。</p>
+            <p class="research-note" id="researchCombatRank"></p>
+            <div id="researchCombatEffects"></div>
+            <form class="research-editor-form" id="researchCombatForm">
+              <label>素質等級<input id="researchCombatLevel" type="number" min="1" step="1" value="1" required></label>
+              <label>能力<select id="researchCombatStat" required></select></label>
+              <label>加成<input id="researchCombatValue" type="number" step="any" required></label>
+              <button type="submit">儲存能力</button>
+              <button type="button" id="researchConfirmNoStats">確認無素質加成</button>
+            </form>
+            <p class="research-note" id="researchCombatStatus" role="status"></p>
+          </details>
+        </section>
+      <section class="card research-overview research-queue" aria-labelledby="researchOverviewTitle">
+        <header class="research-card-header"><h2 id="researchOverviewTitle">計算結果</h2></header>
+        <div class="research-totals" aria-live="polite">
+          <div><span>預估研究時間</span><strong id="researchActual">0 分鐘</strong></div>
+          <div><span>說明時間</span><strong id="researchNominal">0 分鐘</strong></div>
+          <div><span>升級次數</span><strong id="researchTotalSteps">0</strong></div>
+        </div>
+        <div class="research-options">
+          <label for="researchInitialSpeed">起始研發速度加成（%）</label>
+          <input type="number" min="0" step="any" id="researchInitialSpeed" value="0">
+        </div>
+        <p id="researchPlanStatus" role="status">選擇科技並設定目標等級。</p>
+        <h3>研究順序與材料</h3>
+        <p class="research-note">先排會增加研發速度的科技及其前置。完成升級後，速度加成才用於後續研究。</p>
+        <ul id="researchMaterials"></ul>
+        <div class="research-table-scroll research-queue-scroll">
           <table>
-            <caption>等級資料</caption>
-            <thead><tr><th scope="col">等級</th><th scope="col">說明時間</th><th scope="col">速度增加</th><th scope="col">材料</th></tr></thead>
-            <tbody id="researchLevels"></tbody>
+            <thead><tr><th scope="col">順序</th><th scope="col">科技</th><th scope="col">升到</th><th scope="col">預估耗時</th><th scope="col">研發速度</th><th scope="col">累計</th></tr></thead>
+            <tbody id="researchQueue"></tbody>
           </table>
         </div>
-        <details id="researchEditor">
-          <summary>補充時間、材料與前置</summary>
-          <form id="researchLevelForm" class="research-editor-form">
-            <label>等級<input type="number" min="1" step="1" id="researchEditLevel" value="1" required></label>
-            <label>時間（小時）<input type="number" min="0" step="any" id="researchEditHours"></label>
-            <label>速度增加（%）<input type="number" min="0" step="any" id="researchEditSpeed"></label>
-            <label>材料<input type="text" id="researchEditMaterials" placeholder="材料 × 2、其他材料 × 3" maxlength="240"></label>
-            <button type="submit">儲存這級資料</button>
-          </form>
-          <p class="research-note">材料填「無」表示已確認無需材料。空白表示待確認。</p>
-          <form id="researchRequireForm" class="research-editor-form">
-            <label>前置科技<select id="researchRequireItem" required></select></label>
-            <label>所需等級<input type="number" min="1" step="1" id="researchRequireLevel" value="1" required></label>
-            <button type="submit">加入前置</button>
-            <button type="button" id="researchConfirmNoRequirements">確認無前置</button>
-          </form>
-          <p id="researchEditStatus" role="status"></p>
-        </details>
+        <p class="research-note">研究時間依畫面已核對的資料和自填數值計算。預估耗時以說明時間除以 1 ＋ 研發速度加成。</p>
       </section>
-    </div>
-    <section class="card research-queue" aria-labelledby="researchQueueTitle">
-      <h2 id="researchQueueTitle">研究順序與材料</h2>
-      <p class="research-note">先排會增加研發速度的科技及其前置。完成升級後，速度加成才用於後續研究。</p>
-      <ul id="researchMaterials"></ul>
-      <div class="research-table-scroll research-queue-scroll">
-        <table>
-          <thead><tr><th scope="col">順序</th><th scope="col">科技</th><th scope="col">升到</th><th scope="col">預估耗時</th><th scope="col">研發速度</th><th scope="col">累計</th></tr></thead>
-          <tbody id="researchQueue"></tbody>
-        </table>
       </div>
-      <p class="research-note">研究時間依畫面已核對的資料和自填數值計算。預估耗時以說明時間除以 1 ＋ 研發速度加成。</p>
+    </div>
+    <section class="card research-saves" aria-labelledby="researchSaveTitle">
+      <h2 id="researchSaveTitle">科技存檔</h2>
+      <div class="research-toolbar" aria-label="科技存檔">
+        <button type="button" id="researchSaveProfile">保存目前科技</button>
+        <button type="button" id="researchLoadProfile" disabled>讀回已保存科技</button>
+        <button type="button" id="researchDownload">下載科技備份</button>
+        <button type="button" id="researchImport">匯入科技備份</button>
+        <input type="file" id="researchImportFile" accept=".json,application/json" hidden>
+        <button type="button" id="researchRestorePrevious" hidden>還原上次科技存檔</button>
+      </div>
+      <p id="researchSaveStatus" role="status"></p>
+      <p class="research-note">測傷區使用已保存的目前等級。需要跨裝置時，可從測傷區將科技隨配裝一起備份到 Google 雲端。</p>
+      <a href="damage.html#damageResearch">前往測傷區的科技套用</a>
     </section>
   </main>
 </body>

@@ -95,6 +95,18 @@ test('damage uses the configured Google callback and returns to the damage area 
  assert.equal(sessionData.size,0);
 });
 
+test('damage save preserves cloud research when only a local draft exists',async()=>{
+ const saved={current:{intelligence:3},target:{},notes:{}};
+ const draft={current:{intelligence:2},target:{intelligence:5},notes:{}};
+ const h=mock({isDamage:true,profile:{...PROFILE,research:{version:1,draft}},local:[A],
+  remote:{selected:[B],damage_profile:{...PROFILE,research:{version:1,saved}}}});
+ await h.settle();
+ await h.click('collectionCloudSave');
+ assert.deepEqual(JSON.parse(JSON.stringify(h.remote().damage_profile.research)),{version:1,draft,saved});
+ await h.click('collectionCloudLoad');await h.settle();
+ assert.deepEqual(JSON.parse(JSON.stringify(h.applied().profile.research)),{version:1,draft,saved});
+});
+
 test('a collection-only save preserves the existing damage profile',async()=>{
  const h=mock({local:[A],remote:{selected:[B],damage_profile:PROFILE}});
  await h.settle();
@@ -124,8 +136,8 @@ test('logged-out edits remain on device',async()=>{
  assert.equal(h.writes(),0);
  assert.deepEqual(JSON.parse(h.storage.get('starro_collection_selected')),[A]);
 });
-test('thirteen pages include the same twelve valid section routes',()=>{
- const routes=['index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','damage.html','skills.html','monsters.html','admin.html'];
+test('all pages include the same thirteen valid section routes',()=>{
+ const routes=['index.html','game.html','enchant.html','identify.html','collection.html','equipment.html','CASH.html','shadow.html','damage.html','skills.html','monsters.html','research.html','admin.html'];
  const files=[...routes,'catalog.html'];
  for(const name of files){
   const html=fs.readFileSync(path.join(root,name),'utf8');
