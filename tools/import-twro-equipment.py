@@ -46,7 +46,7 @@ def classify(name, series, position, unidentified):
     return [ARMOR[unidentified]] if not series and unidentified in ARMOR else []
 
 
-def records(source):
+def item_records(source):
     for item_id, body in ITEM.findall(source):
         name = re.search(r'^\s*identifiedDisplayName = "([^"\n]+)"', body, re.M)
         description = re.search(r'^\s*identifiedDescriptionName = \{([\s\S]*?)\},', body, re.M)
@@ -59,8 +59,6 @@ def records(source):
         series = field(lines, ('系列', '類型', '種類'))
         position = field(lines, ('位置',))
         slots = classify(name[1], series, position, unidentified[1] if unidentified else '')
-        if not slots:
-            continue
         socket_count = re.search(r'^\s*slotCount = (\d+)', body, re.M)
         sockets = int(socket_count[1]) if socket_count else 0
         costume = series.startswith('服飾') or re.search(r'^\s*costume = true', body, re.M) is not None
@@ -68,6 +66,10 @@ def records(source):
         if sockets and not re.search(r'\[\d+\]$', title):
             title += f' [{sockets}]'
         yield item_id, [title, slots, sockets, costume], '\n'.join(lines).strip()
+
+
+def records(source):
+    return (record for record in item_records(source) if record[1][1])
 
 
 def write_json(path, value):

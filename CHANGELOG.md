@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-25｜繁星圖鑑分區與查詢
+
+- 擴充道具、裝備、卡片與職業技能圖鑑，提供圖示／列表、文字檢索、部位和效果篩選。技能樹可檢查前置並保存本機試配。台服匯入可用 `tools/import-twro-atlas.py` 以固定版本重建。 [資料來源](https://github.com/z2911902/ROItemSearchApp/tree/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data) · [職業 ID](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/common/mmo.hpp)
+
 ## 2026-12-25｜直接抄遊戲面板測傷
 
 - 公式選單集中在測傷結果旁，面板 P.ATK、S.MATK、C.RATE 可直接填遊戲總值。六段沿用已填好的遊戲 ATK／MATK 面板，並提供單獨的額外增減傷欄。後段未填時支援既有的六段拆項。

@@ -1,0 +1,241 @@
+/* The atlas uses the site's field-guide palette with a compact facet column. */
+[data-equipment-atlas] {
+  --atlas-ink: #243c36;
+  --atlas-muted: #506660;
+  --atlas-line: #cedbd3;
+  --atlas-accent: #245748;
+  --atlas-selected: #deede3;
+}
+[data-equipment-atlas] [hidden] { display: none !important; }
+[data-equipment-atlas] .catalog-hero {
+  background: linear-gradient(113deg, #dfece5, #f5f0e4 75%);
+  border-radius: 18px;
+  padding: 24px clamp(20px, 4vw, 44px);
+}
+.atlas-sections {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+.atlas-sections button, .atlas-search button, .atlas-facets button, .atlas-views button,
+.atlas-job-heading button, .atlas-skill-level button {
+  border: 1px solid var(--atlas-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--atlas-ink);
+  font-weight: 650;
+  min-height: 36px;
+}
+.atlas-sections button {
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 14px;
+}
+.atlas-sections :is(button, button span) { overflow-wrap: anywhere; }
+.atlas-sections span { color: var(--atlas-muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.atlas-sections button[aria-pressed=true], .atlas-search button {
+  background: var(--atlas-accent);
+  border-color: var(--atlas-accent);
+  color: white;
+}
+.atlas-sections button[aria-pressed=true] span { color: #e7f5ee; }
+.atlas-search { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin: 0 0 14px; }
+.atlas-search :is(input, select), .atlas-layout :is(select,input[type=number]) {
+  min-width: 0;
+  padding: 8px 11px;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid #819b90;
+  background: #fff;
+  color: var(--atlas-ink);
+}
+.atlas-search button { padding: 8px 16px; }
+.atlas-layout { display: grid; grid-template-columns: minmax(210px, 240px) minmax(0, 1fr); gap: 15px; align-items: start; }
+.atlas-main { min-width: 0; }
+.atlas-facets {
+  padding: 14px;
+  background: #fcfdfb;
+  border: 1px solid var(--atlas-line);
+  border-radius: 12px;
+  color: var(--atlas-ink);
+  display: grid;
+  gap: 12px;
+}
+.atlas-facets-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.atlas-facets h2 { font-size: 1rem; margin: 0; }
+.atlas-facets button { padding: 5px 8px; font-size: .82rem; }
+.atlas-facets button[aria-pressed=true], .atlas-views button[aria-pressed=true] {
+  background: var(--atlas-selected);
+  border-color: #78a18d;
+  color: #224c3d;
+}
+.atlas-categories, .atlas-effect-options, #catalogWeaponSeries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.atlas-facets .catalog-filter-menu { width: 100%; }
+.atlas-facets #catalogWeaponSeries button { color: var(--atlas-ink); }
+.atlas-facets label:not(.atlas-check), .atlas-filter-fields { display: grid; gap: 4px; }
+.atlas-facets label { font-size: .84rem; }
+.atlas-effect-options { margin-top: 7px; }
+.atlas-effect-options button { min-height: 30px; }
+.atlas-effects summary { cursor: pointer; font-weight: 700; }
+.atlas-source-links {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--atlas-line);
+  font-size: .8rem;
+  color: var(--atlas-accent);
+  overflow-wrap: anywhere;
+}
+.atlas-result-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 9px; }
+.atlas-result-tools p { flex: 1; margin: 0; color: var(--atlas-muted); font-size: .88rem; }
+.atlas-result-tools label { display: flex; align-items: center; gap: 7px; color: var(--atlas-muted); font-size: .85rem; }
+.atlas-views { display: flex; gap: 4px; }
+.atlas-views button { padding: 5px 9px; }
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] { grid-template-columns: minmax(0,1fr); gap: 6px; }
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card {
+  display: grid;
+  grid-template-columns: minmax(170px,1.2fr) minmax(0,1.4fr) minmax(140px,auto);
+  align-items: center;
+  border-top-width: 1px;
+  border-left: 3px solid #a2bdac;
+  border-radius: 8px;
+  box-shadow: none;
+}
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] :is(.catalog-card__top,.catalog-card__body,.catalog-card__bottom) {
+  min-width: 0;
+  padding: 6px 10px;
+}
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card__bottom {
+  border: 0;
+  background: transparent;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  line-height: 1.5;
+}
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card__body .catalog-chip { display: none; }
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card__effect {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-cover { width: 38px; height: 38px; flex: 0 0 38px; }
+[data-equipment-atlas] #catalogResults[data-atlas-view=list] .atlas-job-card .catalog-card__bottom { grid-column: 2/-1; }
+[data-equipment-atlas] .catalog-cover img { image-rendering: auto; }
+.atlas-entry .catalog-card__name { margin: 0; }
+.atlas-entry .catalog-card__bottom { color: var(--atlas-muted); font-size: .81rem; }
+.atlas-portrait {
+  display: inline-block;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-radius: 8px;
+  background: #e4efe8 url("assets/damage-classes.webp") no-repeat 100% 50% / 400% 300%;
+}
+.atlas-portrait.family-swordsman { background-position: 0 0; }
+.atlas-portrait.family-mage { background-position: 66.667% 0; }
+.atlas-portrait.family-archer, .atlas-portrait.family-gunslinger { background-position: 66.667% 50%; }
+.atlas-portrait.family-acolyte { background-position: 33.333% 0; }
+.atlas-portrait.family-merchant { background-position: 33.333% 50%; }
+.atlas-portrait.family-thief { background-position: 0 50%; }
+.atlas-portrait.family-ninja { background-position: 100% 0; }
+.atlas-portrait.family-taekwon { background-position: 100% 100%; }
+.atlas-portrait.family-summoner { background-position: 66.667% 100%; }
+.atlas-portrait[class*="portrait-"] { background-image: url("assets/damage-fourth-classes.webp"); }
+.atlas-portrait.portrait-dragon-knight { background-position: 0 0; }
+.atlas-portrait.portrait-cardinal { background-position: 33.333% 0; }
+.atlas-portrait.portrait-arch-mage { background-position: 66.667% 0; }
+.atlas-portrait.portrait-windhawk { background-position: 100% 0; }
+.atlas-portrait.portrait-shadow-cross { background-position: 0 50%; }
+.atlas-portrait.portrait-meister { background-position: 33.333% 50%; }
+.atlas-portrait.portrait-imperial-guard { background-position: 66.667% 50%; }
+.atlas-portrait.portrait-inquisitor { background-position: 100% 50%; }
+.atlas-portrait.portrait-elemental-master { background-position: 0 100%; }
+.atlas-portrait:is(.portrait-troubadour,.portrait-trouvere) { background-position: 33.333% 100%; }
+.atlas-portrait.portrait-abyss-chaser { background-position: 66.667% 100%; }
+.atlas-portrait.portrait-biolo { background-position: 100% 100%; }
+.atlas-job-heading {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 13px;
+  background: #e8f2ec; border: 1px solid var(--atlas-line);
+  border-radius: 11px; padding: 11px 13px; color: var(--atlas-ink);
+}
+.atlas-job-heading > div { flex: 1 1 120px; }
+.atlas-job-heading :is(h2,p) { margin: 2px 0; }
+.atlas-job-heading button { padding: 6px 10px; }
+.atlas-job-stage { border: 1px solid var(--atlas-line); border-radius: 11px; background: #fff; margin: 11px 0; }
+.atlas-job-stage h3 { margin: 0; padding: 9px 12px; border-bottom: 1px solid var(--atlas-line); color: var(--atlas-ink); }
+.atlas-job-stage ul {
+  padding: 9px; margin: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 7px;
+}
+.atlas-skill {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  padding: 7px; border: 1px solid var(--atlas-line); border-radius: 8px; background: #fcfdfb;
+}
+.atlas-skill-locked { background: #f3f4f0; }
+.atlas-skill-label {
+  border: 0; padding: 0; display: flex; align-items: center; gap: 6px;
+  width: 100%; text-align: left; background: transparent; color: var(--atlas-ink); font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.atlas-skill-label .catalog-cover { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 6px; font-size: .8rem; }
+.atlas-skill small { color: var(--atlas-muted); font-size: .73rem; overflow-wrap: anywhere; }
+.atlas-skill-level { display: flex; gap: 3px; align-items: center; justify-content: space-between; margin-top: auto; font-size: .82rem; color: var(--atlas-ink); }
+.atlas-skill-level button { min-height: 29px; min-width: 31px; padding: 2px 5px; }
+.atlas-skill-level button:disabled { opacity: .55; cursor: default; }
+.atlas-tree-source { font-size: .81rem; color: var(--atlas-accent); }
+.atlas-tree-views { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0 0; }
+.atlas-tree-views label { color: var(--atlas-muted); font-size: .85rem; }
+
+/* Scope overrides of the shared site's important control colors to the atlas. */
+[data-equipment-atlas] :is(.atlas-sections,.atlas-facets,.atlas-views,.atlas-job-heading,.atlas-skill-level) button {
+  background: #fff !important;
+  border-color: var(--atlas-line) !important;
+  color: var(--atlas-ink) !important;
+}
+[data-equipment-atlas] :is(.atlas-facets,.atlas-views) button[aria-pressed=true] {
+  background: var(--atlas-selected) !important;
+  border-color: #78a18d !important;
+  color: #224c3d !important;
+}
+[data-equipment-atlas] :is(.atlas-sections button[aria-pressed=true],.atlas-search button) {
+  background: var(--atlas-accent) !important;
+  border-color: var(--atlas-accent) !important;
+  color: #fff !important;
+}
+[data-equipment-atlas] :is(.atlas-search,.atlas-layout) :is(input:not([type=checkbox]), select) {
+  background: #fff !important;
+  border-color: #819b90 !important;
+  color: var(--atlas-ink) !important;
+}
+[data-equipment-atlas] button.atlas-skill-label {
+  background: transparent !important;
+  color: var(--atlas-ink) !important;
+  font-size: .85rem;
+}
+@media (max-width: 760px) {
+  .atlas-layout { grid-template-columns: minmax(0, 1fr); }
+  .atlas-facets { gap: 8px; }
+  .atlas-filter-fields { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 510px) {
+  .atlas-sections { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .atlas-sections button { padding: 7px 10px; }
+  .atlas-search { grid-template-columns: minmax(0,1fr) auto; }
+  .atlas-search input { grid-column: 1/-1; }
+  [data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card {
+    grid-template-columns: minmax(0,1fr) auto;
+  }
+  [data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card__body { display: none; }
+  [data-equipment-atlas] #catalogResults[data-atlas-view=list] .atlas-job-card .catalog-card__bottom { grid-column: 2; }
+  [data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card__bottom { flex-direction: row; }
+  .atlas-result-tools p { flex-basis: 100%; }
+}

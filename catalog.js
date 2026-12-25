@@ -30,12 +30,15 @@ const equipDetail=name=>{
   equipmentDetails.set(name,result);
   return result;
 };
-const imageHtml=(src,icon='🎁',loading='lazy')=>{
+const imageHtml=(src,icon='🎁',loading='lazy',fallback='')=>{
   const url=safeImage(src);
-  return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'" src="'+esc(url)+'" alt="">':icon)+'</div>';
+  const secondary=safeImage(fallback);
+  return '<div class="catalog-cover">'+(url?'<img loading="'+loading+'" decoding="async" referrerpolicy="no-referrer" data-fallback-icon="'+esc(icon)+'"'+
+    (secondary&&secondary!==url?' data-fallback-src="'+esc(secondary)+'"':'')+' src="'+esc(url)+'" alt="">':icon)+'</div>';
 };
 const equipmentAtlas=document.body.hasAttribute('data-equipment-atlas');
 const collectionLink=equipmentAtlas?'collection.html':'';
+let atlas;
 const state={tab:equipmentAtlas?'equipment':'special',view:'pools',page:1,pageSize:36,slots:[],series:'',query:'',groups:[],progress:'all',gachaRanks:[],gachaChannel:'shop',usage:'',distance:'',commonEffect:'',specialKind:'all'};
 const slots=['全部','頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品','影子裝備','卡片','其他'];
 const collectionSimulation=window.StarroCollectionSimulation;
@@ -87,12 +90,14 @@ function collectionImage(item){
 let cachedEquipmentEntries=null;
 let equipmentByKey;
 let supplementalEquipment;
+let atlasEquipmentIndex;
 let loadingEquipment=false;
 function loadSupplementalEquipment(){
   if(supplementalEquipment || loadingEquipment)return;
   loadingEquipment=true;
   STARRO_EQUIPMENT_SEARCH.load().then(({entries})=>{
     supplementalEquipment=[...entries.values()].filter(row=>!row.meta);
+    if(equipmentAtlas)atlasEquipmentIndex=entries;
     cachedEquipmentEntries=null;
     loadingEquipment=false;
     if(state.tab==='equipment' || state.tab==='all')render();
@@ -131,6 +136,16 @@ function equipmentEntries(){
       m.set(exactKey,{...existing,twro:row});
     }else m.set(exactKey,{name:row.name,collections:[],sources:[],twro:row});
   }
+  if(equipmentAtlas){
+    for(const [id,card] of Object.entries(STARRO_FRONT_REFERENCE.cards)){
+      if(atlasEquipmentIndex?.has(id))continue;
+      const key=eqName(card[0]);
+      const item=m.get(key)||{name:card[0],collections:[],sources:[]};
+      if(equipDetail(item.name).itemId && equipDetail(item.name).itemId!==id){
+        m.set('id:'+id,{name:card[0],collections:[],sources:[],atlasCard:{id,card}});
+      }else m.set(key,{...item,atlasCard:{id,card}});
+    }
+  }
   for(const pool of configuredPools())for(const item of pool.items||[]){
     const key=eqName(item.name);
     if(!m.has(key))m.set(key,{name:item.name,collections:[],sources:[]});
@@ -147,8 +162,8 @@ function equipmentFor(name){
   equipmentEntries();
   return equipmentByKey.get(eqName(name));
 }
-function equipmentFilters(item){
-  const q=normalize(state.query);
+function equipmentFilters(item,query=state.query){
+  const q=normalize(typeof query==='string'?query:state.query);
   const series=state.tab==='equipment'?state.series:'';
   if(!q&&!state.slots.length&&!series)return true;
   const meta=equipmentInfo(item);
@@ -160,6 +175,13 @@ function equipmentFilters(item){
 }
 function equipmentInfo(item){
   const info=equipDetail(item.name);
+  if(item.atlasCard){
+    const {id,card:[,slot,effects,notes]}=item.atlasCard;
+    const direct=effects.filter(([, , ,rule])=>!rule).map(([label,amount,unit])=>
+      label+' '+(amount>0?'+':'')+amount+unit);
+    return {...info,itemId:id,type:'卡片',stats:'裝置：'+slot,
+      description:info.description||'',effect:[...direct,...notes].join('\n')};
+  }
   if(!item.twro)return info;
   const sameItem=!info.itemId || info.itemId===item.twro.id ? info : {};
   return {...sameItem,itemId:item.twro.id,type:sameItem.type||STARRO_EQUIPMENT_SEARCH.displayType(item.twro.slots),
@@ -220,8 +242,11 @@ function lifeBootDetailHtml(boot){
     '</dl><p><a href="'+esc(life.notice)+'" target="_blank" rel="noopener noreferrer">星魂官方公告</a> ・ '+
     '<a href="'+esc(life.starSoulReference)+'" target="_blank" rel="noopener noreferrer">星魂道具資料</a></p></div>';
 }
+function equipmentImage(item,info){
+  return imageFor(item.name,info.image||item.sources[0]?.image||(equipmentAtlas?StarroAtlas.image(info.itemId):''));
+}
 function equipmentDetailHtml(item){
-  const info=equipmentInfo(item),src=imageFor(item.name,info.image||item.sources[0]?.image);
+  const info=equipmentInfo(item),src=equipmentImage(item,info);
   const boot=window.STARRO_LIFE_CYCLE.boots[info.itemId];
   const rows=[['裝備分類',info.type||'未登錄'],['裝備編號',info.itemId||'尚未提供']];
   if(boot)rows.push(['裝備版本',boot.version],['適用職業',boot.job.replace('&','、')],['對應技能',boot.skill]);
@@ -409,13 +434,14 @@ function renderItemCard(it,i){
 function renderEquipmentCard(item,i){
   const info=equipmentInfo(item);
   return '<article class="catalog-card catalog-card--equipment"><div class="catalog-card__top">'+
-    imageHtml(imageFor(item.name,info.image||item.sources[0]?.image),'🛡️')+
+    imageHtml(equipmentImage(item,info),'🛡️','lazy',equipmentAtlas?StarroAtlas.image(info.itemId):'')+
     '<div class="catalog-card__name">'+esc(item.name)+'</div></div>'+
     '<div class="catalog-card__body"><div class="catalog-card__effect">'+
-    esc(info.description||info.stats||'查看裝備詳細資料及收藏來源')+'</div><div class="catalog-card__meta">'+
-    '<span class="catalog-chip">'+item.collections.length+' 項收藏需求</span>'+
+    esc(info.description||info.stats||(equipmentAtlas?'':'查看裝備詳細資料及收藏來源'))+'</div><div class="catalog-card__meta">'+
+    (!equipmentAtlas||item.collections.length?'<span class="catalog-chip">'+item.collections.length+' 項收藏需求</span>':'')+
     (item.sources.length?'<span class="catalog-chip">'+item.sources.length+' 筆轉蛋來源</span>':'')+'</div></div>'+
-    '<div class="catalog-card__bottom"><span class="catalog-notpicked">'+esc(info.type||'裝備／卡片')+'</span>'+
+    '<div class="catalog-card__bottom"><span class="catalog-notpicked">'+
+    esc([equipmentAtlas&&info.itemId?'#'+info.itemId:'',info.type||'裝備／卡片'].filter(Boolean).join(' · '))+'</span>'+
     button('裝備詳情','equipment',String(i))+'</div></article>';
 }
 let rendered=[];
@@ -481,7 +507,7 @@ function render(){
       button.classList.toggle('active',active);
       button.setAttribute('aria-pressed',String(active));
     }
-    renderResultPage(equipmentEntries().filter(equipmentFilters),renderEquipmentCard,{equipment:true});
+    atlas?.render();
     return;
   }
   const collections=allCollections(),allPools=pools(state.tab==='all'?'all':state.gachaChannel);
@@ -613,6 +639,7 @@ function poolPrizesHtml(prizes){
 }
 function openDetail(kind,i,row=rendered[i]){
   if(!row)return;
+  if(kind==='atlas-item'){atlas.openItem(row);return;}
   const entry=state.tab==='all'?row.entry:row;
   if(state.tab==='all')kind=row.kind;
   let html='';
@@ -1218,6 +1245,12 @@ function initBrowseControls(){
   document.addEventListener('error',e=>{
     const img=e.target;
     if(!(img instanceof HTMLImageElement)||!img.matches('.catalog-cover img'))return;
+    if(img.dataset.fallbackSrc){
+      const url=img.dataset.fallbackSrc;
+      delete img.dataset.fallbackSrc;
+      img.src=url;
+      return;
+    }
     const cover=img.parentElement;if(!cover)return;
     cover.textContent=img.dataset.fallbackIcon||'🛡️';
     cover.setAttribute('aria-label','暫無可用圖片');
@@ -1266,13 +1299,24 @@ function initEquipmentAtlas(){
   if([...$('catalogWeaponSeries').querySelectorAll('button')].some(button=>button.dataset.series===series))state.series=series;
   state.query=params.get('q')||'';
   $('catalogSearch').value=state.query;
-  $('catalogReset').onclick=()=>{
+  const resetEquipment=()=>{
     Object.assign(state,{query:'',slots:[],series:'',page:1});
     $('catalogSearch').value='';
     document.querySelectorAll('#catalogSlots input:checked').forEach(input=>input.checked=false);
     syncSlotLabel();
-    render();
   };
+  atlas=StarroAtlas.mount({state,queryRender:render,resetEquipment,equipment:equipmentEntries,equipmentInfo,
+    equipmentIndex:()=>atlasEquipmentIndex,equipmentDescriptions:STARRO_EQUIPMENT_SEARCH.descriptions,
+    equipmentFilter:equipmentFilters,renderList:renderResultPage,gearCard:renderEquipmentCard,
+    escapeHtml:esc,imageHtml,detailButton:button,
+    openDialog(name,label,src,description,source){
+      renderDialogContent('<div class="catalog-detail-head">'+imageHtml(src,'圖','eager')+
+        '<div><h2 id="catalogDialogTitle">'+esc(name)+'</h2><p>'+esc(label)+'</p></div></div>'+
+        '<div class="catalog-detail-section"><h3>台灣版說明</h3><p class="catalog-item-description">'+
+        esc(description||'目前沒有文字說明。')+'</p><a href="'+esc(source)+
+        '" target="_blank" rel="noopener noreferrer">台服資料來源</a></div>');
+      if(!$('catalogDialog').open)$('catalogDialog').showModal();
+    }});
   render();
 }
 function init(){

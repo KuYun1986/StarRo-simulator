@@ -14,6 +14,7 @@
 <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
 <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
 <link rel="stylesheet" href="catalog-simulation.css?v=20261210-completion">
+<link rel="stylesheet" href="equipment-atlas.css?v=atlas-discovery">
 </head>
 <body data-equipment-atlas>
 <main class="catalog-app">
@@ -37,14 +38,27 @@
 </nav>
  </header>
  <section class="catalog-hero">
-  <div><p><a class="atlas-back" href="encyclopedia.html">← 返回圖鑑區</a></p><h1>裝備圖鑑</h1><p>依裝備、卡片名稱或道具編號查詢能力、取得來源與相關收藏。</p></div>
+  <div><p><a class="atlas-back" href="encyclopedia.html">← 返回圖鑑區</a></p><h1>繁星圖鑑</h1><p>查詢道具、裝備與卡片，或查看職業的技能前置與配點。</p></div>
  </section>
- <section class="catalog-controls" aria-label="搜尋與篩選">
-  <div class="catalog-searchrow">
-   <label for="catalogSearch" class="visually-hidden">搜尋裝備或卡片</label>
-   <input id="catalogSearch" type="search" placeholder="輸入裝備、卡片名稱或道具編號…" autocomplete="off">
-  </div>
-  <div class="catalog-filters">
+ <nav class="atlas-sections" aria-label="圖鑑類別">
+  <button type="button" data-atlas-tab="items" aria-pressed="false"><b>道具</b><span data-atlas-count="items"></span></button>
+  <button type="button" data-atlas-tab="equipment" aria-pressed="true"><b>裝備</b><span data-atlas-count="equipment"></span></button>
+  <button type="button" data-atlas-tab="cards" aria-pressed="false"><b>卡片</b><span data-atlas-count="cards"></span></button>
+  <button type="button" data-atlas-tab="jobs" aria-pressed="false"><b>職業與技能</b><span data-atlas-count="jobs"></span></button>
+ </nav>
+ <form id="atlasSearchForm" class="atlas-search" role="search">
+  <label for="catalogSearch" class="visually-hidden">搜尋圖鑑</label>
+  <input id="catalogSearch" type="search" placeholder="搜尋名稱或 ID" autocomplete="off">
+  <label for="atlasSearchScope" class="visually-hidden">搜尋欄位</label>
+  <select id="atlasSearchScope"><option value="name">名稱或 ID</option><option value="description">說明與效果</option></select>
+  <button type="submit">搜尋</button>
+ </form>
+ <div class="atlas-layout">
+ <aside class="atlas-facets" aria-label="進階篩選">
+  <div class="atlas-facets-heading"><h2>篩選</h2><button id="catalogReset" type="button">清除條件</button></div>
+  <div id="atlasCategory" role="group" aria-label="分類" class="atlas-categories"></div>
+  <label id="atlasHeadgearField" hidden>頭飾部位<select id="atlasHeadgear"></select></label>
+  <div class="catalog-filters" id="atlasEquipmentSlots">
    <details class="catalog-filter-menu" id="catalogSlotMenu">
     <summary id="catalogSlotLabel">裝備分類：全部</summary>
     <div id="catalogSlots" class="catalog-filter-menu__options" role="group" aria-label="勾選裝備分類"></div>
@@ -56,11 +70,32 @@
    <button type="button" data-series="神話武器" aria-pressed="false">神話武器</button>
    <button type="button" data-series="善惡武器" aria-pressed="false">善惡武器</button>
   </div>
-  <div class="catalog-network-search"><span>站內找不到？可直接查詢其他 RO 道具資料。</span><a id="catalogOnlineSearch" href="https://www.divine-pride.net/database/item" target="_blank" rel="noopener noreferrer">🌐 搜尋網路裝備資訊</a></div>
-  <div class="catalog-status"><span id="catalogStatus" role="status">載入裝備資料中…</span><button id="catalogReset" type="button">清除條件</button></div>
+  <div id="atlasEquipmentFields" class="atlas-filter-fields">
+   <label>我的職業<select id="atlasWearJob"><option value="">全部職業</option></select></label>
+   <label>我的等級<input id="atlasWearLevel" type="number" min="1" max="999" inputmode="numeric" placeholder="不限"></label>
+   <label>洞數<select id="atlasSockets"><option value="">不限</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+   <label class="atlas-check"><input id="atlasSetOnly" type="checkbox"> 只看有套裝效果</label>
+  </div>
+  <details id="atlasEffects" class="atlas-effects" open>
+   <summary>依效果篩選</summary>
+   <div id="atlasEffectOptions" role="group" aria-label="效果" class="atlas-effect-options"></div>
+  </details>
+  <div class="atlas-source-links">
+   <a id="catalogOnlineSearch" href="https://www.divine-pride.net/database/item" target="_blank" rel="noopener noreferrer">網路道具查詢</a>
+   <a id="atlasReferenceLink" href="https://rodb.poplab.tw/twro/equipment.html" target="_blank" rel="noopener noreferrer">台服外部索引</a>
+  </div>
+ </aside>
+ <section class="atlas-main" aria-label="圖鑑內容">
+  <div class="atlas-result-tools">
+   <p id="catalogStatus" role="status">載入圖鑑資料中…</p>
+   <label id="atlasSortField">排序<select id="atlasSort"><option value="default">預設</option><option value="id">ID 由小到大</option><option value="id-desc">ID 由大到小</option><option value="name">依名稱</option><option value="level">依等級需求</option></select></label>
+   <div id="atlasViews" role="group" aria-label="結果檢視" class="atlas-views"><button type="button" data-atlas-view="list" aria-pressed="true">列表</button><button type="button" data-atlas-view="grid" aria-pressed="false">圖示</button></div>
+  </div>
+  <section id="catalogResults" class="catalog-grid" aria-label="查詢結果" data-atlas-view="list"></section>
+  <section id="atlasSkillTree" aria-label="職業技能樹" hidden></section>
+  <nav id="catalogPagination" class="catalog-pagination" aria-label="結果分頁"><button type="button" id="catalogPrev">← 上一頁</button><span id="catalogPage"></span><button type="button" id="catalogNext">下一頁 →</button></nav>
  </section>
- <section id="catalogResults" class="catalog-grid" aria-label="查詢結果"></section>
- <nav id="catalogPagination" class="catalog-pagination" aria-label="結果分頁"><button type="button" id="catalogPrev">← 上一頁</button><span id="catalogPage"></span><button type="button" id="catalogNext">下一頁 →</button></nav>
+ </div>
 </main>
 <dialog id="catalogDialog" class="catalog-dialog" aria-labelledby="catalogDialogTitle"><button type="button" class="catalog-close" id="catalogDialogClose" aria-label="關閉">✕</button><div id="catalogDialogContent"></div></dialog>
 <script src="collection-data.js?v=20261205-source18"></script>
@@ -72,8 +107,10 @@
 <script src="starro-online-lookup.js?v=20261125-online"></script>
 <script src="collection-simulation-core.js?v=collection-usage"></script>
 <script src="catalog-gacha.js?v=20261223-bonus-order"></script>
-<script src="equipment-search.js?v=damage-head-options"></script>
+<script src="equipment-search.js?v=atlas-discovery"></script>
 <script src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-<script src="catalog.js?v=collection-capture"></script>
+<script src="front-gear-reference.js?v=atlas-cards"></script>
+<script src="equipment-atlas.js?v=atlas-discovery"></script>
+<script src="catalog.js?v=atlas-discovery"></script>
 </body>
 </html>
