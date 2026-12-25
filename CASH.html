@@ -1669,11 +1669,13 @@ function applyPriceTableConfig(config){
     const {shop,bonus,nt}=bookBox?{}:(override||entry);
     const source=bookBox?'<a class="price-derived-note" href="#urCostumeRandomAverage">服飾書均價</a>':"";
     const name=escapePriceHtml(entry.name);
-    return `<tr data-idx="${index}"><td>${name}</td>
-      <td><input class="price-input shop-price" aria-label="${name} 商城價" type="number" step="0.01" value="${escapePriceHtml(shop)}" ${disabled}></td>
-      <td><input class="price-input bonus-price" aria-label="${name} 紅利價" type="number" step="0.01" value="${escapePriceHtml(bonus)}" ${disabled}></td>
-      <td><input class="price-input direct-nt" aria-label="${name} 手動台價值" type="number" step="0.01" value="${escapePriceHtml(nt)}" ${disabled}></td>
-      <td class="price-nt"><span class="calc-nt">—</span>${source}</td></tr>`;
+    return [
+      `<tr data-idx="${index}"><td>${name}</td>`,
+      `<td><input class="price-input shop-price" aria-label="${name} 商城價" type="number" step="0.01" value="${escapePriceHtml(shop)}" ${disabled}></td>`,
+      `<td><input class="price-input bonus-price" aria-label="${name} 紅利價" type="number" step="0.01" value="${escapePriceHtml(bonus)}" ${disabled}></td>`,
+      `<td><input class="price-input direct-nt" aria-label="${name} 手動台價值" type="number" step="0.01" value="${escapePriceHtml(nt)}" ${disabled}></td>`,
+      `<td class="price-nt"><span class="calc-nt">—</span>${source}</td></tr>`
+    ].join("");
   }).join("");
   calcPriceTable();
   filterCashPrices();
