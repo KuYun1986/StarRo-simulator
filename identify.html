@@ -227,7 +227,7 @@ a{color:#77a9ff}
 <section class="card" id="huajinArmorCard" data-starro-feature="huajinArmor">
 <h2>🔥 華金一條龍(鎧甲/戰靴)</h2>
 <p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽終傷 +1%～+15%。</p>
-<div class="row"><span>每次洗詞花費</span><input id="huajinCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
+<div class="row"><span>每次洗詞花費</span><input id="huajinCost" aria-label="華金鎧甲／戰靴每次花費（紅利）" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="runHuajinOnce()">🎲 洗一次華金</button>
 <button onclick="runHuajinBatch(10)">連洗 10 次</button>
@@ -248,7 +248,7 @@ a{color:#77a9ff}
 <section class="card" id="huajinAccessoryCard" data-starro-feature="huajinAccessory">
 <h2>💎 華金一條龍(耳環/飾品)</h2>
 <p class="tiny">預設先判定 50% → 成功再判定 10% → 再依四區間機率抽「全技能傷害 +1%～+20%」。</p>
-<div class="row"><span>每次洗詞花費</span><input id="accessoryCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
+<div class="row"><span>每次洗詞花費</span><input id="accessoryCost" aria-label="華金耳環／飾品每次花費（紅利）" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="runAccessoryOnce()">🎲 洗一次華金</button>
 <button onclick="runAccessoryBatch(10)">連洗 10 次</button>
@@ -326,7 +326,7 @@ a{color:#77a9ff}
 <section class="card" id="midIdentifyCard">
 <h2>🎀 頭中鑑定棒</h2>
 <p class="tiny">詞數機率：1～5詞 = 100% / 75% / 50% / 25% / 10%。只有抽到第5詞時，才顯示完整5條能力。</p>
-<div class="row"><span>每次鑑定花費</span><input id="midWandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
+<div class="row"><span>每次鑑定花費</span><input id="midWandCost" aria-label="頭中鑑定棒每次花費（紅利）" type="number" min="0" step="1" value="29"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="midWandOnce()">🎲 鑑定一次</button>
 <button onclick="midWandBatch(10)">連抽 10 次</button>
@@ -341,7 +341,7 @@ a{color:#77a9ff}
 <section class="card" id="midBookCard">
 <h2>📕 頭中指定書</h2>
 <p class="tiny">固定純5詞。第5詞官方階級機率：89.77% / 8.98% / 0.9% / 0.36%。</p>
-<div class="row"><span>每次指定花費</span><input id="midBookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
+<div class="row"><span>每次指定花費</span><input id="midBookCost" aria-label="頭中指定書每次花費（紅利）" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="midBookOnce()">📕 指定一次</button>
 <button onclick="midBookBatch(10)">連抽 10 次</button>
@@ -356,7 +356,7 @@ a{color:#77a9ff}
 <section class="card" id="lowIdentifyCard">
 <h2>🎗️ 頭下鑑定棒</h2>
 <p class="tiny">詞數機率：1～5詞 = 100% / 75% / 50% / 25% / 10%。只有抽到第5詞時，才顯示完整5條能力。</p>
-<div class="row"><span>每次鑑定花費</span><input id="lowWandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
+<div class="row"><span>每次鑑定花費</span><input id="lowWandCost" aria-label="頭下鑑定棒每次花費（紅利）" type="number" min="0" step="1" value="29"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="lowWandOnce()">🎲 鑑定一次</button>
 <button onclick="lowWandBatch(10)">連抽 10 次</button>
@@ -371,7 +371,7 @@ a{color:#77a9ff}
 <section class="card" id="lowBookCard">
 <h2>📙 頭下指定書</h2>
 <p class="tiny">固定純5詞。第5詞官方階級機率：89.77% / 8.98% / 0.9% / 0.36%。</p>
-<div class="row"><span>每次指定花費</span><input id="lowBookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
+<div class="row"><span>每次指定花費</span><input id="lowBookCost" aria-label="頭下指定書每次花費（紅利）" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="lowBookOnce()">📙 指定一次</button>
 <button onclick="lowBookBatch(10)">連抽 10 次</button>
@@ -386,7 +386,7 @@ a{color:#77a9ff}
 <section class="card" id="shoeIdentifyCard">
 <h2>👟 鞋子鑑定棒</h2>
 <p class="tiny">詞數機率：1～5詞 = 100% / 75% / 50% / 25% / 10%。只有抽到第5詞時，才顯示完整5條能力。</p>
-<div class="row"><span>每次鑑定花費</span><input id="shoeWandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
+<div class="row"><span>每次鑑定花費</span><input id="shoeWandCost" aria-label="鞋子鑑定棒每次花費（紅利）" type="number" min="0" step="1" value="29"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="shoeWandOnce()">🎲 鑑定一次</button>
 <button onclick="shoeWandBatch(10)">連抽 10 次</button>
@@ -401,7 +401,7 @@ a{color:#77a9ff}
 <section class="card" id="shoeBookCard">
 <h2>📘 鞋子指定書</h2>
 <p class="tiny">固定純5詞，直接抽第5詞能力。官方階級機率：89.77% / 8.98% / 0.9% / 0.36%。第5詞包含 POW、SPL、CON、P.ATK%、S.MATK%、C.RATE%。</p>
-<div class="row"><span>每次指定花費</span><input id="shoeBookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
+<div class="row"><span>每次指定花費</span><input id="shoeBookCost" aria-label="鞋子指定書每次花費（紅利）" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <div class="actions">
 <button class="primary" onclick="shoeBookOnce()">📘 指定一次</button>
 <button onclick="shoeBookBatch(10)">連抽 10 次</button>
@@ -415,7 +415,7 @@ a{color:#77a9ff}
 
 <section class="card" id="accIdentifyCard">
 <h2>🪄 飾品鑑定棒</h2>
-<div class="row"><span>每次鑑定花費</span><input id="wandCost" type="number" min="0" step="1" value="29"><span>紅利</span></div>
+<div class="row"><span>每次鑑定花費</span><input id="wandCost" aria-label="飾品鑑定棒每次花費（紅利）" type="number" min="0" step="1" value="29"><span>紅利</span></div>
 <p class="tiny">鑑定魔法棒先抽 1～5 詞；只有出現第5詞才抽下方素質。指定魔法書固定為5詞，直接抽第5詞素質。數值區間內目前採整數等機率。</p>
 <div class="actions">
 <button class="primary" onclick="rollAccessoryIdentify('wand')">🪄 鑑定棒抽一次</button>
@@ -436,7 +436,7 @@ a{color:#77a9ff}
 
 <section class="card" id="accBookCard">
 <h2>📖 飾品指定魔法書</h2>
-<div class="row"><span>每次指定花費</span><input id="bookCost" type="number" min="0" step="1" value="49"><span>紅利</span></div>
+<div class="row"><span>每次指定花費</span><input id="bookCost" aria-label="飾品指定魔法書每次花費（紅利）" type="number" min="0" step="1" value="49"><span>紅利</span></div>
 <p class="tiny">固定純 5 詞，直接抽第 5 詞素質階級：89.77% / 8.98% / 0.9% / 0.36%。</p>
 <div class="actions">
 <button class="primary" onclick="rollBookOnce()">📖 指定書抽一次</button>

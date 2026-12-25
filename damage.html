@@ -22,11 +22,11 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=test-monster"></script>
+  <script defer src="damage-loadout-effects.js?v=defense-card"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=wegnar-mdef"></script>
+  <script defer src="front-gear-reference.js?v=defense-card"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -41,8 +41,8 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=wegnar-mdef"></script>
-  <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
+  <script defer src="damage-calculator.js?v=panel-spl"></script>
+  <script defer src="skill-multipliers.js?v=panel-spl"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -73,6 +73,7 @@
       <a href="admin.html">🔐 管理後台</a>
     </nav>
     <p id="collectionCloudStatus" class="tiny" role="status">登入 Google 後可備份裝備、素質、科技與收藏。</p>
+    <p id="damageSaveError" class="tiny" role="alert" hidden>瀏覽器無法儲存這次配裝。請確認網站儲存權限和剩餘空間。</p>
     <a class="damage-compare-link" id="damageCompareTopLink" href="#damageEquipmentComparison">裝備比較</a>
 
     <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle"
@@ -305,11 +306,15 @@
             <label data-damage-mode="magic" hidden>面板 S.MATK
               <input id="damageMeasured-smatk" type="number" min="0" step="any" inputmode="decimal" data-damage-persist aria-describedby="damageMeasuredPointsHint">
             </label>
+            <label hidden>面板 SPL
+              <input id="damageMeasured-spl" type="number" min="0" step="1" inputmode="numeric" placeholder="含加成總值" data-damage-persist aria-describedby="damageMeasuredSplHint">
+            </label>
             <label hidden>面板 C.RATE
               <input id="damageMeasured-crate" type="number" min="0" step="any" inputmode="decimal" data-damage-persist aria-describedby="damageMeasuredPointsHint">
             </label>
           </div>
           <p id="damageMeasuredPointsHint" class="tiny">直接填遊戲面板總值。留空時依配點與加成試算。</p>
+          <p id="damageMeasuredSplHint" class="tiny" hidden>面板 SPL 請填兩段合計，僅用於技能倍率自動試算，不會再加裝備 SPL。S.MATK 請另外填寫。</p>
         </div>
         <p id="damageDetailedAttackHint" class="tiny" hidden><span id="damageDetailedAttackNote">六段公式會分別計算素質、武器與卡裝。</span> <a href="#damageDetailedFields" id="damageDetailedAttackLink">前往六段輸入</a></p>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
@@ -426,6 +431,7 @@
           <span>減傷後單下傷害</span>
           <output id="damageAfter">—</output>
           <small>最終減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
+          <small id="damageDefenseStatus"></small>
           <div class="damage-dps">
             <span id="damageDpsLabel">每秒傷害（DPS）</span>
             <output id="damageDps" aria-labelledby="damageDpsLabel">—</output>

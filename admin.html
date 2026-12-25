@@ -69,8 +69,8 @@ details.admin-details{margin-top:12px;border:1px solid #28323e;border-radius:11p
   <div class="login-card">
     <div class="logo"><div class="logo-mark">✦</div><div><h1>繁星仙境模擬器</h1><div class="muted">管理後台</div></div></div>
     <div id="cloudSetupWarn" class="section" style="margin-top:18px"><b>尚未設定雲端登入</b><div class="tiny" style="margin-top:5px">先填寫 supabase-config.js 並執行附帶的 supabase_setup.sql。也可以先用「本機預覽」查看完整後台。</div></div>
-    <div class="field"><label>管理員 Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="admin@example.com"></div>
-    <div class="field"><label>密碼</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <div class="field"><label for="loginEmail">管理員 Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="admin@example.com"></div>
+    <div class="field"><label for="loginPassword">密碼</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••"></div>
     <div class="actions"><button class="btn primary" id="loginBtn">登入管理後台</button><button class="btn blue" id="diagnoseBtn">🔧 連線診斷</button><button class="btn ghost" id="previewBtn">本機預覽</button><a class="btn ghost" href="index.html">返回網站</a></div>
     <div id="loginMsg" class="tiny" style="margin-top:10px"></div>
     <div id="diagPanel" class="diag-panel hidden">

@@ -725,6 +725,7 @@
     summary.textContent = name+'附魔與卡片'+(inserted.some(card => !card.disabled) ? '・已插卡' : '');
   }
 
+  let refreshCardSearch;
   function refreshFrontCards(saved){
     const related = [...new Set(frontProfiles.flatMap(row =>
       frontItem(row)?.[6]?.flatMap(([,cards]) => cards) || []
@@ -754,6 +755,7 @@
       }
       showFrontCard(row);
     }
+    refreshCardSearch?.();
   }
 
   function cardFits({name,position},id){
@@ -1945,6 +1947,10 @@
     if(compatible.includes(saved.damageWeaponJob))skillCalculator.dataset.defaultJob = saved.damageWeaponJob;
     else if(compatible.length===1)skillCalculator.dataset.defaultJob = compatible[0];
   }
+  if(saved?.skill && saved.skill.job===saved.damageWeaponJob){
+    skillCalculator.savedSkill = saved.skill;
+    if(Object.hasOwn(weaponReference.byJob,saved.skill.job))skillCalculator.dataset.defaultJob = saved.skill.job;
+  }
   restoreEquipment(saved);
   for(const profile of frontProfiles)profile.group.open = Boolean(profile.equipment.value || profile.variant?.value || profile.cards.some(card => card.value));
   if(typeof saved?.damagePetSelection !== 'string' && $('damagePetName').value.trim())$('damagePetSelection').value = 'custom';
@@ -1959,7 +1965,14 @@
   }
 
   function saveLoadout(){
-    try{localStorage.setItem(storageKey,JSON.stringify(loadoutSnapshot()));}catch{}
+    const skill = skillCalculator.cloudSkillProfile?.() ?? skillCalculator.savedSkill;
+    const data = JSON.stringify({...loadoutSnapshot(),skill});
+    try{
+      localStorage.setItem(storageKey,data);
+      $('damageSaveError').hidden = true;
+    }catch{
+      $('damageSaveError').hidden = false;
+    }
   }
 
   function readResearch(){
@@ -1999,9 +2012,10 @@
           keys.has(key) && (typeof value==='string' || typeof value==='boolean')));
         const stats = Object.fromEntries(Object.entries(profile.stats).filter(([key,value]) =>
           statPlanInputs.has(key) && typeof value==='string'));
-        writes.set(storageKey,JSON.stringify(loadout));
+        if(profile.skill)loadout.damageWeaponJob = profile.skill.job;
+        writes.set(storageKey,JSON.stringify({...loadout,skill:profile.skill}));
         writes.set(charPoints.storageKey,JSON.stringify(stats));
-        writes.set('starro_damage_cloud_skill_restore',JSON.stringify(profile.skill));
+        writes.set('starro_damage_cloud_skill_restore',null);
         if(profile.research!==undefined)researchProfile.addBundleWrites(localStorage,writes,profile.research);
       }
       researchProfile.applyWrites(localStorage,writes);
@@ -3042,11 +3056,14 @@
     }};
   }
 
-  function skillBonuses(gearStats){
+  function skillBonuses(gearStats,{panelSPL}){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
-    return Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
+    const bonuses = Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
+    // The measured total is for skill scaling only. Keep the allocation and derived S.MATK separate.
+    bonuses.panelSPL = panelSPL;
+    return bonuses;
   }
 
   function updateSkillBonuses(bonuses,allocated,skillEnergy=''){
@@ -3278,7 +3295,7 @@
       damageLifeStarSoul:profile.starSoul?.value ?? '0',damageShoeGearActive:false,damageShoeAwakeningActive:false
     });
     const gear = currentGear.project({front,values},row.name);
-    const bonuses = skillBonuses(gear.skill);
+    const bonuses = skillBonuses(gear.skill,context);
     const skill = skillCalculator.projectSkill?.(skillPanelStats,bonuses,gear.weapon.skillEnergy) ?? selectedSkill;
     return {gear,calculated:calculateDamage(context,gear,bonuses,skill,front)};
   }
@@ -3433,7 +3450,7 @@
     const ignoreMdef = magic && $('damageIgnoreMdef').checked ? 100 : gearValue('ignoreMdef');
     const mdef = magicDefense(targetMdef,ignoreMdef);
     const targetDef = mode==='physical' ? value($('damageTargetDEF'),defaultTargetDefense) : 0;
-    const def = hardDefense(targetDef,gearValue('無視全種族物理防禦%'),4000);
+    const def = hardDefense(targetDef,gearValue('ignoreDef'),4000);
     const sizeRate = mode==='physical' && gear.weapon.id ? weaponReference.sizeRate(gear.weapon.id,target.size) : 100;
     const weaponSizeIgnored = Boolean(gearValue('ignoreWeaponSize'));
     const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
@@ -3572,8 +3589,12 @@
     const {active:critical,formula:criticalMode} = gear.critical;
     $('damageMeasuredPoints').hidden = !mode || splitFormula;
     $('damageMeasured-crate').parentElement.hidden = !critical;
-    const context = {mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel};
-    const stats = skillBonuses(gear.skill);
+    const showSpl = magic && !splitFormula && selectedSkill.usesSpl;
+    const splInput = $('damageMeasured-spl');
+    splInput.parentElement.hidden = $('damageMeasuredSplHint').hidden = !showSpl;
+    const panelSPL = showSpl ? value(splInput,null) : null;
+    const context = {mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel,panelSPL};
+    const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
@@ -3679,6 +3700,10 @@
       if(stats['技能終傷%'])appendTotal(totals,'skillFinal','全技能終傷（配裝與收藏）',stats['技能終傷%'],'%');
       if(allocated)appendTotal(totals,'BLV','Base Lv.',allocated.BLV);
       for(const key of [...characterStatKeys,...resourceStatKeys]){
+        if(key==='SPL' && panelSPL!==null){
+          appendTotal(totals,key,'面板 SPL（技能用）',panelSPL);
+          continue;
+        }
         if(stats[key] || allocated?.[key])appendTotal(totals,key,key,(allocated?.[key]||0)+stats[key],key.endsWith('%')?'%':'');
       }
     }
@@ -3695,6 +3720,11 @@
 
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
     $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
+    const defense = magic ? mdef : def;
+    const targetDefense = magic ? targetMdef : targetDef;
+    $('damageDefenseStatus').textContent = mode && Number.isFinite(targetDefense)
+      ? (magic?'硬 MDEF ':'硬 DEF ')+targetDefense+' → '+defense.effective+' · 無視 '+displayNumber.format(defense.ignore)+'%'
+      : '';
     currentCooldown = {remaining,stoneActive:gear.cooldownStoneActive};
     renderBattleBuffs(gear.buffs,aspd);
     $('damageCastInputs').hidden = Boolean(allocated);
@@ -3751,7 +3781,6 @@
 
   skillCalculator.addEventListener('starro-skill-change', event => {
     const next = event.detail;
-    const hadJob = Boolean(selectedSkill.job);
     const changedJob = next.job !== selectedSkill.job;
     const changedSkill = next.skill !== selectedSkill.skill || next.level !== selectedSkill.level;
     selectedSkill = next;
@@ -3783,13 +3812,14 @@
       const head = frontProfiles.find(profile=>profile.name==='頭上');
       const conviction = head.equipment.value===convictionFamily;
       if(conviction)refreshFrontProfile(head,{[head.variant.id]:head.variant.value});
-      const hasJobCard = Boolean(frontReference.upgradedCapeJobs[$('frontCard6').value]);
       refreshFrontCards();
       previewRecommendation();
       if(row.equipment.value && !row.variant.parentElement.hidden)row.group.open = true;
-      if(hadJob && (lifeBoot || conviction || hasJobCard || Object.hasOwn(frontReference.families,row.equipment.value)))saveLoadout();
     }
-    if(!updatingSkillBonuses)renderDamage();
+    if(!updatingSkillBonuses){
+      renderDamage();
+      if(skillCalculator.dataset.ready==='true')saveLoadout();
+    }
   });
 
   document.addEventListener('starro-config-applied',()=>{
@@ -3953,13 +3983,58 @@
       return li;
     }
 
+    function showCard(id){
+      const card = frontReference.cards[id];
+      const name = card?.[0] || catalogEquipment.get(id)?.name;
+      slot.parentElement.hidden = true;
+      results.replaceChildren();
+      if(!card){
+        status.textContent = name+' 的測傷效果待核對。';
+        return;
+      }
+      for(const row of frontProfiles){
+        if(!cardFits(row,id) || !frontItem(row)?.[1])continue;
+        for(const select of row.cards){
+          if(select.disabled || ![...select.options].some(option=>option.value===id))continue;
+          const entry = document.createElement('li');
+          const label = document.createElement('span');
+          label.textContent = select.getAttribute('aria-label')+' · '+select.selectedOptions[0].textContent;
+          const insert = document.createElement('button');
+          insert.type = 'button';
+          insert.disabled = resolveFrontCard(row,select.value)===id;
+          insert.textContent = insert.disabled ? '已插卡' : select.value ? '更換卡片' : '插入';
+          insert.setAttribute('aria-label',insert.textContent+' '+select.getAttribute('aria-label'));
+          insert.addEventListener('click',()=>{
+            select.value = id;
+            row.group.open = true;
+            select.dispatchEvent(new Event('input',{bubbles:true}));
+            select.focus();
+          });
+          entry.append(label,insert);
+          results.append(entry);
+        }
+      }
+      const job = frontReference.upgradedCapeJobs[id];
+      const hint = job && job!==equipmentJob() ? '適用職業為'+job+'。'
+        : results.childElementCount ? '請選擇卡槽。' : '目前的'+card[1]+'沒有支援這張卡的可用卡槽。';
+      status.textContent = name+'（'+id+'）'+hint+(card[2].length ? '' : '卡片的單獨效果待核對。');
+    }
+
     async function search(){
       const sequence = ++generation;
       const name = query.value.trim();
+      const id = name.replace(/^#(?=\d+$)/,'');
+      refreshCardSearch = null;
+      slot.parentElement.hidden = false;
       results.replaceChildren();
       if(!name){status.textContent = '';return;}
-      if(!isDamageSelectable(name,name)){
+      if(!isDamageSelectable(id,name)){
         status.textContent = '測傷區已移除此型號。可在頭上選擇信念頭。';
+        return;
+      }
+      if(/^\d+$/.test(id) && frontReference.cards[id]){
+        refreshCardSearch = ()=>showCard(id);
+        refreshCardSearch();
         return;
       }
       status.textContent = '搜尋裝備圖鑑…';
@@ -3967,7 +4042,11 @@
         const index = await STARRO_EQUIPMENT_SEARCH.load();
         if(sequence!==generation)return;
         catalogEquipment = index.entries;
-        const matches = STARRO_EQUIPMENT_SEARCH.search(index,name,slot.value)
+        if(index.entries.get(id)?.slots.includes('卡片')){
+          showCard(id);
+          return;
+        }
+        const matches = STARRO_EQUIPMENT_SEARCH.search(index,id,slot.value)
           .filter(item=>isDamageSelectable(item.id,item.name));
         status.textContent = matches.length ? '找到 '+matches.length+' 筆裝備。' : '目前部位找不到相符裝備，可記錄自訂名稱。';
         results.replaceChildren(...(matches.length ? matches : [{name}]).map(result));
