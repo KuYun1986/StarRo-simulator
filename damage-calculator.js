@@ -1285,7 +1285,12 @@
       if(item){
         const source = name+' '+label;
         add(source,item[3],item[4]);
-        if(name==='武器')Object.assign(weapon,item[2],{id:frontItemId(row),refine,grade});
+        if(name==='武器'){
+          const hasAttachments = Boolean(guideEnchants.value.trim()) ||
+            cards.some(card=>!card.disabled && card.value) ||
+            enchants.some(({select})=>!select.disabled && select.value);
+          Object.assign(weapon,item[2],{id:frontItemId(row),refine,grade,hasAttachments});
+        }
       }
       if(name==='鞋子' && validBoot){
         add('鞋子 星魂 Lv.'+starSoulLevel,lifeCycle.starSoulEffects(starSoulLevel),[]);
@@ -3001,8 +3006,14 @@
         result.panel.set('固定詠唱%',Math.min(result.panel.get('固定詠唱%')||0,result.panel.get('nonStackingFixedCast')));
       }
       for(const [key,n] of bonuses)result.panel.set(key,(result.panel.get(key)||0)+n);
+      const weapon = applyGear.checked ? equippedWeapon : {};
+      const {id,refine,grade,hasAttachments} = weapon;
+      const plainSteelStaff = id==='640011' && Number(refine)===0 && !grade && !hasAttachments &&
+        !equipmentEffects.some(effect=>effect.affixSlot==='武器');
+      const calibratedUpperBonus = plainSteelStaff ? 117
+        : id==='640036' && Number(refine)===20 && grade==='SS' ? 577 : null;
       return {...result,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),
-        cooldownStoneActive:seen.has('冷卻石'),weapon:applyGear.checked ? equippedWeapon : {}};
+        cooldownStoneActive:seen.has('冷卻石'),weapon,calibratedUpperBonus};
     };
     const result = evaluate(effects,weapon);
     for(const {slot,value,note} of result.results){
@@ -3434,8 +3445,7 @@
       ? {baseMatk:value($('detail-weaponMatk'),null),refineMatk:advanced.refineMatk} : undefined;
     const awakened = magic && $('damageMagicAwakening').checked;
     const manualUpperBonus = value($('damageMagicAwakeningMatk'),null);
-    const {id:weaponId,refine,grade} = gear.weapon;
-    const calibratedUpperBonus = weaponId==='640036' && Number(refine)===20 && grade==='SS' ? 577 : null;
+    const {calibratedUpperBonus} = gear;
     const maxMatkBonus = awakened
       ? manualUpperBonus ?? calibratedUpperBonus ?? renewalWeaponMatkUpperBonus(gear.weapon,manualWeaponMatk)
       : null;

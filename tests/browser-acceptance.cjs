@@ -3483,6 +3483,38 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageReduction').selectOption('0');
         await trainingElement.selectOption('neutral');
         await attackConversion.selectOption('');
+        await front.selectOption('神話');
+        await weaponModels.selectOption('640011');
+        await thirdWeaponEnchant.selectOption('');
+        await p.locator('#frontCard4').selectOption('');
+        await p.locator('#damageRefine4').selectOption('0');
+        await p.locator('#damageMatkRear').fill('200');
+        const steelWithoutAwakening=await amount('#damageAfter');
+        const awakeningStatus=p.locator('#damageMagicAwakeningStatus');
+        const steelCalibration=/MATK \+117（繁星實測校正）/;
+        await awakening.check();
+        assert.match(await awakeningStatus.textContent(),steelCalibration);
+        assert.ok(Math.abs(await amount('#damageAfter')-steelWithoutAwakening*1317/1200)<.03);
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),originalCometRatio);
+        const finalAffix=p.locator('#frontSlot4Affix5Value');
+        await finalAffix.evaluate(select=>select.closest('details').open=true);
+        for(const [control,applied,cleared] of [
+          [p.locator('#damageRefine4'),'1','0'],
+          [p.locator('#damageGrade4'),'A',''],
+          [p.locator('#frontCard4'),'300520',''],
+          [thirdWeaponEnchant,'66598',''],
+          [finalAffix,'5',''],
+          [weaponModels,'640012','640011']
+        ]){
+          await control.selectOption(applied);
+          assert.doesNotMatch(await awakeningStatus.textContent(),steelCalibration);
+          await control.selectOption(cleared);
+          assert.match(await awakeningStatus.textContent(),steelCalibration);
+        }
+        await p.locator('#damageRefine4').selectOption('');
+        assert.match(await awakeningStatus.textContent(),steelCalibration);
+        await awakening.uncheck();
+        await p.locator('#damageMatkRear').clear();
         await front.selectOption('懺悔');
         await weaponModels.selectOption('640014');
         await p.locator('#frontCard4').selectOption('300668');
