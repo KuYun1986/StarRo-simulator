@@ -161,15 +161,22 @@ const StarroAtlas = (() => {
     const params = new URLSearchParams(location.search);
     const statusView = StarroEffectStatus;
     const statusFilter = $('atlasEffectFilter');
+    const setsOnly = $('atlasSetsOnly');
+    const reference = {...STARRO_FRONT_REFERENCE,gear:{...STARRO_FRONT_REFERENCE.gear,...STARRO_LIFE_CYCLE.gear}};
+    const sets = StarroGearSets.create(reference,STARRO_LIFE_CYCLE);
     const savedEffects = new Map();
     const previews = new Map();
-    function itemEffects(id){
+    function allEffects(id){
       const key = String(id||'');
       if(savedEffects.has(key))return savedEffects.get(key);
-      const known = STARRO_FRONT_REFERENCE.cards[key] || STARRO_FRONT_REFERENCE.gear[key];
+      const known = reference.cards[key] || reference.gear[key] || sets.byItem.has(key);
       const cacheKey = known ? key : '';
-      if(!previews.has(cacheKey))previews.set(cacheKey,statusView.preview(STARRO_FRONT_REFERENCE,cacheKey));
+      if(!previews.has(cacheKey))previews.set(cacheKey,statusView.preview(reference,cacheKey,sets));
       return previews.get(cacheKey);
+    }
+    function itemEffects(id){
+      const groups = allEffects(id);
+      return setsOnly.checked ? statusView.setsOnly(groups) : groups;
     }
     function effectBadges(id){
       return '<span class="effect-badges">'+statusView.badges(itemEffects(id),false)+'</span>';
@@ -186,9 +193,11 @@ const StarroAtlas = (() => {
       try{saved=statusView.readSnapshot(localStorage);}catch{}
       savedEffects.clear();
       for(const entry of saved?.groups || []){
-        if(!/^\d+$/.test(entry.id))continue;
-        if(!savedEffects.has(entry.id))savedEffects.set(entry.id,[]);
-        savedEffects.get(entry.id).push(entry);
+        for(const id of entry.members || [entry.id]){
+          if(!/^\d+$/.test(id))continue;
+          if(!savedEffects.has(id))savedEffects.set(id,[]);
+          savedEffects.get(id).push(entry);
+        }
       }
       $('atlasEffectContext').textContent = savedEffects.size ? '本機上次測傷 · '+saved.context :
         '請先在測傷區選裝。未選用的已知效果列為條件未達。';
@@ -206,6 +215,7 @@ const StarroAtlas = (() => {
     });
     window.addEventListener('pageshow',event=>{if(event.persisted)refreshEffects();});
     statusFilter.addEventListener('change',()=>{state.page=1;queryRender();});
+    setsOnly.addEventListener('change',()=>{state.page=1;queryRender();});
     let tab = tabs.includes(params.get('tab')) ? params.get('tab') : 'equipment';
     let scope = 'name';
     let category = '';
@@ -297,6 +307,7 @@ const StarroAtlas = (() => {
       job='';
       selectedEffects.clear();
       statusFilter.value='';
+      setsOnly.checked=false;
       scope='name';
       $('atlasSearchScope').value='name';
       for(const id of ['atlasHeadgear','atlasCardSlot','atlasWeaponType','atlasWearJob','atlasWearLevel','atlasSockets'])$(id).value='';
@@ -472,7 +483,7 @@ const StarroAtlas = (() => {
           onlySets&&!/(套裝|組合效果|搭配.{0,35}(一起|同時|裝備|穿戴)|一同裝備)/s.test(facts.body)))return false;
         if(filters.some(pattern=>!pattern.test(facts.body)))return false;
         if(!isCards&&!filterEquipment(item))return false;
-        if(status && !itemEffects(facts.id).some(group=>group.rows.some(row=>row.status===status)))return false;
+        if((status || setsOnly.checked) && !itemEffects(facts.id).some(group=>group.rows.some(row=>!status || row.status===status)))return false;
         if(id||!query)return true;
         if(scope==='description')return matches(words,facts.body);
         return !isCards||matches(words,[facts.name,facts.id].join(' '));

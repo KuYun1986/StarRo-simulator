@@ -39,7 +39,7 @@ const StarroDamageLoadout = (() => {
   register(['無視全種族物理防禦%'],'ignoreDef','physical');
   register(['無視一般怪物的魔法防禦%'],'ignoreMdef','magic','一般魔物');
   register(['無視武器體型懲罰','刪除對武器大小的懲罰'],'ignoreWeaponSize','physical');
-  register(['固定詠唱時間（不疊加）%'],'nonStackingFixedCast');
+  register([effectKey('固定詠唱時間（不疊加）','%')],'nonStackingFixedCast');
   register(['全屬性魔法傷害增加%','全屬性魔法攻擊力%','全屬性魔法傷害%','全屬性魔法攻擊%','UR服飾魔法書(元素魔法)%'],'elementMagic','magic');
   register(['屬性魔物物理%'],'element','physical');
   register(['屬性魔物魔法%'],'element','magic');
@@ -65,7 +65,7 @@ const StarroDamageLoadout = (() => {
     ['火、水、風、地、暗、不死屬性傷害抗性','%'],['念、暗、毒屬性傷害抗性','%'],
     ['受物理／魔法攻擊時解除 Lv.5 觸發機率','%'],
     ['必中攻擊','%'],
-    ['抗性上限','%'],['ASPD 上限',''],['完全迴避','']
+    ['抗性上限','%'],['ASPD 上限',''],['完全迴避',''],['無屬性傷害抗性','%'],['聖屬性傷害抗性','%']
   ];
   for(const [name,unit] of supportBonuses)register([effectKey(name,unit)],name+unit);
 
@@ -157,8 +157,8 @@ const StarroDamageLoadout = (() => {
   }
 
   // Both the calculator and the atlas must recognise the same effect names.
-  function destination({name,ruleName,value,unit=''}){
-    const term = effectKey(ruleName || name,unit);
+  function destination({name,ruleName,value,unit='',elements}){
+    const term = effectKey(elements ? '全屬性魔法傷害' : ruleName || name,unit);
     const rule = rules.get(term);
     if(!Number.isFinite(value) && rule?.key!=='ignoreWeaponSize')return null;
     if((name==='技能冷卻時間減少' || name==='UR服飾魔法書(冷卻)') && (unit==='秒' || unit==='ms')){
@@ -224,6 +224,9 @@ const StarroDamageLoadout = (() => {
         return {...effect,note:rule.key==='技能終傷%'?'已套用':'角色素質'};
       }
       if(rule.mode && rule.mode!==mode)return {...effect,note:rule.mode==='physical'?'適用物理':'適用法系'};
+      if(effect.elements && !effect.elements.includes(attackElements[attackElement])){
+        return {...effect,note:'需使用'+effect.elements.join('、')+'屬性攻擊'};
+      }
       if(rule.condition && !conditions[rule.condition])return {...effect,note:'適用條件：'+rule.condition};
       const current = panel.get(rule.key) || 0;
       const amount = rule.key==='ignoreWeaponSize' ? 1
@@ -231,6 +234,15 @@ const StarroDamageLoadout = (() => {
       panel.set(rule.key,amount);
       return {...effect,note:'已套用'};
     });
+    if(panel.has('nonStackingFixedCast')){
+      const maxReduction = Math.min(panel.get('固定詠唱%')||0,panel.get('nonStackingFixedCast'));
+      let counted = false;
+      for(const effect of results){
+        if(effect.note!=='已套用' || destination(effect)?.key!=='nonStackingFixedCast')continue;
+        if(counted || effect.value!==maxReduction)effect.note='固定詠唱減免不疊加，已取最高值';
+        else counted=true;
+      }
+    }
     return {panel,skill,results};
   }
 

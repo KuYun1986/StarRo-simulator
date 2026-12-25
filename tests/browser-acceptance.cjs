@@ -816,6 +816,15 @@ const server=http.createServer((req,res)=>{
         assert.match(await staffDetail.textContent(),/待核對.*靈魂連擊/);
         await p.locator('#catalogDialogClose').click();
         await effectFilter.selectOption('');
+        await atlasSearch.fill('400106');
+        await p.locator('#atlasSetsOnly').check();
+        await p.locator('#catalogResults button[data-action="equipment"]').first().click();
+        const hatDetail=p.locator('#catalogDialogContent [data-effect-detail="400106"]');
+        assert.match(await hatDetail.textContent(),/套裝.*冰晶武器.*尚未組成套裝.*武器精煉每 \+3/);
+        assert.doesNotMatch(await hatDetail.textContent(),/技能後延遲 -8%/);
+        await p.locator('#catalogDialogClose').click();
+        await p.locator('#atlasSetsOnly').uncheck();
+        await atlasSearch.fill('640036');
         await categories.getByRole('button',{name:'武器',exact:true}).click();
         const weaponType=p.getByLabel('武器類型',{exact:true});
         await weaponType.selectOption('單手杖');
@@ -1421,6 +1430,28 @@ const server=http.createServer((req,res)=>{
         await p.locator('#frontSlot8').fill('循環徽章:秋');
         await p.locator('#frontSlot9').fill('星際咒術徽章');
         assert.match(await bootSets.textContent(),/已搭配｜生命循環：秋 ＋ 循環徽章：秋 ＋ 星際咒術徽章.*30%/);
+        {
+          const left=p.locator('#frontCard8'), right=p.locator('#frontCard9');
+          assert.equal(await left.locator('option[value="300653"]').count(),0);
+          assert.equal(await right.locator('option[value="300650"]').count(),0);
+          const panels=p.locator('#frontCard8, #frontCard9');
+          const expanded=await panels.evaluateAll(nodes=>nodes.map(el=>{
+            const parent=el.closest('details'), previous=parent.open;
+            parent.open=true;
+            return previous;
+          }));
+          await left.selectOption('300650');
+          const pair=p.locator('#damageEffectRows .effect-group').filter({hasText:'金盞花卡片 ＋ 勿忘我卡片'});
+          assert.match(await pair.textContent(),/尚缺 勿忘我卡片/);
+          await right.selectOption('300653');
+          assert.equal(await pair.count(),1);
+          assert.doesNotMatch(await pair.textContent(),/尚缺/);
+          assert.match(await pair.textContent(),/C.RATE \+2.*爆擊傷害 \+10%/);
+          await left.selectOption('');
+          await right.selectOption('');
+          assert.equal(await pair.count(),0);
+          await panels.evaluateAll((nodes,values)=>nodes.forEach((el,i)=>el.closest('details').open=values[i]),expanded);
+        }
         await skill.selectOption('凍僵術');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/戰靴搭配 循環徽章：秋・全技能冷卻 -4秒（已套用）/);
         await bootVariant.selectOption('470406');

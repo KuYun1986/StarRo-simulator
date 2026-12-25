@@ -5,6 +5,81 @@ const test=require('node:test');
 const vm=require('node:vm');
 const official=require('../starro-official-equipment.js');
 const helper=require('../starro-equipment-enrichment.js');
+const sets=require('../gear-set-rules.js');
+const status=require('../gear-effect-status.js');
+const {evaluateEffects}=require('../damage-loadout-effects.js');
+const lifeCycle=require('../life-cycle-equipment.js');
+const reference=vm.runInNewContext(fs.readFileSync(require.resolve('../front-gear-reference.js'),'utf8')+'\nSTARRO_FRONT_REFERENCE;',{});
+const rules=sets.create(reference,lifeCycle);
+
+test('潘利爾卡片固定詠唱只取一次，不受全形括號影響',()=>{
+ const fixed=id=>{const [name,value,unit]=reference.cards[id][2].find(([label])=>label.startsWith('固定詠唱'));
+  return {name,value,unit};
+ };
+ const {panel,results}=evaluateEffects([fixed(4456),fixed(4556),fixed(4556)],{mode:'magic'});
+ assert.equal(panel.get('nonStackingFixedCast'),-70);
+ assert.equal(results.filter(e=>e.note==='已套用').length,1);
+ assert.equal(results[1].note,'已套用');
+});
+
+test('套裝每個組件都有可查編號，缺一件不生效，所有組件只結算一次',()=>{
+ const {items}=require('../data/twro-equipment-index.json');
+ for(const rule of rules.all){
+  const worn=new Map();
+  for(const part of rule.pieces){
+   assert.ok(part.label,rule.title);
+   for(const id of part.ids){
+    assert.ok(reference.cards[id] || reference.gear[id] || lifeCycle.gear[id] || items[id],id+' '+rule.title);
+   }
+   worn.set(part.ids[0],part.label);
+  }
+  const active=()=>rules.match(worn).filter(row=>row.title===rule.title && !row.missing.length);
+  assert.equal(active().length,1,rule.title);
+  for(const [id,label] of Array.from(worn)){
+   worn.delete(id);
+   assert.equal(active().length,0,rule.title+' 缺 '+label);
+   worn.set(id,label);
+  }
+ }
+});
+
+test('冰晶與黯淡冰晶分開，伊斯頭讀武器精煉，奧林讀鎧甲評級',()=>{
+ const equipped=(...ids)=>rules.match(new Map(ids.map(id=>[id,id]))).filter(rule=>!rule.missing.length);
+ assert.equal(equipped('400106','640034').length,0);
+ for(const [hat,weapon] of [['400106','640033'],['400105','500049'],['400107','700052']]){
+  assert.ok(!reference.gear[hat][3].some(([key,n])=>['MATK','ATK'].includes(key)&&n===50));
+  const [combo]=equipped(hat,weapon);
+  assert.equal(combo.effects.filter(([, , ,req])=>req?.refineSlot==='武器' && req.step===3).length,2);
+ }
+ assert.ok(equipped('480471','450293')[0].effects.every(([, , ,rule])=>rule.gradeSlot==='鎧甲'));
+ assert.equal(equipped('480147','450202','470109').length,0);
+ assert.equal(equipped('480146','450200','470109').length,1);
+});
+
+test('耶爾朵斯與耶斯特套卡按攻擊屬性或距離判斷，對全屬性目標的加成獨立',()=>{
+ const setPanel=(cape,armor,context)=>{
+  const ruleset=rules.match(new Map([[cape,1],[armor,2]])).find(row=>!row.missing.length);
+  const rows=ruleset.effects.map(([name,value,unit,req])=>({name,value,unit,elements:req?.elements}));
+  return evaluateEffects(rows,context).panel;
+ };
+ for(const [cape,element] of [['300521','neutral'],['300522','water']]){
+  const water=setPanel(cape,'300529',{mode:'magic',attackElement:'water'});
+  assert.equal(water.get('element'),15);
+  assert.equal(water.has('elementMagic'),element==='water');
+  assert.equal(setPanel(cape,'300529',{mode:'magic',attackElement:element}).get('elementMagic'),15);
+  assert.equal(setPanel(cape,'300529',{mode:'physical',attackElement:element}).size,0);
+  assert.equal(reference.cards[cape][2].find(([name])=>name==='變動詠唱')[1],15);
+ }
+ for(const armor of ['300524','300525']){
+  const physical={mode:'physical',attackRange:'近距離'};
+  assert.equal(setPanel('300515',armor,physical).get('range'),15);
+  assert.equal(setPanel('300517',armor,physical).has('range'),false);
+  assert.equal(setPanel('300517',armor,physical).get('element'),15);
+ }
+ const preview=status.setsOnly(status.preview(reference,'300529',rules));
+ assert.equal(preview.length,2);
+ assert.deepEqual(status.counts(preview),{applied:0,blocked:4,pending:0});
+});
 test('the imported TWRO index records compatible slots and matching detailed descriptions',()=>{
  const {items}=require('../data/twro-equipment-index.json');
  const descriptions=require('../data/twro-equipment-descriptions.json');

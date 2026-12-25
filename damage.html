@@ -23,12 +23,12 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=effect-status"></script>
-  <script defer src="gear-effect-status.js?v=1"></script>
+  <script defer src="damage-loadout-effects.js?v=sets"></script>
+  <script defer src="gear-effect-status.js?v=sets"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=effect-status"></script>
+  <script defer src="front-gear-reference.js?v=sets"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -43,7 +43,8 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=effect-status"></script>
+  <script defer src="gear-set-rules.js?v=sets"></script>
+  <script defer src="damage-calculator.js?v=sets"></script>
   <script defer src="skill-multipliers.js?v=panel-spl"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -257,13 +258,14 @@
         </details>
         <details id="damageEffectStatus" class="damage-plan-group">
           <summary>裝備與卡片效果<span class="effect-badges" id="damageEffectCounts"></span></summary>
-          <p class="tiny">依目前正面配裝與技能逐項判定。已套用包含角色素質與輔助效果。效果筆數不等於增傷百分比。</p>
+          <p class="tiny">依目前正面配裝與技能逐項判定。已套用包含角色素質與輔助效果。套裝加成只計一次，選「條件未達」可查缺件。</p>
           <label>篩選效果
             <select id="damageEffectFilter">
               <option value="">全部效果</option><option value="applied">已套用</option>
               <option value="blocked">條件未達</option><option value="pending">待核對</option>
             </select>
           </label>
+          <label class="damage-check"><input type="checkbox" id="damageSetsOnly">只看套裝效果</label>
           <div id="damageEffectRows"></div>
           <p id="damageEffectSyncError" class="tiny" role="alert" hidden>瀏覽器無法儲存本次效果，圖鑑可能仍顯示上次試算。</p>
         </details>

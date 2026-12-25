@@ -397,6 +397,7 @@
       [convictionFamily]:Object.keys(STARRO_FRONT_REFERENCE.convictionHeads)},
     gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional,...shoeEnchants.boots,...lifeCycle.gear}
   };
+  const setRules = StarroGearSets.create(frontReference,lifeCycle);
   const midHeadgearId = name=>midHeadgearChoices.find(id=>
     frontReference.gear[id][0]===name.trim().replace(/\s*\[1\]$/,'')) || '';
   const {isDamageSelectable} = STARRO_EQUIPMENT_SEARCH;
@@ -733,9 +734,10 @@
     ))];
     for(const row of frontProfiles){
       const slots = frontItem(row)?.[1];
-      const upgraded = row.name==='披肩' ? frontReference.upgradedCapeCards[equipmentJob()] :
-        frontReference.verifiedCardsBySlot[row.position];
-      const available = row.name==='披肩' ? [...(upgraded || []),...related] : [...related,...(upgraded || [])];
+      const general = frontReference.verifiedCardsBySlot[row.position] || [];
+      const side = row.position===row.name ? [] : frontReference.verifiedCardsBySlot[row.name] || [];
+      const available = row.name==='披肩' ? [...(frontReference.upgradedCapeCards[equipmentJob()] || []),...general,...related]
+        : [...related,...general,...side];
       const ids = [...new Set(available)].filter(id => cardFits(row,id));
       for(const [index,card] of row.cards.entries()){
         const previous = savedCardId(saved?.[card.id] ?? card.value);
@@ -922,6 +924,7 @@
     statusLink.addEventListener('click',()=>{
       $('damageEffectStatus').open = true;
       $('damageEffectFilter').value = '';
+      $('damageSetsOnly').checked = false;
       renderEffectRows();
       const target = Array.from($('damageEffectRows').children).find(node=>node.querySelector('strong')?.textContent.startsWith(name));
       if(target)statusLink.href = '#'+target.id;
@@ -1211,6 +1214,24 @@
     const validBoot = boot?.jobs.includes(equipmentJob()) ? boot : null;
     const lifeSets = lifeCycle.bootSets(validBoot,{cape,badge,stellar});
     const badgeSet = lifeCycle.capeBadgeSet(cape,badge);
+    // Only real slots of wearable equipment count towards a set, including comparisons.
+    const wrongJobFor = (row,item)=>{
+      const {job,jobs} = item?.[2] || {};
+      return (row.name==='鞋子' && boot && !validBoot) || Boolean(job && selectedSkill.job!==job) ||
+        Boolean(jobs && !jobs.includes(equipmentJob()));
+    };
+    const worn = new Map();
+    for(const row of profiles){
+      const id = frontItemId(row);
+      const item = frontItem(row);
+      if(!id || !row.equipment.value.trim() || wrongJobFor(row,item))continue;
+      worn.set(id,row);
+      row.cards.forEach((card,index)=>{
+        const cardId = resolveFrontCard(row,card.value);
+        if(!card.disabled && index<item?.[1] && cardFits(row,cardId))worn.set(cardId,row);
+      });
+    }
+    const matchedSets = setRules.match(worn);
     const starSoulLevel = read('damageLifeStarSoul');
     const transcendence = shoeFamily(shoes)==='超越';
     const geffen = frontReference.families['吉芬'].includes(frontItemId(profiles.find(row=>row.name==='披肩')));
@@ -1246,7 +1267,7 @@
       const job = item?.[2]?.job;
       const jobs = item?.[2]?.jobs;
       const referenceSource = item?.[2]?.source || '公開裝備資料';
-      const wrongJob = (name==='鞋子' && boot && !validBoot) || Boolean(job && selectedSkill.job!==job) || Boolean(jobs && !jobs.includes(equipmentJob()));
+      const wrongJob = wrongJobFor(row,item);
       if(name==='鞋子' && !projection){
         shoeGearActive.parentElement.hidden = !item?.[3].some(([, , ,rule])=>rule?.trigger &&
           Number(refine)>=rule.min && (!rule.mode || rule.mode===mode) && (!rule.pair || pairs.has(rule.pair)) &&
@@ -1278,9 +1299,11 @@
           const times = statStep && allocated ? Math.floor(allocatedTotal(statStep[0])/statStep[1])
             : baseStep && validBase ? Math.floor(baseLevel/baseStep)
             : step ? Math.floor(Number(effectiveRefine)/step) : 1;
-          const unmet = requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade) ? '需評級 '+requiredGrade+' 以上'
+          const {gradeSlot,elements} = requirements;
+          const actualGrade = gradeSlot ? frontGrades.indexOf(spec(frontSlots.indexOf(gradeSlot),'Grade')) : gradeRank;
+          const unmet = requiredGrade && actualGrade<frontGrades.indexOf(requiredGrade) ? '需'+(gradeSlot||'')+'評級 '+requiredGrade+' 以上'
             : effectMode && effectMode!==mode ? (effectMode==='magic'?'適用法系':'適用物理')
-            : min && Number(effectiveRefine)<min ? '需精煉 +'+min+' 以上'
+            : min && Number(effectiveRefine)<min ? '需'+(refineSlot||'')+'精煉 +'+min+' 以上'
             : baseMin && baseLevel<baseMin ? '需 Base Lv. '+baseMin+' 以上'
             : statMin && allocated && allocatedTotal(statMin[0])<statMin[1] ? '需純粹 '+statNames(statMin[0])+' '+statMin[1]+' 以上'
             : !times ? statusView.condition(requirements) || '尚未達到加成門檻' : '';
@@ -1307,7 +1330,7 @@
             : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
           const effect = {
             source:requiredGrade ? source+' '+requiredGrade+' 級' : source,
-            name,value:Number.isFinite(value) ? value*times : null,unit,blocked,ruleName
+            name,value:Number.isFinite(value) ? value*times : null,unit,blocked,ruleName,elements
           };
           if(entry)effect.statusRow = statusView.declared(entry,effect,requirements,blocked);
           effects.push(effect);
@@ -1328,9 +1351,7 @@
       if(gearGroup && !item)statusView.record(gearGroup,'尚未辨識裝備型號或能力','pending');
       if(name==='鞋子' && validBoot){
         add('鞋子 星魂 Lv.'+starSoulLevel,lifeCycle.starSoulEffects(starSoulLevel),[]);
-        for(const set of lifeSets)if(set.active)add('戰靴搭配 '+set.label,set.effects,[]);
       }
-      if(name==='飾品左' && badgeSet)add('飾品搭配 '+badgeSet.label,badgeSet.effects,[]);
       for(const {hole,select} of enchants){
         if(select.disabled)continue;
         if(talisman){
@@ -1424,6 +1445,16 @@
         }
         add(source,chosen[2],chosen[3],cardGroup);
         if(chosen[4]?.length)records.push(source+'・'+chosen[4].join('；'));
+      }
+      for(const rule of matchedSets){
+        if(rule.owner!==row)continue;
+        const entry = group('',rule.title,'套裝');
+        if(entry)entry.members = rule.members;
+        if(rule.missing.length){
+          statusView.missingSet(entry,rule,'尚缺 '+rule.missing.join('、'));
+        }else{
+          add(rule.source,rule.effects,rule.notes,entry);
+        }
       }
     }
     return weapon;
@@ -3600,7 +3631,9 @@
   function renderEffectRows(){
     const list = $('damageEffectRows');
     const filter = $('damageEffectFilter').value;
-    const html = statusView.details(currentEffects,filter);
+    const visible = $('damageSetsOnly').checked ? statusView.setsOnly(currentEffects) : currentEffects;
+    $('damageEffectCounts').innerHTML = statusView.badges(visible);
+    const html = statusView.details(visible,filter);
     if(!html){
       list.textContent = currentEffects.length ? '目前沒有符合此狀態的效果。' : '選擇正面裝備或卡片後，在這裡查看效果。';
       return;
@@ -3609,6 +3642,7 @@
     Array.from(list.children).forEach((node,index)=>{node.id='damageEffectGroup'+index;});
   }
   $('damageEffectFilter').addEventListener('change',renderEffectRows);
+  $('damageSetsOnly').addEventListener('change',renderEffectRows);
 
   function showEffectStatus(gear,{mode,splitFormula,panelSPL,attackPanel}){
     const measured = {};
@@ -3627,9 +3661,9 @@
     const snapshot = JSON.stringify({context,groups:currentEffects});
     if(snapshot===effectSnapshot)return;
     effectSnapshot = snapshot;
-    $('damageEffectCounts').innerHTML = statusView.badges(currentEffects);
     for(const {name,statusLink} of frontProfiles){
-      const own = currentEffects.filter(entry=>entry.slot.startsWith(name));
+      const slots = currentEffects.filter(entry=>entry.slot.startsWith(name));
+      const own = slots.concat(currentEffects.filter(entry=>entry.members?.some(id=>slots.some(slot=>slot.id===id))));
       statusLink.hidden = !own.length;
       statusLink.innerHTML = statusView.badges(own);
     }
