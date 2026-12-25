@@ -19,7 +19,7 @@
   margin: 20px 0 12px;
 }
 .atlas-sections button, .atlas-search button, .atlas-facets button, .atlas-views button,
-.atlas-job-heading button, .atlas-skill-level button {
+.atlas-job-heading button {
   border: 1px solid var(--atlas-line);
   border-radius: 8px;
   background: #fff;
@@ -171,7 +171,12 @@
 .atlas-job-heading :is(h2,p) { margin: 2px 0; }
 .atlas-job-heading button { padding: 6px 10px; }
 .atlas-job-stage { border: 1px solid var(--atlas-line); border-radius: 11px; background: #fff; margin: 11px 0; }
-.atlas-job-stage h3 { margin: 0; padding: 9px 12px; border-bottom: 1px solid var(--atlas-line); color: var(--atlas-ink); }
+.atlas-job-stage header {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px;
+  padding: 9px 12px; border-bottom: 1px solid var(--atlas-line); color: var(--atlas-ink);
+}
+.atlas-job-stage h3 { margin: 0; }
+.atlas-job-stage header span { color: var(--atlas-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .atlas-job-stage ul {
   padding: 9px; margin: 0; list-style: none;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 7px;
@@ -188,15 +193,14 @@
 }
 .atlas-skill-label .catalog-cover { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 6px; font-size: .8rem; }
 .atlas-skill small { color: var(--atlas-muted); font-size: .73rem; overflow-wrap: anywhere; }
-.atlas-skill-level { display: flex; gap: 3px; align-items: center; justify-content: space-between; margin-top: auto; font-size: .82rem; color: var(--atlas-ink); }
-.atlas-skill-level button { min-height: 29px; min-width: 31px; padding: 2px 5px; }
-.atlas-skill-level button:disabled { opacity: .55; cursor: default; }
+.atlas-skill-level { display: flex; gap: 5px; align-items: center; margin-top: auto; font-size: .82rem; color: var(--atlas-ink); }
+.atlas-skill-level select { flex: 1; width: 0; min-width: 44px; padding: 3px 5px; }
 .atlas-tree-source { font-size: .81rem; color: var(--atlas-accent); }
 .atlas-tree-views { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0 0; }
 .atlas-tree-views label { color: var(--atlas-muted); font-size: .85rem; }
 
 /* Scope overrides of the shared site's important control colors to the atlas. */
-[data-equipment-atlas] :is(.atlas-sections,.atlas-facets,.atlas-views,.atlas-job-heading,.atlas-skill-level) button {
+[data-equipment-atlas] :is(.atlas-sections,.atlas-facets,.atlas-views,.atlas-job-heading) button {
   background: #fff !important;
   border-color: var(--atlas-line) !important;
   color: var(--atlas-ink) !important;

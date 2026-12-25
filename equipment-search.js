@@ -33,8 +33,8 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
 
   function mergeData(reference,twro){
     const entries = new Map();
-    const official = new Map(Object.entries(twro.items).map(([id,[name,slots,sockets,costume]])=>[
-      id,{id,name,slots,sockets,costume,twro:true,source:'台灣版道具資料'}
+    const official = new Map(Object.entries(twro.items).map(([id,[name,slots,sockets,costume,weaponType]])=>[
+      id,{id,name,slots,sockets,costume,weaponType,twro:true,source:'台灣版道具資料'}
     ]));
     for(const [id,meta] of Object.entries(reference.items||{})){
       const match = official.get(id);
@@ -44,7 +44,8 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
           .map(part=>'影子'+({神盾:'盾牌',戰靴:'鞋子'}[part]||part)) : []);
       entries.set(id,{
         id,name:meta.name,slots,meta,twro:Boolean(confirmed),sockets:confirmed ? match.sockets : meta.sockets,
-        costume:confirmed && match.costume,source:meta.twroOnly ? '台灣版道具資料' : '繁星圖鑑'
+        costume:confirmed && match.costume,weaponType:confirmed ? match.weaponType : undefined,
+        source:meta.twroOnly ? '台灣版道具資料' : '繁星圖鑑'
       });
     }
     for(const [id,item] of official)if(!entries.has(id))entries.set(id,item);
@@ -52,7 +53,7 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
   }
 
   function load(){
-    return indexRequest ??= Promise.all([primary().catch(()=>({})),json('data/twro-equipment-index.json?v=shadow-gloves')])
+    return indexRequest ??= Promise.all([primary().catch(()=>({})),json('data/twro-equipment-index.json?v=atlas-facets')])
       .then(([reference,twro])=>mergeData(reference,twro))
       .catch(error=>{indexRequest=undefined;throw error});
   }

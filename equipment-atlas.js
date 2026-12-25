@@ -5,6 +5,10 @@ const StarroAtlas = (() => {
   const stages = ['初學者','一轉','二轉','進階二轉','三轉','四轉','擴充'];
   const equipmentKinds = ['武器','頭飾','鎧甲','盾牌','披肩','鞋子','飾品','服飾','影子裝備','其他裝備'];
   const cardSlots = ['武器','頭飾','鎧甲','盾牌','披肩','鞋子','飾品','未標示'];
+  const cardKinds = ['普通卡片','JRO卡片','升級卡片'];
+  const weaponTypes = ['短劍','單手劍','雙手劍','單手矛','雙手矛','單手斧','雙手斧','鈍器','單手杖','雙手杖',
+    '書','拳刃','拳套','弓','鞭子','樂器','風魔飛鏢','左輪手槍','來福槍','霰彈槍','格林機關槍','榴彈槍'];
+  const freeSkills = new Set(['NV_FIRSTAID','NV_TRICKDEAD']);
   const itemKinds = ['恢復補給','狀態輔助','傳送復活','箱子禮包','強化附魔','寵物用品','彈藥投擲','食物料理','製作素材','任務活動','技能卷軸','其他道具'];
   const headSlots = ['上','中','下','上／中','上／下','中／下','上／中／下','未標示'];
   const effects = new Map([
@@ -44,21 +48,27 @@ const StarroAtlas = (() => {
     const trackedText = [info.effect,info.description,info.stats,info.twroDescription,text].filter(Boolean).join('\n');
     const type = String(info.type || '');
     const card = slots.includes('卡片') || type==='卡片' || /卡片(?:\s*\[[0-9]+\])?$/.test(item.name);
+    const names = card ? [item.name,item.atlasCard?.card?.[0],indexed?.name,info.alias].map(compact) : [];
+    const cardKind = names.some(name=>/^(?:\(jro\))?升級/.test(name)) ? '升級卡片'
+      : names.some(name=>/^\(jro\)/.test(name)) ? 'JRO卡片' : '普通卡片';
+    const series = field(trackedText,/(?:^|[\n;；])\s*(?:系列|類型|種類)\s*[:：]\s*([\u4e00-\u9fff]+)/);
+    const weaponType = indexed?.weaponType || item.twro?.weaponType ||
+      [type,series].find(label=>weaponTypes.includes(label)) || '';
     const costume = indexed?.costume || /服飾/.test(type) || /^\(服飾\)/.test(item.name);
     const head = /^頭[具飾上中下]/.test(type) || slots.some(slot=>/^頭[上中下]$/.test(slot));
     const shadow = slots.some(slot=>slot.startsWith('影子')) || /影子/.test(type);
     const kind = shadow ? '影子裝備' : costume ? '服飾' : head ? '頭飾'
       : (slots.some(slot=>slot.startsWith('飾品')) || /^飾品/.test(type)) ? '飾品'
-      : equipmentKinds.find(label=>slots.includes(label)||type===label) || '其他裝備';
+      : weaponType && !card ? '武器' : equipmentKinds.find(label=>slots.includes(label)||type===label) || '其他裝備';
     const position = field(trackedText,/(?:^|[\n;；])\s*(?:位置|裝備部位)\s*[:：]\s*([^\n;；]+)/);
     const headSlot = (position ? [...'上中下'].filter(part=>position.includes(part)) :
       [...'上中下'].filter(part=>type==='頭'+part || slots.length===1&&slots[0]==='頭'+part)).join('／');
-    const cardTarget = field(trackedText,/(?:^|[\n;；])\s*(?:裝置|可裝備部位|位置|插卡部位|裝備位置)\s*[:：]\s*([^\n;；]+)/);
+    const cardTarget = card ? field(trackedText,/(?:^|[\n;；])\s*(?:裝置|可裝備部位|位置|插卡部位|裝備位置|裝備)\s*[:：]\s*([^\n;；]+)/) : '';
     const cardSlot = cardSlots.find(label=>cardTarget.includes(label)) ||
       (/(?:頭[上中下]|頭具)/.test(cardTarget)?'頭飾':/鞋|靴/.test(cardTarget)?'鞋子':'未標示');
     const level = Number(field(trackedText,/(?:要求等級|所需等級|等級限制|配戴等級|裝備等級|需求等級)\s*[:：]\s*(\d+)/)) || 0;
     const job = field(trackedText,/(?:^|[\n;；])\s*(?:適用職業|裝備職業|職業限制|裝備|職業)\s*[:：]\s*([^\n;；]+)/);
-    return {id:info.itemId,name:item.name,kind,card,cardSlot,headSlot:headSlot||'未標示',level,
+    return {id:info.itemId,name:item.name,kind,weaponType:weaponType||'未標示',card,cardKind,cardSlot,headSlot:headSlot||'未標示',level,
       sockets:indexed?.sockets ?? item.twro?.sockets,job,body:trackedText};
   }
 
@@ -71,7 +81,7 @@ const StarroAtlas = (() => {
 
   function fetchData(name){
     if(!records.has(name)){
-      const request = fetch(fileBase+name+'.json?v=atlas-discovery').then(response=>{
+      const request = fetch(fileBase+name+'.json?v=atlas-facets').then(response=>{
         if(!response.ok)throw new Error('HTTP '+response.status);
         return response.json();
       });
@@ -82,19 +92,42 @@ const StarroAtlas = (() => {
 
   function compileSkills(data,job){
     const [parents=[]] = data.trees[job] || [];
+    const path = [...parents,job];
+    const second = path.find(code=>data.jobs[code]?.stage==='二轉');
+    const advanced = path.find(code=>data.jobs[code]?.stage==='進階二轉');
     const rows = new Map();
-    for(const source of [...parents,job]){
+    for(const source of path){
       for(const [code,max,requires,excluded,base,jobLevel] of data.trees[source]?.[1] || []){
         if(excluded && source!==job && source!=='Novice')continue;
         if(!max){
           rows.delete(code);
           continue;
         }
-        const group = rows.get(code)?.group || (data.jobs[source] ? source : job);
+        const owner = source===second && advanced ? advanced : data.jobs[source] ? source : job;
+        const group = rows.get(code)?.group || owner;
         rows.set(code,{code,max,requires,base,jobLevel,group});
       }
     }
     return rows;
+  }
+
+  function skillPointSummary(data,rows,plan){
+    const stagePoints = new Map();
+    const requiredLevels = new Map();
+    for(const row of rows.values()){
+      if(!stagePoints.has(row.group))stagePoints.set(row.group,{used:0,total:data.jobs[row.group].points});
+      const level = plan[row.code] || 0;
+      if(!freeSkills.has(row.code))stagePoints.get(row.group).used += level;
+      if(level)for(const [code,needed] of row.requires){
+        requiredLevels.set(code,Math.max(requiredLevels.get(code)||0,needed));
+      }
+    }
+    let used=0,total=0;
+    for(const stage of stagePoints.values()){
+      used += stage.used;
+      total += stage.total;
+    }
+    return {used,total,available:Math.max(0,total-used),stagePoints,requiredLevels};
   }
 
   function changeSkill(plan,rows,code,step){
@@ -152,6 +185,12 @@ const StarroAtlas = (() => {
 
     const head = $('atlasHeadgear');
     head.replaceChildren(new Option('不限部位',''),...headSlots.map(slot=>new Option(slot,slot)));
+    const cardSlot = $('atlasCardSlot');
+    cardSlot.replaceChildren(new Option('不限部位',''),...cardSlots.map(slot=>new Option(slot,slot)));
+    const weaponType = $('atlasWeaponType');
+    weaponType.replaceChildren(new Option('全部武器類型',''),...[...weaponTypes,'未標示'].map(type=>new Option(type,type)));
+    const showWeaponType = ()=>tab==='equipment' && (category==='武器' ||
+      !category && (state.series || state.slots.includes('武器')));
     $('atlasEffectOptions').innerHTML=groupButtons('atlas-effect',[...effects.keys()].map(key=>[key,key]),()=>false);
     fetchData('counts').then(data=>{
       countRecord=data;
@@ -165,6 +204,7 @@ const StarroAtlas = (() => {
         const requested = params.get('job');
         if(Object.hasOwn(jobsData.jobs,requested))job=requested;
         else if(requested)job=Object.keys(jobsData.jobs).find(code=>String(jobsData.jobs[code].id)===requested)||'';
+        if(requested && !job)syncRoute();
       }
       renderCounts();
       queryRender();
@@ -197,6 +237,8 @@ const StarroAtlas = (() => {
       url.searchParams.set('tab',tab);
       if(job && tab==='jobs')url.searchParams.set('job',job);
       else url.searchParams.delete('job');
+      if(state.series)url.searchParams.set('series',state.series);
+      else url.searchParams.delete('series');
       if(state.query.trim())url.searchParams.set('q',state.query.trim());
       else url.searchParams.delete('q');
       history.replaceState(null,'',url);
@@ -208,7 +250,7 @@ const StarroAtlas = (() => {
       selectedEffects.clear();
       scope='name';
       $('atlasSearchScope').value='name';
-      for(const id of ['atlasHeadgear','atlasWearJob','atlasWearLevel','atlasSockets'])$(id).value='';
+      for(const id of ['atlasHeadgear','atlasCardSlot','atlasWeaponType','atlasWearJob','atlasWearLevel','atlasSockets'])$(id).value='';
       $('atlasSetOnly').checked=false;
       $('atlasSort').value='default';
       resetEquipment();
@@ -221,6 +263,8 @@ const StarroAtlas = (() => {
         tab=button.dataset.atlasTab;
         category='';
         job='';
+        weaponType.value='';
+        cardSlot.value='';
         scope='name';
         $('atlasSearchScope').value=scope;
         state.page=1;
@@ -240,8 +284,17 @@ const StarroAtlas = (() => {
       if(!button)return;
       category=button.dataset.atlasCategory;
       head.value='';
+      if(category!=='武器')weaponType.value='';
       job='';
       state.page=1;
+      queryRender();
+    });
+    $('catalogWeaponSeries').addEventListener('click',event=>{
+      const button=event.target.closest('[data-series]');
+      if(!button)return;
+      state.series=button.dataset.series;
+      state.page=1;
+      syncRoute();
       queryRender();
     });
     $('atlasEffectOptions').addEventListener('click',event=>{
@@ -252,7 +305,7 @@ const StarroAtlas = (() => {
       state.page=1;
       queryRender();
     });
-    for(const id of ['atlasHeadgear','atlasWearJob','atlasWearLevel','atlasSockets','atlasSetOnly','atlasSort']){
+    for(const id of ['atlasHeadgear','atlasCardSlot','atlasWeaponType','atlasWearJob','atlasWearLevel','atlasSockets','atlasSetOnly','atlasSort']){
       $(id).addEventListener('change',()=>{state.page=1;queryRender()});
     }
     $('atlasViews').addEventListener('click',event=>{
@@ -282,26 +335,28 @@ const StarroAtlas = (() => {
       const button=event.target.closest('[data-skill]');
       if(!button || !job)return;
       const code=button.dataset.skill;
-      if(button.dataset.step){
-        const updated=changeSkill(currentPlan(),jobSkills(job),code,Number(button.dataset.step));
-        if(!updated)return;
-        plans[job]=updated;
-        try{localStorage.setItem(skillPlanKey,JSON.stringify(plans));}catch{}
-        renderTree();
-        const controls=[...$('atlasSkillTree').querySelectorAll('[data-skill]')].filter(node=>node.dataset.skill===code);
-        (controls.find(node=>node.dataset.step===button.dataset.step&&!node.disabled)||controls[0])?.focus();
-      }else{
-        const [id,name,description] = jobsData.skills[code] || [null,code,''];
-        openDialog(name || code,'技能'+(id?' #'+id:''),image(id,'skills'),description,jobsData.source);
-      }
+      const [id,name,description] = jobsData.skills[code] || [null,code,''];
+      openDialog(name || code,'技能'+(id?' #'+id:''),image(id,'skills'),description,jobsData.source);
     });
     $('atlasSkillTree').addEventListener('change',event=>{
       const control=event.target;
-      if(control.id==='atlasTreeGroup')treeGroup=control.value;
+      const code=control.dataset.skillLevel;
+      if(code && job){
+        const rows=jobSkills(job);
+        const plan=currentPlan();
+        const step=Number(control.value)-(plan[code]||0);
+        const {available}=skillPointSummary(jobsData,rows,plan);
+        const updated=Number.isInteger(step) && (freeSkills.has(code)||step<=available)
+          ? changeSkill(plan,rows,code,step) : null;
+        if(updated){
+          plans[job]=updated;
+          try{localStorage.setItem(skillPlanKey,JSON.stringify(plans));}catch{}
+        }
+      }else if(control.id==='atlasTreeGroup')treeGroup=control.value;
       else if(control.id==='atlasAllocatedOnly')onlyAllocated=control.checked;
       else return;
       renderTree();
-      $(control.id).focus();
+      ($(control.id)||$('atlasAllocatedOnly')).focus();
     });
     function jobSkills(code){
       if(!cache.has(code))cache.set(code,compileSkills(jobsData,code));
@@ -337,8 +392,10 @@ const StarroAtlas = (() => {
 
     function renderGear(){
       const isCards=tab==='cards';
+      const cardPosition=isCards ? cardSlot.value : '';
+      const selectedWeapon=showWeaponType() ? weaponType.value : '';
       const needsText=Boolean((scope==='description'&&state.query.trim())||selectedEffects.size||$('atlasWearLevel').value||
-        $('atlasWearJob').value||$('atlasSetOnly').checked||$('atlasHeadgear').value||(isCards&&category)||
+        $('atlasWearJob').value||$('atlasSetOnly').checked||head.value||cardPosition||
         $('atlasSort').value==='level');
       if(needsText)requestDescriptions();
       const rows=gearRows();
@@ -347,10 +404,12 @@ const StarroAtlas = (() => {
       const wear=jobsData?.jobs[$('atlasWearJob').value];
       const level=Number($('atlasWearLevel').value);
       const sockets=$('atlasSockets').value;
-      const position=$('atlasHeadgear').value;
+      const position=category==='頭飾' ? head.value : '';
       const filtered=rows.filter(({item,facts})=>{
         if(isCards ? !facts.card : facts.card&&(!query||category))return false;
-        if(category&&category!==(isCards?facts.cardSlot:facts.kind))return false;
+        if(category&&category!==(isCards?facts.cardKind:facts.kind))return false;
+        if(cardPosition&&facts.cardSlot!==cardPosition)return false;
+        if(selectedWeapon&&(facts.kind!=='武器'||facts.weaponType!==selectedWeapon))return false;
         if(!isCards && (position&&facts.headSlot!==position || level&&facts.level>level ||
           sockets!==''&&facts.sockets!==Number(sockets) || !jobCanWear(wear,facts.job) ||
           $('atlasSetOnly').checked&&!/(套裝|組合效果|搭配.{0,35}(一起|同時|裝備|穿戴)|一同裝備)/s.test(facts.body)))return false;
@@ -428,6 +487,12 @@ const StarroAtlas = (() => {
       const meta=jobsData.jobs[job];
       const plan=currentPlan();
       const rows=jobSkills(job);
+      const {used,total,available,stagePoints,requiredLevels}=skillPointSummary(jobsData,rows,plan);
+      const second=(jobsData.trees[job]?.[0]||[]).find(code=>jobsData.jobs[code]?.stage==='二轉');
+      const stageName=key=>{
+        const stage=jobsData.jobs[key];
+        return stage.stage==='進階二轉' && second ? jobsData.jobs[second].name+'／'+stage.name : stage.name;
+      };
       const groups=new Map();
       for(const entry of rows.values()){
         if(!groups.has(entry.group))groups.set(entry.group,[]);
@@ -440,35 +505,38 @@ const StarroAtlas = (() => {
         const [id]=jobsData.skills[code]||[];
         const name=skillName(code);
         const lv=plan[code]||0;
-        const lock=requires.filter(([need,level])=>(plan[need]||0)<level);
-        const canLower=lv&&![...rows.values()].some(other=>(plan[other.code]||0)>0&&
-          other.requires.some(([need,level])=>need===code&&lv<=level));
+        const locked=requires.some(([need,level])=>(plan[need]||0)<level);
+        const free=freeSkills.has(code);
+        const minimum=Math.min(lv,requiredLevels.get(code)||0);
+        const maximum=locked ? lv : Math.min(max,lv+(free ? max : available));
+        const levels=Array.from({length:max+1},(_,level)=>'<option value="'+level+'"'+
+          (level===lv?' selected':'')+(level<minimum||level>maximum?' disabled':'')+'>'+level+'</option>').join('');
         const requirements=requires.map(([need,level])=>skillName(need)+' Lv. '+level)
           .concat(base?'Base Lv. '+base:[],jobLevel?'Job Lv. '+jobLevel:[]);
-        const title=esc(name);
-        return '<li class="atlas-skill'+(lock.length?' atlas-skill-locked':'')+'"><button type="button" class="atlas-skill-label" data-skill="'+
-          esc(code)+'">'+imageHtml(image(id,'skills'),'技')+'<span>'+title+'</span></button><small>'+
-          esc(requirements.length?'前置 '+requirements.join('、'):'')+'</small><div class="atlas-skill-level">'+
-          '<button type="button" data-skill="'+esc(code)+'" data-step="-1" aria-label="'+esc('降低 '+name)+(canLower?'">':'" disabled>')+'−</button>'+
-          '<span aria-label="'+esc(name+' 已配 '+lv+' 點')+'">'+lv+' / '+max+'</span>'+
-          '<button type="button" data-skill="'+esc(code)+'" data-step="1" aria-label="'+esc('提高 '+name)+
-          (lv>=max||lock.length?'" disabled>':'">')+'＋</button></div></li>';
+        return '<li class="atlas-skill'+(locked?' atlas-skill-locked':'')+'"><button type="button" class="atlas-skill-label" data-skill="'+
+          esc(code)+'">'+imageHtml(image(id,'skills'),'技')+'<span>'+esc(name)+'</span></button><small>'+
+          esc(requirements.length?'前置 '+requirements.join('、'):'')+'</small><label class="atlas-skill-level">'+
+          '<span>'+(free?'任務技能':'等級')+'</span><select id="atlasSkillLevel-'+esc(code)+'" data-skill-level="'+esc(code)+
+          '" aria-label="'+esc(name+' 等級')+'"'+(minimum===maximum?' disabled':'')+'>'+levels+'</select><span>／'+max+'</span></label></li>';
       }
+      const pointBalance=used>total?'超出 '+(used-total):'可用 '+available;
       $('atlasSkillTree').innerHTML='<header class="atlas-job-heading">'+portrait(meta,job)+'<div><h2 id="atlasJobHeading" tabindex="-1">'+
-        esc(meta.name)+'</h2><p>'+esc(meta.stage)+' · 已配 '+Object.values(plan).reduce((a,b)=>a+b,0)+' 點</p></div>'+
+        esc(meta.name)+'</h2><p>已配 '+used+'／'+total+' 點 · '+pointBalance+' 點</p></div>'+
         '<button type="button" data-atlas-back>返回職業列表</button></header>'+
         '<div class="atlas-tree-views"><label>轉職階段 <select id="atlasTreeGroup"><option value="">全部技能樹</option>'+
-        [...groups.keys()].map(key=>'<option value="'+esc(key)+'"'+(treeGroup===key?' selected':'')+'>'+esc(jobsData.jobs[key]?.name||key)+'</option>').join('')+
+        [...groups.keys()].map(key=>'<option value="'+esc(key)+'"'+(treeGroup===key?' selected':'')+'>'+esc(stageName(key))+'</option>').join('')+
         '</select></label><label><input id="atlasAllocatedOnly" type="checkbox"'+(onlyAllocated?' checked':'')+'> 只看已配點</label></div>'+
-        (displayed.length?displayed.map(([key,skills])=>'<section class="atlas-job-stage"><h3>'+esc(jobsData.jobs[key]?.name||meta.name)+
-          '</h3><ul>'+skills.map(tile).join('')+'</ul></section>').join(''):'<p class="catalog-empty">這個階段目前沒有符合條件的技能。</p>')+
-        '<p class="atlas-tree-source"><a href="'+esc(jobsData.source)+'" target="_blank" rel="noopener noreferrer">台服技能資料與前置來源</a></p>';
+        (displayed.length?displayed.map(([key,skills])=>'<section class="atlas-job-stage"><header><h3>'+esc(stageName(key))+
+          '</h3><span>已配 '+stagePoints.get(key).used+'／'+stagePoints.get(key).total+' 點</span></header><ul>'+
+          skills.map(tile).join('')+'</ul></section>').join(''):'<p class="catalog-empty">這個階段目前沒有符合條件的技能。</p>')+
+        '<p class="atlas-tree-source"><a href="'+esc(jobsData.source)+'" target="_blank" rel="noopener noreferrer">台服技能資料與前置來源</a> · '+
+        '<a href="'+esc(jobsData.pointSource)+'" target="_blank" rel="noopener noreferrer">職業等級與點數參考</a></p>';
     }
 
     function render(){
       const gear = tab==='equipment'||tab==='cards';
       const tree = tab==='jobs'&&Boolean(job&&jobsData?.jobs[job]);
-      const categories=tab==='equipment'?equipmentKinds:tab==='cards'?cardSlots:tab==='items'?itemKinds:stages;
+      const categories=tab==='equipment'?equipmentKinds:tab==='cards'?cardKinds:tab==='items'?itemKinds:stages;
       document.body.dataset.atlasTab=tab;
       for(const button of document.querySelectorAll('[data-atlas-tab]')){
         button.setAttribute('aria-pressed',String(button.dataset.atlasTab===tab));
@@ -483,6 +551,8 @@ const StarroAtlas = (() => {
         button.setAttribute('aria-pressed',String(button.dataset.atlasCategory===category));
       }
       $('atlasHeadgearField').hidden=tab!=='equipment'||category!=='頭飾';
+      $('atlasCardSlotField').hidden=tab!=='cards';
+      $('atlasWeaponTypeField').hidden=!showWeaponType();
       $('atlasEquipmentSlots').hidden=tab!=='equipment';
       $('catalogWeaponSeries').hidden=tab!=='equipment';
       $('atlasEquipmentFields').hidden=tab!=='equipment';
