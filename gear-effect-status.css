@@ -1,0 +1,34 @@
+/* Per-effect status uses text as well as colour, on both list and detail views. */
+.effect-badges {display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px;min-width:0}
+.effect-badges:empty,.effect-badges[hidden],.effect-toolbar[hidden]{display:none}
+.effect-badge{display:inline-block;width:fit-content;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:700;line-height:1.45;white-space:nowrap;letter-spacing:normal}
+.effect-badge[data-effect-status=applied]{color:#135742!important;background:#d8f1e6;border:1px solid #a9d7c9}
+.effect-badge[data-effect-status=blocked]{color:#774000!important;background:#fff0d7;border:1px solid #e7c38a}
+.effect-badge[data-effect-status=pending]{color:#464779!important;background:#edecfb;border:1px solid #cbc9e9}
+.effect-toolbar{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:9px 12px;background:#f2f6f9;border:1px solid #d1e0e7;border-radius:9px;color:#324f66;font-size:.84rem}
+.effect-toolbar label{display:flex;align-items:center;gap:8px;font-weight:700}
+.effect-toolbar select{width:auto;min-height:34px;font:inherit;color:#1d4059;border-radius:6px;background:white;border:1px solid #9db4c2;padding:4px 8px}
+.effect-item-name{min-width:0;overflow-wrap:anywhere}
+.effect-group{scroll-margin-top:90px;margin:10px 0;background:#fff;border:1px solid #cedfe7;border-radius:9px;padding:10px;overflow-wrap:anywhere;color:#234359}
+.effect-group:target{outline:2px solid #27736b;outline-offset:1px}
+.effect-group>strong{display:block;font-size:.88rem}
+.effect-group>ul{list-style:none;margin:4px 0 0;padding:0}
+.effect-group>ul>li{display:grid;grid-template-columns:minmax(68px,max-content) minmax(0,1fr);gap:8px;align-items:start;padding:7px 0;font-size:.85rem;line-height:1.5}
+.effect-group li+li{border-top:1px solid #e3ebef}
+.effect-group small{display:block;color:#4d6271!important;font-size:.8rem;margin-top:2px}
+a.effect-slot-link{grid-column:1/-1;text-decoration:none}
+a.effect-slot-link:hover .effect-badge{text-decoration:underline}
+#damageEffectStatus{scroll-margin-top:90px}
+#damageEffectStatus>summary{font-weight:700}
+#damageEffectRows{min-width:0}
+#damageEffectCounts{display:flex;margin:5px 0 0}
+#damageEffectCounts:empty{display:none}
+#damageEffectLink{margin:0 4px 5px}
+@media(max-width:510px){
+  [data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card--equipment{grid-template-columns:minmax(0,1fr) 116px}
+  [data-equipment-atlas] #catalogResults[data-atlas-view=list] .catalog-card--equipment .catalog-card__bottom{padding-left:0}
+  .effect-toolbar{align-items:flex-start;flex-direction:column}
+  .effect-badge{font-size:11px;padding:2px 4px}
+  .effect-group{padding:8px}
+  .effect-group>ul>li{grid-template-columns:56px minmax(0,1fr);gap:6px}
+}

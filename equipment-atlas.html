@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
 <link rel="stylesheet" href="catalog-simulation.css?v=20261210-completion">
 <link rel="stylesheet" href="equipment-atlas.css?v=atlas-facets">
+<link rel="stylesheet" href="gear-effect-status.css?v=1">
 </head>
 <body data-equipment-atlas>
 <main class="catalog-app">
@@ -93,6 +94,15 @@
    <label id="atlasSortField">排序<select id="atlasSort"><option value="default">預設</option><option value="id">ID 由小到大</option><option value="id-desc">ID 由大到小</option><option value="name">依名稱</option><option value="level">依等級需求</option></select></label>
    <div id="atlasViews" role="group" aria-label="結果檢視" class="atlas-views"><button type="button" data-atlas-view="list" aria-pressed="true">列表</button><button type="button" data-atlas-view="grid" aria-pressed="false">圖示</button></div>
   </div>
+  <div id="atlasEffectStatus" class="effect-toolbar">
+   <label>測傷效果
+    <select id="atlasEffectFilter">
+     <option value="">全部狀態</option><option value="applied">已套用</option>
+     <option value="blocked">條件未達</option><option value="pending">待核對</option>
+    </select>
+   </label>
+   <span id="atlasEffectContext"></span>
+  </div>
   <section id="catalogResults" class="catalog-grid" aria-label="查詢結果" data-atlas-view="list"></section>
   <section id="atlasSkillTree" aria-label="職業技能樹" hidden></section>
   <nav id="catalogPagination" class="catalog-pagination" aria-label="結果分頁"><button type="button" id="catalogPrev">← 上一頁</button><span id="catalogPage"></span><button type="button" id="catalogNext">下一頁 →</button></nav>
@@ -111,8 +121,10 @@
 <script src="catalog-gacha.js?v=20261223-bonus-order"></script>
 <script src="equipment-search.js?v=atlas-facets"></script>
 <script src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-<script src="front-gear-reference.js?v=defense-card"></script>
-<script src="equipment-atlas.js?v=search-index"></script>
-<script src="catalog.js?v=search-index"></script>
+<script src="front-gear-reference.js?v=effect-status"></script>
+<script src="damage-loadout-effects.js?v=effect-status"></script>
+<script src="gear-effect-status.js?v=1"></script>
+<script src="equipment-atlas.js?v=effect-status"></script>
+<script src="catalog.js?v=effect-status"></script>
 </body>
 </html>

@@ -5,10 +5,64 @@ const weaponEnergies = require('../weapon-skill-energies.js');
 const pointBuffs = require('../damage-point-buffs.js');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
+const effectStatus = require('../gear-effect-status.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
 const collectionSimulation = require('../collection-simulation-core.js');
 const {evaluateEffects,vipBenefits,npcBuffLevels,battleBuffs,buffedAspd,runeEffects,petGearEffects,petEffects,shadowGrades,shadowCollectionEffects,
   advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,elementMatchup,jroComboEffects} = require('../damage-loadout-effects.js');
+
+test('圖鑑預覽保留附帶說明與未滿足的條件，不以名稱推定已套用',()=>{
+  const data = {gear:{1:['測試法杖',1,{},[['MATK',5,'%',{grade:'D',min:7}],['未知效果',5,'%']],['機率觸發']]},cards:{}};
+  const preview = effectStatus.preview(data,1);
+  assert.deepEqual(effectStatus.counts(preview),{applied:0,blocked:1,pending:2});
+  assert.match(effectStatus.details(preview,'blocked'),/尚未裝備.*評級 D.*精煉 \+7/);
+  assert.doesNotMatch(effectStatus.details(preview,'blocked'),/機率觸發/);
+  assert.equal(effectStatus.preview(data,2)[0].rows[0].status,'pending');
+});
+
+test('依計算結果分辨面板覆蓋、模式、手動穿透、同卡多洞與停用',()=>{
+  const groups = [], effects = [];
+  const add = (entry,name,value,unit='')=>{
+    const effect = {name,value,unit};
+    effect.statusRow = effectStatus.declared(entry,effect);
+    effects.push(effect);
+  };
+  const item = effectStatus.group(groups,1,'武器','測試法杖');
+  add(item,'MATK',10);
+  add(item,'MATK',3,'%');
+  add(item,'ATK',5);
+  add(item,'無視全種族魔法防禦',100,'%');
+  add(item,'未知效果',5);
+  for(const slot of ['第一洞','第二洞'])add(effectStatus.group(groups,2,slot,'測試卡'),'S.MATK',1);
+  const {results,panel} = evaluateEffects(effects,{mode:'magic'});
+  const context = {enabled:true,measured:{matk:'MATK'},manualIgnore:true};
+  effectStatus.finish(groups,results,context);
+  assert.deepEqual(effectStatus.counts(groups),{applied:3,blocked:3,pending:1});
+  assert.match(item.rows[0].reason,/面板 MATK/);
+  assert.match(item.rows[2].reason,/適用物理/);
+  assert.match(item.rows[3].reason,/100%/);
+  assert.equal(panel.get('smatk'),2);
+  effectStatus.finish(groups,results,{...context,enabled:false});
+  assert.deepEqual(effectStatus.counts(groups),{applied:0,blocked:6,pending:1});
+});
+
+test('圖鑑忽略過期或損毀的試算紀錄，顯示效果前轉義文字',()=>{
+  const store = new Map(), storage = {getItem:key=>store.get(key)};
+  const groups = [];
+  effectStatus.record(effectStatus.group(groups,1,'測試','<img>'),'捲軸','pending','<i>');
+  const save = ()=>store.set(effectStatus.storageKey,JSON.stringify({groups,context:'測試'}));
+  save();
+  assert.equal(effectStatus.readSnapshot(storage),null);
+  store.set('starro_damage_loadout','{}');
+  const html = effectStatus.details(effectStatus.readSnapshot(storage).groups);
+  assert.match(html,/&lt;img&gt;/);
+  assert.doesNotMatch(html,/<i>/);
+  groups[0].rows[0].status='other';
+  save();
+  assert.equal(effectStatus.readSnapshot(storage),null);
+  store.set(effectStatus.storageKey,'{');
+  assert.equal(effectStatus.readSnapshot(storage),null);
+});
 
 const base = {
   attack:1000, skillPercent:200, reduction:25,

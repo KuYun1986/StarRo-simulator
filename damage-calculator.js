@@ -346,6 +346,7 @@
   const displayEffect = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:4,signDisplay:'exceptZero'});
   const formatDamage = amount => Math.abs(amount)>0 && Math.abs(amount)<0.01 ? amount.toExponential(4) : displayNumber.format(amount);
   const storageKey = 'starro_damage_loadout';
+  const statusView = StarroEffectStatus;
   let selectedSkill = {};
   const equipmentJob = ()=>selectedSkill.job ?? skillCalculator.dataset.defaultJob;
   let collectionTotals = new Map();
@@ -914,10 +915,22 @@
     cardInfo.hidden = true;
     group.append(cardInfo);
     parent.append(group);
+    const statusLink = document.createElement('a');
+    statusLink.href = '#damageEffectStatus';
+    statusLink.className = 'effect-badges effect-slot-link';
+    statusLink.hidden = true;
+    statusLink.addEventListener('click',()=>{
+      $('damageEffectStatus').open = true;
+      $('damageEffectFilter').value = '';
+      renderEffectRows();
+      const target = Array.from($('damageEffectRows').children).find(node=>node.querySelector('strong')?.textContent.startsWith(name));
+      if(target)statusLink.href = '#'+target.id;
+    });
+    parent.append(statusLink);
     const catalogId = persistable(document.createElement('input'),'frontCatalogId'+index);
     catalogId.type = 'hidden';
     group.append(catalogId);
-    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,cards,guideEnchants,info,cardInfo,cardPairs,position,
+    frontProfiles.push({index,name,equipment,group,summary,variant,enchants,cards,guideEnchants,info,cardInfo,cardPairs,position,statusLink,
       catalogId,talismanSettings,lifeSettings,conditions,midChoice});
   }
 
@@ -1125,7 +1138,7 @@
     }
   }
 
-  function selectedFrontEffects(records,effects,{baseLevel,allocated,mode,projection}){
+  function selectedFrontEffects(records,effects,{baseLevel,allocated,mode,projection,groups}){
     const targetRace = damageTarget().race;
     const weapon = {};
     const profiles = projection?.front || frontProfiles;
@@ -1244,22 +1257,38 @@
           (wrongJob ? '（適用職業 '+(job || jobs?.join('／') || boot.job)+'）' : item ? '（'+referenceSource+'）' :
             talisman ? '（披肩護身符）' : '（裝備能力待確認）'));
       }
-      if(wrongJob)continue;
-      const add = (source,rows,notes) => {
-        for(const [name,value,unit,{step,refineSlot,refineSlots,min,baseMin,baseStep,statStep,statMin,grade:requiredGrade,
-          skills,pair,pairCard,job:requiredJob,jobs:requiredJobs,mode:effectMode,trigger,excludePlayer,weaponLevel,armorLevel,swordOnly,twoHanded}={}] of rows){
-          if(requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade))continue;
-          if(effectMode && effectMode!==mode)continue;
+      const group = (id,title,slot=name)=>statusView.group(groups,id,slot,title);
+      const gearGroup = label ? group(frontItemId(row),label) : null;
+      if(wrongJob){
+        const reason = '適用職業 '+(job || jobs?.join('／') || boot.job);
+        statusView.record(gearGroup,'裝備限制','blocked',reason);
+        for(const card of cards){
+          const id=resolveFrontCard(row,card.value);
+          if(frontReference.cards[id])statusView.record(group(id,frontReference.cards[id][0],name+'卡片'),'裝備限制','blocked',reason);
+        }
+        continue;
+      }
+      const add = (source,rows,notes,entry=gearGroup) => {
+        for(const [name,value,unit,requirements={}] of rows){
+          const {step,refineSlot,refineSlots,min,baseMin,baseStep,statStep,statMin,grade:requiredGrade,
+            skills,pair,pairCard,job:requiredJob,jobs:requiredJobs,mode:effectMode,trigger,excludePlayer,weaponLevel,armorLevel,swordOnly,twoHanded} = requirements;
           const effectiveRefine = refineSlots ? refineSlots.reduce((points,slot)=>points+Number(spec(frontSlots.indexOf(slot),'Refine')),0)
             : refineSlot ? spec(frontSlots.indexOf(refineSlot),'Refine') : refine;
-          if(min && Number(effectiveRefine)<min)continue;
-          if(baseMin && baseLevel<baseMin)continue;
-          if(statMin && allocated && allocatedTotal(statMin[0])<statMin[1])continue;
           const validBase = Number.isFinite(baseLevel);
           const times = statStep && allocated ? Math.floor(allocatedTotal(statStep[0])/statStep[1])
             : baseStep && validBase ? Math.floor(baseLevel/baseStep)
             : step ? Math.floor(Number(effectiveRefine)/step) : 1;
-          if(!times)continue;
+          const unmet = requiredGrade && gradeRank<frontGrades.indexOf(requiredGrade) ? '需評級 '+requiredGrade+' 以上'
+            : effectMode && effectMode!==mode ? (effectMode==='magic'?'適用法系':'適用物理')
+            : min && Number(effectiveRefine)<min ? '需精煉 +'+min+' 以上'
+            : baseMin && baseLevel<baseMin ? '需 Base Lv. '+baseMin+' 以上'
+            : statMin && allocated && allocatedTotal(statMin[0])<statMin[1] ? '需純粹 '+statNames(statMin[0])+' '+statMin[1]+' 以上'
+            : !times ? statusView.condition(requirements) || '尚未達到加成門檻' : '';
+          const ruleName = skills && unit==='%' ? '特定技能增傷' : undefined;
+          if(unmet){
+            statusView.declared(entry,{name,value,unit,ruleName},requirements,unmet);
+            continue;
+          }
           const pure = statStep || statMin;
           const configuredPair = pair && conditions.find(condition=>condition.pair===pair);
           const blocked = requiredJob && requiredJob!==equipmentJob() ? '適用職業 '+requiredJob
@@ -1276,12 +1305,14 @@
             : armorLevel && Number(item?.[2]?.['防具等級'])!==armorLevel ? '需 '+armorLevel+' 級防具'
             : swordOnly && !isSword(frontItemId(row)) ? '需單手劍或雙手劍'
             : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
-          effects.push({
+          const effect = {
             source:requiredGrade ? source+' '+requiredGrade+' 級' : source,
-            name,value:Number.isFinite(value) ? value*times : null,unit,blocked,
-            ruleName:skills && unit==='%' ? '特定技能增傷' : undefined
-          });
+            name,value:Number.isFinite(value) ? value*times : null,unit,blocked,ruleName
+          };
+          if(entry)effect.statusRow = statusView.declared(entry,effect,requirements,blocked);
+          effects.push(effect);
         }
+        for(const note of notes)statusView.record(entry,note,'pending','目前僅有說明');
         if(notes.length)records.push(source+'・'+notes.join('；')+'（條件／效果待核對）');
       };
       if(item){
@@ -1294,6 +1325,7 @@
           Object.assign(weapon,item[2],{id:frontItemId(row),refine,grade,hasAttachments});
         }
       }
+      if(gearGroup && !item)statusView.record(gearGroup,'尚未辨識裝備型號或能力','pending');
       if(name==='鞋子' && validBoot){
         add('鞋子 星魂 Lv.'+starSoulLevel,lifeCycle.starSoulEffects(starSoulLevel),[]);
         for(const set of lifeSets)if(set.active)add('戰靴搭配 '+set.label,set.effects,[]);
@@ -1344,7 +1376,11 @@
             : eligible ? '已啟用對應技能平衡' : '武器 '+balanceGrade+' 級起啟用技能平衡';
           const source = name+'第 '+hole+' 洞 '+label;
           records.push(source+'（'+status+'）'+(detail ? '・道具 '+detail.id : ''));
-          if(detail)add(source,detail.effects,[]);
+          const energyGroup = group(detail?.id,label,name+'第 '+hole+' 洞');
+          const active = energy && eligible && STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill);
+          statusView.record(energyGroup,'繁星技能平衡',!energy?'pending':active?'applied':'blocked',status);
+          if(detail)add(source,detail.effects,[],energyGroup);
+          else if(energy)statusView.record(energyGroup,'其他專屬附魔效果','pending','僅已核對技能平衡');
           continue;
         }
         const enchant = frontReference.enchants[select.value];
@@ -1358,7 +1394,7 @@
           geffenCapeEnchants[hole]?.includes(select.value) ||
           Object.values(lifeCapeSeasonEnchants).includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
-        add(source,enchant[1],enchant[2]);
+        add(source,enchant[1],enchant[2],group(select.value,enchant[0],name+'第 '+hole+' 洞'));
       }
       const pendingEnchants = [];
       for(const enchant of new Set(guideEnchants.value.split('、').map(label=>label.trim()).filter(Boolean))){
@@ -1372,13 +1408,21 @@
         const resolved = resolveFrontCard(row,card.value);
         const chosen = frontReference.cards[resolved];
         if(guide && !chosen)records.push(name+'卡片 '+guide.name+'（卡片效果或適用部位待確認）');
-        if(!chosen || !cardFits(row,resolved))continue;
+        const slot = name+'卡片'+(cards.length>1?' '+(cards.indexOf(card)+1):'');
+        if(!chosen || !cardFits(row,resolved)){
+          if(guide)statusView.record(group(guide.id,guide.name,slot),'卡片效果或適用部位','pending');
+          continue;
+        }
+        const cardGroup = group(resolved,chosen[0],slot);
         const source = name+'卡片 '+chosen[0];
         const needsEquipment = documentedCards.has(resolved) && (!item || !item[1]);
         records.push(source+(card.disabled ? '（卡槽不足）' : needsEquipment ? '（需先選擇有卡槽的裝備）'
           : pendingCard(resolved) ? '（效果待確認）' : ''));
-        if(card.disabled || needsEquipment)continue;
-        add(source,chosen[2],chosen[3]);
+        if(card.disabled || needsEquipment){
+          statusView.record(cardGroup,'插卡限制','blocked',card.disabled?'卡槽不足':'需先選擇有卡槽的裝備');
+          continue;
+        }
+        add(source,chosen[2],chosen[3],cardGroup);
         if(chosen[4]?.length)records.push(source+'・'+chosen[4].join('；'));
       }
     }
@@ -1906,8 +1950,11 @@
     refreshAffixOptions(values);
   }
 
-  let saved;
-  try{ saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); }catch{}
+  let saved, lastLoadout;
+  try{
+    lastLoadout = localStorage.getItem(storageKey);
+    saved = JSON.parse(lastLoadout || '{}');
+  }catch{}
   if(saved){
     for(const row of frontProfiles){
       if(!saved[row.equipment.id])continue;
@@ -1969,6 +2016,7 @@
     const data = JSON.stringify({...loadoutSnapshot(),skill});
     try{
       localStorage.setItem(storageKey,data);
+      lastLoadout = data;
       $('damageSaveError').hidden = true;
     }catch{
       $('damageSaveError').hidden = false;
@@ -2014,6 +2062,7 @@
           statPlanInputs.has(key) && typeof value==='string'));
         if(profile.skill)loadout.damageWeaponJob = profile.skill.job;
         writes.set(storageKey,JSON.stringify({...loadout,skill:profile.skill}));
+        writes.set(statusView.storageKey,null);
         writes.set(charPoints.storageKey,JSON.stringify(stats));
         writes.set('starro_damage_cloud_skill_restore',null);
         if(profile.research!==undefined)researchProfile.addBundleWrites(localStorage,writes,profile.research);
@@ -2947,7 +2996,19 @@
       if(!rune.effects.length&&!rune.pending.length)records.push(name);
     }
     const frontStart = effects.length;
-    const weapon = selectedFrontEffects(records,effects,{baseLevel,allocated,mode});
+    const groups = [];
+    const weapon = selectedFrontEffects(records,effects,{baseLevel,allocated,mode,groups});
+    const affixes = new Map();
+    for(const effect of effects){
+      const slot = effect.affixSlot;
+      if(!slot)continue;
+      if(!affixes.has(slot)){
+        const item = groups.find(entry=>entry.slot===slot);
+        affixes.set(slot,statusView.group(groups,item?.id,slot+'詞條',item?.title || '自訂詞條'));
+      }
+      const name = effect.source.slice(slot.length).trim()+' · '+effect.name;
+      effect.statusRow = statusView.declared(affixes.get(slot),{...effect,name},{},effect.blocked);
+    }
     const frontEnd = effects.length;
     let gradeTotal = 0;
     const advancedSelections = [];
@@ -3038,9 +3099,19 @@
       row.enchantGradeInfo.textContent = Number.isFinite(value)
         ? grade+' 級・'+displayEffect.format(value)+'%・'+note : note;
     }
-    const entries = result.results.map(({source,name,value,unit='',description,note}) =>
+    return {...result,groups,records,project(projection,replacedSlot){
+      const replacement = [];
+      const projectedWeapon = selectedFrontEffects([],replacement,{baseLevel,allocated,mode,projection});
+      const projectedEffects = effects.slice(0,frontStart).filter(effect=>effect.affixSlot!==replacedSlot);
+      return evaluate([...projectedEffects,...replacement,...effects.slice(frontEnd)],projectedWeapon);
+    }};
+  }
+
+  function renderLoadoutSummary({results,records}){
+    const entries = results.map(({source,name,value,unit='',description,note,statusRow}) =>
       source+'・'+name+(Number.isFinite(value)?' '+displayEffect.format(value)+unit:'')+
-      (note==='效果記錄' && description && description!==name ? '・'+description : '')+'（'+note+'）'
+      (note==='效果記錄' && description && description!==name ? '・'+description : '')+
+      '（'+(statusRow?.status==='blocked' && (note==='已套用'||note==='角色素質') ? '條件未達，'+statusRow.reason : note)+'）'
     ).concat(records);
     $('damageLoadoutSummary').textContent = '所選項目與套用明細（'+entries.length+' 筆）';
     $('damageLoadoutEffects').replaceChildren(...entries.map(text => {
@@ -3048,12 +3119,6 @@
       item.textContent = text;
       return item;
     }));
-    return {...result,project(projection,replacedSlot){
-      const replacement = [];
-      const projectedWeapon = selectedFrontEffects([],replacement,{baseLevel,allocated,mode,projection});
-      const projectedEffects = effects.slice(0,frontStart).filter(effect=>effect.affixSlot!==replacedSlot);
-      return evaluate([...projectedEffects,...replacement,...effects.slice(frontEnd)],projectedWeapon);
-    }};
   }
 
   function skillBonuses(gearStats,{panelSPL}){
@@ -3530,6 +3595,57 @@
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
 
+  let currentEffects = [];
+  let effectSnapshot = '';
+  function renderEffectRows(){
+    const list = $('damageEffectRows');
+    const filter = $('damageEffectFilter').value;
+    const html = statusView.details(currentEffects,filter);
+    if(!html){
+      list.textContent = currentEffects.length ? '目前沒有符合此狀態的效果。' : '選擇正面裝備或卡片後，在這裡查看效果。';
+      return;
+    }
+    list.innerHTML = html;
+    Array.from(list.children).forEach((node,index)=>{node.id='damageEffectGroup'+index;});
+  }
+  $('damageEffectFilter').addEventListener('change',renderEffectRows);
+
+  function showEffectStatus(gear,{mode,splitFormula,panelSPL,attackPanel}){
+    const measured = {};
+    if(!splitFormula){
+      if(attackPanel.hasRear)measured[mode==='magic'?'matk':'atk'] = mode==='magic'?'MATK':'ATK';
+      if(panelSPL!==null)measured.SPL = 'SPL';
+      for(const [key,label] of pointIncreaseTerms){
+        if(value($('damageMeasured-'+key),null)!==null)measured[key] = measured[key+'Increase'] = label;
+      }
+    }
+    currentEffects = statusView.finish(gear.groups,gear.results,{
+      enabled:applyGear.checked,measured,critical:gear.critical.active,manualIgnore:$('damageIgnoreMdef').checked
+    });
+    renderLoadoutSummary(gear);
+    const context = [selectedSkill.job,selectedSkill.skill,mode==='magic'?'魔法':mode==='physical'?'物理':'未選類型'].filter(Boolean).join(' · ');
+    const snapshot = JSON.stringify({context,groups:currentEffects});
+    if(snapshot===effectSnapshot)return;
+    effectSnapshot = snapshot;
+    $('damageEffectCounts').innerHTML = statusView.badges(currentEffects);
+    for(const {name,statusLink} of frontProfiles){
+      const own = currentEffects.filter(entry=>entry.slot.startsWith(name));
+      statusLink.hidden = !own.length;
+      statusLink.innerHTML = statusView.badges(own);
+    }
+    renderEffectRows();
+    // Keep the derived view out of cloud profiles and comparison calculations.
+    // Some input handlers save after rendering. Publish only the active tab's saved selection.
+    queueMicrotask(()=>{
+      if(snapshot!==effectSnapshot || !lastLoadout || skillCalculator.dataset.ready!=='true')return;
+      try{
+        if(localStorage.getItem(storageKey)===lastLoadout)localStorage.setItem(statusView.storageKey,snapshot);
+      }catch{
+        $('damageEffectSyncError').hidden = false;
+      }
+    });
+  }
+
   function renderDamage(){
     const mode = type.value || damageModes[selectedSkill.job] || '';
     type.options[0].textContent = '依職業預設'+(damageModes[selectedSkill.job] ? '（'+(damageModes[selectedSkill.job]==='magic'?'魔法':'物理')+'）' : '');
@@ -3597,6 +3713,7 @@
     const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
+    showEffectStatus(gear,context);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate} = calculated;
@@ -4082,7 +4199,7 @@
   initEquipmentSearch();
   initStatScreenshot();
   if(comparison)initEquipmentComparison();
-  const panelLinks = [$('damageManualPanelLink'),$('damageDetailedAttackLink')];
+  const panelLinks = [$('damageManualPanelLink'),$('damageDetailedAttackLink'),$('damageEffectLink')];
   for(const link of panelLinks){
     link.addEventListener('click',()=>{page.querySelector(link.hash).open = true;});
   }

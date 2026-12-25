@@ -277,6 +277,7 @@ function equipmentDetailHtml(item){
       ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">'+
         (info.type==='卡片'?'在測傷區查看可用卡槽':'在測傷區選用這件裝備')+'</a></p>' : '')+
 
+    (equipmentAtlas ? atlas.effectDetail(info.itemId) : '')+
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
     rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+
     (boot ? lifeBootDetailHtml(boot) : '')+twroItemDescription(info)+online+
@@ -446,9 +447,10 @@ function renderItemCard(it,i){
 }
 function renderEquipmentCard(item,i){
   const info=equipmentInfo(item);
+  const name='<div class="catalog-card__name">'+esc(item.name)+'</div>';
   return '<article class="catalog-card catalog-card--equipment"><div class="catalog-card__top">'+
     imageHtml(equipmentImage(item,info),'🛡️','lazy',equipmentAtlas?StarroAtlas.image(info.itemId):'')+
-    '<div class="catalog-card__name">'+esc(item.name)+'</div></div>'+
+    (equipmentAtlas?'<div class="effect-item-name">'+name+atlas.effectBadges(info.itemId)+'</div>':name)+'</div>'+
     '<div class="catalog-card__body"><div class="catalog-card__effect">'+
     esc(info.description||info.stats||(equipmentAtlas?'':'查看裝備詳細資料及收藏來源'))+'</div><div class="catalog-card__meta">'+
     (!equipmentAtlas||item.collections.length?'<span class="catalog-chip">'+item.collections.length+' 項收藏需求</span>':'')+
