@@ -26,7 +26,7 @@
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=recognized-spell"></script>
+  <script defer src="front-gear-reference.js?v=wegnar-mdef"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=magic-amplification"></script>
+  <script defer src="damage-calculator.js?v=wegnar-mdef"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -324,6 +324,7 @@
             <p class="tiny" id="damageMagicAwakeningHint">留空會採用已核對的繁星實測值，或依武器資料與評級估算。可自行指定上限追加量。</p>
           </div>
           <div><label><input id="damageMagicAmplification" type="checkbox" data-damage-persist> 魔力增幅（魔法傷害 ×1.5）</label></div>
+          <div><label><input id="damageIgnoreMdef" type="checkbox" data-damage-persist> 無視魔防 100%</label></div>
         </div>
         <label><span id="damageReductionLabel">目標減傷係數</span>
           <select id="damageReduction" aria-labelledby="damageReductionLabel" data-damage-persist>
