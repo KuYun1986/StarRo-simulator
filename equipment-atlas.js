@@ -159,6 +159,53 @@ const StarroAtlas = (() => {
     const $ = id=>document.getElementById(id);
     const esc = escapeHtml;
     const params = new URLSearchParams(location.search);
+    const statusView = StarroEffectStatus;
+    const statusFilter = $('atlasEffectFilter');
+    const savedEffects = new Map();
+    const previews = new Map();
+    function itemEffects(id){
+      const key = String(id||'');
+      if(savedEffects.has(key))return savedEffects.get(key);
+      const known = STARRO_FRONT_REFERENCE.cards[key] || STARRO_FRONT_REFERENCE.gear[key];
+      const cacheKey = known ? key : '';
+      if(!previews.has(cacheKey))previews.set(cacheKey,statusView.preview(STARRO_FRONT_REFERENCE,cacheKey));
+      return previews.get(cacheKey);
+    }
+    function effectBadges(id){
+      return '<span class="effect-badges">'+statusView.badges(itemEffects(id),false)+'</span>';
+    }
+    function effectDetail(id){
+      const active = savedEffects.has(String(id));
+      const note = active ? $('atlasEffectContext').textContent :
+        '這件裝備或卡片尚無本機試算結果。選用後可逐項查看實際狀態。';
+      return '<div class="catalog-detail-section" data-effect-detail="'+esc(id||'')+'"><h3>測傷效果</h3>'+
+        '<p>'+esc(note)+'</p>'+statusView.details(itemEffects(id))+'</div>';
+    }
+    function readEffects(){
+      let saved;
+      try{saved=statusView.readSnapshot(localStorage);}catch{}
+      savedEffects.clear();
+      for(const entry of saved?.groups || []){
+        if(!/^\d+$/.test(entry.id))continue;
+        if(!savedEffects.has(entry.id))savedEffects.set(entry.id,[]);
+        savedEffects.get(entry.id).push(entry);
+      }
+      $('atlasEffectContext').textContent = savedEffects.size ? '本機上次測傷 · '+saved.context :
+        '請先在測傷區選裝。未選用的已知效果列為條件未達。';
+    }
+    readEffects();
+    function refreshEffects(){
+      readEffects();
+      if(tab==='equipment'||tab==='cards')queryRender();
+      const panel=$('catalogDialogContent').querySelector('[data-effect-detail]');
+      if(panel)panel.outerHTML=effectDetail(panel.dataset.effectDetail);
+    }
+    window.addEventListener('storage',event=>{
+      if(event.key===null || event.key===statusView.storageKey ||
+        (event.key==='starro_damage_loadout' && !event.newValue))refreshEffects();
+    });
+    window.addEventListener('pageshow',event=>{if(event.persisted)refreshEffects();});
+    statusFilter.addEventListener('change',()=>{state.page=1;queryRender();});
     let tab = tabs.includes(params.get('tab')) ? params.get('tab') : 'equipment';
     let scope = 'name';
     let category = '';
@@ -249,6 +296,7 @@ const StarroAtlas = (() => {
       category='';
       job='';
       selectedEffects.clear();
+      statusFilter.value='';
       scope='name';
       $('atlasSearchScope').value='name';
       for(const id of ['atlasHeadgear','atlasCardSlot','atlasWeaponType','atlasWearJob','atlasWearLevel','atlasSockets'])$(id).value='';
@@ -412,6 +460,7 @@ const StarroAtlas = (() => {
       const includeCards=!category&&(query||state.slots.includes('卡片'));
       const filters=[...selectedEffects].map(label=>effects.get(label));
       const onlySets=$('atlasSetOnly').checked;
+      const status = statusFilter.value;
       const filtered=rows.filter(({item,facts})=>{
         if(id&&String(facts.id)!==id)return false;
         if(isCards ? !facts.card : facts.card&&!includeCards)return false;
@@ -423,6 +472,7 @@ const StarroAtlas = (() => {
           onlySets&&!/(套裝|組合效果|搭配.{0,35}(一起|同時|裝備|穿戴)|一同裝備)/s.test(facts.body)))return false;
         if(filters.some(pattern=>!pattern.test(facts.body)))return false;
         if(!isCards&&!filterEquipment(item))return false;
+        if(status && !itemEffects(facts.id).some(group=>group.rows.some(row=>row.status===status)))return false;
         if(id||!query)return true;
         if(scope==='description')return matches(words,facts.body);
         return !isCards||matches(words,[facts.name,facts.id].join(' '));
@@ -567,6 +617,7 @@ const StarroAtlas = (() => {
       $('catalogWeaponSeries').hidden=tab!=='equipment';
       $('atlasEquipmentFields').hidden=tab!=='equipment';
       $('atlasEffects').hidden=!gear;
+      $('atlasEffectStatus').hidden=!gear;
       $('atlasSortField').hidden=tree;
       $('atlasViews').hidden=tree;
       $('catalogResults').hidden=tree;
@@ -590,7 +641,7 @@ const StarroAtlas = (() => {
       openDialog(name,'#'+id+' · '+categories.join('／'),image(id),description,itemsData.source);
     }
 
-    return {render,openItem};
+    return {render,openItem,effectBadges,effectDetail};
   }
 
   return {mount,image,equipmentFacts,jobCanWear,compileSkills,changeSkill};

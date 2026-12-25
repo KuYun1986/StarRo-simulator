@@ -156,6 +156,18 @@ const StarroDamageLoadout = (() => {
     return name.normalize('NFKC').trim().toUpperCase()+(unit.startsWith('%') ? '%' : unit==='秒' ? unit : '');
   }
 
+  // Both the calculator and the atlas must recognise the same effect names.
+  function destination({name,ruleName,value,unit=''}){
+    const term = effectKey(ruleName || name,unit);
+    const rule = rules.get(term);
+    if(!Number.isFinite(value) && rule?.key!=='ignoreWeaponSize')return null;
+    if((name==='技能冷卻時間減少' || name==='UR服飾魔法書(冷卻)') && (unit==='秒' || unit==='ms')){
+      return {key:'全技能冷卻秒',cooldown:true};
+    }
+    const stat = skillStats.get(term);
+    return stat ? {key:stat,stat:true} : rule;
+  }
+
   function jroComboEffects(description,baseLevel) {
     const values = [], notes = [];
     const simpleStats = new Set(['ATK','MATK','ASPD','DEF','MDEF','MAXHP','MAXSP','STR','AGI','VIT','INT','DEX','LUK','CRI','HIT','FLEE']);
@@ -201,20 +213,16 @@ const StarroDamageLoadout = (() => {
     const results = effects.map(effect => {
       const {name,value,unit='',blocked} = effect;
       if(blocked)return {...effect,note:blocked};
-      const nameWithUnit = effectKey(effect.ruleName||name,unit);
-      const rule = rules.get(nameWithUnit);
-      if(!Number.isFinite(value) && rule?.key!=='ignoreWeaponSize')return {...effect,note:'效果記錄'};
-      if((name==='技能冷卻時間減少' || name==='UR服飾魔法書(冷卻)') && (unit==='秒' || unit==='ms')){
-        const key = '全技能冷卻秒';
-        panel.set(key,(panel.get(key)||0)-value/(unit==='ms'?1000:1));
+      const rule = destination(effect);
+      if(!rule)return {...effect,note:'效果記錄'};
+      if(rule.cooldown){
+        panel.set(rule.key,(panel.get(rule.key)||0)-value/(unit==='ms'?1000:1));
         return {...effect,note:'已套用'};
       }
-      const stat = skillStats.get(nameWithUnit);
-      if(stat){
-        skill.set(stat,(skill.get(stat)||0)+value);
-        return {...effect,note:stat==='技能終傷%'?'已套用':'角色素質'};
+      if(rule.stat){
+        skill.set(rule.key,(skill.get(rule.key)||0)+value);
+        return {...effect,note:rule.key==='技能終傷%'?'已套用':'角色素質'};
       }
-      if(!rule)return {...effect,note:'效果記錄'};
       if(rule.mode && rule.mode!==mode)return {...effect,note:rule.mode==='physical'?'適用物理':'適用法系'};
       if(rule.condition && !conditions[rule.condition])return {...effect,note:'適用條件：'+rule.condition};
       const current = panel.get(rule.key) || 0;
@@ -517,7 +525,7 @@ const StarroDamageLoadout = (() => {
 
   const petGearOptions = [...petGear.keys()].map(name => [name+'（'+petGearInfo(name).owner.shortName+'）',name]);
 
-  return {evaluateEffects,vipTiers,vipBenefits,npcBuffLevels,battleBuffs,buffedAspd,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
+  return {evaluateEffects,destination,vipTiers,vipBenefits,npcBuffLevels,battleBuffs,buffedAspd,runeEffects,petGearInfo,petGearEffects,petGearOptions,pets,petEffects,
     shadowGrades,shadowCollectionEffects,huajinEquipmentEffects,advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,
     ur2Stones,ur2StoneEffect,supportBonuses,attackElements,attackElementBonusTerms,elementMatchup,jroComboEffects};
 })();

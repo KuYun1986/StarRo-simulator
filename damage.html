@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
   <link rel="stylesheet" href="damage.css?v=panel-controls">
+  <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
   <script defer src="starro-config.js?v=auction-weights"></script>
@@ -22,11 +23,12 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=defense-card"></script>
+  <script defer src="damage-loadout-effects.js?v=effect-status"></script>
+  <script defer src="gear-effect-status.js?v=1"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=defense-card"></script>
+  <script defer src="front-gear-reference.js?v=effect-status"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -41,7 +43,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=panel-spl"></script>
+  <script defer src="damage-calculator.js?v=effect-status"></script>
   <script defer src="skill-multipliers.js?v=panel-spl"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -253,6 +255,18 @@
           <p id="damageEquipmentSearchStatus" class="tiny" role="status"></p>
           <ul id="damageEquipmentSearchResults" class="damage-equipment-search-results"></ul>
         </details>
+        <details id="damageEffectStatus" class="damage-plan-group">
+          <summary>裝備與卡片效果<span class="effect-badges" id="damageEffectCounts"></span></summary>
+          <p class="tiny">依目前正面配裝與技能逐項判定。已套用包含角色素質與輔助效果。效果筆數不等於增傷百分比。</p>
+          <label>篩選效果
+            <select id="damageEffectFilter">
+              <option value="">全部效果</option><option value="applied">已套用</option>
+              <option value="blocked">條件未達</option><option value="pending">待核對</option>
+            </select>
+          </label>
+          <div id="damageEffectRows"></div>
+          <p id="damageEffectSyncError" class="tiny" role="alert" hidden>瀏覽器無法儲存本次效果，圖鑑可能仍顯示上次試算。</p>
+        </details>
         <div class="damage-slots" id="damageFrontSlots"></div>
         <details class="damage-plan-group" id="damageJroEnchants">
           <summary>其他部位已裝備的 JRO 附魔</summary>
@@ -448,6 +462,7 @@
         </div>
         <p class="tiny" id="damageRecast" hidden>含再次施放的平均傷害 <strong id="damageRecastExpected"></strong><br>以追加一次相同傷害估算。</p>
         <p id="damageMessage">填入面板數值以計算傷害。</p>
+        <a id="damageEffectLink" class="damage-compare-link" href="#damageEffectStatus">查看裝備與卡片效果</a>
         <a class="damage-compare-link" href="#damageEquipmentComparison">裝備比較</a>
       </section>
 
