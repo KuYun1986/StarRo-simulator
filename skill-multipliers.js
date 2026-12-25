@@ -353,7 +353,8 @@ ${characterFields}
     const originalValue = original.disabled ? NaN : raw;
     return {
       job:job.value,skill:skill.value,percent:finalMultiplier(originalValue,balance+skillFinal),original:originalValue,
-      balance,skillFinal,level:activeFormula?.fields.includes('SLV') ? values.SLV
+      balance,skillFinal,usesSpl:Boolean(activeFormula?.fields.includes('SPL')),
+      level:activeFormula?.fields.includes('SLV') ? values.SLV
         : activeFormula?.fields.includes('ABYSS_LV') ? values.ABYSS_LV : undefined
     };
   }
@@ -373,6 +374,7 @@ ${characterFields}
   }
 
   function statWithBonuses(key,base,bonuses=root.additionalBonuses){
+    if(key==='SPL' && bonuses?.panelSPL!=null)return bonuses.panelSPL;
     const add = bonuses?.[key] || 0;
     const rate = bonuses?.[key+'%'] || 0;
     return (base+add)*(1+rate/100);

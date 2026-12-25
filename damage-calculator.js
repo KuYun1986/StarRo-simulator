@@ -3056,11 +3056,14 @@
     }};
   }
 
-  function skillBonuses(gearStats){
+  function skillBonuses(gearStats,{panelSPL}){
     const stats = new Map(collectionTotals);
     for(const [key,value] of gearStats)stats.set(key,(stats.get(key)||0)+value);
-    return Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
+    const bonuses = Object.fromEntries([...characterStatKeys,...resourceStatKeys,'技能終傷%']
       .map(key => [key,collectionSimulation.statBonus(key,stats)]));
+    // The measured total is for skill scaling only. Keep the allocation and derived S.MATK separate.
+    bonuses.panelSPL = panelSPL;
+    return bonuses;
   }
 
   function updateSkillBonuses(bonuses,allocated,skillEnergy=''){
@@ -3292,7 +3295,7 @@
       damageLifeStarSoul:profile.starSoul?.value ?? '0',damageShoeGearActive:false,damageShoeAwakeningActive:false
     });
     const gear = currentGear.project({front,values},row.name);
-    const bonuses = skillBonuses(gear.skill);
+    const bonuses = skillBonuses(gear.skill,context);
     const skill = skillCalculator.projectSkill?.(skillPanelStats,bonuses,gear.weapon.skillEnergy) ?? selectedSkill;
     return {gear,calculated:calculateDamage(context,gear,bonuses,skill,front)};
   }
@@ -3586,8 +3589,12 @@
     const {active:critical,formula:criticalMode} = gear.critical;
     $('damageMeasuredPoints').hidden = !mode || splitFormula;
     $('damageMeasured-crate').parentElement.hidden = !critical;
-    const context = {mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel};
-    const stats = skillBonuses(gear.skill);
+    const showSpl = magic && !splitFormula && selectedSkill.usesSpl;
+    const splInput = $('damageMeasured-spl');
+    splInput.parentElement.hidden = $('damageMeasuredSplHint').hidden = !showSpl;
+    const panelSPL = showSpl ? value(splInput,null) : null;
+    const context = {mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel,panelSPL};
+    const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
@@ -3693,6 +3700,10 @@
       if(stats['技能終傷%'])appendTotal(totals,'skillFinal','全技能終傷（配裝與收藏）',stats['技能終傷%'],'%');
       if(allocated)appendTotal(totals,'BLV','Base Lv.',allocated.BLV);
       for(const key of [...characterStatKeys,...resourceStatKeys]){
+        if(key==='SPL' && panelSPL!==null){
+          appendTotal(totals,key,'面板 SPL（技能用）',panelSPL);
+          continue;
+        }
         if(stats[key] || allocated?.[key])appendTotal(totals,key,key,(allocated?.[key]||0)+stats[key],key.endsWith('%')?'%':'');
       }
     }
