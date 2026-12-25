@@ -73,11 +73,12 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
       .slice(0,30).map(({row})=>row);
   }
 
-  function description(id){
-    descriptionRequest ??= json('data/twro-equipment-descriptions.json?v=shadow-gloves')
+  function descriptions(){
+    return descriptionRequest ??= json('data/twro-equipment-descriptions.json?v=shadow-gloves')
       .catch(error=>{descriptionRequest=undefined;throw error});
-    return descriptionRequest.then(rows=>rows[id]||'');
   }
+
+  const description = id=>descriptions().then(rows=>rows[id]||'');
 
   function displayType(slots){
     const first=slots[0]||'';
@@ -87,5 +88,5 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
     return first;
   }
 
-  return {load,search,description,displayType,isDamageSelectable};
+  return {load,search,description,descriptions,displayType,isDamageSelectable};
 })();

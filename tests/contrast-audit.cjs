@@ -125,6 +125,11 @@ async function clickIf(p,selector){
      await p.locator('#catalogSearch').fill('翡翠戒指-LT[1]');
      await p.locator('button[data-action="equipment"]').first().click();
      await runAxe(p,report,file,mode,'equipment-detail');
+     await p.locator('#catalogDialogClose').click();
+     await p.locator('[data-atlas-tab="jobs"]').click();
+     await p.locator('#catalogSearch').fill('禁咒魔導士');
+     await p.getByRole('button',{name:'查看 禁咒魔導士 技能樹'}).click();
+     await runAxe(p,report,file,mode,'job-skill-tree');
     }else if(file==='monsters.html'){
      await p.locator('#monsterSearch').fill('波利');
      await p.locator('[data-monster-id="1002"]').click();
