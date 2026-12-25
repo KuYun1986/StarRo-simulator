@@ -36,6 +36,7 @@ const StarroDamageLoadout = (() => {
   register(['近/遠距離物理傷害%'],'range','physical');
   register(['武器攻擊力%'],'weaponAtkPercent','physical');
   register(['無視全種族魔法防禦%','無視所有種族的魔法防禦%','無視全階級的魔法防禦%','無視 MDEF%'],'ignoreMdef','magic');
+  register(['無視全種族物理防禦%'],'ignoreDef','physical');
   register(['無視一般怪物的魔法防禦%'],'ignoreMdef','magic','一般魔物');
   register(['無視武器體型懲罰','刪除對武器大小的懲罰'],'ignoreWeaponSize','physical');
   register(['固定詠唱時間（不疊加）%'],'nonStackingFixedCast');
@@ -63,7 +64,7 @@ const StarroDamageLoadout = (() => {
     ['來自玩家受到的傷害','%'],['聖、毒屬性傷害抗性','%'],['暗屬性傷害抗性','%'],['毒、暗屬性傷害抗性','%'],
     ['火、水、風、地、暗、不死屬性傷害抗性','%'],['念、暗、毒屬性傷害抗性','%'],
     ['受物理／魔法攻擊時解除 Lv.5 觸發機率','%'],
-    ['無視全種族物理防禦','%'],['必中攻擊','%'],
+    ['必中攻擊','%'],
     ['抗性上限','%'],['ASPD 上限',''],['完全迴避','']
   ];
   for(const [name,unit] of supportBonuses)register([effectKey(name,unit)],name+unit);

@@ -114,7 +114,7 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 <tbody>
 <tr>
 <td><b id="damageAttrLabel">屬性魔物物理</b></td>
-<td><input id="dmgPanelAttr" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
+<td><input id="dmgPanelAttr" aria-labelledby="damageAttrLabel" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
 <td><span class="tiny">—</span><input id="dmgPctAttr" type="hidden" value="0"/></td>
 <td class="money" id="dmgRawAttr">0</td>
 <td class="money" id="dmgOldCrystalAttr">0</td>
@@ -125,7 +125,7 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 </tr>
 <tr>
 <td><b>暴擊傷害</b></td>
-<td><input id="dmgPanelCrit" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
+<td><input id="dmgPanelCrit" aria-label="自身面板暴擊傷害（%）" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
 <td><span class="tiny">—</span><input id="dmgPctCrit" type="hidden" value="0"/></td>
 <td class="money" id="dmgRawCrit">0</td>
 <td class="money" id="dmgOldCrystalCrit">0</td>
@@ -136,8 +136,8 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 </tr>
 <tr>
 <td><b>CRATE</b></td>
-<td><input id="dmgPanelCrate" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
-<td><input id="dmgPctCrate" oninput="recalcDamageCompare()" step="any" type="number" value="0"/><div class="tiny" style="color:#ffd54a;font-weight:800">CRATE%</div></td>
+<td><input id="dmgPanelCrate" aria-label="自身面板 CRATE" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
+<td><input id="dmgPctCrate" aria-label="CRATE 額外百分比" oninput="recalcDamageCompare()" step="any" type="number" value="0"/><div class="tiny" style="color:#ffd54a;font-weight:800">CRATE%</div></td>
 <td class="money" id="dmgRawCrate">0</td>
 <td class="money" id="dmgOldCrystalCrate">0</td>
 <td class="money" id="dmgNetCrate">0</td>
@@ -147,8 +147,8 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 </tr>
 <tr id="damagePatkRow">
 <td><b>PATK</b></td>
-<td><input id="dmgPanelPatk" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
-<td><input id="dmgPctPatk" oninput="recalcDamageCompare()" step="any" type="number" value="0"/><div class="tiny" style="color:#ffd54a;font-weight:800">PATK%</div></td>
+<td><input id="dmgPanelPatk" aria-label="自身面板 PATK" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
+<td><input id="dmgPctPatk" aria-label="PATK 額外百分比" oninput="recalcDamageCompare()" step="any" type="number" value="0"/><div class="tiny" style="color:#ffd54a;font-weight:800">PATK%</div></td>
 <td class="money" id="dmgRawPatk">0</td>
 <td class="money" id="dmgOldCrystalPatk">0</td>
 <td class="money" id="dmgNetPatk">0</td>
@@ -158,8 +158,8 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
 </tr>
 <tr id="damageSmatkRow">
 <td><b>SMATK</b></td>
-<td><input id="dmgPanelSmatk" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
-<td><input id="dmgPctSmatk" oninput="recalcDamageCompare()" step="any" type="number" value="0"/><div class="tiny" style="color:#ffd54a;font-weight:800">SMATK%</div></td>
+<td><input id="dmgPanelSmatk" aria-label="自身面板 SMATK" oninput="recalcDamageCompare()" step="any" type="number" value="0"/></td>
+<td><input id="dmgPctSmatk" aria-label="SMATK 額外百分比" oninput="recalcDamageCompare()" step="any" type="number" value="0"/><div class="tiny" style="color:#ffd54a;font-weight:800">SMATK%</div></td>
 <td class="money" id="dmgRawSmatk">0</td>
 <td class="money" id="dmgOldCrystalSmatk">0</td>
 <td class="money" id="dmgNetSmatk">0</td>
@@ -287,15 +287,15 @@ button.on,.primary{background:linear-gradient(180deg,#268d34,#176c26)!important;
       const type=(currentType && opts.includes(currentType)) ? currentType : defaultType;
       s+=`<tr>
         <td><b>結晶 ${i+1}</b></td>
-        <td><select id="crystalType_${i}" onchange="recalcCrystal()"
+        <td><select id="crystalType_${i}" aria-label="結晶 ${i+1} 種類" onchange="recalcCrystal()"
           style="min-height:40px;padding:7px 9px;border-radius:8px;background:#0b1119;color:#fff;border:1px solid #34404e">
           ${opts.map(x=>`<option value="${x}" ${x===type?'selected':''}>${x}</option>`).join("")}
         </select></td>
-        <td><select id="crystalBaseLv_${i}" onchange="recalcCrystal()"
+        <td><select id="crystalBaseLv_${i}" aria-label="結晶 ${i+1} 原本等級" onchange="recalcCrystal()"
           style="min-height:40px;padding:7px 9px;border-radius:8px;background:#0b1119;color:#fff;border:1px solid #34404e">
           ${Array.from({length:11},(_,k)=>k).map(lv=>`<option value="${lv}" ${lv===0?'selected':''}>Lv.${lv}</option>`).join("")}
         </select></td>
-        <td><select id="crystalLv_${i}" onchange="recalcCrystal()"
+        <td><select id="crystalLv_${i}" aria-label="結晶 ${i+1} 預計等級" onchange="recalcCrystal()"
           style="min-height:40px;padding:7px 9px;border-radius:8px;background:#0b1119;color:#fff;border:1px solid #34404e">
           ${Array.from({length:11},(_,k)=>k).map(lv=>`<option value="${lv}" ${lv===currentLv?'selected':''}>Lv.${lv}</option>`).join("")}
         </select></td>

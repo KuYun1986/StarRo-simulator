@@ -1205,14 +1205,18 @@ function renderDaily(){
  dailyItems.forEach((item,i)=>{
   const tr=document.createElement('tr');if(item.recommended)tr.style.background='rgba(255,211,106,.19)';
   const td=()=>{const cell=document.createElement('td');tr.appendChild(cell);return cell};
-  const inp=(key,type)=>{
+  const rowLabel='每日禮第 '+(i+1)+' 筆';
+  const inp=(key,type,caption)=>{
     const x=document.createElement('input');x.type=type;x.value=item[key]??'';if(type==='number')x.min='0';if(key==='bonus')x.step='any';x.style.cssText='width:100%;max-width:160px;background:#0b1421;color:#fff;border:1px solid #33445f;border-radius:7px;padding:7px';
+    x.setAttribute('aria-label',rowLabel+caption);
     x.addEventListener('input',()=>{item[key]=type==='number'?(x.value===''?'':Math.max(0,Number(x.value)||0)):x.value;saveDaily();update();summaryDaily()});td().appendChild(x);
   };
-  inp('day','text');inp('name','text');inp('qty','number');inp('bonus','number');
+  inp('day','text','階段');inp('name','text','品項');inp('qty','number','數量');inp('bonus','number','整筆紅利價值');
   const nt=document.createElement('span');td().appendChild(nt);
   const check=document.createElement('input');check.type='checkbox';check.checked=!!item.recommended;check.addEventListener('change',()=>{item.recommended=check.checked;saveDaily();renderDaily()});td().appendChild(check);
   const del=document.createElement('button');del.textContent='刪除';del.type='button';del.addEventListener('click',()=>{dailyItems.splice(i,1);saveDaily();renderDaily()});td().appendChild(del);
+  check.setAttribute('aria-label',rowLabel+'推薦');
+  del.setAttribute('aria-label','刪除'+rowLabel);
   function update(){nt.textContent=item.bonus===''||item.bonus==null?'—':'NT$'+(Math.max(0,Number(item.bonus)||0)/1.7).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});}
   update();body.appendChild(tr);
  });
@@ -1664,7 +1668,12 @@ function applyPriceTableConfig(config){
     const bookBox=isRandomCostumeBook(entry.name||""),disabled=bookBox?"disabled":"";
     const {shop,bonus,nt}=bookBox?{}:(override||entry);
     const source=bookBox?'<a class="price-derived-note" href="#urCostumeRandomAverage">服飾書均價</a>':"";
-    return `<tr data-idx="${index}"><td>${escapePriceHtml(entry.name)}</td><td><input class="price-input shop-price" type="number" step="0.01" value="${escapePriceHtml(shop)}" ${disabled}></td><td><input class="price-input bonus-price" type="number" step="0.01" value="${escapePriceHtml(bonus)}" ${disabled}></td><td><input class="price-input direct-nt" type="number" step="0.01" value="${escapePriceHtml(nt)}" ${disabled}></td><td class="price-nt"><span class="calc-nt">—</span>${source}</td></tr>`;
+    const name=escapePriceHtml(entry.name);
+    return `<tr data-idx="${index}"><td>${name}</td>
+      <td><input class="price-input shop-price" aria-label="${name} 商城價" type="number" step="0.01" value="${escapePriceHtml(shop)}" ${disabled}></td>
+      <td><input class="price-input bonus-price" aria-label="${name} 紅利價" type="number" step="0.01" value="${escapePriceHtml(bonus)}" ${disabled}></td>
+      <td><input class="price-input direct-nt" aria-label="${name} 手動台價值" type="number" step="0.01" value="${escapePriceHtml(nt)}" ${disabled}></td>
+      <td class="price-nt"><span class="calc-nt">—</span>${source}</td></tr>`;
   }).join("");
   calcPriceTable();
   filterCashPrices();

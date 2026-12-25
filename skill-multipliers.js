@@ -558,32 +558,38 @@ ${characterFields}
     if(activeFormula)updateOriginal(original.value !== calculatedOriginal);
     else renderResult();
   });
-  let cloudSkill;
+  let savedSkill;
   if(equipmentMode){
+    savedSkill = root.savedSkill;
     const restoreKey = 'starro_damage_cloud_skill_restore';
     try{
-      cloudSkill = JSON.parse(localStorage.getItem(restoreKey) || 'null');
+      savedSkill ??= JSON.parse(localStorage.getItem(restoreKey) || 'null');
       localStorage.removeItem(restoreKey);
     }catch{}
+    if(savedSkill){
+      const valid = savedSkill.job==='' ? savedSkill.skill===''
+        : Object.hasOwn(JOB_SKILLS,savedSkill.job) && root.jobSkillNames(savedSkill.job).includes(savedSkill.skill);
+      if(!valid)savedSkill = null;
+    }
     root.cloudSkillProfile = () => ({
       job:job.value,skill:skill.value,values:{...values},balance:bonus.value,extra:extra.value,
       original:original.value===calculatedOriginal ? null : original.value
     });
   }
-  if(cloudSkill && [...job.options].some(option => option.value===cloudSkill.job)){
-    job.value = cloudSkill.job;
+  if(savedSkill){
+    job.value = savedSkill.job;
     const manual = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
-    for(const [key,value] of Object.entries(cloudSkill.values || {})){
+    for(const [key,value] of Object.entries(savedSkill.values || {})){
       if(Object.hasOwn(numericFields,key) && (Number.isFinite(value) || value===null))manual[key] = value ?? NaN;
       else if(key==='variant' && ['normal','aura','explosion'].includes(value))manual[key] = value;
       else if(key==='climax' && typeof value==='boolean')manual[key] = value;
     }
   }
-  setJob(cloudSkill?.skill || root.dataset.defaultSkill || '天龍氣息');
-  if(cloudSkill){
-    if(typeof cloudSkill.balance==='string')bonus.value = cloudSkill.balance;
-    if(typeof cloudSkill.extra==='string')extra.value = cloudSkill.extra;
-    if(typeof cloudSkill.original==='string')original.value = cloudSkill.original;
+  setJob(savedSkill?.skill || root.dataset.defaultSkill || '天龍氣息');
+  if(savedSkill){
+    if(typeof savedSkill.balance==='string')bonus.value = savedSkill.balance;
+    if(typeof savedSkill.extra==='string')extra.value = savedSkill.extra;
+    if(typeof savedSkill.original==='string')original.value = savedSkill.original;
     renderResult();
   }
   root.dataset.ready = 'true';

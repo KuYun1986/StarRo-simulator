@@ -10,7 +10,7 @@ const safeImage=s=>{
   if(/^data:image\/(?:png|jpeg|webp);base64,[\w+/=]+$/i.test(url)&&url.length<90000)return url;
   return '';
 };
-const normalize=s=>clean(s).toLocaleLowerCase('zh-TW').replace(/\s+/g,'');
+const normalize=s=>clean(s).toLowerCase().replace(/\s+/g,'');
 const eqName=s=>window.StarroReferenceLookup.itemKey(s);
 const autoRefByName=(()=>{
   const entries=Object.entries(window.StarroReferenceItems||{});
@@ -162,16 +162,28 @@ function equipmentFor(name){
   equipmentEntries();
   return equipmentByKey.get(eqName(name));
 }
-function equipmentFilters(item,query=state.query){
-  const q=normalize(typeof query==='string'?query:state.query);
+const equipmentSearchText=new WeakMap();
+function equipmentFilter(query=state.query){
+  const q=normalize(query);
   const series=state.tab==='equipment'?state.series:'';
-  if(!q&&!state.slots.length&&!series)return true;
+  if(!q&&!state.slots.length&&!series)return ()=>true;
+  return item=>{
+    if(state.slots.length||series){
+      const meta=equipmentInfo(item);
+      if(series&&series!==meta.series)return false;
+      if(state.slots.length&&!inSlot([item.name,meta.type,...(item.twro?.slots||[])].join(' ')))return false;
+    }
+    return !q||searchText(item).includes(q);
+  };
+}
+function searchText(item){
+  if(equipmentSearchText.has(item))return equipmentSearchText.get(item);
   const meta=equipmentInfo(item);
-  if((series&&series!==meta.series)||!inSlot([item.name,meta.type,...(item.twro?.slots||[])].join(' ')))return false;
-  if(state.tab==='equipment' && /^\d+$/.test(q))return String(meta.itemId)===q;
   const boot=window.STARRO_LIFE_CYCLE.boots[meta.itemId];
-  return !q||normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,
-    boot?.skill,boot?.version,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' ')).includes(q);
+  const text=normalize([item.name,meta.type,meta.series,meta.itemId,meta.description,meta.stats,meta.alias,
+    boot?.skill,boot?.version,...(meta.sources||[]),...item.collections.map(c=>c.name),...item.sources.map(s=>s.pool)].join(' '));
+  equipmentSearchText.set(item,text);
+  return text;
 }
 function equipmentInfo(item){
   const info=equipDetail(item.name);
@@ -262,7 +274,8 @@ function equipmentDetailHtml(item){
   const sources=registeredSources(item.name);
   return detailHeader(item.name,src,'equipment')+
     (info.itemId && STARRO_EQUIPMENT_SEARCH.isDamageSelectable(info.itemId,item.name)
-      ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">在測傷區選用這件裝備</a></p>' : '')+
+      ? '<p><a href="damage.html?equipment='+encodeURIComponent(info.itemId)+'#damageEquipmentSearch">'+
+        (info.type==='卡片'?'在測傷區查看可用卡槽':'在測傷區選用這件裝備')+'</a></p>' : '')+
 
     '<div class="catalog-detail-section"><h3>裝備詳細資料</h3><dl class="catalog-equipment-meta">'+
     rows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></div>'+
@@ -447,7 +460,7 @@ function renderEquipmentCard(item,i){
 let rendered=[];
 function unifiedResults(collections,allPools){
   const collectionsFound=collections.filter(collectionFilters);
-  const equipmentFound=equipmentEntries().filter(equipmentFilters);
+  const equipmentFound=equipmentEntries().filter(equipmentFilter());
   const poolsFound=allPools.filter(gachaFilters);
   const dropsFound=allItems('all').filter(itemFilters);
   // With no search term, the collection list is the primary browsing view.
@@ -1303,7 +1316,7 @@ function initEquipmentAtlas(){
   };
   atlas=StarroAtlas.mount({state,queryRender:render,resetEquipment,equipment:equipmentEntries,equipmentInfo,
     equipmentIndex:()=>atlasEquipmentIndex,equipmentDescriptions:STARRO_EQUIPMENT_SEARCH.descriptions,
-    equipmentFilter:equipmentFilters,renderList:renderResultPage,gearCard:renderEquipmentCard,
+    equipmentFilter,renderList:renderResultPage,gearCard:renderEquipmentCard,
     escapeHtml:esc,imageHtml,detailButton:button,
     openDialog(name,label,src,description,source){
       renderDialogContent('<div class="catalog-detail-head">'+imageHtml(src,'圖','eager')+

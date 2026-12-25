@@ -27,13 +27,14 @@ const StarroAtlas = (() => {
   const wikiImages = 'https://static.divine-pride.net/images/';
   const skillPlanKey = 'starro_atlas_skill_plans_v1';
   const records = new Map();
-  const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('zh-TW');
+  const normalize = value => String(value ?? '').normalize('NFKC').toLowerCase();
   const compact = value => normalize(value).replace(/\s+/g,'');
   const number = value => value.toLocaleString('zh-TW');
   const tokens = query => normalize(query).trim().split(/\s+/).filter(Boolean);
-  const matches = (query,text) => {
+  const matches = (words,text) => {
+    if(!words.length)return true;
     const haystack = compact(text);
-    return tokens(query).every(token => haystack.includes(token));
+    return words.every(token => haystack.includes(token));
   };
   const idQuery = query => normalize(query).trim().match(/^#?(\d+)$/)?.[1] || '';
   const image = (id,kind='items') => /^\d+$/.test(String(id ?? ''))
@@ -405,20 +406,26 @@ const StarroAtlas = (() => {
       const level=Number($('atlasWearLevel').value);
       const sockets=$('atlasSockets').value;
       const position=category==='頭飾' ? head.value : '';
+      const id=idQuery(query);
+      const words=tokens(query);
+      const filterEquipment=equipmentFilter(!id&&scope==='name'?query:'');
+      const includeCards=!category&&(query||state.slots.includes('卡片'));
+      const filters=[...selectedEffects].map(label=>effects.get(label));
+      const onlySets=$('atlasSetOnly').checked;
       const filtered=rows.filter(({item,facts})=>{
-        if(isCards ? !facts.card : facts.card&&(!query||category))return false;
+        if(id&&String(facts.id)!==id)return false;
+        if(isCards ? !facts.card : facts.card&&!includeCards)return false;
         if(category&&category!==(isCards?facts.cardKind:facts.kind))return false;
         if(cardPosition&&facts.cardSlot!==cardPosition)return false;
         if(selectedWeapon&&(facts.kind!=='武器'||facts.weaponType!==selectedWeapon))return false;
         if(!isCards && (position&&facts.headSlot!==position || level&&facts.level>level ||
           sockets!==''&&facts.sockets!==Number(sockets) || !jobCanWear(wear,facts.job) ||
-          $('atlasSetOnly').checked&&!/(套裝|組合效果|搭配.{0,35}(一起|同時|裝備|穿戴)|一同裝備)/s.test(facts.body)))return false;
-        if([...selectedEffects].some(label=>!effects.get(label).test(facts.body)))return false;
-        if(!isCards&&!equipmentFilter(item,''))return false;
-        if(idQuery(query))return String(facts.id)===idQuery(query);
-        if(scope==='description'&&query)return matches(query,facts.body);
-        if(isCards)return matches(query,[facts.name,facts.id].join(' '));
-        return equipmentFilter(item,query);
+          onlySets&&!/(套裝|組合效果|搭配.{0,35}(一起|同時|裝備|穿戴)|一同裝備)/s.test(facts.body)))return false;
+        if(filters.some(pattern=>!pattern.test(facts.body)))return false;
+        if(!isCards&&!filterEquipment(item))return false;
+        if(id||!query)return true;
+        if(scope==='description')return matches(words,facts.body);
+        return !isCards||matches(words,[facts.name,facts.id].join(' '));
       });
       const ordered=sort(filtered,row=>row.facts);
       renderList(ordered.map(row=>row.item),gearCard,{equipment:true});
@@ -443,8 +450,9 @@ const StarroAtlas = (() => {
       }
       const query=state.query.trim();
       const id=idQuery(query);
+      const words=tokens(query);
       const rows=itemsData.items.filter(row=>(!category||row[2].includes(category))&&
-        (id ? String(row[0])===id : matches(query,scope==='description'?row[3]:row[1])));
+        (id ? String(row[0])===id : matches(words,scope==='description'?row[3]:row[1])));
       renderList(sort(rows,row=>({id:row[0],name:row[1]})),itemCard,{});
     }
 
@@ -469,13 +477,15 @@ const StarroAtlas = (() => {
         return;
       }
       const query=state.query.trim();
+      const searchId=idQuery(query);
+      const words=tokens(query);
       const rows=Object.entries(jobsData?.jobs||{}).filter(([code,meta])=>{
         if(category&&meta.stage!==category)return false;
         if(!query)return true;
-        if(scope==='name'&&(idQuery(query)?String(meta.id)===idQuery(query):matches(query,meta.name+' '+code)))return true;
+        if(scope==='name'&&(searchId?String(meta.id)===searchId:matches(words,meta.name+' '+code)))return true;
         return [...jobSkills(code).keys()].some(key=>{
           const [id,name,description,alias]=jobsData.skills[key]||[];
-          return idQuery(query) ? String(id)===idQuery(query) : matches(query,scope==='description'?description:
+          return searchId ? String(id)===searchId : matches(words,scope==='description'?description:
             [name,alias,key].join(' '));
         });
       });
