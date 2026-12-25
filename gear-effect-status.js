@@ -5,12 +5,13 @@ const StarroEffectStatus = (() => {
   const engine = typeof module==='object' && module.exports ? require('./damage-loadout-effects.js') : StarroDamageLoadout;
   const labels = {applied:'已套用',blocked:'條件未達',pending:'待核對'};
   const states = Object.keys(labels);
-  const storageKey = 'starro_damage_effect_status_v1';
+  const storageKey = 'starro_damage_effect_status_v2';
   const esc = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const amount = new Intl.NumberFormat('zh-TW',{signDisplay:'exceptZero',maximumFractionDigits:4});
-  const format = ({name,value,unit=''}) => name+(Number.isFinite(value)?' '+amount.format(value)+unit:'');
-  const condition = ({grade,min,step,baseMin,baseStep,weaponLevel,armorLevel,twoHanded,skills,pair,pairCard,job,jobs,statMin,statStep,trigger,mode}={}) =>
-    [grade && '評級 '+grade+' 以上',min && '精煉 +'+min+' 以上',step && '精煉每 +'+step,
+  const format = ({name,value,unit=''}) => name.replace(/^屬性魔物(物理|魔法)$/,'對全屬性魔物的$1傷害')+
+    (Number.isFinite(value)?' '+amount.format(value)+unit:'');
+  const condition = ({grade,gradeSlot='',min,step,refineSlot='',baseMin,baseStep,weaponLevel,armorLevel,twoHanded,skills,pair,pairCard,job,jobs,statMin,statStep,trigger,mode}={}) =>
+    [grade && gradeSlot+'評級 '+grade+' 以上',min && refineSlot+'精煉 +'+min+' 以上',step && refineSlot+'精煉每 +'+step,
       baseMin && 'Base Lv. '+baseMin+' 以上',baseStep && 'Base Lv. 每 '+baseStep,
       weaponLevel && weaponLevel+' 級武器',armorLevel && armorLevel+' 級防具',twoHanded && '雙手武器',
       skills?.join('／'),pair && '搭配 '+pair,pairCard && '搭配卡片 #'+pairCard,
@@ -33,12 +34,14 @@ const StarroEffectStatus = (() => {
 
   function declared(entry,effect,requirements,blocked){
     if(!entry)return;
-    const rule = engine.destination(effect);
+    const rule = engine.destination({...effect,elements:requirements?.elements});
     const label = format(effect);
     const needs = condition(requirements);
-    if(!rule)return record(entry,label,'pending',needs || '尚無可試算的數值規則');
     const scaled = requirements?.step || requirements?.baseStep || requirements?.statStep;
-    return record(entry,label,'blocked',blocked || (scaled ? needs+'，顯示合計值' : needs));
+    const row = rule ? record(entry,label,'blocked',blocked || (scaled ? needs+'，顯示合計值' : needs))
+      : record(entry,label,'pending',needs || '尚無可試算的數值規則');
+    if(entry.members || requirements?.pair || requirements?.pairCard)row.set = true;
+    return row;
   }
 
   // Only evaluations carrying a row from the active loadout may update the report.
@@ -78,7 +81,7 @@ const StarroEffectStatus = (() => {
   }
 
   // An unequipped item may have known rows and unverified notes at the same time.
-  function preview(reference,id){
+  function preview(reference,id,sets){
     const card = reference.cards[id], item = reference.gear[id];
     const groups = [];
     const entry = group(groups,id,card?'卡片':'裝備',card?.[0] || item?.[0] || '效果資料');
@@ -87,11 +90,32 @@ const StarroEffectStatus = (() => {
     for(const [name,value,unit,requirements] of rows){
       const ruleName = requirements?.skills && unit==='%' ? '特定技能增傷' : undefined;
       const reason = card?'尚未插入相容卡槽':'尚未裝備';
-      declared(entry,{name,value,unit,ruleName},requirements,[reason,condition(requirements)].filter(Boolean).join('，'));
+      const pairName = reference.cards[requirements?.pairCard]?.[0];
+      const needs = condition(requirements);
+      declared(entry,{name,value,unit,ruleName},requirements,[reason,pairName ? needs.replace('#'+requirements.pairCard,pairName) : needs].filter(Boolean).join('，'));
     }
     for(const note of notes)record(entry,note,'pending','目前僅有說明');
     if(!entry.rows.length)record(entry,'尚無已核對的獨立效果','pending','可能另有套裝或特殊條件');
+    for(const rule of sets?.byItem.get(String(id)) || []){
+      const set = group(groups,'','套裝',rule.title);
+      set.members = [];
+      missingSet(set,rule,'尚未組成套裝');
+    }
     return groups;
+  }
+
+  function missingSet(entry,rule,reason){
+    if(!entry)return;
+    for(const [name,value,unit,requirements] of rule.effects){
+      const ruleName = requirements?.skills && unit==='%' ? '特定技能增傷' : undefined;
+      declared(entry,{name,value,unit,ruleName},requirements,[reason,condition(requirements)].filter(Boolean).join('，'));
+    }
+    for(const note of rule.notes)record(entry,note,'pending','目前僅有說明');
+  }
+
+  function setsOnly(groups){
+    return groups.map(group=>group.members ? group : {...group,rows:group.rows.filter(row=>row.set)})
+      .filter(group=>group.rows.length);
   }
 
   function counts(groups){
@@ -120,12 +144,13 @@ const StarroEffectStatus = (() => {
       const data = JSON.parse(storage.getItem(storageKey));
       if(!data || typeof data.context!=='string' || !Array.isArray(data.groups))return null;
       if(data.groups.every(item=>typeof item.id==='string' && typeof item.slot==='string' &&
+        (item.members===undefined || Array.isArray(item.members) && item.members.every(id=>typeof id==='string')) &&
         typeof item.title==='string' && Array.isArray(item.rows) && item.rows.length &&
         item.rows.every(row=>states.includes(row.status) && typeof row.label==='string' && typeof row.reason==='string')))return data;
     }catch{}
     return null;
   }
 
-  return {storageKey,condition,group,record,declared,finish,preview,counts,badges,details,readSnapshot};
+  return {storageKey,condition,group,record,declared,finish,preview,missingSet,setsOnly,counts,badges,details,readSnapshot};
 })();
 if(typeof module!=='undefined' && module.exports)module.exports=StarroEffectStatus;
