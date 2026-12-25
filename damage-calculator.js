@@ -3453,7 +3453,8 @@
     const attack = panelAttack+(splitFormula ? 0 : maxMatkBonus ?? 0);
     const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || splitFormula && magic)
       ? 0 : (splitFormula ? (advanced[key]??0) : 0)+gearValue(key);
-    const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key));
+    const magicAmplificationBonus = magic && $('damageMagicAmplification').checked ? 50 : 0;
+    const finalGroupValues = [...finalGroups,...gearFinalGroups].map(([key])=>finalBonus(key)).concat(magicAmplificationBonus);
     const panelAdjustment = detailed && measuredPanel ? value($('damageDetailedExtraPercent')) : 0;
     const extraMultiplier = finalGroupValues
       .concat(gearValue('areaDamage'),gearValue('allSkill')+gearValue('specificSkill'))
@@ -3507,7 +3508,7 @@
     const timing = castTiming(gear.panel);
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
     return {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
-      calibratedUpperBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
+      calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
 
@@ -3544,7 +3545,7 @@
     $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
     const range = $('damageAttackRange').value;
-    const skillElement = {'毀滅彗星':'neutral','神秘幻滅':'dark'}[selectedSkill.skill];
+    const skillElement = {'毀滅彗星':'neutral','神秘幻滅':'dark','冰刃斬':'water'}[selectedSkill.skill];
     const sourceElement = $('damageAttackElement').value || skillElement || '';
     const attackElement = $('damageConvertedElement').value || sourceElement;
     const target = damageTarget();
@@ -3575,7 +3576,7 @@
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
-      calibratedUpperBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
+      calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate} = calculated;
     renderTraitPanel(stats);
     $('damageAtkSum').value = Number.isFinite(atkPanel.sum) ? displayNumber.format(atkPanel.sum) : '—';
@@ -3632,6 +3633,7 @@
       }
       else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack);
       if(awakened && Number.isFinite(maxMatkBonus))appendTotal(totals,'weaponMatkUpper','魔法醒悟追加 MATK',maxMatkBonus);
+      if(magicAmplificationBonus)appendTotal(totals,'magicAmplification','魔力增幅',magicAmplificationBonus,'%');
       for(const [key,label] of fields){
         const points = ['patk','smatk','crate'].includes(key);
         const activeLabel = key==='final' ? finalLabel : key==='range' && range ? range+'傷害' : label.replace('（%）','');
