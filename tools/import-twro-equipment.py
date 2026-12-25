@@ -14,6 +14,10 @@ WEAPONS = {
     '鈍器', '錘', '單手杖', '雙手杖', '手杖', '書', '書籍', '拳刃', '拳套', '弓', '鞭子', '樂器',
     '風魔飛鏢', '左輪手槍', '手槍', '來福槍', '霰彈槍', '格林機關槍', '格林機槍', '榴彈槍', '榴彈發射器'
 }
+WEAPON_TYPE_ALIASES = {
+    '書籍': '書', '錘': '鈍器', '手槍': '左輪手槍',
+    '格林機槍': '格林機關槍', '榴彈發射器': '榴彈槍'
+}
 ARMOR = {'鎧甲': '鎧甲', '披肩': '披肩', '盾牌': '盾牌', '靴子': '鞋子', '鞋子': '鞋子'}
 SHADOW = {'鎧甲': '影子鎧甲', '手套': '影子手套', '武器': '影子手套', '盾牌': '影子盾牌', '神盾': '影子盾牌', '靴子': '影子鞋子',
           '鞋子': '影子鞋子', '戰靴': '影子鞋子', '耳環': '影子耳環', '墜子': '影子墜子'}
@@ -58,14 +62,23 @@ def item_records(source):
         lines = ['' if re.fullmatch(r'_+', line) else line for line in lines]
         series = field(lines, ('系列', '類型', '種類'))
         position = field(lines, ('位置',))
-        slots = classify(name[1], series, position, unidentified[1] if unidentified else '')
+        base_name = unidentified[1] if unidentified else ''
+        slots = classify(name[1], series, position, base_name)
         socket_count = re.search(r'^\s*slotCount = (\d+)', body, re.M)
         sockets = int(socket_count[1]) if socket_count else 0
         costume = series.startswith('服飾') or re.search(r'^\s*costume = true', body, re.M) is not None
         title = name[1].strip()
         if sockets and not re.search(r'\[\d+\]$', title):
             title += f' [{sockets}]'
-        yield item_id, [title, slots, sockets, costume], '\n'.join(lines).strip()
+        row = [title, slots, sockets, costume]
+        if '武器' in slots:
+            weapon_type = series or base_name
+            if weapon_type in {'劍', '矛', '斧頭', '手杖'} and base_name in WEAPONS:
+                weapon_type = base_name
+            if weapon_type == '劍' and re.fullmatch(r'500\d{3}', item_id):
+                weapon_type = '單手劍'
+            row.append(WEAPON_TYPE_ALIASES.get(weapon_type, weapon_type))
+        yield item_id, row, '\n'.join(lines).strip()
 
 
 def records(source):

@@ -14,7 +14,7 @@
 <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
 <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
 <link rel="stylesheet" href="catalog-simulation.css?v=20261210-completion">
-<link rel="stylesheet" href="equipment-atlas.css?v=atlas-discovery">
+<link rel="stylesheet" href="equipment-atlas.css?v=atlas-facets">
 </head>
 <body data-equipment-atlas>
 <main class="catalog-app">
@@ -58,6 +58,8 @@
   <div class="atlas-facets-heading"><h2>篩選</h2><button id="catalogReset" type="button">清除條件</button></div>
   <div id="atlasCategory" role="group" aria-label="分類" class="atlas-categories"></div>
   <label id="atlasHeadgearField" hidden>頭飾部位<select id="atlasHeadgear"></select></label>
+  <label id="atlasCardSlotField" hidden><span id="atlasCardSlotLabel">插卡部位</span><select id="atlasCardSlot" aria-labelledby="atlasCardSlotLabel"></select></label>
+  <label id="atlasWeaponTypeField" hidden><span id="atlasWeaponTypeLabel">武器類型</span><select id="atlasWeaponType" aria-labelledby="atlasWeaponTypeLabel"></select></label>
   <div class="catalog-filters" id="atlasEquipmentSlots">
    <details class="catalog-filter-menu" id="catalogSlotMenu">
     <summary id="catalogSlotLabel">裝備分類：全部</summary>
@@ -71,7 +73,7 @@
    <button type="button" data-series="善惡武器" aria-pressed="false">善惡武器</button>
   </div>
   <div id="atlasEquipmentFields" class="atlas-filter-fields">
-   <label>我的職業<select id="atlasWearJob"><option value="">全部職業</option></select></label>
+   <label><span id="atlasWearJobLabel">我的職業</span><select id="atlasWearJob" aria-labelledby="atlasWearJobLabel"><option value="">全部職業</option></select></label>
    <label>我的等級<input id="atlasWearLevel" type="number" min="1" max="999" inputmode="numeric" placeholder="不限"></label>
    <label>洞數<select id="atlasSockets"><option value="">不限</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
    <label class="atlas-check"><input id="atlasSetOnly" type="checkbox"> 只看有套裝效果</label>
@@ -107,10 +109,10 @@
 <script src="starro-online-lookup.js?v=20261125-online"></script>
 <script src="collection-simulation-core.js?v=collection-usage"></script>
 <script src="catalog-gacha.js?v=20261223-bonus-order"></script>
-<script src="equipment-search.js?v=atlas-discovery"></script>
+<script src="equipment-search.js?v=atlas-facets"></script>
 <script src="life-cycle-equipment.js?v=life-cycle-boots"></script>
 <script src="front-gear-reference.js?v=atlas-cards"></script>
-<script src="equipment-atlas.js?v=atlas-discovery"></script>
-<script src="catalog.js?v=atlas-discovery"></script>
+<script src="equipment-atlas.js?v=atlas-facets"></script>
+<script src="catalog.js?v=atlas-facets"></script>
 </body>
 </html>

@@ -1290,10 +1290,6 @@ function initBrowseControls(){
 }
 function initEquipmentAtlas(){
   closeFilterMenus(['catalogSlotMenu']);
-  $('catalogWeaponSeries').addEventListener('click',event=>{
-    const button=event.target.closest('button[data-series]');
-    if(button){state.series=button.dataset.series;state.page=1;render()}
-  });
   const params=new URLSearchParams(location.search);
   const series=params.get('series');
   if([...$('catalogWeaponSeries').querySelectorAll('button')].some(button=>button.dataset.series===series))state.series=series;
