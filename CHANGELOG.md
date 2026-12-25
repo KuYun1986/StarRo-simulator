@@ -2,6 +2,10 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 2026-12-25｜魔鬼展翅雙手杖醒悟校正
+
+- 採用冰刃斬的固定 MATK 對照，魔鬼展翅雙手杖（640036）須符合 +20 及 SS 才會自動追加 577 MATK。手填優先，毀滅彗星沿用既有原始倍率。
+
 ## 2026-12-25｜繁星圖鑑分區與查詢
 
 - 擴充道具、裝備、卡片與職業技能圖鑑，提供圖示／列表、文字檢索、部位和效果篩選。技能樹可檢查前置並保存本機試配。台服匯入可用 `tools/import-twro-atlas.py` 以固定版本重建。 [資料來源](https://github.com/z2911902/ROItemSearchApp/tree/76badd6fef3c2cef1cbdc0bd74236ee5f5368542/data) · [職業 ID](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/common/mmo.hpp)

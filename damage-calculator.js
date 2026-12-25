@@ -3434,7 +3434,11 @@
       ? {baseMatk:value($('detail-weaponMatk'),null),refineMatk:advanced.refineMatk} : undefined;
     const awakened = magic && $('damageMagicAwakening').checked;
     const manualUpperBonus = value($('damageMagicAwakeningMatk'),null);
-    const maxMatkBonus = awakened ? manualUpperBonus ?? renewalWeaponMatkUpperBonus(gear.weapon,manualWeaponMatk) : null;
+    const {id:weaponId,refine,grade} = gear.weapon;
+    const calibratedUpperBonus = weaponId==='640036' && Number(refine)===20 && grade==='SS' ? 577 : null;
+    const maxMatkBonus = awakened
+      ? manualUpperBonus ?? calibratedUpperBonus ?? renewalWeaponMatkUpperBonus(gear.weapon,manualWeaponMatk)
+      : null;
     const panelAttack = measuredPanel ? baseAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const attack = panelAttack+(splitFormula ? 0 : maxMatkBonus ?? 0);
     const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || splitFormula && magic)
@@ -3493,7 +3497,7 @@
     const timing = castTiming(gear.panel);
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
     return {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
-      detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
+      calibratedUpperBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
 
@@ -3561,7 +3565,7 @@
     updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
-      detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
+      calibratedUpperBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate} = calculated;
     renderTraitPanel(stats);
     $('damageAtkSum').value = Number.isFinite(atkPanel.sum) ? displayNumber.format(atkPanel.sum) : '—';
@@ -3576,12 +3580,12 @@
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
     }
     $('damageMagicAwakeningSettings').hidden = !awakened;
-    const publicEstimate = Number(gear.weapon.refine)>20 ? '（+21 起先按 +20 估算）' : '（武器資料與評級估算）';
+    const upperBonusSource = manualUpperBonus!==null ? '手填' : calibratedUpperBonus!==null ? '繁星實測校正'
+      : Number(gear.weapon.refine)>20 ? '+21 起先按 +20 估算' : '武器資料與評級估算';
     $('damageMagicAwakeningStatus').textContent = !awakened ? ''
       : maxMatkBonus===null ? '請選擇已有基礎 MATK 資料的武器，或填入武器上限增加量。'
       : !Number.isFinite(maxMatkBonus) ? '武器上限追加 MATK 請填 0 以上的整數。'
-      : '武器擲值取上限，MATK +'+displayNumber.format(maxMatkBonus)+
-        (manualUpperBonus===null ? publicEstimate : '（手填）')+'。';
+      : '武器擲值取上限，MATK +'+displayNumber.format(maxMatkBonus)+'（'+upperBonusSource+'）。';
     $('detail-weaponAtk').placeholder = gear.weapon.ATK ?? '';
     $('detail-weaponMatk').placeholder = gear.weapon.MATK ?? '';
     renderEquipmentStats(mode,gear,scaledCrystals);

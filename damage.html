@@ -41,7 +41,7 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="damage-calculator.js?v=direct-damage-panel"></script>
+  <script defer src="damage-calculator.js?v=ss-staff-awakening"></script>
   <script defer src="skill-multipliers.js?v=shared-skill-stats"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -321,7 +321,7 @@
             <label>武器上限追加 MATK（選填）
               <input id="damageMagicAwakeningMatk" type="number" min="0" step="1" inputmode="numeric" data-damage-persist aria-describedby="damageMagicAwakeningHint">
             </label>
-            <p class="tiny" id="damageMagicAwakeningHint">留空按 Renewal 武器資料與繁星評級估算。已知實際值時，可填武器擲到上限時額外增加的 MATK。</p>
+            <p class="tiny" id="damageMagicAwakeningHint">留空會採用已核對的繁星實測值，或依武器資料與評級估算。可自行指定上限追加量。</p>
           </div>
         </div>
         <label><span id="damageReductionLabel">目標減傷係數</span>
