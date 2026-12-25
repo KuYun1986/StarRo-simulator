@@ -362,7 +362,7 @@
   const shoeEnchants = STARRO_DAMAGE_SHOE_ENCHANTS;
   const namedBoots = new Set(['萬神','龍靴','墮落']);
   const headgearPresets = STARRO_DAMAGE_HEADGEAR_PRESETS;
-  const midHeadgearChoices = ['410247','410742','410323','410211'];
+  const midHeadgearChoices = ['410247','410742','410323','410211','19118'];
   const lowerHeadgearSets = Object.values(headgearPresets).map(({lower})=>lower.id);
   const lowerHeadgearChoices = ['420569','420160',...lowerHeadgearSets];
   const basicHeadStats = ['STR','AGI','VIT','INT','DEX','LUK'];
@@ -3430,7 +3430,8 @@
     values.criticalMode = criticalMode;
     const weaponAtkBonus = gearValue('weaponAtkPercent')/100;
     const targetMdef = magic ? value($('damageTargetMDEF'),defaultTargetDefense) : 0;
-    const mdef = magicDefense(targetMdef,gearValue('ignoreMdef'));
+    const ignoreMdef = magic && $('damageIgnoreMdef').checked ? 100 : gearValue('ignoreMdef');
+    const mdef = magicDefense(targetMdef,ignoreMdef);
     const targetDef = mode==='physical' ? value($('damageTargetDEF'),defaultTargetDefense) : 0;
     const def = hardDefense(targetDef,gearValue('無視全種族物理防禦%'),4000);
     const sizeRate = mode==='physical' && gear.weapon.id ? weaponReference.sizeRate(gear.weapon.id,target.size) : 100;
