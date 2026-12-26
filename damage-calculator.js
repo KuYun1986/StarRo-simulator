@@ -38,12 +38,50 @@
     return {score,rate,dps:Number.isFinite(dps) ? dps : null};
   }
 
-  function resolveCritical({requested,forced,full,magicEnabled,mode}){
-    if(requested==='none')return {active:false,formula:'none'};
-    const active = Boolean(requested || forced || magicEnabled);
-    const formula = requested || (forced ? (full ? 'crit' : 'skill')
-      : full && (active || mode==='physical') ? 'crit' : '');
-    return {active,formula};
+  const {skillId} = typeof module!=='undefined' && module.exports
+    ? require('./skill-cooldown-reference.js') : STARRO_SKILL_COOLDOWNS;
+  // TWRO 圖鑑技能說明明列會套用爆擊的技能。共用技能 ID 的不同武器版本沿用同一規則。
+  const criticalSkills = new Set([
+     5213,6502,6503,6003,6006,2022,5287,379,6511,5322,6514,
+     5283,5244,5251,5243,5334,5482,5500,5452,5435,5506,5406,5407,5466
+  ]);
+  const criticalCollections = [
+    {key:'特殊收藏|25|黑暗的祝聖信仰',required:3,formula:'crit'},
+    {key:'特殊收藏|36|覺醒阿爾忒彌斯力量',required:4,formula:'skill'}
+  ];
+  const criticalStones = new Map([['技能爆擊石','skill'],['爆擊傷害石','crit']]);
+  const criticalBooks = new Map([['UR服飾魔法書(技能爆擊)','skill'],['UR服飾魔法書(爆擊傷害)','crit']]);
+  const isCriticalBook = field=>field?.source==='costume' && field.number===5 &&
+    criticalBooks.has(field.select.value) && field.options.has(field.select.value);
+
+  function resolveCritical({requested,forced,full}){
+    const formula = full ? 'crit' : forced ? 'skill'
+      : requested==='skill' || requested==='crit' ? requested : 'none';
+    return {active:formula!=='none',formula};
+  }
+
+  function loadoutCritical({requested,skill,weaponType,noon,stones=[],books=[],collections=new Set(),jroCount=0}){
+    const id = skillId(skill);
+    const reason = id===5466 && !noon ? '需正午狀態'
+      : (id===5406 || id===5407) && weaponType!=='來福槍' ? '需裝備來福槍' : '';
+    const sources = {skill:[],crit:[]};
+    if(criticalSkills.has(id) && !reason)sources.skill.push(skill);
+    for(const stone of new Set(stones))sources[criticalStones.get(stone)]?.push(stone);
+    for(const book of new Set(books)){
+      const formula = criticalBooks.get(book);
+      if(formula)sources[formula].push(formula==='crit' ? '爆擊傷害書' : '技能爆擊書');
+    }
+    const conditions = [];
+    for(const {key,required,formula} of criticalCollections){
+      if(!collections.has(key))continue;
+      const name = key.split('|')[2];
+      const met = jroCount>=required;
+      if(met)sources[formula].push(name);
+      conditions.push({name,formula,met,progress:'JRO '+jroCount+'／'+required+' 件'});
+    }
+    const result = resolveCritical({requested,forced:sources.skill.length,full:sources.crit.length});
+    return {...result,automatic:sources[result.formula] || [],reason,conditions,
+      superseded:result.formula==='crit' ? sources.skill : []};
   }
 
   function hardDefense(defense,ignorePercent,base){
@@ -210,7 +248,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -312,8 +350,8 @@
     ['元素魔法',25,75,'%','全屬性魔法傷害增加'],
     ['物理範圍',30,90,'%','物理範圍技能最終傷害增加'],
     ['魔法範圍',30,90,'%','魔法範圍技能最終傷害增加'],
-    ['爆擊傷害',null,null,'','所有技能套用爆擊。'],
-    ['技能爆擊',null,null,'','技能爆擊時的額外傷害不會被減半。']
+    ['爆擊傷害',null,null,'','技能爆擊時的額外傷害不會被減半。'],
+    ['技能爆擊',null,null,'','所有技能套用爆擊，額外爆傷減半。']
   ].map(([name,...effect]) => ['UR服飾魔法書('+name+')',...effect]);
   const portraits = {
     '盧恩龍爵':'dragon-knight', '樞機主教':'cardinal', '禁咒魔導士':'arch-mage',
@@ -328,6 +366,9 @@
     '機甲神匠':'physical', '風鷹狩獵者':'physical', '夜行使':'physical', '契靈士':'magic'
   };
   const type = $('damageType');
+  const criticalMenu = $('damageCriticalFormula');
+  // 自動顯示的公式不能寫回玩家的手動設定。
+  let manualCritical = criticalMenu.value;
   const formulaMode = $('damageFormulaMode');
   const reductionSelect = $('damageReduction');
   const applyCollection = $('damageUseCollection');
@@ -1281,11 +1322,13 @@
         Boolean(jobs && !jobs.includes(equipmentJob()));
     };
     const worn = new Map();
+    let jroCount = 0;
     for(const row of profiles){
       const id = frontItemId(row);
       const item = frontItem(row);
       if(!id || !row.equipment.value.trim() || wrongJobFor(row,item))continue;
       worn.set(id,row);
+      if(item && jroItemKey(item[0]).startsWith('(JRO)'))jroCount++;
       row.cards.forEach((card,index)=>{
         const cardId = resolveFrontCard(row,card.value);
         if(!card.disabled && index<item?.[1] && cardFits(row,cardId))worn.set(cardId,row);
@@ -1518,7 +1561,7 @@
         }
       }
     }
-    return weapon;
+    return {...weapon,jroCount};
   }
 
   function renderNumberMenu(select,config,previous='',pageIndex){
@@ -1958,7 +2001,7 @@
   renderNumberMenu(petRefineMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:31,label:n=>'+'+n},'0');
   renderNumberMenu(petVitMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:131},'0');
 
-  const fieldValue = input => input.type==='checkbox' ? input.checked : input.value;
+  const fieldValue = input => input===criticalMenu ? manualCritical : input.type==='checkbox' ? input.checked : input.value;
 
   function setSavedFields(values){
     for(const input of savedFields){
@@ -1995,6 +2038,7 @@
           }
         }
         input.value = savedValue;
+        if(input===criticalMenu)manualCritical = savedValue;
         if(input.dataset.frontSpec)input.querySelector('option:disabled:not(:checked)')?.remove();
       }
     }
@@ -2304,7 +2348,7 @@
   function recommendationValues(preset,stage=Number(presetStage.value)){
     const values = {
       damageType:presetType.value, damageUseGear:true,
-      damageCriticalFormula:$('damageCriticalFormula').value || 'skill',
+      damageCriticalFormula:manualCritical,
       damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:'',damageGeffenArmor:'',
       damageShoeAwakeningActive:false,damageShoeGearActive:false,damageLifeStarSoul:'0'
     };
@@ -3051,8 +3095,9 @@
       amount.textContent = displayEffect.format(value)+(name.endsWith('%') ? '%' : '');
       effects.append(term,amount);
     }
+    const pending = conditions.filter(item=>!criticalCollections.some(({key})=>key.split('|')[2]===item.name));
     $('damageCollectionNotes').textContent = count
-      ? '試算採用與目前公式相符的直接能力。'+(conditions.length ? '另有 '+conditions.length+' 組條件效果待手動確認。' : '')
+      ? '試算採用與目前公式相符的直接能力。'+(pending.length ? '另有 '+pending.length+' 組條件效果待手動確認。' : '')
       : '可到收藏專區勾選收藏。';
     renderDamage();
   }
@@ -3143,10 +3188,9 @@
     const stoneSlots = [...costumeSlots.map((name,index) => [name,'damageCostume'+index+'UrStone']),['寵物裝備','damagePetUrStone']];
     const bonuses = new Map();
     const addStone=(key,n)=>bonuses.set(key,(bonuses.get(key)||0)+n);
-    const seen=new Set();
-    let stoneCrit='';
-    const books = new Set(applyGear.checked ? affixFields.filter(f=>f.source==='costume').map(f=>f.select.value) : []);
-    const fullFromBook = books.has('UR服飾魔法書(技能爆擊)');
+    const commonSeen=new Set();
+    const critStones = [];
+    const critBooks = affixFields.filter(isCriticalBook);
     const ur2Selections = [];
     for(const [name,id] of stoneSlots){
       const el=$(id), stone=el.value, data=commonStones.get(stone);
@@ -3176,7 +3220,7 @@
       else if(petIssue)note=petIssue;
       else if(kind && mode!==kind)note=kind==='magic'?'限魔法':'限物理';
       else if(area && area!==$('damageAttackArea').value)note=area==='area'?'限範圍':'限單體';
-      else if(seen.has(stone))note='同名疊加待確認，試算先計一顆';
+      else if(commonSeen.has(stone))note='同名疊加待確認，試算先計一顆';
       else if(area)addStone('stoneFinal',90);
       else if(code===64535){
         if($('damageAttackPosition').value==='back')addStone('backFinal',150);
@@ -3187,48 +3231,20 @@
       else if(code===64519){
         if(el.proc.value==='on')addStone('elementMagic',150);
         else note='未觸發';
-      }else if(code===64547 || code===64518){
-        if(stoneCrit || (fullFromBook && code===64547))note='效果互斥，試算先計一個來源';
-        else {
-          stoneCrit=stone;
-          addStone('crate',30);
-          note=code===64518?'技爆來源，C.RATE +30 已套用':'完整爆傷來源，C.RATE +30 已套用';
-        }
+      }else if(criticalStones.has(stone)){
+        critStones.push({el,name,stone,code,desc});
+        continue;
       }else note='不影響單次傷害';
-      if(note==='已套用' || stoneCrit===stone)seen.add(stone);
+      if(note==='已套用')commonSeen.add(stone);
       el.stoneInfo.textContent='#'+code+' '+desc+'（'+note+'）';
       records.push(name+'・'+stone+' Lv.3（'+note+'）');
     }
-    const critical = resolveCritical({
-      requested:$('damageCriticalFormula').value,
-      forced:stoneCrit==='技能爆擊石'||books.has('UR服飾魔法書(爆擊傷害)'),
-      full:stoneCrit==='爆擊傷害石'||fullFromBook,mode
-    });
+    // 兩種石頭互斥。完整爆傷優先，C.RATE 只算一顆，結果不受插槽順序影響。
+    const winner = critStones.find(item=>criticalStones.get(item.stone)==='crit') || critStones[0];
+    if(winner)addStone('crate',30);
     const requiredDefenses = new Set([mode==='magic' ? 'MDEF' : 'DEF']);
-    for(const {el,name,stone,ur2,petIssue} of ur2Selections){
-      const {defense,key,stackable} = ur2;
-      let note = !applyGear.checked ? '暫停套用' : petIssue;
-      if(!note){
-        if(defense && ur2.mode===mode)requiredDefenses.add(defense);
-        const result = ur2StoneEffect(ur2,{
-          mode,range,critical:critical.active,
-          defense:defense ? value($('damageTarget'+defense),defaultTargetDefense) : undefined,
-          stacks:value(el.stacks,NaN)
-        });
-        note = result.note || (!stackable && seen.has(stone) ? '同名疊加待確認，試算先計一顆' : '');
-        if(!note){
-          if(!stackable)seen.add(stone);
-          addStone(key,result.amount);
-          note = key==='recastChance' ? '再施放機率 60%，另計期望傷害'
-            : key==='element' ? '已套用 +50%，命中相剋另依目標屬性計算'
-            : '已套用 '+displayEffect.format(result.amount)+'%';
-        }
-      }
-      el.stoneInfo.textContent = '#'+ur2.id+' '+ur2.description+'（'+note+'）';
-      records.push(name+'・'+stone+' Lv.3（'+note+'）');
-    }
-    for(const defense of ['DEF','MDEF'])$('damageTarget'+defense).parentElement.hidden=!requiredDefenses.has(defense);
     for(const field of affixFields){
+      if(critBooks.includes(field))continue;
       const effect = loadoutAffixEffect(field,{petEquipment,wrongPet});
       if(!effect)continue;
       if(!effect.blocked && STARRO_HUAJIN_AFFIXES[field.source])huajinSlots.add(field.slotName);
@@ -3265,12 +3281,14 @@
     const advancedSelections = [];
     const crystalPoints = {};
     const pointKeys = {PATK:'patk',SMATK:'smatk',CRATE:'crate'};
+    let shadowJroCount = 0;
     shadowGearEffects(effects,groups);
     for(const row of backSlots){
       const {name,id,enchants,crystalType,crystalLevel} = row;
       const item = $(id).value.trim();
       const grade = $(id+'Grade').value;
-      const {id:itemId,refine} = selectedShadowEquipment(row);
+      const {id:itemId,refine,item:shadowItem} = selectedShadowEquipment(row);
+      if(shadowItem && jroItemKey(shadowItem[0]).startsWith('(JRO)'))shadowJroCount++;
       const huajin = huajinEquipmentEffects(itemId,refine);
       gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
       if(huajin || /華麗金屬|華金/.test(item))huajinSlots.add(name);
@@ -3318,12 +3336,45 @@
       if(selectedCollections.has('特殊收藏|'+id+'|'+source))linked.push({source:'收藏・'+source+'（'+weapon+'觸發）',name,value:50,unit:'%'});
       else records.push(source+'（請先勾選並套用該收藏）');
     }
-    const context = {
-      mode,attackRange:range,rank:target.rank,position:$('damageAttackPosition').value,
-      area:$('damageAttackArea').value,element:target.element,race:target.race,size:target.size,
-      attackElement,critical:critical.active
-    };
-    const evaluate = (equipmentEffects,equippedWeapon)=>{
+    const evaluate = (equipmentEffects,equippedWeapon,report=false)=>{
+      const weapon = applyGear.checked ? equippedWeapon : {};
+      const critical = loadoutCritical({
+        requested:manualCritical,skill:selectedSkill.skill,noon:$('damageNoon').checked,
+        weaponType:catalogEquipment.get(weapon.id)?.weaponType,
+        stones:critStones.map(item=>item.stone),
+        books:applyGear.checked ? critBooks.map(f=>f.select.value) : [],
+        collections:selectedCollections,jroCount:applyGear.checked ? weapon.jroCount+shadowJroCount : 0
+      });
+      const totals = new Map(bonuses);
+      const seen = new Set(commonSeen);
+      for(const {el,name,stone,ur2,petIssue} of ur2Selections){
+        const {defense,key,stackable} = ur2;
+        let note = !applyGear.checked ? '暫停套用' : petIssue;
+        if(!note){
+          if(defense && ur2.mode===mode)requiredDefenses.add(defense);
+          const result = ur2StoneEffect(ur2,{
+            mode,range,critical:critical.active,
+            defense:defense ? value($('damageTarget'+defense),defaultTargetDefense) : undefined,
+            stacks:value(el.stacks,NaN)
+          });
+          note = result.note || (!stackable && seen.has(stone) ? '同名疊加待確認，試算先計一顆' : '');
+          if(!note){
+            if(!stackable)seen.add(stone);
+            totals.set(key,(totals.get(key)||0)+result.amount);
+            note = key==='recastChance' ? '再施放機率 60%，另計期望傷害'
+              : key==='element' ? '已套用 +50%，命中相剋另依目標屬性計算'
+              : '已套用 '+displayEffect.format(result.amount)+'%';
+          }
+        }
+        if(!report)continue;
+        el.stoneInfo.textContent = '#'+ur2.id+' '+ur2.description+'（'+note+'）';
+        records.push(name+'・'+stone+' Lv.3（'+note+'）');
+      }
+      const context = {
+        mode,attackRange:range,rank:target.rank,position:$('damageAttackPosition').value,
+        area:$('damageAttackArea').value,element:target.element,race:target.race,size:target.size,
+        attackElement,critical:critical.active
+      };
       const gearEffects = applyGear.checked ? equipmentEffects : equipmentEffects.map(effect=>({...effect,blocked:'暫停套用'}));
       const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],context);
       const buffs = readBattleBuffs(result,context,{
@@ -3332,8 +3383,7 @@
       if(result.panel.has('nonStackingFixedCast')){
         result.panel.set('固定詠唱%',Math.min(result.panel.get('固定詠唱%')||0,result.panel.get('nonStackingFixedCast')));
       }
-      for(const [key,n] of bonuses)result.panel.set(key,(result.panel.get(key)||0)+n);
-      const weapon = applyGear.checked ? equippedWeapon : {};
+      for(const [key,n] of totals)result.panel.set(key,(result.panel.get(key)||0)+n);
       const {id,refine,grade,hasAttachments} = weapon;
       const plainSteelStaff = id==='640011' && Number(refine)===0 && !grade && !hasAttachments &&
         !equipmentEffects.some(effect=>effect.affixSlot==='武器');
@@ -3342,7 +3392,20 @@
       return {...result,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),
         cooldownStoneActive:seen.has('冷卻石'),weapon,calibratedUpperBonus};
     };
-    const result = evaluate(effects,weapon);
+    const result = evaluate(effects,weapon,true);
+    for(const item of critStones){
+      const {el,name,stone,code,desc} = item;
+      const note = item!==winner ? '效果互斥，僅計一顆'
+        : 'C.RATE +30 已套用，'+(result.critical.formula==='crit'?'採完整爆傷':'採技爆');
+      el.stoneInfo.textContent='#'+code+' '+desc+'（'+note+'）';
+      records.push(name+'・'+stone+' Lv.3（'+note+'）');
+    }
+    for(const field of critBooks){
+      const note = !applyGear.checked ? '暫停套用' :
+        result.critical.formula==='crit' ? '採完整爆傷，不疊加' : '採技爆，不疊加';
+      records.push(field.slotName+' 第 5 詞・'+field.select.value+'（'+note+'）');
+    }
+    for(const defense of ['DEF','MDEF'])$('damageTarget'+defense).parentElement.hidden=!requiredDefenses.has(defense);
     for(const {slot,value,note} of result.results){
       if(!slot)continue;
       const row = backSlots.find(row => row.id===slot);
@@ -3904,9 +3967,34 @@
     });
   }
 
+  function renderCriticalSource({formula,automatic,reason,conditions,superseded}){
+    criticalMenu.value = formula;
+    criticalMenu.disabled = Boolean(automatic.length);
+    const info = $('damageAutoCritical');
+    const label = formula==='crit' ? '爆傷版' : '技爆版';
+    const notes = [];
+    if(automatic.length)notes.push('自動套用'+label+'・'+automatic.join('、'));
+    else if(formula!=='none')notes.push('手動套用'+label);
+    if(superseded.length)notes.push('技爆不疊加');
+    if(reason)notes.push(selectedSkill.skill+reason);
+    const progress = [];
+    for(const item of conditions){
+      const status = !item.met ? '條件未達' : item.formula===formula ? '已套用' : '爆傷版優先';
+      progress.push(item.name+'（'+item.progress+'，'+status+'）');
+      if(!item.met)notes.push(item.name+' '+item.progress);
+    }
+    info.textContent = notes.join(' · ');
+    info.hidden = !notes.length;
+    $('damageCollectionCritical').textContent = progress.join(' · ');
+    $('damageCollectionCritical').hidden = !progress.length;
+  }
+
   function renderDamage(){
-    const mode = type.value || damageModes[selectedSkill.job] || '';
-    type.options[0].textContent = '依職業預設'+(damageModes[selectedSkill.job] ? '（'+(damageModes[selectedSkill.job]==='magic'?'魔法':'物理')+'）' : '');
+    const id = skillId(selectedSkill.skill);
+    $('damageNoonField').hidden = id!==5466;
+    const defaultMode = damageModes[selectedSkill.job] || (criticalSkills.has(id) ? 'physical' : '');
+    const mode = type.value || defaultMode;
+    type.options[0].textContent = '依職業預設'+(defaultMode ? '（'+(defaultMode==='magic'?'魔法':'物理')+'）' : '');
     const detailed = Boolean(mode && formulaMode.value==='detailed');
     const magic = mode==='magic';
     const allocated = allocatedCharacterStats();
@@ -3998,6 +4086,7 @@
     $('detail-weaponMatk').placeholder = gear.weapon.MATK ?? '';
     renderEquipmentStats(mode,gear,scaledCrystals);
     const criticalStatus = $('damageCriticalStatus');
+    renderCriticalSource(gear.critical);
     if(mode){
       const applies = criticalMode!=='none' && (!splitFormula || !magic || critical);
       const criticalBase = splitFormula && !magic || criticalMode ? 140 : 100;
@@ -4221,6 +4310,7 @@
   }
 
   page.addEventListener('input', event => {
+    if(event.target===criticalMenu && !criticalMenu.disabled)manualCritical = criticalMenu.value;
     if(event.target.closest('#damageDropChoices') || event.target.id==='damageDropProc')return;
     if(['frontCard6','frontSlot6','frontVariant6'].includes(event.target.id))$('frontCardCondition6').checked = false;
     if(['frontSlot7','frontEnchant7-3'].includes(event.target.id))$('damageShoeAwakeningActive').checked = false;
@@ -4239,6 +4329,8 @@
       numberMenu.value = selected;
     }
     const affix = affixFields.find(field => field.select === event.target || field.amount === event.target);
+    if((event.target.id.endsWith('UrStone') && criticalStones.has(event.target.value)) ||
+      (affix?.select===event.target && isCriticalBook(affix)))applyGear.checked = true;
     if(affix?.select === event.target)updateAffixAmount(affix);
     if(affix?.amount === event.target)validateAffixAmount(affix);
     if(event.target.dataset.frontSpec){
