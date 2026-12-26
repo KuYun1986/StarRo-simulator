@@ -50,17 +50,18 @@ const StarroEquipmentPicker=(()=>{
       $(container).append(button);
     }
     const positions=[
-      [0,1,4,6,8,2,3,5,7,9],
+      [0,2,4,6,9,1,3,5,7,8],
       [0,1,5,3,8,2,4,6,7,9]
     ];
-    const glyphs=['hat','eyes','sword','cape','ring','mask','armor','shield','shoe','ring'];
+    const glyphs=['hat','eyes','mask','armor','sword','shield','cape','shoe','ring','ring'];
+    const specialGlyphs=['hat','eyes','mask','cape','armor','glove','shield','shoe','ring','ring'];
     const special=['服飾頭上','服飾頭中','服飾頭下','服飾披肩','影子鎧甲','影子手套','影子盾牌','影子鞋子','影子耳環','影子墜子'];
     for(const [tab,order] of positions.entries()){
       for(const [i,k] of order.entries()){
         const card=(tab?back:front)[k];
         const read=()=>tab ? (k<4 ? '' : shadowName(k)) : frontName(k);
         add(tab,i<5?'damageWardrobeLeft':'damageWardrobeRight',card,tab?special[k]:card.dataset.slot,
-          tab && k===5?'glove':glyphs[i],read,k);
+          tab?specialGlyphs[k]:glyphs[k],read,k);
       }
     }
     const charmIcons=['hat','armor','sword','cape','shoe','ring','cart','letter','star','paw'];
@@ -100,15 +101,14 @@ const StarroEquipmentPicker=(()=>{
       bulk.textContent=all?'返回單格':'全部編輯';
       single.hidden=!all && !current;
       $('damageFindSlot').hidden=current?.index===undefined || (side===1 && current.index<4);
-      $('damageReadSlot').hidden=!current?.card.querySelector('.affix-shortcut');
       $('damageSlotHint').hidden=!single.hidden;
       $('damageEditingTitle').textContent=all?'全部裝備':current ? current.name+(current.index===undefined?'護身符':''):'';
       const specPanel=$('damageFrontSpecs').parentElement;
       specs.forEach((el,i)=>el.classList.toggle('wardrobe-hide',!all && (current?.tab!==0 || current.index!==i)));
       specPanel.hidden=!all && (current?.tab!==0 || !specs[current.index] || specs[current.index].hidden);
       if(!all)specPanel.open=!specPanel.hidden;
-      for(const id of ['frontAffixCapture','damageHeadgearPresets'])$(id).hidden=!all && side===1;
-      for(const id of ['backAffixCapture','damageShadowPresets','damageCostumeHint'])$(id).hidden=!all && side===0;
+      for(const id of ['damageHeadgearPresets'])$(id).hidden=!all && side===1;
+      for(const id of ['damageShadowPresets','damageCostumeHint'])$(id).hidden=!all && side===0;
       update();
     }
 
@@ -119,10 +119,6 @@ const StarroEquipmentPicker=(()=>{
       all=false;
       draw();
       if(!current)return;
-      const capture=$(side?'backAffixCapture':'frontAffixCapture');
-      const affix=capture.querySelector('select');
-      affix.value=slot.card.querySelector('.affix-shortcut')?.dataset.target || '';
-      affix.dispatchEvent(new Event('change'));
       const details=slot.card.querySelector('details');
       if(slot.card.classList.contains('damage-costume'))details.open=true;
       if(single.getBoundingClientRect().top>window.innerHeight-180)single.scrollIntoView({block:'start'});
@@ -135,7 +131,6 @@ const StarroEquipmentPicker=(()=>{
       current=null;
       draw();
     }));
-    $('damageReadSlot').addEventListener('click',()=>current.card.querySelector('.affix-shortcut').click());
     $('damageFindSlot').addEventListener('click',()=>{
       const search=$('damageEquipmentSearchSlot');
       const target=side ? special[current.index] : current.card.dataset.slot;

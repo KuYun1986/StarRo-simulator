@@ -29,7 +29,7 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 #damageResume { align-items: center; margin-bottom: 12px; }
 .damage-preset-extras { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
 .damage-preset-controls label { display: grid; gap: 4px; flex: 1 1 7rem; max-width: 14rem; }
-.damage-preset-controls button, .affix-capture button, .affix-shortcut {
+.damage-preset-controls button {
   min-height: 42px;
   padding: 7px 12px;
   border: 1px solid #27655e;
@@ -40,7 +40,7 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
   font-weight: 700;
   cursor: pointer;
 }
-.damage-preset-controls :is(#damageUndoPreset, #damageClearPresetStats, #damageClearEquipment), .affix-shortcut { background: #fff; color: #27655e; }
+.damage-preset-controls :is(#damageUndoPreset, #damageClearPresetStats, #damageClearEquipment) { background: #fff; color: #27655e; }
 .damage-preset-controls button:focus-visible { outline: 2px solid #27655e; outline-offset: 2px; }
 .damage-stat-readout { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 6px 0; font-variant-numeric: tabular-nums; }
 .damage-stat-readout[hidden] { display: none; }
@@ -204,16 +204,6 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-collections label, .damage-rune label:has(input) { display: flex; gap: 7px; align-items: center; min-height: 40px; }
 .damage-plan-group { min-width: 0; margin: 12px 0 0; padding: 8px 10px 10px; border: 1px solid #bfd0d7; border-radius: 8px; }
 .damage-plan-group legend { padding: 0 4px; font-weight: 700; }
-.affix-capture { background: #f0f8f6; border-color: #87b5ac; }
-.affix-capture summary { color: #15574d; font-weight: 700; cursor: pointer; }
-.affix-capture label { display: grid; gap: 4px; margin: 10px 0; font-weight: 600; }
-.affix-capture :is(input,select,textarea,img) { box-sizing: border-box; width: 100%; min-width: 0; }
-.affix-capture img { max-height: 240px; object-fit: contain; object-position: bottom; }
-.affix-capture textarea { font: inherit; resize: vertical; padding: 6px; background: white; color: #203f52; border: 1px solid #a4b9c7; border-radius: 6px; }
-.affix-preview { font-size: .9rem; padding-left: 1.6em; overflow-wrap: anywhere; color: #12554b; }
-.affix-preview:empty { display: none; }
-.affix-preview [data-skip] { color: #8c451e; }
-.affix-capture button:disabled { opacity: .65; cursor: default; }
 .damage-plan-group p, #damageStatPlanStatus { margin: 0 0 7px; }
 .damage-plan-group p[data-over-budget="true"] { color: #9b3428; font-weight: 700; }
 #damageCharacterStats { scroll-margin-top: 12px; }

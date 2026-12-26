@@ -94,7 +94,7 @@ async function clickIf(p,selector){
     }else if(file==='damage.html'){
      await p.locator('#damageBackTitle').click();
      await p.locator('#damageWardrobeLeft button:visible').nth(1).click();
-     await p.locator('#damageReadSlot').click();
+     await p.locator('#damageCostume1Affix1').waitFor({state:'visible'});
      await runAxe(p,report,file,mode,'equipment-picker');
      await p.locator('#damageBulkEdit').click();
      await p.locator('#skillMultiplierJob').selectOption('禁咒魔導士');

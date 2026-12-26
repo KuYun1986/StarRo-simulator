@@ -482,3 +482,22 @@ test('StarRO drilling falls back from JRO [1] to unique zero-slot base, but resp
  assert.equal(lookup.find('(JRO)衝突[1]'),null);
  delete globalThis.StarroReferenceIndex;
 });
+
+test('武器卡用途與夏迪思、露娜麗娜的獨立條件',()=>{
+ for(const [id,role] of [[300662,'法'],[300660,'法'],[4134,'物'],[27182,'物'],[31005,'物／法']]){
+   assert.equal(shared.cardRole(full.cards[id]),'（'+role+'）');
+ }
+ for(const [id,pair,rank,key,bonus] of [['300662','300660','boss','element',10],['300660','300662','normal','size',12]]){
+   assert.ok(full.verifiedCardsBySlot.武器.includes(id));
+   const rows=full.cards[id][2];
+   assert.equal(rows[1][3].grade,'A');
+   assert.equal(rows[2][3].weaponLevel,5);
+   assert.equal(rows[2][3].step,3);
+   assert.equal(rows[3][3].pairCard,pair);
+   const effects=rows.map(([name,value,unit])=>({name,value,unit}));
+   const result=evaluateEffects(effects,{mode:'magic',rank}).panel;
+   assert.equal(result.get(key),bonus);
+   assert.equal(result.get('rank'),6);
+   assert.equal(evaluateEffects(effects,{mode:'physical',rank}).panel.has('rank'),false);
+ }
+});

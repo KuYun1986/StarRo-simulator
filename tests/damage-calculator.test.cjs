@@ -21,7 +21,6 @@ test('測傷與圖鑑各職業立姿用遊戲編號，阿莉緹亞為非騎乘 4
   assert.equal(portraits.resolve('樂之舞靈','male').gender,'female');
   assert.equal(portraits.resolve('未知職業'),null);
 });
-const affixCapture = require('../equipment-affix-screenshot.js');
 const pointBuffs = require('../damage-point-buffs.js');
 const {weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
@@ -189,7 +188,8 @@ test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',
   const byName = new Map(pointBuffs.entries.map(entry=>[entry.name,entry]));
   const choose = names=>new Map(names.map(name=>[byName.get(name).id,null]));
   const vip = new Set(['copper','silver','gold']);
-  const preset = pointBuffs.selection({selected:choose(pointBuffs.preset),vip});
+  const example = ['伊登的蘋果','雷拉多露水','奧丁的祝福','普隆德拉進行曲','武士符','五行符','女神之吻'];
+  const preset = pointBuffs.selection({selected:choose(example),vip});
   assert.equal(pointBuffs.entries.length,59);
   assert.ok(pointBuffs.entries.every(row=>Number.isInteger(row.cost)));
   assert.equal(byName.has('超級初學者的靈魂'),false);
@@ -213,8 +213,8 @@ test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',
   assert.equal(physical.panel.get('range'),100);
   assert.equal(physical.panel.get('crit'),20);
   assert.equal(physical.panel.has('element'),false);
-  assert.equal(pointBuffs.selection({selected:choose(pointBuffs.preset),vip:new Set(['gold'])}).spent,170);
-  assert.deepEqual(pointBuffs.selection({budget:224,selected:choose(pointBuffs.preset),vip}).effects,[]);
+  assert.equal(pointBuffs.selection({selected:choose(example),vip:new Set(['gold'])}).spent,170);
+  assert.deepEqual(pointBuffs.selection({budget:224,selected:choose(example),vip}).effects,[]);
   const partial = choose(['心神凝聚','鮪魚派對','祝福讚歌']);
   const zero = pointBuffs.selection({selected:partial,vip:new Set(['diamond'])});
   assert.deepEqual(zero.levels,{focus:10});
@@ -314,23 +314,6 @@ test('悔恨能量 66578 的精煉增傷與 S 級平衡門檻各自判定',()=>{
     return total+(rule.min>n?0:rule.step?Math.floor(n/rule.step)*v:v);
   },0);
   assert.deepEqual([0,4,8,9,12,15,16,20].map(boost),[10,15,20,30,35,50,55,60]);
-});
-
-test('詞條截圖限定部位、詞序、單位、正負與數值範圍，保留空白與待核對列',()=>{
-  const field=(name,min,max,unit='',effect='',step=1)=>({options:new Map([[name,{name,min,max,unit,effect,step}]])});
-  const fields=[field('MATK',50,250),field('ATK',1,30,'%'),field('對全種族魔物的物理攻擊增加',1,35,'%'),
-    field('全技能最終傷害',1,30,'%'),field('全技能最終傷害',1,30,'%')];
-  const parse=text=>affixCapture.parse(fields,text).map(row=>row.amount);
-  assert.deepEqual(parse('ＭＡＴＫ＋１４１\nATK +18%\n對全種族魔物的物理攻擊+14%\n- 尚未解鎖 -\n全技能最終傷害+18%（乘算）'),
-    ['141','18','14','','18']);
-  assert.deepEqual(parse('ATK +141\nATK +18\n對全種族魔物的魔法攻擊+14%\n\n全技能最終傷害+31%'),Array(5).fill(undefined));
-  assert.deepEqual(parse('\nATK -18%\n\n\n全技能最終傷害+18%'),[undefined,undefined,undefined,undefined,'18']);
-  assert.deepEqual(parse('裝備說明\n1\n2\n3\n4\n5'),[]);
-  const book=field('UR服飾魔法書(冷卻)',.3,.6,'秒','技能冷卻時間減少',.1);
-  assert.equal(affixCapture.parse([book],'技能冷卻時間減少 0.4秒')[0].amount,'0.4');
-  assert.equal(affixCapture.parse([book],'冷卻 0.45秒')[0].key,undefined);
-  const crit=field('UR服飾魔法書(技能爆擊)',null,null);
-  assert.equal(affixCapture.parse([crit],'技能爆擊')[0].key,'UR服飾魔法書(技能爆擊)');
 });
 
 test('weapon energy options follow the job roster without broadening skill balance matches',()=>{
@@ -814,4 +797,32 @@ test('右上 BUFF 補登原價與物理、魔法武器上限',()=>{
   assert.equal(solve('physical',7).hit,200);
   assert.equal(solve('magic',24).hit,100);
   assert.equal(solve('magic',25).hit,200);
+});
+
+test('台服 BUFF 等級、物魔增益與抗性分開計算',()=>{
+  const atlas=Object.values(require('../data/twro-atlas-skills.json').skills);
+  for(const entry of pointBuffs.entries){
+    assert.ok(entry.description.trim());
+    const text=atlas.find(row=>row[0]===entry.skillId && entry.skillId)?.[2];
+    const max=text?.match(/MAX\s*Lv\s*:?\s*(\d+)/i);
+    if(max)assert.equal(entry.level,[39,47].includes(entry.id)?1:Number(max[1]),entry.name);
+  }
+  const vip=new Set(['silver','gold','copper']);
+  const choose=ids=>pointBuffs.selection({vip,selected:new Map(ids.map(id=>[id,null]))});
+  const {effects}=choose([10,31,34,35,42,46,52,57]);
+  const physical=evaluateEffects(effects,{mode:'physical'}).panel;
+  const magic=evaluateEffects(effects,{mode:'magic'}).panel;
+  assert.equal(physical.get('atk'),140);
+  assert.equal(physical.get('atkPercent'),10);
+  assert.equal(physical.get('ignoreDef'),25);
+  assert.equal(magic.get('ignoreMdef'),25);
+  assert.equal(magic.get('matkPercent'),10);
+  assert.equal(magic.get('matk'),50);
+  assert.equal(magic.get('smatk'),25);
+  assert.equal(magic.get('elementMagic'),20);
+  assert.equal(magic.get('變動詠唱%'),-10);
+  assert.deepEqual(choose([48,49]).effects,[]);
+  const souls=choose([43,44,45,46]);
+  assert.deepEqual(souls.active.map(row=>row.id),[43]);
+  assert.equal(souls.spent,30);
 });
