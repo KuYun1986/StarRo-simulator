@@ -241,7 +241,7 @@
   ].map(([name,source],index) => ({name,source,id:'backSlot'+(index+costumeSlots.length)}));
   const shadowGradeOptions = [...StarroDamageLoadout.shadowGrades.keys()].map(grade => [grade||'無',grade]);
   const shadowEnchantReference = STARRO_SHADOW_ENCHANTS;
-  const shadowGear = Object.entries(shadowEnchantReference.gear);
+  const shadowGear = Object.entries({...shadowEnchantReference.gear,...StarroGearReference.shadow});
   const {advancedShadowCrystals,shadowCrystalId,shadowCrystalEffects,huajinEquipmentEffects,ur2Stones,ur2StoneEffect,supportBonuses,
     attackElements,attackElementBonusTerms,elementMatchup} = StarroDamageLoadout;
   const damageCrystals = STARRO_SHADOW_CRYSTALS.names.filter(name => !name.endsWith('抵抗'));
@@ -389,13 +389,13 @@
   const jroHoleEnchants = new Map(['hero','calamity','ruler'].map(id=>['jro:'+id,id]));
   const jroItemKey = name=>name.normalize('NFKC').replace(/\s+/g,'').replace(/\[\d+\]$/,'').toUpperCase();
   const lifeCapeSeasonEnchants = {'480349':'312578','480350':'312598','480351':'312618','480352':'312638'};
+  const sharedGear = StarroGearReference.create(STARRO_FRONT_REFERENCE,weaponReference,shoeEnchants,lifeCycle,STARRO_GEAR_SUPPLEMENT);
   const frontReference = {
-    ...STARRO_FRONT_REFERENCE,
+    ...sharedGear,
     families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'生命':Object.keys(lifeCapeSeasonEnchants),
       '吉芬':['480065','480066','480067','480068'],
-      '次元':Object.keys(weaponReference.dimensional),'普盾':['460092'],[lifeCycle.family]:Object.keys(lifeCycle.boots),
-      [convictionFamily]:Object.keys(STARRO_FRONT_REFERENCE.convictionHeads)},
-    gear:{...STARRO_FRONT_REFERENCE.gear,...weaponReference.dimensional,...shoeEnchants.boots,...lifeCycle.gear}
+      '次元':Object.keys(weaponReference.dimensional),'普盾':['460092'],'龜盾':['460114'],'石盾':['460130'],'毒盾':['460185'],[lifeCycle.family]:Object.keys(lifeCycle.boots),
+      [convictionFamily]:Object.keys(STARRO_FRONT_REFERENCE.convictionHeads)}
   };
   const setRules = StarroGearSets.create(frontReference,lifeCycle);
   const midHeadgearId = name=>midHeadgearChoices.find(id=>
@@ -403,7 +403,7 @@
   const {isDamageSelectable} = STARRO_EQUIPMENT_SEARCH;
   const pendingCard = id => id.startsWith('cape-card:') || id.startsWith('weapon-card:');
   const documentedCards = new Set([
-    ...Object.values(frontReference.verifiedCardsBySlot).flat(),...Object.keys(frontReference.upgradedCapeJobs).filter(id=>!pendingCard(id))
+    ...Object.keys(STARRO_GEAR_SUPPLEMENT.cards),...Object.values(frontReference.verifiedCardsBySlot).flat(),...Object.keys(frontReference.upgradedCapeJobs).filter(id=>!pendingCard(id))
   ]);
   const savedCardId = id => frontReference.legacyCardIds[id] ?? id;
   const cardConditions = {
@@ -673,12 +673,17 @@
     const guide = guideItems.get(equipment.value);
     const shoe = name==='鞋子' && shoeEnchants.familyFor(equipment.value);
     if(shoe)return shoeEnchants.defaultIds[shoe];
+    if(name==='盾牌' && ['龜盾','石盾','普盾','毒盾'].includes(equipment.value))return frontReference.families[equipment.value][0];
     if(variant && (Object.hasOwn(frontReference.families,equipment.value) ||
       (name==='鞋子' && equipment.value.startsWith(lifeCycle.family)))){
       return variant.value;
     }
     const id = variant?.value || catalogId.value || guide?.id ||
-      (name==='頭中' && midHeadgearId(equipment.value)) || lifeCycle.accessoryId(name,equipment.value) || '';
+      (name==='盾牌' && equipment.value==='(IRO)普隆德拉古書[1]' && '460092') ||
+      (name==='頭中' && midHeadgearId(equipment.value)) || lifeCycle.accessoryId(name,equipment.value) ||
+      StarroGearReference.choices[name]?.find(key=>frontReference.gear[key][0]===equipment.value.trim()) || '';
+    const slot = frontReference.gear[id]?.[2]?.slot;
+    if(slot && slot!==name)return '';
     const accessory = lifeCycle.accessories[id];
     return accessory && accessory.slot!==name ? '' : id;
   }
@@ -1097,6 +1102,28 @@
       variant.parentElement.hidden = !ids.length && !weapon && !lifeBoot && !conviction;
       variant.disabled = (weapon || lifeBoot || conviction) && !ids.length;
     }
+    const refineMenu=$('damageRefine'+row.index);
+    if(refineMenu && !closedFrontSpecs.has(name) && !['武器','披肩'].includes(name)){
+      const dropItem=StarroGearReference.choices[name]?.includes(frontItemId(row));
+      const saved=refineMenu.value;
+      if(dropItem && !refineMenu.querySelector('[data-drop-level]')){
+        refineMenu.querySelector('option:disabled')?.remove();
+        for(let i=0;i<frontRefineMinimum;i++){
+          const option=new Option('+'+i,String(i));
+          option.dataset.dropLevel='';
+          refineMenu.add(option,i+1);
+        }
+        refineMenu.value=saved;
+      }else if(!dropItem){
+        for(const option of refineMenu.querySelectorAll('[data-drop-level]')){
+          if(option.selected){
+            option.disabled=true;
+            option.textContent+='（原有設定）';
+            delete option.dataset.dropLevel;
+          }else option.remove();
+        }
+      }
+    }
     if((variant || name==='頭中') && name!=='鞋子'){
       const itemId = frontItemId(row);
       const pending = (family==='凱薩' || family==='善惡') && guideEnchants.value
@@ -1130,7 +1157,9 @@
       !item[5].length && !enchants.some(({select})=>!select.parentElement.hidden)){
       info.append(' ・ 專屬附魔待補');
     }
-    const pairedCards = [...new Set(item?.[6]?.flatMap(([,ids])=>ids) || [])];
+    const setCards=(setRules.byItem.get(frontItemId(row))||[]).flatMap(rule=>
+      rule.pieces.flatMap(piece=>piece.ids.filter(id=>frontReference.cards[id])));
+    const pairedCards = [...new Set([...(item?.[6]?.flatMap(([,ids])=>ids) || []),...setCards])];
     cardPairs.hidden = !pairedCards.length;
     cardPairs.replaceChildren();
     if(pairedCards.length)cardPairs.append('搭配卡片 ');
@@ -1138,6 +1167,37 @@
       const [label,slot] = frontReference.cards[id];
       if(index)cardPairs.append(' ／ ');
       cardPairs.append(equipmentCatalogLink(label,label+'（'+slot+'）'));
+    }
+  }
+
+  function shadowGearEffects(effects,groups){
+    const worn = new Map();
+    for(const row of backSlots){
+      const {id,refine} = selectedShadowEquipment(row);
+      if(Object.hasOwn(StarroGearReference.shadow,id))worn.set(id,{slot:row.name,refine});
+    }
+    function add(entry,source,rows,refine){
+      for(const [name,n,unit,requirements={}] of rows){
+        const {step,min,refineSlots} = requirements;
+        const level = refineSlots ? refine : Math.min(10,refine);
+        const count = step ? Math.floor(level/step) : 1;
+        const blocked = (!count || min && level<min) ? statusView.condition(requirements) : '';
+        const effect = {name,value:n*(count||1),unit,source,blocked,dropGroup:'extra'};
+        effect.statusRow = statusView.declared(entry,effect,requirements,blocked);
+        effects.push(effect);
+      }
+    }
+    for(const [id,{slot,refine}] of worn){
+      const [name,,,rows] = frontReference.gear[id];
+      const entry = statusView.group(groups,id,slot,name);
+      add(entry,slot+' '+name,rows,refine);
+      if(!rows.length)statusView.record(entry,'單件未提供數值','pending','僅核對四件套裝');
+    }
+    for(const rule of setRules.match(worn)){
+      const entry = statusView.group(groups,'','套裝',rule.title);
+      entry.members=rule.members;
+      if(rule.missing.length)statusView.missingSet(entry,rule,'尚缺 '+rule.missing.join('、'));
+      else add(entry,rule.source,rule.effects,rule.members.reduce((sum,id)=>sum+Math.min(10,worn.get(id).refine),0));
     }
   }
 
@@ -1299,9 +1359,10 @@
           const times = statStep && allocated ? Math.floor(allocatedTotal(statStep[0])/statStep[1])
             : baseStep && validBase ? Math.floor(baseLevel/baseStep)
             : step ? Math.floor(Number(effectiveRefine)/step) : 1;
-          const {gradeSlot,elements} = requirements;
-          const actualGrade = gradeSlot ? frontGrades.indexOf(spec(frontSlots.indexOf(gradeSlot),'Grade')) : gradeRank;
-          const unmet = requiredGrade && actualGrade<frontGrades.indexOf(requiredGrade) ? '需'+(gradeSlot||'')+'評級 '+requiredGrade+' 以上'
+          const {gradeSlot,gradeSlots,elements} = requirements;
+          const actualGrade = gradeSlots ? Math.min(...gradeSlots.map(slot=>frontGrades.indexOf(spec(frontSlots.indexOf(slot),'Grade'))))
+            : gradeSlot ? frontGrades.indexOf(spec(frontSlots.indexOf(gradeSlot),'Grade')) : gradeRank;
+          const unmet = requiredGrade && actualGrade<frontGrades.indexOf(requiredGrade) ? '需'+(gradeSlots ? gradeSlots.join('、')+'皆為' : gradeSlot||'')+'評級 '+requiredGrade+' 以上'
             : effectMode && effectMode!==mode ? (effectMode==='magic'?'適用法系':'適用物理')
             : min && Number(effectiveRefine)<min ? '需'+(refineSlot||'')+'精煉 +'+min+' 以上'
             : baseMin && baseLevel<baseMin ? '需 Base Lv. '+baseMin+' 以上'
@@ -1330,7 +1391,7 @@
             : skills && !skills.includes(selectedSkill.skill) ? '適用技能 '+skills.join('／') : '';
           const effect = {
             source:requiredGrade ? source+' '+requiredGrade+' 級' : source,
-            name,value:Number.isFinite(value) ? value*times : null,unit,blocked,ruleName,elements
+            name,value:Number.isFinite(value) ? value*times : null,unit,blocked,ruleName,elements,temporary:Boolean(trigger),dropGroup:row.name==='盾牌'?'extra':'base'
           };
           if(entry)effect.statusRow = statusView.declared(entry,effect,requirements,blocked);
           effects.push(effect);
@@ -2647,7 +2708,7 @@
     }
     saveLoadout();
     presetStatus.textContent = message;
-    undoPreset.hidden = !previousEquipment;
+    undoPreset.hidden = $('damageDropUndo').hidden = !previousEquipment;
   }
 
   for(const select of [presetType,presetStage])select.addEventListener('change',()=>{
@@ -2709,6 +2770,165 @@
     $('damageApplyPreset').focus();
   });
   previewRecommendation();
+
+  // The shortcuts edit the ordinary saved loadout. Totals use evaluated effects, never the preset labels.
+  const dropMenus = new Map();
+  const dropGear = StarroGearReference;
+  function changeDropGear(changes,shadowMode=''){
+    const values = loadoutSnapshot();
+    values.damageUseGear = true;
+    for(const row of frontProfiles){
+      if(!Object.hasOwn(changes,row.name))continue;
+      const id = changes[row.name];
+      const prefix = row.equipment.id;
+      values[prefix] = id ? frontReference.gear[id][0] : '';
+      values[row.catalogId.id] = id;
+      values[row.guideEnchants.id] = '';
+      if(row.variant)values[row.variant.id] = row.name==='頭下' ? id : '';
+      for(const card of row.cards)values[card.id] = '';
+      for(const {select} of row.enchants)values[select.id] = '';
+      values['damageRefine'+row.index] = String(dropGear.levels[id]??'');
+      values['damageGrade'+row.index] = dropGear.gradeA.includes(id)?'A':'';
+      if(row.name==='鞋子'){
+        values.damageShoeGearActive=false;
+        values.damageShoeAwakeningActive=false;
+        values.damageLifeStarSoul='0';
+      }
+      if(row.name==='披肩')values.damageGeffenArmor='';
+      if(row.name==='頭上'){
+        values.damageGraceStone0=values.damageGraceStone1=false;
+        values.damageGraceNebula='';
+      }
+    }
+    if(shadowMode){
+      const magic = shadowMode==='magic';
+      const pair = dropGear.doubles.slice(magic?2:0,magic?4:2);
+      for(const [,label,slot] of [...pair,...dropGear.fortune]){
+        const row=backSlots.find(item=>item.name===slot);
+        for(const input of savedFields){
+          if(input.id.startsWith(row.id))values[input.id]=input.type==='checkbox'?false:'';
+        }
+        values[row.id]=shadowMode==='none'?'':'+10 '+label;
+        values[row.crystalType.id]='無';
+        values[row.crystalLevel.id]='1';
+      }
+    }
+    for(const {select,amount,slotName} of affixFields){
+      if(Object.hasOwn(changes,slotName) || shadowMode && slotName.startsWith('影子'))values[select.id]=values[amount.id]='';
+    }
+    rememberPresetChange(values,false);
+    finishRecommendation(values,'已更新掉寶裝，可使用「復原套用」恢復上次配裝。',null);
+  }
+  for(const [slot,ids] of Object.entries(dropGear.choices)){
+    const row = frontProfiles.find(item=>item.name===slot);
+    const select = document.createElement('select');
+    select.id='damageDropChoice'+row.index;
+    select.add(new Option('未裝備',''));
+    for(const id of ids){
+      const level = dropGear.levels[id];
+      const prefix = level===undefined ? '' : '+'+level+(dropGear.gradeA.includes(id)?' A':'')+' ';
+      select.add(new Option(prefix+frontReference.gear[id][0],id));
+    }
+    labeledControl($('damageDropChoices'),slot,select);
+    dropMenus.set(row,select);
+    select.addEventListener('change',()=>changeDropGear({[slot]:select.value}));
+  }
+  for(const full of [false,true]){
+    $('damageDrop'+(full?'Full':'Main')).addEventListener('click',()=>{
+      changeDropGear(Object.fromEntries(Object.entries(dropGear.choices)
+        .filter(([name])=>full || name!=='盾牌').map(([name,ids])=>[name,ids[0]])),
+        full ? type.value || damageModes[selectedSkill.job] || 'physical' : '');
+    });
+  }
+  const dropShadow=document.createElement('select');
+  dropShadow.id='damageDropShadow';
+  for(const [key,label] of [['none','未裝備'],['physical','雙重強運（物理）＋運氣提升'],['magic','雙重強運（魔法）＋運氣提升'],['custom','自訂配裝，詳見反面裝']]){
+    const option=new Option(label,key);
+    option.disabled=key==='custom';
+    dropShadow.add(option);
+  }
+  labeledControl($('damageDropChoices'),'影子六件',dropShadow);
+  dropShadow.addEventListener('change',()=>changeDropGear({},dropShadow.value));
+  $('damageDropUndo').addEventListener('click',()=>{if(previousEquipment)undoPreset.click();});
+  $('damageDropProc').addEventListener('change',()=>{
+    $('damageShoeGearActive').checked=$('damageDropProc').checked;
+    $('damageShoeGearActive').dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  let lastDropView='';
+  function renderDropGear(gear){
+    const rows=[];
+    let base=0,extra=0,temporary=0;
+    const percent=n=>(n>=0?'+':'')+displayNumber.format(n)+'%';
+    const selected=[];
+    const shadowIds=new Set(backSlots.map(row=>selectedShadowEquipment(row).id));
+    const allFortune=dropGear.fortune.every(([id])=>shadowIds.has(id));
+    dropShadow.value=backSlots.every(row=>!row.equipment.value.trim()) ? 'none'
+      : allFortune && shadowIds.has('1270164') && shadowIds.has('1270165') ? 'physical'
+      : allFortune && shadowIds.has('1270166') && shadowIds.has('1270167') ? 'magic' : 'custom';
+    for(const [row,select] of dropMenus){
+      const id=frontItemId(row);
+      selected.push([id,frontSpec(row.index,'Refine'),frontSpec(row.index,'Grade')]);
+      const label=row.equipment.value;
+      const known=dropGear.choices[row.name].includes(id);
+      for(const option of select.options){
+        const key=option.value, level=dropGear.levels[key];
+        if(key!==id && level!==undefined){
+          const text='+'+level+(dropGear.gradeA.includes(key)?' A ':' ')+frontReference.gear[key][0];
+          if(option.textContent!==text)option.textContent=text;
+        }
+      }
+      const old=select.querySelector('option[value="current"]');
+      if(!known && label){
+        const option=old || new Option('','current');
+        if(!old){option.disabled=true;select.add(option);}
+        option.textContent='目前裝備 · '+label;
+        select.value='current';
+      }else{
+        old?.remove();
+        select.value=known?id:'';
+        if(known && dropGear.levels[id]!==undefined){
+          const refine=frontSpec(row.index,'Refine'),grade=frontSpec(row.index,'Grade');
+          select.selectedOptions[0].textContent='+'+(refine||0)+(grade?' '+grade:'')+' '+frontReference.gear[id][0];
+        }
+      }
+    }
+    const shoes = frontProfiles.find(row=>row.name==='鞋子');
+    const proc = frontItemId(shoes)==='470330' && Number(frontSpec(shoes.index,'Refine'))>=13;
+    $('damageDropProcLabel').hidden=!proc;
+    $('damageDropProc').checked=proc && $('damageShoeGearActive').checked;
+    for(const effect of gear.results){
+      if(effect.name!=='掉寶率' || effect.note!=='已套用')continue;
+      const {source,value}=effect;
+      rows.push([source+(effect.temporary?'（變身）':''),percent(value)]);
+      if(effect.temporary)temporary+=value;
+      else if(effect.dropGroup==='extra')extra+=value;
+      else base+=value;
+    }
+    const total=base+extra, current=total+temporary;
+    const rate=1+current/100;
+    const chance=$('damageDropChance');
+    const estimate=!applyGear.checked?'繁星技能平衡已關閉，裝備效果暫停。'
+      :!chance.validity.valid?'請填入 0～100 的掉落率。'
+      :'目前倍率 ×'+rate.toFixed(2)+(chance.value===''?'':'，估計掉落率 '+displayCoefficient.format(Math.min(100,Number(chance.value)*rate))+'%');
+    const vip=gear.buffs.vip.dropRate||0;
+    const view=JSON.stringify([selected,rows,estimate,vip,applyGear.checked]);
+    if(view===lastDropView)return;
+    lastDropView=view;
+    $('damageDropSummary').textContent='裝備 '+percent(current);
+    $('damageDropBase').textContent=percent(base);
+    $('damageDropExtra').textContent=percent(extra);
+    $('damageDropTotal').textContent=percent(total);
+    $('damageDropCurrent').textContent=percent(current);
+    $('damageDropBuffs').textContent='變身 '+percent(temporary)+' · VIP '+percent(vip)+'（另列）';
+    $('damageDropEstimate').textContent=estimate;
+    if(!rows.length)rows.push(['目前無已套用的掉寶加成','+0%']);
+    $('damageDropRows').replaceChildren(...rows.flatMap(([label,value])=>{
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=label;
+      dd.textContent=value;
+      return [dt,dd];
+    }));
+  }
 
   function readCharacterPlan(){
     const profile = charPoints.load();
@@ -3045,6 +3265,7 @@
     const advancedSelections = [];
     const crystalPoints = {};
     const pointKeys = {PATK:'patk',SMATK:'smatk',CRATE:'crate'};
+    shadowGearEffects(effects,groups);
     for(const row of backSlots){
       const {name,id,enchants,crystalType,crystalLevel} = row;
       const item = $(id).value.trim();
@@ -3054,7 +3275,7 @@
       gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
       if(huajin || /華麗金屬|華金/.test(item))huajinSlots.add(name);
       if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' ')+
-        (huajin ? '（繁星道具說明）' : /^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
+        (huajin ? '（繁星道具說明）' : Object.hasOwn(dropGear.shadow,itemId)?'（掉寶裝）' : /^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
       if(huajin){
         effects.push(...huajin.effects.map(effect=>({...effect,source:name+'華金本體'})));
         if(huajin.note)records.push(name+'・'+huajin.note);
@@ -3300,6 +3521,7 @@
     if(row.name==='頭下')return lowerHeadgearChoices;
     const families = frontEquipmentChoices[row.name] ?? [row.name];
     const ids = families.flatMap(family=>frontModel(row.name,family,'').ids);
+    ids.push(...(StarroGearReference.choices[row.name]||[]));
     if(row.name==='鞋子')ids.push(...Object.keys(shoeEnchants.itemFamilies));
     for(const preset of Object.values(recommendations).flat())ids.push(preset.front[row.name]?.id);
     if(catalogEquipment.size){
@@ -3308,7 +3530,8 @@
       }
     }
     const job = equipmentJob();
-    return [...new Set(ids)].filter(id=>frontReference.gear[id] &&
+    return [...new Set(ids)].filter(id=>frontReference.gear[id] && isDamageSelectable(id,frontReference.gear[id][0]) &&
+      (!frontReference.gear[id][2].jobs || frontReference.gear[id][2].jobs.includes(job)) &&
       (!weaponFamilies.has(id) || weaponReference.byJob[job]?.[weaponFamilies.get(id)]?.includes(id)) &&
       (!frontReference.gear[id][2].job || frontReference.gear[id][2].job===job) &&
       (!lifeCycle.boots[id] || lifeCycle.boots[id].jobs.includes(job)) &&
@@ -3656,6 +3879,7 @@
     currentEffects = statusView.finish(gear.groups,gear.results,{
       enabled:applyGear.checked,measured,critical:gear.critical.active,manualIgnore:$('damageIgnoreMdef').checked
     });
+    renderDropGear(gear);
     renderLoadoutSummary(gear);
     const context = [selectedSkill.job,selectedSkill.skill,mode==='magic'?'魔法':mode==='physical'?'物理':'未選類型'].filter(Boolean).join(' · ');
     const snapshot = JSON.stringify({context,groups:currentEffects});
@@ -3919,7 +4143,8 @@
     }
     for(const [key,label,unit] of [
       ['atk','ATK',''],['matk','MATK',''],['atkPercent','ATK','%'],['matkPercent','MATK','%'],
-      ...pointIncreaseTerms.map(([key,label])=>[key,label,'']),['crit','爆傷','%']
+      ...pointIncreaseTerms.map(([key,label])=>[key,label,'']),['crit','爆傷','%'],
+      ['掉寶率%','掉寶率','%'],['擊殺經驗值%','擊殺經驗值','%']
     ]){
       const scaled = key in scaledCrystals ? scaledCrystals[key]-(crystalPoints[key]||0) : 0;
       const amount = (panel.get(key)||0)+scaled;
@@ -3996,6 +4221,7 @@
   }
 
   page.addEventListener('input', event => {
+    if(event.target.closest('#damageDropChoices') || event.target.id==='damageDropProc')return;
     if(['frontCard6','frontSlot6','frontVariant6'].includes(event.target.id))$('frontCardCondition6').checked = false;
     if(['frontSlot7','frontEnchant7-3'].includes(event.target.id))$('damageShoeAwakeningActive').checked = false;
     if(['frontSlot3','frontVariant3','frontSlot6','frontVariant6','frontSlot7','frontVariant7','frontCard7'].includes(event.target.id)){
@@ -4067,7 +4293,7 @@
     if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist') ||
-      ['damageBaseFixedCast','damageBaseAfterCast'].includes(event.target.id))renderDamage();
+      ['damageBaseFixedCast','damageBaseAfterCast','damageDropChance'].includes(event.target.id))renderDamage();
   });
 
   function initEquipmentSearch(){
@@ -4077,7 +4303,7 @@
     const status = $('damageEquipmentSearchStatus');
     const results = $('damageEquipmentSearchResults');
     const allSlots = [...frontProfiles,...backSlots];
-    slot.replaceChildren(...allSlots.map(row=>new Option(row.name,row.name)));
+    slot.replaceChildren(...allSlots.map(row=>new Option(row.name,row.name)),new Option('卡片','卡片'));
     slot.value = '武器';
     let generation = 0;
 
@@ -4129,7 +4355,11 @@
       add.type = 'button';
       add.textContent = '加入';
       add.setAttribute('aria-label','加入 '+item.name);
-      add.addEventListener('click',()=>choose(item));
+      add.addEventListener('click',()=>{
+        if(slot.value!=='卡片')return choose(item);
+        query.value=item.id;
+        search();
+      });
       li.append(name,add);
       return li;
     }
@@ -4146,7 +4376,7 @@
       for(const row of frontProfiles){
         if(!cardFits(row,id) || !frontItem(row)?.[1])continue;
         for(const select of row.cards){
-          if(select.disabled || ![...select.options].some(option=>option.value===id))continue;
+          if(select.disabled)continue;
           const entry = document.createElement('li');
           const label = document.createElement('span');
           label.textContent = select.getAttribute('aria-label')+' · '+select.selectedOptions[0].textContent;
@@ -4156,6 +4386,7 @@
           insert.textContent = insert.disabled ? '已插卡' : select.value ? '更換卡片' : '插入';
           insert.setAttribute('aria-label',insert.textContent+' '+select.getAttribute('aria-label'));
           insert.addEventListener('click',()=>{
+            if(![...select.options].some(option=>option.value===id))select.add(new Option(name+'（'+id+'）',id));
             select.value = id;
             row.group.open = true;
             select.dispatchEvent(new Event('input',{bubbles:true}));
@@ -4199,12 +4430,17 @@
         }
         const matches = STARRO_EQUIPMENT_SEARCH.search(index,id,slot.value)
           .filter(item=>isDamageSelectable(item.id,item.name));
+        if(slot.value==='卡片'){
+          status.textContent=matches.length ? '找到 '+matches.length+' 張卡片，選擇後可指定卡槽。':'找不到相符卡片。';
+          results.replaceChildren(...matches.map(result));
+          return;
+        }
         status.textContent = matches.length ? '找到 '+matches.length+' 筆裝備。' : '目前部位找不到相符裝備，可記錄自訂名稱。';
         results.replaceChildren(...(matches.length ? matches : [{name}]).map(result));
       }catch{
         if(sequence===generation){
           status.textContent = '圖鑑暫時無法載入，可記錄自訂名稱。';
-          results.replaceChildren(result({name}));
+          if(slot.value!=='卡片')results.replaceChildren(result({name}));
         }
       }
     }
@@ -4233,7 +4469,7 @@
   initEquipmentSearch();
   initStatScreenshot();
   if(comparison)initEquipmentComparison();
-  const panelLinks = [$('damageManualPanelLink'),$('damageDetailedAttackLink'),$('damageEffectLink')];
+  const panelLinks = [$('damageManualPanelLink'),$('damageDetailedAttackLink'),$('damageEffectLink'),$('damageDropLink')];
   for(const link of panelLinks){
     link.addEventListener('click',()=>{page.querySelector(link.hash).open = true;});
   }

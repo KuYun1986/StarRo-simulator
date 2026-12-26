@@ -5,13 +5,13 @@ const StarroEffectStatus = (() => {
   const engine = typeof module==='object' && module.exports ? require('./damage-loadout-effects.js') : StarroDamageLoadout;
   const labels = {applied:'已套用',blocked:'條件未達',pending:'待核對'};
   const states = Object.keys(labels);
-  const storageKey = 'starro_damage_effect_status_v2';
+  const storageKey = 'starro_damage_effect_status_v3';
   const esc = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const amount = new Intl.NumberFormat('zh-TW',{signDisplay:'exceptZero',maximumFractionDigits:4});
   const format = ({name,value,unit=''}) => name.replace(/^屬性魔物(物理|魔法)$/,'對全屬性魔物的$1傷害')+
     (Number.isFinite(value)?' '+amount.format(value)+unit:'');
-  const condition = ({grade,gradeSlot='',min,step,refineSlot='',baseMin,baseStep,weaponLevel,armorLevel,twoHanded,skills,pair,pairCard,job,jobs,statMin,statStep,trigger,mode}={}) =>
-    [grade && gradeSlot+'評級 '+grade+' 以上',min && refineSlot+'精煉 +'+min+' 以上',step && refineSlot+'精煉每 +'+step,
+  const condition = ({grade,gradeSlot='',gradeSlots,min,step,refineSlots,refineSlot='',baseMin,baseStep,weaponLevel,armorLevel,twoHanded,skills,pair,pairCard,job,jobs,statMin,statStep,trigger,mode}={}) =>
+    [grade && (gradeSlots ? gradeSlots.join('、')+'皆須' : gradeSlot)+'評級 '+grade+' 以上',min && (refineSlots ? refineSlots.join('、')+'精煉合計 +' : refineSlot+'精煉 +')+min+' 以上',step && (refineSlots ? refineSlots.join('、')+'精煉合計每 +' : refineSlot+'精煉每 +')+step,
       baseMin && 'Base Lv. '+baseMin+' 以上',baseStep && 'Base Lv. 每 '+baseStep,
       weaponLevel && weaponLevel+' 級武器',armorLevel && armorLevel+' 級防具',twoHanded && '雙手武器',
       skills?.join('／'),pair && '搭配 '+pair,pairCard && '搭配卡片 #'+pairCard,

@@ -40,8 +40,8 @@ const StarroGearSets = (() => {
     add([480146,450200,470109],[['近距離物理傷害',5,'%'],['變動詠唱',-5,'%']]);
     add([480147,450202,470110],[['全屬性魔法傷害',5,'%'],['變動詠唱',-5,'%']]);
     add([400368,420186],[['P.ATK',5,''],['S.MATK',5,'']],{notes:['擊殺魔物獲得經驗值 +10%。']});
-    add([400368,490443],[['ATK',10,'',{step:1,refineSlot:'頭上'}],['MATK',10,'',{step:1,refineSlot:'頭上'}]],
-      {notes:['頭上每精煉 +2，經驗值及掉寶率 +1%。']});
+    add([400368,490443],[['ATK',10,'',{step:1,refineSlot:'頭上'}],['MATK',10,'',{step:1,refineSlot:'頭上'}],
+      ['擊殺經驗值',1,'%',{step:2,refineSlot:'頭上'}],['掉寶率',1,'%',{step:2,refineSlot:'頭上'}]]);
 
     const nebula = [
       ['星雲威力鎧甲',['ATK',5,'%'],['P.ATK',2,'']],['星雲耐力鎧甲',['MHP',5,'%'],['RES',3,'']],
@@ -79,6 +79,8 @@ const StarroGearSets = (() => {
     for(const [left,right,percent] of [[300527,300526,12],[300650,300653,10],[300651,300654,10]]){
       add([left,right],[['C.RATE',2,''],['爆擊傷害',percent,'%']]);
     }
+
+    for(const rule of reference.extraSets || [])add(...rule);
 
     function match(equipped){
       const candidates = new Set();

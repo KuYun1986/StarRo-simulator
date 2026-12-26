@@ -810,10 +810,10 @@ const server=http.createServer((req,res)=>{
         assert.equal(await staffResult.locator('[data-effect-status="applied"]').count(),0);
         await effectFilter.selectOption('applied');
         assert.equal(await staffResult.count(),0);
-        await effectFilter.selectOption('pending');
+        await effectFilter.selectOption('blocked');
         await staffResult.locator('button[data-action="equipment"]').click();
         const staffDetail=p.locator('#catalogDialogContent [data-effect-detail="640036"]');
-        assert.match(await staffDetail.textContent(),/待核對.*靈魂連擊/);
+        assert.match(await staffDetail.textContent(),/條件未達.*靈魂連擊傷害 \+5%/);
         await p.locator('#catalogDialogClose').click();
         await effectFilter.selectOption('');
         await atlasSearch.fill('400106');
@@ -2338,16 +2338,18 @@ const server=http.createServer((req,res)=>{
           const bonus=total.locator('[data-bonus-key="specificSkill"]');
           await refine.selectOption('12');
           await grade.selectOption('A');
-          assert.equal(await bonus.textContent(),'50%');
+          // The stage-five poison shield also grants 25% at each of +13 and +15.
+          assert.equal((await effects.textContent()).match(/毒液之盾・神秘幻滅、毒液沼澤傷害 \+25%（已套用）/g)?.length,2);
+          assert.equal(await bonus.textContent(),'100%');
           assert.match(await effects.textContent(),/武器 S 級起啟用技能平衡/);
           await refine.selectOption('15');
           await grade.selectOption('S');
-          assert.equal(await bonus.textContent(),'70%');
+          assert.equal(await bonus.textContent(),'120%');
           assert.match(await effects.textContent(),/神秘幻滅\)・技能冷卻時間減少 \+2\.5秒（已套用）/);
           assert.match(await effects.textContent(),/神秘幻滅\)（已啟用對應技能平衡）/);
           await refine.selectOption('20');
           await grade.selectOption('SS');
-          assert.equal(await bonus.textContent(),'120%');
+          assert.equal(await bonus.textContent(),'170%');
           assert.match(await effects.textContent(),/神秘幻滅\) SS 級・爆擊最終傷害 \+10%/);
           await skill.selectOption('毀滅彗星');
           assert.match(await effects.textContent(),/神秘幻滅\)・技能冷卻時間減少 \+2\.5秒（適用技能 神秘幻滅）/);
@@ -2362,7 +2364,7 @@ const server=http.createServer((req,res)=>{
           assert.match(await p.locator('#skillMultiplierEnergyStatus').textContent(),/技能平衡 445%/);
           assert.match(await effects.textContent(),/毀滅彗星\) SS 級・爆擊最終傷害 \+10%/);
           await skill.selectOption('神秘幻滅');
-          assert.equal(await bonus.count(),0);
+          assert.equal(await bonus.textContent(),'50%');
           await refine.selectOption(oldRefine);
           await grade.selectOption(oldGrade);
           await skill.selectOption(oldSkill);
@@ -3724,6 +3726,37 @@ const server=http.createServer((req,res)=>{
         await p.reload({waitUntil:'domcontentloaded'});
         for(const selector of cleared)assert.equal(await p.locator(selector).inputValue(),'');
         assert.equal(await personalInt.inputValue(),'77');
+
+        {
+          const drop=p.locator('#damageDropGear');
+          const rate=()=>p.locator('#damageDropCurrent').textContent();
+          await p.locator('#damageDropLink').click();
+          await p.locator('#damageDropMain').click();
+          assert.equal(await rate(),'+72%');
+          assert.equal(await p.locator('#damageRefine7').inputValue(),'16');
+          await p.locator('#damageDropFull').click();
+          assert.equal(await rate(),'+98%');
+          assert.equal(await p.locator('#damageDropExtra').textContent(),'+26%');
+          await p.locator('#damageDropChance').fill('1');
+          assert.match(await p.locator('#damageDropEstimate').textContent(),/1\.98%/);
+          await p.reload({waitUntil:'domcontentloaded'});
+          assert.equal(await rate(),'+98%');
+          await drop.evaluate(el=>el.open=true);
+          await p.locator('#damageDropProc').check();
+          assert.equal(await rate(),'+108%');
+          assert.equal(await p.locator('#damageDropTotal').textContent(),'+98%');
+          await p.locator('#damageDropChoice7').selectOption('22101');
+          assert.equal(await rate(),'+94%');
+          await p.locator('#damageDropChoice1').selectOption('');
+          assert.equal(await rate(),'+86%');
+          await p.locator('#damageDropChoice8').selectOption('490822');
+          assert.equal(await rate(),'+66%');
+          await p.locator('#damageDropUndo').click();
+          assert.equal(await rate(),'+86%');
+          await p.getByRole('button',{name:'取消裝備',exact:true}).click();
+          assert.equal(await rate(),'+0%');
+          await drop.evaluate(el=>el.open=false);
+        }
 
         const mid=p.locator('#damageMidHeadgear');
         const effects=p.locator('#damageLoadoutEffects');
