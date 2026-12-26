@@ -15,7 +15,6 @@ const STARRO_POINT_BUFFS = (() => {
     [10, "蝦群", "", 15, "ATK+10%", 5040],
     [11, "美味活蝦派對", "", 15, "喵族輔助技能，提供持續恢復類效果；實際數值依版本", 5051],
     [12, "鮪魚派對", "", 20, "喵族防護技能，給予以目標MHP為基礎的護盾；實際比例依版本", 5039],
-    [13, "超級初學者的靈魂", "", null, "悟靈士對超級初學者施放的靈魂連結；可解除死亡紀錄/提供特殊裝備與能力條件（依版本）", 451],
     [14, "霸邪之陣", "copper", 5, "抵擋物理傷害，護盾耐久與次數依技能等級而定。", 73],
     [15, "聖母之祈福", "copper", 7, "DEF +250、受到的恢復效果 +10%（Lv5；依現行技能說明）", 361],
     [16, "聖母之頌歌", "copper", 7, "提升SP自然恢復速度；舊版常見為SP恢復速度×2，版本可能不同", 74],
@@ -35,32 +34,32 @@ const STARRO_POINT_BUFFS = (() => {
     [30, "為您服務", "copper", 15, "MSP +20%、SP消耗 -15%（Lv10）", 330],
     [31, "戰鼓震天", "copper", 25, "DEF +75、ATK +40。ATK 計入哪一段待核對。", 309],
     [32, "不死神齊格弗里德", "copper", 25, "地/水/火/風抗性 +15%，多種異常狀態耐性 +25%（Lv5）", 313],
-    [61, "武器值最大化", "", null, "勾選後物理攻擊取武器浮動上限，按基礎 ATK × 武器等級 × 5% 估算。VIP 與費用待核對，積分超額時暫停。", 114],
-    [33, "聖典", "silver", null, "", 2515],
-    [34, "贖罪", "silver", null, "", 2053],
+    [61, "武器值最大化", "copper", 7, "勾選後物理攻擊取武器浮動上限，按基礎 ATK × 武器等級 × 5% 估算。需銅卡，原價 7 點，積分超額時暫停。", 114],
+    [33, "聖典", "silver", 15, "", 2515],
+    [34, "贖罪", "silver", 15, "", 2053],
     [35, "打擊強化", "silver", 15, "ATK +60", 2451],
-    [36, "魔力劍", "silver", null, "", 2001],
-    [37, "聖冕加護", "silver", null, "需裝備盾牌，降低受到的反射傷害。", 2311],
-    [38, "手推車加速", "silver", null, "需裝備手推車，提升移動速度", 387],
-    [39, "幻影步 Lv.1", "silver", null, "", 2035],
+    [36, "魔力劍", "silver", 30, "", 2001],
+    [37, "聖冕加護", "silver", 35, "需裝備盾牌，降低受到的反射傷害。", 2311],
+    [38, "手推車加速", "silver", 25, "需裝備手推車，提升移動速度", 387],
+    [39, "幻影步 Lv.1", "silver", 45, "", 2035],
     [40, "雷拉多露水", "silver", 25, "MHP +17%（25P）", 2431],
-    [41, "魔力之歌", "silver", null, "立即恢復SP並提升SP自然恢復力；Lv5常見SP恢復20%、自然恢復 +250%", 2427],
-    [42, "無限哼唱聲", "silver", null, "", 2434],
-    [43, "巨人靈魂", "silver", null, "", 2596],
-    [44, "影子靈魂", "silver", null, "", 2597],
+    [41, "魔力之歌", "silver", 25, "立即恢復SP並提升SP自然恢復力；Lv5常見SP恢復20%、自然恢復 +250%", 2427],
+    [42, "無限哼唱聲", "silver", 25, "", 2434],
+    [43, "巨人靈魂", "silver", 30, "", 2596],
+    [44, "影子靈魂", "silver", 30, "", 2597],
     [45, "隼鷹靈魂", "silver", 30, "ATK +50（30P）", 2598],
-    [46, "精靈靈魂", "silver", null, "", 2599],
-    [47, "魔法省悟 Lv.1", "silver", null, "魔法攻擊傷害固定以最高MATK計算、SP消耗 +25%；Lv1持續60秒", 2206],
-    [48, "光耀天命", "gold", null, "", 5271],
-    [49, "神聖防護", "gold", null, "", 5272],
-    [50, "全心奉獻", "gold", null, "Lv.5 時 SPL、WIS、STA 各 +10", 5281],
-    [51, "祝福讚歌", "gold", null, "Lv.5 時 POW、CRT、CON 各 +10", 5282],
-    [52, "暮色小夜曲", "gold", null, "", 5362],
-    [53, "音樂劇插曲", "gold", null, "", 5361],
+    [46, "精靈靈魂", "silver", 30, "", 2599],
+    [47, "魔法省悟 Lv.1", "silver", 25, "魔法攻擊傷害固定以最高MATK計算、SP消耗 +25%；Lv1持續60秒", 2206],
+    [48, "光耀天命", "gold", 25, "", 5271],
+    [49, "神聖防護", "gold", 25, "", 5272],
+    [50, "全心奉獻", "gold", 20, "Lv.5 時 SPL、WIS、STA 各 +10", 5281],
+    [51, "祝福讚歌", "gold", 20, "Lv.5 時 POW、CRT、CON 各 +10", 5282],
+    [52, "暮色小夜曲", "gold", 30, "", 5362],
+    [53, "音樂劇插曲", "gold", 30, "", 5361],
     [54, "普隆德拉進行曲", "gold", 30, "PATK +15", 5364],
-    [55, "護身符", "gold", null, "", 5418],
+    [55, "護身符", "gold", 20, "", 5418],
     [56, "武士符", "gold", 20, "PATK +10", 5419],
-    [57, "法師符", "gold", null, "", 5420],
+    [57, "法師符", "gold", 20, "", 5420],
     [58, "五行符", "gold", 20, "對水、風、地、火、無屬性敵人的物理／魔法傷害 +20%", 5423],
     [59, "奧丁之神力", "gold", 35, "ATK、MATK+100，DEF、MDEF-40。", 2537],
     [60, "奧丁的祝福", "gold", 100, "近距離物理、遠距離物理、全屬性魔法傷害各 +100%", null],
@@ -127,22 +126,6 @@ const STARRO_POINT_BUFFS = (() => {
         spentHundredths += choice.cents;
       }
     }
-    // Preview only. Manual selections and technology fills have priority.
-    const recommendations=[];
-    const occupied=new Set(choices.map(choice=>choice.id));
-    const priority=mode==='magic' ? [60,59,17,3,8,25,20,7,2,16,26,40] :
-      mode==='physical' ? [60,22,23,54,56,10,...(critical?[28]:[]),35,45,59,6,17,7,3,8,2,25,26,40] :
-      [3,2,7,17,4,26,40];
-    if(mode && fiveElements.has(element))priority.splice(1,0,58);
-    let available=limit-spentHundredths;
-    for(const id of priority){
-      if(choices.length+recommendations.length>=maxChoices || available<0)break;
-      if(occupied.has(id) || (id===25 && occupied.has(24)))continue;
-      const candidate=quote(entries.find(entry=>entry.id===id));
-      if(!candidate.eligible || candidate.cents===null || candidate.cents>available)continue;
-      recommendations.push(candidate);
-      available-=candidate.cents;
-    }
     const active = overBudget ? [] : choices.filter(choice=>choice.eligible && Number.isFinite(choice.price));
     const levels = {};
     const effects = active.flatMap(({name})=>{
@@ -152,10 +135,101 @@ const STARRO_POINT_BUFFS = (() => {
       }
       return (battleEffects[name]||[]).map(([label,value,unit=''])=>({source:'右上角 Buff・'+name,name:label,value,unit}));
     });
-    return {mode,recommendations,budget,spent:spentHundredths/100,remaining:(limit-spentHundredths)/100,overBudget,choices,active,levels,effects,discount};
+    return {mode,budget,spent:spentHundredths/100,remaining:(limit-spentHundredths)/100,overBudget,choices,active,levels,effects,discount};
   }
 
-  return {entries,preset,tierNames,defaultBudget,maxChoices,selection};
+  // Stat changes can alter a skill's base, so project each stat subset through
+  // the skill calculator. The other buffs modify additive damage inputs only.
+  const statIds=new Set([2,3,4,6,7,8,26,40,50,51]);
+  const attackIds=new Set([10,17,22,23,28,35,45,47,54,56,58,59,60,61]);
+  function optimize({vip,mode,critical,element,budget=defaultBudget,discount=0,custom=new Map()},project){
+    const limit=Math.round(Math.min(defaultBudget,budget)*100);
+    const stats=[],direct=[],fillers=[];
+    for(const entry of entries){
+      const {id,tier}=entry;
+      const cost=entry.cost??custom.get(id);
+      if((tier && !vip.has(tier)) || !Number.isFinite(cost) || cost<0)continue;
+      const cents=Math.round(cost*(100-discount));
+      if(cents>limit || (id===28 && !critical) || (id===58 && !fiveElements.has(element)))continue;
+      const item={id,cents};
+      if(statIds.has(id))stats.push(item);
+      else if(attackIds.has(id)){
+        if(mode!=='magic' && id===47)continue;
+        if(mode==='magic' && [10,22,23,35,45,54,56,61].includes(id))continue;
+        direct.push(item);
+      }else if([5,9,11,12,14,15,16,19,20,21,24,25,30,33].includes(id))fillers.push(item);
+    }
+    const empty=project([]);
+    if(!empty)return null;
+    const changes=direct.map(item=>{
+      const one=project([item.id]);
+      const delta=[];
+      for(const key of Object.keys(empty.inputs)){
+        const value=one.inputs[key]-empty.inputs[key];
+        if(value)delta.push([key,value]);
+      }
+      if(!delta.length)fillers.push(item);
+      return {...item,delta};
+    }).filter(item=>item.delta.length);
+    fillers.sort((a,b)=>a.cents-b.cents);
+    let best=null;
+    const chosen=[],seen=new Map();
+    function scoreDirect(start,cents,model){
+      const hit=model.score();
+      if(Number.isFinite(hit) && (!best || hit>best.hit || hit===best.hit && cents<best.cents)){
+        best={hit,cents,ids:chosen.slice()};
+      }
+      if(chosen.length===maxChoices)return;
+      for(let i=start;i<changes.length;i++){
+        const item=changes[i];
+        if(cents+item.cents>limit)continue;
+        chosen.push(item.id);
+        const original=[];
+        for(const [key,value] of item.delta){
+          original.push(model.inputs[key]);
+          model.inputs[key]+=value;
+        }
+        scoreDirect(i+1,cents+item.cents,model);
+        item.delta.forEach(([key],j)=>model.inputs[key]=original[j]);
+        chosen.pop();
+      }
+    }
+    function scoreStats(start,cents){
+      const model=chosen.length?project(chosen):empty;
+      if(!model)return;
+      const prior=seen.get(model.key)||[];
+      if(!prior.some(([slots,price])=>slots<=chosen.length && price<=cents)){
+        prior.push([chosen.length,cents]);
+        seen.set(model.key,prior);
+        scoreDirect(0,cents,model);
+      }
+      if(chosen.length===maxChoices)return;
+      for(let i=start;i<stats.length;i++){
+        const item=stats[i];
+        if(cents+item.cents>limit)continue;
+        chosen.push(item.id);
+        scoreStats(i+1,cents+item.cents);
+        chosen.pop();
+      }
+    }
+    scoreStats(0,0);
+    if(!best)return null;
+    // Fill remaining slots only when doing so preserves the highest hit.
+    const extra=[];
+    for(const item of [...stats,...fillers].sort((a,b)=>a.cents-b.cents)){
+      if(best.ids.length===maxChoices)break;
+      if(best.ids.includes(item.id)||best.cents+item.cents>limit)continue;
+      if((item.id===24 && best.ids.includes(25))||(item.id===25 && best.ids.includes(24)))continue;
+      const next=project([...best.ids,item.id]);
+      if(!next || next.score()<best.hit-1e-6)continue;
+      best.ids.push(item.id);
+      best.cents+=item.cents;
+      extra.push(item.id);
+    }
+    return {...best,extra};
+  }
+
+  return {entries,preset,tierNames,defaultBudget,maxChoices,selection,optimize};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = STARRO_POINT_BUFFS;

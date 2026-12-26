@@ -24,9 +24,9 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=point-limit"></script>
+  <script defer src="damage-loadout-effects.js?v=point-best"></script>
   <script defer src="gear-effect-status.js?v=all-gear"></script>
-  <script defer src="damage-point-buffs.js?v=point-limit"></script>
+  <script defer src="damage-point-buffs.js?v=point-best"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
   <script defer src="front-gear-reference.js?v=round-trip"></script>
@@ -50,7 +50,7 @@
   <script defer src="gear-set-rules.js?v=all-gear"></script>
   <script defer src="damage-equipment-picker.js?v=round-trip"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=point-limit"></script>
+  <script defer src="damage-calculator.js?v=point-best"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -575,6 +575,9 @@
         <details class="damage-plan-group" id="damageVip">
           <summary>VIP 疊加</summary>
           <div class="damage-fields damage-buff-options" id="damageVipOptions"></div>
+          <label><input id="damageOptimizePoints" type="checkbox" checked data-damage-persist> 依 VIP 自動套用最高單下傷害 BUFF</label>
+          <p class="tiny">可複選卡片。自動試算會套用已保存的目前科技等級，若已手動關閉則維持關閉。<a href="#damageUseResearch">調整科技</a></p>
+          <p class="tiny" id="damageOptimizeNote" role="status"></p>
           <p class="tiny">可同時勾選已啟用的 VIP。請填未含 VIP 加成的素質與加成前面板。</p>
           <p class="tiny" id="damageVipTotals" role="status"></p>
           <div id="damageVipServices" hidden>
@@ -590,17 +593,17 @@
           <p id="damagePointSelection" class="tiny"></p>
           <p id="damagePointSuggestions" class="tiny"></p>
           <div class="damage-preset-controls">
-            <button id="damageApplyPointSuggestions" type="button">依 VIP 補上推薦</button>
+            <button id="damageApplyPointSuggestions" type="button">重新試算最高傷害</button>
             <button id="damageClearPoints" type="button">清空右上 BUFF</button>
           </div>
-          <p class="tiny">基本 300 點，手選與自動合計最多 10 招。依「VIP 疊加」持有的卡片、傷害類型和剩餘點數推薦，保留手選，排除費用待補項目。隨身輔助技能不占名額。</p>
+          <p class="tiny">上限 300 點、10 招。按目前配裝、技能、爆擊及已套用的科技比較減傷後單下傷害。只計已知或已填費用，手動改選會暫停自動搭配。隨身技能不占名額。</p>
           <div class="damage-preset-controls">
-            <label>每次可用積分<input id="damagePointBudget" type="number" min="0" step="1" value="300" inputmode="numeric" data-damage-persist></label>
+            <label>每次可用積分<input id="damagePointBudget" type="number" min="0" max="300" step="1" value="300" inputmode="numeric" data-damage-persist></label>
             <button id="damageApplyPointPreset" type="button">套用表內 7 項</button>
           </div>
           <label id="damageAutoPointBuffsField" hidden><input id="damageAutoPointBuffs" type="checkbox" checked data-damage-persist> 用剩餘點數自動補傷害 Buff</label>
           <p class="tiny" id="damagePointBuffStatus" role="status"></p>
-          <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。消耗待補的技能可填入已確認的積分。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
+          <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。59 招已填原價。武器值最大化需銅卡，原價 7 點。魔法省悟與手動醒悟只套用一次。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
           <p class="tiny">技能圖示 © Gravity · <a href="https://www.divine-pride.net/" target="_blank" rel="noopener noreferrer">Divine Pride</a>。奧丁的祝福為示意圖。武器值最大化列在一般技能。</p>
           <div id="damagePointBuffOptions"></div>
         </details>
