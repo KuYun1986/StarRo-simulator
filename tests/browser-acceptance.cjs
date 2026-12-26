@@ -3966,6 +3966,8 @@ const server=http.createServer((req,res)=>{
         await thirdWeaponEnchant.selectOption('');
         await p.locator('#frontCard4').selectOption('');
         await p.locator('#damageRefine4').selectOption('0');
+        assert.equal(await p.locator('#damageGrade4').inputValue(),'SS');
+        await p.locator('#damageGrade4').selectOption('');
         await p.locator('#damageMatkRear').fill('200');
         const steelWithoutAwakening=await amount('#damageAfter');
         const awakeningStatus=p.locator('#damageMagicAwakeningStatus');
