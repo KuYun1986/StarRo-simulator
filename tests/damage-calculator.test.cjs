@@ -23,7 +23,7 @@ test('測傷與圖鑑各職業立姿用遊戲編號，阿莉緹亞為非騎乘 4
 });
 const affixCapture = require('../equipment-affix-screenshot.js');
 const pointBuffs = require('../damage-point-buffs.js');
-const {formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
+const {weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
 const effectStatus = require('../gear-effect-status.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
@@ -444,6 +444,17 @@ test('exemption flags apply without a roll value and the panel penalty only scal
   check(damageEstimate({...scenario,weaponSizeMultiplier:.5}).after,full.after*.8);
 });
 
+test('武器值最大化只追加武器浮動，受體型修正且不影響魔法',()=>{
+  const weapon={ATK:260,'武器等級':5,refine:'20',grade:'SS'};
+  assert.equal(weaponRollBonus(weapon),65);
+  assert.equal(weaponRollBonus(weapon,101),25);
+  assert.equal(weaponRollBonus({ATK:260}),null);
+  const panel={...base,mode:'physical',attack:1974,weaponAttack:260,weaponSizeMultiplier:0.5};
+  check(damageEstimate({...panel,weaponRoll:65}).after,damageEstimate({...panel,attack:2006.5}).after);
+  const magic={...base,mode:'magic'};
+  assert.deepEqual(damageEstimate({...magic,weaponRoll:65}),damageEstimate(magic));
+});
+
 test('negative damage becomes one after mitigation in either panel formula', () => {
   const values = {...base.values,final:-200};
   for(const mode of ['physical','magic']){
@@ -504,6 +515,8 @@ test('the six-stage physical formula keeps weapon ATK, skill balance and final c
   const normal=hit({skill:'風暴衝擊'});
   check(hit({skill:'風暴斬擊'}),normal*1.15*1.5);
   check(hit({skill:'風暴斬擊',books:['UR服飾魔法書(爆擊傷害)']}),normal*1.3*1.5);
+  const maximized=detailedPhysicalDamage({...scenario,weaponRoll:65,weaponSizeMultiplier:.5});
+  check(maximized.stages[1],(1125+65)*.5+50);
   const penalized = detailedPhysicalDamage({...scenario,weaponSizeMultiplier:.5});
   assert.equal(penalized.stages[0],result.stages[0]);
   check(penalized.stages[1],612.5);

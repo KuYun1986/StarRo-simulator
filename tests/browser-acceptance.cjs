@@ -1529,6 +1529,14 @@ const server=http.createServer((req,res)=>{
           await set('frontVariant4','830010');
           assert.equal(await p.locator('#damageRefine4').inputValue(),'20');
           assert.equal(await p.locator('#damageGrade4').inputValue(),'SS');
+          const maximize=p.locator('#damagePointBuff-61');
+          const initial=await direct();
+          await maximize.evaluate(el=>el.click());
+          assert.match(await p.locator('#damageMaximizeStatus').textContent(),/ATK \+65/);
+          assert.ok(await direct()>initial);
+          assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'1995');
+          await maximize.evaluate(el=>el.click());
+          assert.equal(await direct(),initial);
           await skill.selectOption('夜裡的警惕');
           await set('frontEnchant4-4','server:悔恨能量(夜裡的警惕)');
           await set('damageRefine4','20');
