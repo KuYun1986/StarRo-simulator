@@ -22,6 +22,12 @@ const StarroGearSets = (() => {
       }
     }
 
+    const confessionRefine = {step:1,refineSlot:'武器'};
+    add([410544,alternatives('懺悔武器系列',reference.families['懺悔'])],[
+      ['全屬性',15,''],['全特殊屬性',15,''],
+      ['全體型物理傷害',10,'%',confessionRefine],['全體型魔法傷害',10,'%',confessionRefine]
+    ]);
+
     // The two generations of weapons have different item IDs. 黯淡冰晶 is not 冰晶.
     const ice = alternatives('冰晶武器',[
       '500049','500050','510061','510062','520017','530025','540049','550069','550070',

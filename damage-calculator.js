@@ -410,7 +410,7 @@
   const shoeEnchants = STARRO_DAMAGE_SHOE_ENCHANTS;
   const namedBoots = new Set(['萬神','龍靴','墮落']);
   const headgearPresets = STARRO_DAMAGE_HEADGEAR_PRESETS;
-  const midHeadgearChoices = ['410247','410742','410323','410211','19118'];
+  const midHeadgearChoices = ['410247','410544','410742','410323','410211','19118'];
   const lowerHeadgearSets = Object.values(headgearPresets).map(({lower})=>lower.id);
   const lowerHeadgearChoices = ['420569','420160',...lowerHeadgearSets];
   const basicHeadStats = ['STR','AGI','VIT','INT','DEX','LUK'];
@@ -1952,26 +1952,13 @@
       elementBonusInputs[mode][element] = input;
     }
   }
-  const supportControls = [
-    ['clementia','慈悲術',70],['canto','純白百合花',70],['blessing','天使之賜福',10],['increaseAgi','加速術',10],
-    ['sacrament','聖典',5],['suffragium','犧牲祈福',3],['focus','心神凝聚',10],
-    ['bragi','布萊奇之詩',10],['sunset','刺客的黃昏',10],['swing','搖擺舞',5],
-    ['assumptio','聖母之祈福',5],['fidus','全心奉獻',5],['benedictum','祝福讚歌',5],
-    ['windWalk','風之步',10],['impositio','神威祈福',5],['magnificat','聖母之頌歌',5],['angelus','天使之障壁',10]
-  ].map(([key,name,max])=>{
-    const row = document.createElement('div');
-    const toggle = persistable(document.createElement('input'),'damageSupport-'+key);
-    toggle.type = 'checkbox';
-    const level = persistable(document.createElement('input'),toggle.id+'Level');
-    Object.assign(level,{type:'number',min:1,max,step:1,value:max,inputMode:'numeric'});
-    const label = document.createElement('label');
-    label.append(toggle,document.createTextNode(name));
-    row.append(label);
-    labeledControl(row,max===70 ? '主教 Job' : '技能 Lv.',level);
-    level.setAttribute('aria-label',name+(max===70 ? ' 主教 Job' : ' 等級'));
-    $('damageSupportOptions').append(row);
-    return {key,name,toggle,level};
-  });
+  const supportSkills = [
+    ['blessing','天使之賜福',10],['increaseAgi','加速術',10],['sacrament','聖典',5],
+    ['suffragium','犧牲祈福',3],['focus','心神凝聚',10],['bragi','布萊奇之詩',10],
+    ['sunset','刺客的黃昏',10],['assumptio','聖母之祈福',5],['fidus','全心奉獻',5],
+    ['benedictum','祝福讚歌',5],['windWalk','風之步',10],['impositio','神威祈福',5],
+    ['magnificat','聖母之頌歌',5],['angelus','天使之障壁',10]
+  ];
   const vipControls = StarroDamageLoadout.vipTiers.map(({key,name})=>{
     const toggle = persistable(document.createElement('input'),'damageVip-'+key);
     toggle.type = 'checkbox';
@@ -1992,6 +1979,7 @@
       const row = document.createElement('div');
       row.className = 'damage-point-buff';
       const toggle = persistable(document.createElement('input'),'damagePointBuff-'+entry.id);
+      toggle.setAttribute('aria-label',entry.name);
       toggle.type = 'checkbox';
       const label = document.createElement('label');
       const icon=document.createElement('span');
@@ -2048,9 +2036,10 @@
     clearTimeout(optimizationTimer);
     const vip=new Set(vipControls.filter(({toggle})=>toggle.checked).map(({key})=>key));
     const summary=$('damageOptimizeNote');
-    const show=text=>{summary.textContent=pointReport.textContent=text;};
+    const show=(text,brief=text)=>{summary.textContent=text;pointReport.textContent=brief;};
+    $('damageFillerHint').hidden=true;
     if(!autoPoints.checked){
-      show('手動選擇中。勾選自動試算可重新搭配全部名額。');
+      show('手動選擇中。勾選自動試算可重新搭配全部名額。','');
       return;
     }
     if(!vip.size && !allowBasic){
@@ -2087,10 +2076,12 @@
       }
       const tech=applyResearch.checked && research.learned ? '已套用科技，積分折抵 '+discount+'%' : '未套用科技';
       const crit=critical?(formula==='crit'?'完整爆傷':'技爆'):'未爆擊';
-      const names=pointBuffControls.filter(({entry})=>selected.has(entry.id)&&!best.extra.includes(entry.id)).map(({entry})=>entry.name);
-      const extras=best.extra.map(id=>pointBuffs.entries.find(row=>row.id===id).name);
-      show('最高單下 '+formatDamage(best.hit)+' · '+crit+' · '+tech+' · '+best.ids.length+' 招，'+best.cents/100+' 點'+
-        (names.length?'。已帶入 '+names.join('、'):'')+(extras.length?'。同傷補位：'+extras.join('、'):''));
+      for(const tag of $('damagePointSelection').querySelectorAll('[data-extra]')){
+        tag.hidden=!best.extra.includes(Number(tag.dataset.extra));
+      }
+      $('damageFillerHint').hidden=!best.extra.length;
+      const brief='最高單下 '+formatDamage(best.hit)+' · '+crit;
+      show(brief+' · '+tech+' · '+best.ids.length+' 招，'+best.cents/100+' 點',brief);
     },180);
   }
   $('damageApplyPointSuggestions').addEventListener('click',()=>{
@@ -2643,8 +2634,8 @@
         .map(({entry,custom})=>[entry.id,custom?value(custom,null):null]))
     });
     const npc = $('damageUseNpcBuffs').checked ? StarroDamageLoadout.npcBuffLevels : {};
-    const skills = Object.fromEntries(supportControls.map(({key,name,toggle,level})=>[
-      key,Math.max(toggle.checked || portable.includes(name) ? value(level)||0 : 0,points.levels[key]||0,npc[key]||0)
+    const skills = Object.fromEntries(supportSkills.map(([key,name,level])=>[
+      key,Math.max(portable.includes(name) ? level : 0,points.levels[key]||0,npc[key]||0)
     ]));
     const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
     const stats = {
@@ -2662,7 +2653,7 @@
     }
     gear.results.push(...evaluated.results);
     const researchAspd = [...researchEffects,...points.effects].reduce((sum,effect)=>effect.name==='ASPD'&&effect.unit!=='%'?sum+effect.value:sum,0);
-    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip,points,researchAspd};
+    return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip,points,researchAspd,npcAttack:(npc.impositio||0)*5};
   }
 
   function readBaseCooldown(){
@@ -3681,9 +3672,13 @@
     const vipStatus=$('damageVipSupportStatus');
     vipStatus.textContent=!vip.buffs.length ? '請先在「VIP 疊加」選擇持有的卡片。' :
       (usingVip?'已套用':'可施放')+' '+vip.buffs.length+' 招 · '+vip.buffs.join('、');
-    for(const {name,toggle} of supportControls){
-      toggle.parentElement.classList.toggle('vip-supplied',usingVip && vip.buffs.includes(name));
-    }
+    const npcStatus=$('damageNpcStatus');
+    const npc=StarroDamageLoadout.npcBuffLevels;
+    const shared=supportSkills.filter(([key,name])=>npc[key] && (points.levels[key] || usingVip && vip.buffs.includes(name)));
+    npcStatus.textContent=$('damageUseNpcBuffs').checked
+      ? '已套用 7 招 · ATK、MATK +25 · STR、INT、DEX +10 · AGI +12 · HIT +20 · HP +500 · 攻擊後延遲 -10%'+
+        (shared.length?'。重複技能只計一次，包含'+shared.map(([,name])=>name).join('、'):'')
+      : '';
     renderPointBuffs(points);
     renderResearch();
     $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
@@ -3728,7 +3723,37 @@
     const roles={physical:'物理',magic:'魔法'};
     const selectedVip=vipControls.filter(({toggle})=>toggle.checked).map(({key})=>pointBuffs.tierNames[key]||'VIP鑽卡');
     $('damagePointSummary').textContent='已選 '+choices.length+'／'+pointBuffs.maxChoices+' 招 · '+(selectedVip.join('、')||'無 VIP')+' · '+(roles[mode]||'通用');
-    $('damagePointSelection').textContent=choices.map(choice=>choice.name+(choice.automatic?'（自動）':'')).join('、');
+    const list=$('damagePointSelection');
+    list.replaceChildren();
+    if(!choices.length)list.textContent='尚未選擇技能';
+    for(const choice of choices){
+      const {toggle}=pointBuffControls.find(({entry})=>entry.id===choice.id);
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-label','取消 '+choice.name);
+      const icon=toggle.parentElement.querySelector('.point-buff-icon').cloneNode(true);
+      const image=icon.querySelector('img');
+      if(image)image.onerror=()=>{icon.textContent=choice.name[0];};
+      const text=document.createElement('span');
+      const line=document.createElement('small');
+      const reason=choice.conflict?'靈魂互斥':!choice.eligible?'未達資格':overBudget?'超額暫停':choice.infoOnly?'僅供參考':'';
+      line.textContent=[choice.price+' 點',reason,choice.automatic?'自動':''].filter(Boolean).join(' · ');
+      const tag=document.createElement('small');
+      tag.dataset.extra=choice.id;
+      tag.hidden=true;
+      tag.textContent='補位';
+      text.append(choice.name,line);
+      button.append(icon,text,tag,'×');
+      button.addEventListener('click',()=>{
+        manualPoints();
+        for(const {entry,toggle} of pointBuffControls){
+          toggle.checked=entry.id!==choice.id && choices.some(row=>row.id===entry.id);
+        }
+        saveLoadout();
+        renderDamage();
+      });
+      list.append(button);
+    }
     let missing = 0;
     let locked = 0;
     const byId = new Map(choices.map(choice=>[choice.id,choice]));
@@ -4042,7 +4067,8 @@
     const maxMatkBonus = awakened
       ? manualUpperBonus ?? calibratedUpperBonus ?? renewalWeaponMatkUpperBonus(gear.weapon,manualWeaponMatk)
       : null;
-    const panelAttack = measuredPanel ? baseAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
+    // Equipped attack is already in a two-part panel. The NPC toggle models a fresh cast.
+    const panelAttack = measuredPanel ? baseAttack+gear.buffs.npcAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const attack = panelAttack+(splitFormula ? 0 : maxMatkBonus ?? 0);
     const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || splitFormula && magic)
       ? 0 : (splitFormula ? (advanced[key]??0) : 0)+gearValue(key);
@@ -4142,6 +4168,7 @@
   function showEffectStatus(gear,{mode,splitFormula,panelSPL,attackPanel}){
     const measured = {};
     if(!splitFormula){
+      if(attackPanel.hasRear && mode==='physical')measured.weaponAtkPercent='ATK';
       if(attackPanel.hasRear)measured[mode==='magic'?'matk':'atk'] = mode==='magic'?'MATK':'ATK';
       if(panelSPL!==null)measured.SPL = 'SPL';
       for(const [key,label] of pointIncreaseTerms){
@@ -4282,7 +4309,7 @@
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
     const effectiveAttack = $('damageEffectiveAttack');
     const attackName = magic ? 'MATK' : 'ATK';
-    effectiveAttack.hidden = splitFormula || !mode || measuredPanel || (!Number.isFinite(attack) && !attackBonus);
+    effectiveAttack.hidden = splitFormula || !mode || (measuredPanel && !gear.buffs.npcAttack) || (!Number.isFinite(attack) && !attackBonus);
     if(!effectiveAttack.hidden){
       effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack+(calculated.maxRoll??0))
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
@@ -4614,8 +4641,6 @@
       (hole===3 || hole===4) && event.target===select && !select.selectedOptions[0]?.disabled);
     if(event.target.value && (weaponSelection || weaponEnchant))enableWeaponBalance();
     if(event.target.stacks)event.target.stacks.value='0';
-    if(event.target.checked && event.target.id==='damageSupport-bragi')$('damageSupport-sunset').checked = false;
-    if(event.target.checked && event.target.id==='damageSupport-sunset')$('damageSupport-bragi').checked = false;
     if(event.target.hasAttribute('data-damage-persist'))saveLoadout();
     if(event.target === applyCollection){
       refreshCollection();

@@ -24,7 +24,7 @@ const STARRO_EQUIPMENT_SEARCH = (() => {
     if(window.StarroReferenceIndex)return Promise.resolve(window.StarroReferenceIndex);
     return primaryRequest ??= new Promise((resolve,reject)=>{
       const script = document.createElement('script');
-      script.src = 'catalog-reference-data.js?v=jro-headgear';
+      script.src = 'catalog-reference-data.js?v=mask410544';
       script.onload = ()=>resolve(window.StarroReferenceIndex||{});
       script.onerror = ()=>{primaryRequest=undefined;reject(new Error('圖鑑資料無法載入'))};
       document.head.append(script);
