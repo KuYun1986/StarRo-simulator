@@ -162,7 +162,7 @@ const StarroAtlas = (() => {
     const statusView = StarroEffectStatus;
     const statusFilter = $('atlasEffectFilter');
     const setsOnly = $('atlasSetsOnly');
-    const reference = {...STARRO_FRONT_REFERENCE,gear:{...STARRO_FRONT_REFERENCE.gear,...STARRO_LIFE_CYCLE.gear}};
+    const reference = StarroGearReference.create(STARRO_FRONT_REFERENCE,STARRO_DAMAGE_WEAPONS,STARRO_DAMAGE_SHOE_ENCHANTS,STARRO_LIFE_CYCLE,STARRO_GEAR_SUPPLEMENT);
     const sets = StarroGearSets.create(reference,STARRO_LIFE_CYCLE);
     const savedEffects = new Map();
     const previews = new Map();

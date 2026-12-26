@@ -265,3 +265,23 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-equipment-search-results li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .damage-equipment-search-results button{flex-shrink:0;min-height:34px}
 .damage-equipment-search-results span{overflow-wrap:anywhere}
+.damage-drop-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px }
+.damage-drop-totals,.damage-drop-layout,.damage-drop-choices { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.damage-drop-totals { grid-template-columns:repeat(3,minmax(0,1fr)); margin:14px 0 }
+.damage-drop-totals div { padding:12px; background:#e7f1f4; color:#25485b; border-radius:8px; font-size:.9rem }
+.damage-drop-totals div:last-child { background:#def0e9; color:#144d40 }
+.damage-drop-totals strong { display:block; margin-top:4px; font-size:1.4rem; font-variant-numeric:tabular-nums }
+.damage-drop-layout { gap:24px }
+.damage-drop-layout h3 { margin:0 0 12px; font-size:1rem }
+.damage-drop-choices { margin-bottom:12px }
+.damage-drop-choices label,.damage-drop-choices select { min-width:0; width:100% }
+#damageDropRows { margin:0; display:grid; grid-template-columns:minmax(0,1fr) auto; font-size:.9rem }
+#damageDropRows :is(dt,dd) { margin:0; padding:5px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+#damageDropRows dd { text-align:right; font-weight:700; font-variant-numeric:tabular-nums }
+#damageDropEstimate { font-weight:700 }
+@media(max-width:760px) {
+  .damage-drop-layout { grid-template-columns:minmax(0,1fr) }
+  .damage-drop-totals { gap:5px }
+  .damage-drop-totals div { padding:8px; font-size:.8rem }
+  .damage-drop-choices { grid-template-columns:minmax(0,1fr) }
+}

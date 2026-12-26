@@ -12,6 +12,90 @@ const lifeCycle=require('../life-cycle-equipment.js');
 const reference=vm.runInNewContext(fs.readFileSync(require.resolve('../front-gear-reference.js'),'utf8')+'\nSTARRO_FRONT_REFERENCE;',{});
 const rules=sets.create(reference,lifeCycle);
 
+const builder=require('../tools/build-gear-supplement.cjs');
+const shared=require('../gear-reference.js');
+const snapshot=(file,key)=>vm.runInNewContext(fs.readFileSync(require.resolve('../'+file+'.js'),'utf8')+'\n'+key);
+const extra=snapshot('gear-supplement','STARRO_GEAR_SUPPLEMENT');
+const full=shared.create(reference,snapshot('damage-weapon-reference','STARRO_DAMAGE_WEAPONS'),
+  snapshot('damage-shoe-enchants','STARRO_DAMAGE_SHOE_ENCHANTS'),lifeCycle,extra);
+const combined=sets.create(full,lifeCycle);
+const matches=(...ids)=>combined.match(new Map(ids.map(id=>[String(id),id]))).filter(rule=>!rule.missing.length);
+
+test('圖鑑及試算使用同一批可重建的固定版規則，不把條件段落當常駐',()=>{
+ assert.equal(JSON.stringify(builder.build())===JSON.stringify(extra),true);
+ const testText='MATK+8。\n精煉每+3時，ATK+10。\n搭配「配件」時，\nATK+80。\n[D階級] S.MATK+2。';
+ assert.deepEqual(builder.read(testText).rows,[['MATK',8,''],['ATK',10,'',{step:3}],['S.MATK',2,'',{grade:'D'}]]);
+ assert.deepEqual(builder.read('精煉+9時，\nMATK+80。\nATK+100。\n精煉+11時，ATK+5%。').rows,
+   [['ATK',5,'%',{min:11}]]);
+ assert.equal(extra.gear[400401],undefined);
+ for(const text of ['攻擊時有機率觸發，\nMATK+80。','受到物理攻擊時，\nATK+40。','搭配某卡時，ATK+100。','當職業為盜賊時，STR+100。']){
+   assert.deepEqual(builder.read(text).rows,[]);
+ }
+ for(const id of Object.keys(extra.upgrades)){
+   const [,,meta,rows]=full.gear[id];
+   if(meta.MATK)assert.ok(!rows.some(([key,n,unit,rule])=>key==='MATK' && !unit && !rule && n===meta.MATK));
+ }
+ assert.equal(full.cards[300371][1],'飾品左');
+ assert.equal(full.cards[300175][1],'飾品右');
+ assert.equal(full.gear[491106][2].slot,'飾品左');
+ assert.ok(full.gear[450173][3].some(([key,n,,rule])=>key==='S.MATK' && n===2 && rule.grade==='A' && rule.step===4));
+ assert.equal(full.gear[640037][3].filter(([,,,r])=>r?.skills?.includes('冰刃斬')).reduce((n,row)=>n+row[1],0),30);
+});
+
+test('擴充的單件與跨部位搭配都能反查組件，缺件不結算，同組不重複',()=>{
+ const seen=new Set();
+ for(const rule of combined.all){
+   assert.ok(!seen.has(rule.title),rule.title);
+   seen.add(rule.title);
+   const ids=rule.pieces.map(p=>p.ids[0]);
+   assert.equal(matches(...ids).filter(r=>r.title===rule.title).length,1,rule.title);
+   for(const part of rule.pieces){
+     assert.ok(part.label,rule.title);
+     assert.ok(!matches(...ids.filter(id=>!part.ids.includes(id))).some(r=>r.title===rule.title));
+   }
+ }
+ for(const [parts,rows] of full.extraSets){
+   for(const part of parts){
+     for(const id of part.ids||[part])assert.ok(full.gear[id] || full.cards[id],String(id));
+   }
+   for(const [name,value,unit,r] of rows){
+     assert.ok(require('../damage-loadout-effects.js').destination({name,value,unit,elements:r?.elements,
+       ruleName:r?.skills && unit==='%'?'特定技能增傷':undefined}),name);
+   }
+ }
+ assert.equal(matches(4608,4609,4608)[0].effects[0][1],15);
+ assert.equal(matches(27384,27385)[0].effects[0][1],5);
+ assert.equal(matches(27384,4609).length,0);
+ assert.equal(matches(460185,300175)[0].effects[0][1],25);
+ assert.equal(matches(450294,4658)[0].effects[0][1],100);
+ assert.equal(matches(450294,470463).length,1);
+ assert.equal(matches(640011,22238)[0].effects[0][1],10);
+ const extraDamage=matches(640049,400535)[0].effects.find(row=>row[3]?.gradeSlots);
+ assert.equal(extraDamage[3].grade,'A');
+ assert.equal(extraDamage[3].refineSlots.join('、'),'武器、頭上');
+ assert.equal(matches(640049,400529).length,0);
+});
+
+test('掉寶逐件與套裝分開，讀各自精煉及評級，聖誕變身有獨立觸發條件',()=>{
+ const rows=(...ids)=>[...ids.flatMap(id=>full.gear[id][3]),...matches(...ids).flatMap(rule=>rule.effects)].filter(row=>row[0]==='掉寶率');
+ assert.equal(rows(400368).length,0);
+ assert.equal(rows(491106)[0][3].grade,'A');
+ const set=rows(491106,490443,400368);
+ assert.equal(set.length,3);
+ assert.equal(set.find(r=>r[3].refineSlot==='頭上')[1],1);
+ assert.equal(set.find(r=>r[3].refineSlot==='飾品左')[1],2);
+ assert.equal(rows(22101).length,0);
+ assert.equal(rows(22101,19118).length,2);
+ assert.equal(rows(470330).find(row=>row[3]?.trigger)[3].min,13);
+ assert.equal(rows(1270164,1270167).length,2);
+ assert.equal(rows(1270164,1270165).find(row=>row[1]===3)[3].min,20);
+ const fortune=shared.fortune.map(([id])=>id);
+ assert.equal(rows(...fortune.slice(1)).length,0);
+ assert.equal(rows(...fortune)[0][3].min,40);
+ const pending=status.preview(full,'491106',combined);
+ assert.ok(pending.some(part=>part.rows.some(row=>row.label==='掉寶率 +2%' && row.status==='blocked')));
+});
+
 test('潘利爾卡片固定詠唱只取一次，不受全形括號影響',()=>{
  const fixed=id=>{const [name,value,unit]=reference.cards[id][2].find(([label])=>label.startsWith('固定詠唱'));
   return {name,value,unit};

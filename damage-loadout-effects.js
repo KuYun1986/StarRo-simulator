@@ -54,7 +54,7 @@ const StarroDamageLoadout = (() => {
   register(['在魔物背後物理攻擊時最終傷害%'],'backFinal','physical','背面');
 
   const supportBonuses = [
-    ['CRI',''],['HIT',''],['HIT','%'],['FLEE',''],['ASPD',''],['ASPD','%'],['DEF',''],['DEF','%'],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],
+    ['掉寶率','%'],['擊殺經驗值','%'],['CRI',''],['HIT',''],['HIT','%'],['FLEE',''],['ASPD',''],['ASPD','%'],['DEF',''],['DEF','%'],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],
     ['技能 SP 消耗','%'],['SP自然恢復速度','%'],['攻擊後延遲','%'],['技能後延遲','%'],
     ['變動詠唱','%'],['固定詠唱','秒'],['固定詠唱','%'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
     ['治癒量','%'],['被治癒量','%'],['解除觸發機率','%'],['受到的物理與魔法最終傷害','%'],
@@ -136,6 +136,10 @@ const StarroDamageLoadout = (() => {
     }
   }
   for(const [type,mode] of [['物理','physical'],['魔法','magic']]){
+    register(['對一般階級對象的'+type+'傷害%'],'rank',mode,'一般魔物');
+    for(const [label,condition] of [['一般','一般魔物'],['首領','首領']]){
+      register(['無視'+label+'階級的'+type+'防禦%'],mode==='magic'?'ignoreMdef':'ignoreDef',mode,condition);
+    }
     register(['對首領類魔物的'+type+'攻擊增加%'],'rank',mode,'首領');
     register(['對一般和首領階級的'+type+'傷害%'],'rank',mode,'一般或首領魔物');
     register(['對中、大型對象的'+type+'傷害%'],'size',mode,'中型或大型目標');

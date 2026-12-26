@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=panel-controls">
+  <link rel="stylesheet" href="damage.css?v=all-gear">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
@@ -23,12 +23,12 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=sets"></script>
-  <script defer src="gear-effect-status.js?v=sets"></script>
+  <script defer src="damage-loadout-effects.js?v=all-gear"></script>
+  <script defer src="gear-effect-status.js?v=all-gear"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=sets"></script>
+  <script defer src="front-gear-reference.js?v=all-gear"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -43,8 +43,10 @@
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
-  <script defer src="gear-set-rules.js?v=sets"></script>
-  <script defer src="damage-calculator.js?v=sets"></script>
+  <script defer src="gear-supplement.js?v=all-gear"></script>
+  <script defer src="gear-reference.js?v=all-gear"></script>
+  <script defer src="gear-set-rules.js?v=all-gear"></script>
+  <script defer src="damage-calculator.js?v=all-gear"></script>
   <script defer src="skill-multipliers.js?v=panel-spl"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -186,6 +188,36 @@
       </details>
     </section>
 
+    <details class="card damage-section damage-equipment-comparison" id="damageDropGear">
+      <summary>掉寶裝試算　<span id="damageDropSummary"></span></summary>
+      <div class="damage-drop-actions damage-preset-controls">
+        <button id="damageDropMain" type="button">穿主裝 8 件</button>
+        <button id="damageDropFull" type="button">穿整套 15 件</button>
+        <button id="damageDropUndo" type="button" hidden>復原上次換裝</button>
+      </div>
+      <p class="tiny">主裝保留原盾牌及影子裝。整套另含強運鋼盾-LT 和影子六件，雙重強運依物理或法系選擇。換裝會開啟繁星技能平衡並清空更換部位的卡片、詞條與附魔。武器和配點維持原樣。</p>
+      <div class="damage-drop-totals">
+        <div>主裝與週年套裝<strong id="damageDropBase"></strong></div>
+        <div>盾牌與影子裝<strong id="damageDropExtra"></strong></div>
+        <div>裝備常駐合計<strong id="damageDropTotal"></strong></div>
+      </div>
+      <div class="damage-drop-layout">
+        <div>
+          <h3>主裝與備選</h3>
+          <div id="damageDropChoices" class="damage-drop-choices"></div>
+          <label id="damageDropProcLabel" hidden><input type="checkbox" id="damageDropProc"> 模擬聖誕靴變身 5 秒（命中時 1% 機率）</label>
+        </div>
+        <div>
+          <h3>掉寶率明細</h3>
+          <dl id="damageDropRows"></dl>
+          <p class="tiny" id="damageDropBuffs"></p>
+          <label>道具原始掉落率（%）<input id="damageDropChance" type="number" min="0" max="100" step="any" placeholder="選填，例如 1"></label>
+          <p id="damageDropEstimate" role="status"></p>
+          <p class="tiny">按裝備加成相加估算，最高顯示 100%。VIP 另列，未含伺服器掉率上限與道具限制。影子運氣提升只確認四件精煉合計 +40 時的 +12%。</p>
+        </div>
+      </div>
+    </details>
+
     <details class="card damage-section damage-equipment-comparison" id="damageEquipmentComparison">
       <summary>裝備比較</summary>
       <div class="damage-preset-controls">
@@ -258,7 +290,7 @@
         </details>
         <details id="damageEffectStatus" class="damage-plan-group">
           <summary>裝備與卡片效果<span class="effect-badges" id="damageEffectCounts"></span></summary>
-          <p class="tiny">依目前正面配裝與技能逐項判定。已套用包含角色素質與輔助效果。套裝加成只計一次，選「條件未達」可查缺件。</p>
+          <p class="tiny">依目前正面配裝、影子掉寶裝與技能逐項判定。已套用包含角色素質與輔助效果。套裝加成只計一次，選「條件未達」可查缺件。</p>
           <label>篩選效果
             <select id="damageEffectFilter">
               <option value="">全部效果</option><option value="applied">已套用</option>
@@ -464,6 +496,7 @@
         </div>
         <p class="tiny" id="damageRecast" hidden>含再次施放的平均傷害 <strong id="damageRecastExpected"></strong><br>以追加一次相同傷害估算。</p>
         <p id="damageMessage">填入面板數值以計算傷害。</p>
+        <a id="damageDropLink" class="damage-compare-link" href="#damageDropGear">裝備掉寶率 <strong id="damageDropCurrent">+0%</strong></a>
         <a id="damageEffectLink" class="damage-compare-link" href="#damageEffectStatus">查看裝備與卡片效果</a>
         <a class="damage-compare-link" href="#damageEquipmentComparison">裝備比較</a>
       </section>
