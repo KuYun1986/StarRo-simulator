@@ -501,3 +501,14 @@ test('武器卡用途與夏迪思、露娜麗娜的獨立條件',()=>{
    assert.equal(evaluateEffects(effects,{mode:'physical',rank}).panel.has('rank'),false);
  }
 });
+
+test('夜行使頭上和凱薩技能增傷不重算，超越套裝使用鞋子的精煉和階級',()=>{
+  const bonus=(id,refine,skill)=>full.gear[id][3].reduce((sum,[,n,unit,r])=>
+    sum+(unit==='%' && r?.skills?.includes(skill) ? n*Math.floor(refine/r.step) : 0),0);
+  assert.equal(bonus(400549,18,'圓桌舞蹈'),180);
+  assert.equal(bonus(450386,20,'圓桌舞蹈'),120);
+  assert.equal(bonus(450386,20,'夜裡的警惕'),60);
+  assert.equal(matches(490404,470183).length,1);
+  assert.equal(matches(480312,470183).length,1);
+  for(const id of [65516,65509,300675,65507,65512,65789])assert.ok(full.cards[id][2].length);
+});

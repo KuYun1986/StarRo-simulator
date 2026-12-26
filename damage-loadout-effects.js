@@ -29,6 +29,7 @@ const StarroDamageLoadout = (() => {
   register(['近距離物理終傷%'],'shadowMeleeFinal','physical','近距離');
   register(['遠距離物理終傷%'],'rangedFinal','physical','遠距離');
   register(['爆擊最終傷害%'],'critFinal',null,'爆擊');
+  register(['對無屬性怪物的物理傷害%'],'element','physical','無屬性目標');
   register(['對闇屬性敵人傷害%'],'element',null,'闇屬性');
   register(['對五行屬性敵人傷害%'],'element',null,'五行屬性敵人');
   register(['對無形敵人傷害%'],'race',null,'無形');
@@ -210,7 +211,7 @@ const StarroDamageLoadout = (() => {
       '一般或首領魔物':(rank==='normal'||rank==='boss')&&race!=='player',
       '一般魔物':rank==='normal'&&race!=='player',
       '背面':position==='back','範圍':area==='area','單體':area==='single','中型或大型目標':size==='medium'||size==='large','小型目標':size==='small',
-      '闇屬性':element==='dark','無形':race==='formless','爆擊':critical,
+      '無屬性目標':element==='neutral','闇屬性':element==='dark','無形':race==='formless','爆擊':critical,
       '人類型／玩家人類型／天使型':['human','player','angel'].includes(race),
       '五行屬性敵人':['water','wind','earth','fire','neutral'].includes(element)
     };

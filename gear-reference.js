@@ -130,6 +130,29 @@ const StarroGearReference = (()=>{
       extend(id,rows);
     }
     extend(640011,[skill(['地牛翻身'],12,{step:3}),['全技能冷卻',-1,'秒',{min:9,skills:['地牛翻身']}],skill(['碧血隕石'],15,{min:11})]);
+    // StarRO gunslinger equipment. Keep shared TWRO records and add only missing rows.
+    const gunSkills=['火焰暴雨','圓桌舞蹈','殺戮暗舞','魔獸擺尾'];
+    extend(400549,[skill(gunSkills,20,{step:3}),skill(gunSkills,10,{step:3,grade:'C'}),
+      ['全技能冷卻',-0.5,'秒',{skills:['圓桌舞蹈'],min:12}],
+      ...['火焰暴雨','魔獸擺尾'].map(name=>['全技能冷卻',-2,'秒',{skills:[name],min:12}]),
+      ['全技能冷卻',-2,'秒',{skills:['毀滅重擊'],grade:'A'}],
+      ['全技能冷卻',-1.5,'秒',{skills:['強制驅逐'],grade:'A'}]]);
+    extend(480312,stats('P.ATK S.MATK',7,{grade:'B'}));
+    const capeBoot={refineSlots:['披肩','鞋子'],min:25};
+    add([480312,470183],[['MDEF',5,''],['固定詠唱',-0.2,'秒'],
+      ...[['STR','ATK',120],['AGI','ASPD',1],['VIT','技能後延遲',-8,'%'],['INT','MATK',120],
+          ['DEX','遠距離物理傷害',15,'%'],['LUK','暴擊傷害',20,'%']]
+        .map(([stat,name,n,unit=''])=>[name,n,unit,{...capeBoot,statMin:[stat,108]}])]);
+    add([490404,470183],[
+      ...stats('P.ATK S.MATK',1,{step:1,refineSlot:'鞋子'}),
+      ...stats('MHP MSP',2,{step:1,refineSlot:'鞋子'},'%'),
+      ...both('屬性',25,{grade:'A',gradeSlot:'鞋子'})]);
+    extend(490404,[],['餓熊威力等舊版附魔的額外搭配效果，與覺醒系列分開']);
+    item(490367,'(JRO)烏爾手鐲[1]',[pct('技能後延遲',-15),pct('物理攻擊傷害',10)],
+      ['受到玩家傷害 -3%，精英狙擊冷卻減少 45 秒'],{'要求等級':100});
+    cards[65516]=[cards[65516][0],'頭飾',[pct('遠距離物理傷害',10)],[],['可使用霸體 Lv.5，反叛者物理命中時吸收傷害的 1% 為 HP']];
+    cards[65507]=[cards[65507][0],'鞋子',[pct('對無屬性怪物的物理傷害',50)],[]];
+    cards[65512]=[cards[65512][0],'飾品',[pct('武器攻擊力',10)],[],['暈眩抗性 +50%']];
     for(const id of base.families['凱薩']){
       const [, , , ,notes]=gear[id];
       const first=notes[id==='450295'?1:0].normalize('NFKC').replace(/\s+/g,'').match(/^(.+?)傷害\+(20|40)%$/);
@@ -168,7 +191,7 @@ const StarroGearReference = (()=>{
       const job='終極初學者';
       add([450391,id],[...both('體型',n,{job}),...both('體型',scale,{job,refineSlot:'披肩',step})]);
     }
-    for(const raw of [4005,31023,4494,4305,27119,4302,4651,4493,27294,27292,300371,300369,300175,300176,4608,4609,27384,27385,...supplement.common]){
+    for(const raw of [65507,65512,65516,65789,4005,31023,4494,4305,27119,4302,4651,4493,27294,27292,300371,300369,300175,300176,4608,4609,27384,27385,...supplement.common]){
       const id=String(raw), slot=cards[id][1];
       verifiedCardsBySlot[slot]=[...new Set([...(verifiedCardsBySlot[slot]||[]),id])];
     }

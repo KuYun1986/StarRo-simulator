@@ -275,11 +275,13 @@
   const convictionFamily = '信念頭';
   const frontSlots = ['頭上','頭中','頭下','鎧甲','武器','盾牌','披肩','鞋子','飾品左','飾品右'];
   const frontEquipmentChoices = {
-    '頭上':[convictionFamily,'伊斯頭'],'鎧甲':['龍甲','凱薩'],'武器':['懺悔','神話','善惡','黯淡','次元'],
-    '盾牌':['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]'],'披肩':['吉芬','生命','奧林'],
+    '頭上':[convictionFamily,'伊斯頭','精銳部隊帽-LT'],'鎧甲':['龍甲','凱薩'],'武器':['懺悔','神話','善惡','黯淡','次元'],
+    '盾牌':['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]'],'披肩':['吉芬','生命','奧林','時光超越者斗篷-LT'],
     '鞋子':['超越','龍靴','萬神','墮落',lifeCycle.family]
   };
   const frontAffixes = {
+    '鎧甲':{source:'frontArmor',links:[]},
+    '披肩':{source:'frontCape',links:[]},
     '頭中':{source:'frontMid',links:[['midIdentifyCard','頭中鑑定棒'],['midBookCard','頭中指定書']]},
     '頭下':{source:'frontLow',links:[['lowIdentifyCard','頭下鑑定棒'],['lowBookCard','頭下指定書']]},
     '鞋子':{source:'frontShoes',links:[['shoeIdentifyCard','鞋子鑑定棒'],['shoeBookCard','鞋子指定書']]},
@@ -412,9 +414,12 @@
   const headgearPresets = STARRO_DAMAGE_HEADGEAR_PRESETS;
   const midHeadgearChoices = ['410247','410544','410742','410323','410211','19118'];
   const lowerHeadgearSets = Object.values(headgearPresets).map(({lower})=>lower.id);
-  const lowerHeadgearChoices = ['420569','420160',...lowerHeadgearSets];
+  const lowerHeadgearChoices = ['420569','420160','420270',...lowerHeadgearSets];
   const basicHeadStats = ['STR','AGI','VIT','INT','DEX','LUK'];
+  const nightAccessories=['490367','490404'];
   const jroHeadEnchantHoles = {
+    '420270':{4:['29725'],3:['jro:ignoreDef50'],2:['jro:ignoreDef50']},
+    '490367':{4:['312395'],3:['jro:heroic']},
     '410211':{4:basicHeadStats.map(stat=>'jro:'+stat+5),3:['jro:abyssKing'],
       2:['jro:overflow','jro:cast15','jro:delay15','jro:perfectHit25','jro:uninterruptible','311284']},
     '410247':{4:['jro:calamity'],3:basicHeadStats.map(stat=>'jro:'+stat+5),
@@ -439,7 +444,7 @@
   const sharedGear = StarroGearReference.create(STARRO_FRONT_REFERENCE,weaponReference,shoeEnchants,lifeCycle,STARRO_GEAR_SUPPLEMENT);
   const frontReference = {
     ...sharedGear,
-    families:{...STARRO_FRONT_REFERENCE.families,'奧林':['480471'],'生命':Object.keys(lifeCapeSeasonEnchants),
+    families:{...STARRO_FRONT_REFERENCE.families,'精銳部隊帽-LT':['400549'],'時光超越者斗篷-LT':['480312'],'奧林':['480471'],'生命':Object.keys(lifeCapeSeasonEnchants),
       '吉芬':['480065','480066','480067','480068'],
       '次元':Object.keys(weaponReference.dimensional),'普盾':['460092'],'龜盾':['460114'],'石盾':['460130'],'毒盾':['460185'],[lifeCycle.family]:Object.keys(lifeCycle.boots),
       [convictionFamily]:Object.keys(STARRO_FRONT_REFERENCE.convictionHeads)}
@@ -740,6 +745,7 @@
     const id = variant?.value || catalogId.value || guide?.id ||
       (name==='盾牌' && equipment.value==='(IRO)普隆德拉古書[1]' && '460092') ||
       (name==='頭中' && midHeadgearId(equipment.value)) || lifeCycle.accessoryId(name,equipment.value) ||
+      (name.startsWith('飾品') && nightAccessories.find(key=>frontReference.gear[key][0]===equipment.value.trim())) ||
       StarroGearReference.choices[name]?.find(key=>frontReference.gear[key][0]===equipment.value.trim()) || '';
     const slot = frontReference.gear[id]?.[2]?.slot;
     if(slot && slot!==name)return '';
@@ -877,7 +883,7 @@
         ['無',''],...capeTalismans.grades.map(grade=>[grade,grade])
       ]);
     }
-    const holes = talismanSettings || name==='鞋子' ? [4,3] : variant || name==='頭中' ? [4,3,2] : [];
+    const holes = talismanSettings || name==='鞋子' ? [4,3] : variant || name==='頭中' || name.startsWith('飾品') ? [4,3,2] : [];
     const enchants = holes.map(hole => ({
       hole,select:selectField(talismanSettings || group,'frontEnchant'+index+'-'+hole,name+'第 '+hole+' 洞附魔',[])
     }));
@@ -911,6 +917,10 @@
       suggestions.id = 'damageLifeBadgeChoices'+index;
       suggestions.append(...Object.values(lifeCycle.accessories).filter(entry=>entry.slot===name)
         .map(({label})=>new Option(label,label)));
+      for(const id of nightAccessories){
+        const label=frontReference.gear[id][0];
+        suggestions.append(new Option(label,label));
+      }
       parent.append(suggestions);
       equipment.setAttribute('list',suggestions.id);
     }
@@ -1163,7 +1173,7 @@
     }
     const refineMenu=$('damageRefine'+row.index);
     if(refineMenu && !closedFrontSpecs.has(name) && !['武器','披肩'].includes(name)){
-      const dropItem=StarroGearReference.choices[name]?.includes(frontItemId(row));
+      const dropItem=frontItemId(row)==='400549'||StarroGearReference.choices[name]?.includes(frontItemId(row));
       const saved=refineMenu.value;
       if(dropItem && !refineMenu.querySelector('[data-drop-level]')){
         refineMenu.querySelector('option:disabled')?.remove();
@@ -1183,7 +1193,7 @@
         }
       }
     }
-    if((variant || name==='頭中') && name!=='鞋子'){
+    if((variant || name==='頭中' || name.startsWith('飾品')) && name!=='鞋子'){
       const itemId = frontItemId(row);
       const pending = (family==='凱薩' || family==='善惡') && guideEnchants.value
         ? new Set(guideEnchants.value.split('、')) : null;
@@ -1547,7 +1557,14 @@
           geffenCapeEnchants[hole]?.includes(select.value) ||
           Object.values(lifeCapeSeasonEnchants).includes(select.value);
         records.push(source+(fromStarRo ? '（繁星道具說明）' : '（公開附魔資料）'));
-        add(source,enchant[1],enchant[2],group(select.value,enchant[0],name+'第 '+hole+' 洞'));
+        const entry=group(select.value,enchant[0],name+'第 '+hole+' 洞');
+        // Isolated StarRO lower-headgear test, not a general DEF rule.
+        if(name==='頭下' && frontItemId(row)==='420270' && select.value==='jro:ignoreDef50' &&
+          worn.has('830010') && ['圓桌舞蹈','夜裡的警惕'].includes(selectedSkill.skill)){
+          statusView.record(entry,'無視物防 50%','blocked','懺悔覺醒機關槍搭配此技能實測傷害不變');
+          continue;
+        }
+        add(source,enchant[1],enchant[2],entry);
       }
       const pendingEnchants = [];
       for(const enchant of new Set(guideEnchants.value.split('、').map(label=>label.trim()).filter(Boolean))){
@@ -1775,6 +1792,7 @@
         link.textContent = label;
         references.append(link);
       }
+      if(!affixes.links.length)references.textContent='目前僅列實測提供的詞條數值。';
       details.append(references);
       STARRO_EQUIPMENT_AFFIXES[affixes.source].forEach((_,line) => {
         const number = line+1;
@@ -3300,6 +3318,8 @@
     const blocked = !item ? '詞池待核對'
       : hasAmount && !Number.isFinite(amount) ? '數值待修正'
       : key.startsWith('67310:') && !['神話','懺悔','善惡'].includes(weaponFamily) ? '適用神話 LT、懺悔或善惡武器'
+      : field.source==='frontArmor' && (proposed?.frontVariant3 ?? $('frontVariant3').value)!=='450386' ? '需巴克斯裝甲-LT'
+      : field.source==='frontCape' && (proposed?.frontVariant6 ?? $('frontVariant6').value)!=='480312' ? '需時光超越者斗篷-LT'
       : field.source==='pet' && !petEquipment ? '先選擇寵物裝備'
       : field.source==='pet' && wrongPet ? '所選寵物與裝備不相符' : '';
     const ruleName = field.source==='frontWeapon' && field.number>=4 ? '武器第 '+field.number+' 詞最終傷害' : name;
@@ -4044,7 +4064,10 @@
     const ignoreMdef = magic && $('damageIgnoreMdef').checked ? 100 : gearValue('ignoreMdef');
     const mdef = magicDefense(targetMdef,ignoreMdef);
     const targetDef = mode==='physical' ? value($('damageTargetDEF'),defaultTargetDefense) : 0;
-    const def = hardDefense(targetDef,gearValue('ignoreDef'),4000);
+    const gatlingWatch = mode==='physical' && selectedSkill.skill==='夜裡的警惕' &&
+      /機關槍|格林機槍/.test(frontReference.gear[gear.weapon.id]?.[0] || '');
+    const def = hardDefense(targetDef,gatlingWatch ? 100 : gearValue('ignoreDef'),4000);
+    def.fromSkill = gatlingWatch;
     const sizeRate = mode==='physical' && gear.weapon.id ? weaponReference.sizeRate(gear.weapon.id,target.size) : 100;
     const weaponSizeIgnored = Boolean(gearValue('ignoreWeaponSize'));
     const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
@@ -4439,7 +4462,7 @@
     const defense = magic ? mdef : def;
     const targetDefense = magic ? targetMdef : targetDef;
     $('damageDefenseStatus').textContent = mode && Number.isFinite(targetDefense)
-      ? (magic?'硬 MDEF ':'硬 DEF ')+targetDefense+' → '+defense.effective+' · 無視 '+displayNumber.format(defense.ignore)+'%'
+      ? (magic?'硬 MDEF ':'硬 DEF ')+targetDefense+' → '+defense.effective+' · 無視 '+displayNumber.format(defense.ignore)+'%'+(defense.fromSkill?'（機關槍版夜裡的警惕）':'')
       : '';
     currentCooldown = {remaining,stoneActive:gear.cooldownStoneActive};
     renderBattleBuffs(gear.buffs,aspd);

@@ -14,7 +14,9 @@ const STARRO_EQUIPMENT_AFFIXES = (() => {
   return {
     frontMid:[attack,headCast,traits,attackPoints,[...target,...ranged(['對首領類魔物的物理攻擊增加','對首領類魔物的魔法攻擊增加'],5,35,'%')]],
     frontLow:[attack,headCast,armor,attackPoints,[...target,...ranged(['對全體型魔物的物理攻擊增加','對全體型魔物的魔法攻擊增加'],5,35,'%')]],
-    frontShoes:[attack,headCast,armor,attackPoints,[...ranged(['POW','SPL','CON'],5,50),...ranged(['P.ATK','S.MATK','C.RATE'],1,30,'%')]],
+    frontArmor:[[['ATK',81,81,'']],[['遠距離物理傷害',15,15,'%']]],
+    frontCape:[[['DEF',2,2,'']],[['爆擊傷害',1,1,'%']],[['受到遠距離攻擊的傷害',7,7,'%','減少']],[['RES',12,12,'']]],
+    frontShoes:[[...attack,['SPL',3,3,'']],[...headCast,['ATK',73,73,'']],armor,attackPoints,[...ranged(['POW','SPL','CON'],5,50),...ranged(['P.ATK','S.MATK','C.RATE'],1,30,'%')]],
     frontAccessory:[attack,cast,traits,attackPoints,ranged(['對種族物理攻擊','對種族魔法攻擊','對屬性物理攻擊',
       '對屬性魔法攻擊','全屬性物理攻擊','全屬性魔法攻擊'],5,35,'%')],
     basicWeapon:[
