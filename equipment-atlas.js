@@ -517,12 +517,15 @@ const StarroAtlas = (() => {
       renderList(sort(rows,row=>({id:row[0],name:row[1]})),itemCard,{});
     }
 
-    const portrait = (meta,code)=>{
-      const key = ['Dragon_Knight','Imperial_Guard','Arch_Mage','Elemental_Master','Windhawk','Troubadour',
-        'Trouvere','Cardinal','Inquisitor','Meister','Biolo','Shadow_Cross','Abyss_Chaser'].includes(code) ?
-        ' portrait-'+code.toLowerCase().replaceAll('_','-') : '';
-      return '<span class="atlas-portrait family-'+esc(meta.family)+key+'" role="img" aria-label="'+esc(meta.name+' 職業圖示')+'"></span>';
-    };
+    const portrait=(meta,code)=>'<span class="atlas-portrait job-sprite" data-job-code="'+esc(code)+
+      '" role="img" aria-label="'+esc(meta.name+' 職業圖示')+'"></span>';
+
+    function showPortraits(parent,lazy){
+      for(const box of parent.querySelectorAll('[data-job-code]')){
+        const {name,id}=jobsData.jobs[box.dataset.jobCode];
+        StarroJobPortraits.show(box,StarroJobPortraits.resolve(name,'male',id),lazy);
+      }
+    }
 
     function jobCard([code,meta]){
       return '<article class="catalog-card atlas-entry atlas-job-card"><div class="catalog-card__top">'+portrait(meta,code)+
@@ -551,6 +554,7 @@ const StarroAtlas = (() => {
         });
       });
       renderList(sort(rows,row=>row[1]),jobCard,{});
+      if(jobsData)showPortraits($('catalogResults'),true);
       if(!jobsData)$('catalogStatus').textContent=jobsError?'技能資料暫時無法載入。':'載入職業與技能…';
     }
 
@@ -602,6 +606,7 @@ const StarroAtlas = (() => {
           skills.map(tile).join('')+'</ul></section>').join(''):'<p class="catalog-empty">這個階段目前沒有符合條件的技能。</p>')+
         '<p class="atlas-tree-source"><a href="'+esc(jobsData.source)+'" target="_blank" rel="noopener noreferrer">台服技能資料與前置來源</a> · '+
         '<a href="'+esc(jobsData.pointSource)+'" target="_blank" rel="noopener noreferrer">職業等級與點數參考</a></p>';
+      showPortraits($('atlasSkillTree'),false);
     }
 
     function render(){
@@ -628,6 +633,7 @@ const StarroAtlas = (() => {
       $('catalogWeaponSeries').hidden=tab!=='equipment';
       $('atlasEquipmentFields').hidden=tab!=='equipment';
       $('atlasEffects').hidden=!gear;
+      $('atlasJobSource').hidden=tab!=='jobs';
       $('atlasEffectStatus').hidden=!gear;
       $('atlasSortField').hidden=tree;
       $('atlasViews').hidden=tree;

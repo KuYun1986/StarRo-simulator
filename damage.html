@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=round-trip">
+  <link rel="stylesheet" href="damage.css?v=job-portraits">
+  <link rel="stylesheet" href="job-portraits.css?v=1">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
@@ -48,7 +49,8 @@
   <script defer src="gear-reference.js?v=all-gear"></script>
   <script defer src="gear-set-rules.js?v=all-gear"></script>
   <script defer src="damage-equipment-picker.js?v=round-trip"></script>
-  <script defer src="damage-calculator.js?v=round-trip"></script>
+  <script defer src="job-portraits.js?v=1"></script>
+  <script defer src="damage-calculator.js?v=job-portraits"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -299,8 +301,12 @@
           <div class="wardrobe-stage">
             <div id="damageWardrobeLeft"></div>
             <div class="wardrobe-avatar">
-              <div id="damagePortrait" class="damage-portrait" role="img" aria-label="尚未選擇職業" hidden></div>
+              <div id="damagePortrait" class="damage-portrait job-sprite" role="img" aria-label="尚未選擇職業" hidden></div>
               <h2 id="damageJob">尚未選擇職業</h2>
+              <div id="damageAppearance" role="group" aria-label="職業外觀" hidden>
+                <button type="button" value="male" aria-pressed="true">男</button>
+                <button type="button" value="female" aria-pressed="false">女</button>
+              </div>
             </div>
             <div id="damageWardrobeRight"></div>
           </div>
@@ -310,6 +316,7 @@
           </div>
         </div>
         <p class="tiny" id="damageSlotHint">點選部位穿戴裝備，再設定精煉、卡片和詞條。</p>
+        <p class="tiny job-source">職業立姿 © Gravity · <a href="https://github.com/adsonpleal/ragassets" target="_blank" rel="noopener noreferrer">RagAssets</a></p>
         <div id="damageSlotEditor" hidden>
           <div class="wardrobe-header">
             <h3 id="damageEditingTitle"></h3>

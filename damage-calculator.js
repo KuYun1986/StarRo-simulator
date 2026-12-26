@@ -354,14 +354,7 @@
     ['爆擊傷害',null,null,'','技能爆擊時的額外傷害不會被減半。'],
     ['技能爆擊',null,null,'','所有技能套用爆擊，額外爆傷減半。']
   ].map(([name,...effect]) => ['UR服飾魔法書('+name+')',...effect]);
-  const portraits = {
-    '盧恩龍爵':'dragon-knight', '樞機主教':'cardinal', '禁咒魔導士':'arch-mage',
-    '風鷹狩獵者':'wind-hawk', '十字影武':'shadow-cross', '機甲神匠':'meister',
-    '帝國聖衛軍':'imperial-guard', '聖裁者':'inquisitor', '元素支配者':'elemental-master',
-    '天籟頌者':'troubadour', '樂之舞靈':'trouvere', '深淵追跡者':'abyss-chaser', '生命締造者':'biolo',
-    '夜行使':'archer','月影忍者/疾風忍者':'ninja','終極初學者':'novice',
-    '魂靈師':'summoner','契靈士':'sage','天帝':'sage'
-  };
+  const renderJobPortrait = StarroJobPortraits.wardrobe();
   const damageModes = {
     '盧恩龍爵':'physical', '禁咒魔導士':'magic', '元素支配者':'magic',
     '機甲神匠':'physical', '風鷹狩獵者':'physical', '夜行使':'physical', '契靈士':'magic'
@@ -4334,11 +4327,7 @@
       $('damageBaseAfterCast').value = '';
     }
     if(changedJob){
-      const name = next.job || '尚未選擇職業';
-      $('damagePortrait').hidden = !next.job;
-      $('damagePortrait').dataset.portrait = portraits[next.job] || 'novice';
-      $('damagePortrait').setAttribute('aria-label',name);
-      $('damageJob').textContent = name;
+      renderJobPortrait(next.job);
       const row = frontProfiles.find(profile => profile.name==='武器');
       const previous = {[row.variant.id]:row.variant.value,
         ...Object.fromEntries(row.enchants.map(({select}) => [select.id,select.value]))};
