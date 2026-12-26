@@ -99,39 +99,6 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-panel-attack-total { display: grid; gap: 4px; color: #295453; font-weight: 700; }
 .damage-panel-attack-total output { padding: 7px 4px; border-radius: 6px; background: #e2eeed; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .damage-equipment a { color: #235a78; font-weight: 700; }
-.damage-portrait {
-  width: min(100%, 156px);
-  aspect-ratio: 1;
-  margin: 0 auto;
-  border-radius: 14px;
-  background-color: #e4eeed;
-  background-image: url("assets/damage-classes.webp");
-  background-size: 400% 300%;
-  background-repeat: no-repeat;
-}
-.damage-portrait[data-portrait=archer] { background-position: 66.667% 0; }
-.damage-portrait[data-portrait=ninja] { background-position: 66.667% 50%; }
-.damage-portrait[data-portrait=novice] { background-position: 100% 50%; }
-.damage-portrait[data-portrait=summoner] { background-position: 66.667% 100%; }
-.damage-portrait[data-portrait=sage] { background-position: 100% 100%; }
-.damage-portrait:is([data-portrait=dragon-knight],[data-portrait=cardinal],[data-portrait=arch-mage],
-  [data-portrait=wind-hawk],[data-portrait=shadow-cross],[data-portrait=meister],[data-portrait=imperial-guard],
-  [data-portrait=inquisitor],[data-portrait=elemental-master],[data-portrait=troubadour],
-  [data-portrait=trouvere],[data-portrait=abyss-chaser],[data-portrait=biolo]) {
-  background-image: url("assets/damage-fourth-classes.webp");
-}
-.damage-portrait[data-portrait=dragon-knight] { background-position: 0 0; }
-.damage-portrait[data-portrait=cardinal] { background-position: 33.333% 0; }
-.damage-portrait[data-portrait=arch-mage] { background-position: 66.667% 0; }
-.damage-portrait[data-portrait=wind-hawk] { background-position: 100% 0; }
-.damage-portrait[data-portrait=shadow-cross] { background-position: 0 50%; }
-.damage-portrait[data-portrait=meister] { background-position: 33.333% 50%; }
-.damage-portrait[data-portrait=imperial-guard] { background-position: 66.667% 50%; }
-.damage-portrait[data-portrait=inquisitor] { background-position: 100% 50%; }
-.damage-portrait[data-portrait=elemental-master] { background-position: 0 100%; }
-.damage-portrait:is([data-portrait=troubadour],[data-portrait=trouvere]) { background-position: 33.333% 100%; }
-.damage-portrait[data-portrait=abyss-chaser] { background-position: 66.667% 100%; }
-.damage-portrait[data-portrait=biolo] { background-position: 100% 100%; }
 .damage-page label { color: #254252; font-weight: 700; }
 .damage-fields, .damage-slots { display: grid; gap: 7px; }
 .damage-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px),1fr)); }
@@ -313,8 +280,23 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
   border:1px solid var(--edge); border-radius:12px; overflow:hidden; min-width:0;
 }
 .wardrobe-avatar h2 { font-size:.95rem; margin:6px 0; text-align:center; color:var(--ink); border:0; }
-.wardrobe-avatar .damage-portrait { background-color:transparent; }
-.wardrobe-avatar:has([hidden])::before { content:""; display:block; width:74%; aspect-ratio:1; background:url("assets/damage-classes.webp") 100% 50% / 400% 300%; opacity:.35; filter:grayscale(1); }
+.wardrobe-avatar .damage-portrait { width:min(100%,150px); height:clamp(104px,16vw,165px); }
+#damagePortrait[data-job-id="4355"] { width:min(100%,84px); height:auto; aspect-ratio:631/1246; }
+#damageIllustration { font-size:.78rem; color:#465e70; margin-bottom:6px; }
+.wardrobe-avatar h2 { max-width:100%; overflow-wrap:anywhere; }
+.wardrobe-avatar:has(#damagePortrait[hidden])::before {
+  content:""; width:65%; aspect-ratio:1; max-width:98px;
+  background:radial-gradient(circle at 50% 32%,var(--edge) 20%,transparent 21%),
+    radial-gradient(ellipse 48% 55% at 50% 101%,var(--edge) 72%, transparent 74%);
+  border-radius:45%; opacity:.7;
+}
+#damageAppearance { max-width:100%; display:flex; border:1px solid var(--edge); background:#fff; border-radius:8px; overflow:hidden; }
+#damageAppearance button {
+  padding:4px 0; flex:1 1 42px; min-width:0; width:clamp(24px,8vw,42px);
+  min-height:36px; background:#fff; border:0; color:var(--ink); font-weight:700; font-size:.9rem; cursor:pointer;
+}
+#damageAppearance button[aria-pressed=true] { color:#fff; background:var(--ink); }
+#damageAppearance button:focus-visible { outline-offset:-4px; }
 #damageWardrobe .wardrobe-slot {
   display:flex; align-items:center; text-align:start; gap:9px; padding:7px 9px;
   border:1px solid #d6e2ea; background:#fff; color:#284761; width:100%;

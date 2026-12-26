@@ -1,0 +1,61 @@
+.job-sprite {
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  position:relative;
+}
+.job-sprite img {
+  display:block;
+  width:100%;
+  height:100%;
+  position:absolute;
+  inset:0;
+  object-fit:contain;
+  image-rendering:pixelated;
+  visibility:hidden;
+}
+.job-sprite[data-ready=true] img { visibility:visible; }
+/* Local Alitea illustration has two equally sized panels, male then female. */
+.job-sprite[data-job-id="4355"] img {
+  width:200%;
+  max-width:none;
+  image-rendering:auto;
+}
+.job-sprite[data-job-id="4355"][data-gender="female"] img { left:-100%; }
+.job-source { color:#465e70; font-size:.78rem; margin:8px 0; }
+.job-source a { color:#21576a; }
+
+/* Keep the class label when a remote frame is missing. Never borrow another job. */
+.job-sprite[data-ready=false]::before {
+  content:attr(data-abbr);
+  display:grid;
+  place-items:center;
+  width:92%;
+  aspect-ratio:1;
+  border-radius:12%;
+  color:#214c4b;
+  background-color:#e2efed;
+  font-weight:700;
+}
+.job-sprite[data-ready=false][data-job-id="4252"] { --cell:0 0; }
+.job-sprite[data-ready=false][data-job-id="4256"] { --cell:33.333% 0; }
+.job-sprite[data-ready=false][data-job-id="4255"] { --cell:66.667% 0; }
+.job-sprite[data-ready=false][data-job-id="4257"] { --cell:100% 0; }
+.job-sprite[data-ready=false][data-job-id="4254"] { --cell:0 50%; }
+.job-sprite[data-ready=false][data-job-id="4253"] { --cell:33.333% 50%; }
+.job-sprite[data-ready=false][data-job-id="4258"] { --cell:66.667% 50%; }
+.job-sprite[data-ready=false][data-job-id="4262"] { --cell:100% 50%; }
+.job-sprite[data-ready=false][data-job-id="4261"] { --cell:0 100%; }
+.job-sprite[data-ready=false][data-job-id="4260"] { --cell:66.667% 100%; }
+.job-sprite[data-ready=false][data-job-id="4259"] { --cell:100% 100%; }
+.job-sprite[data-ready=false][data-job-id="4263"] { --cell:28.571% 100%; }
+.job-sprite[data-ready=false][data-job-id="4264"] { --cell:42.857% 100%; }
+.job-sprite[data-ready=false]:is([data-job-id^="425"],[data-job-id^="426"])::before {
+  content:"";
+  background:url("assets/damage-fourth-classes.webp") no-repeat var(--cell) / 400% 300%;
+}
+.job-sprite[data-ready=false]:is([data-job-id="4263"],[data-job-id="4264"])::before {
+  width:46%;
+  aspect-ratio:1 / 2;
+  background-size:800% 300%;
+}

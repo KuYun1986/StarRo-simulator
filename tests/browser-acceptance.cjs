@@ -92,6 +92,13 @@ const server=http.createServer((req,res)=>{
   async function check(url,mode){
     const ctx=await browser.newContext(mode==='mobile'?{...devices['iPhone 13'],locale:'zh-TW'}:{viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'zh-TW'});
     await allowLocalRequests(ctx,base);
+    if(url==='damage.html'||url==='equipment-atlas.html'){
+      const frame=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAYAAAAdQkUa1r/+BiOh/AAA=','base64');
+      await ctx.route('https://assets.latam-tools.com.br/image?*',route=>{
+        const id=new URL(route.request().url()).searchParams.get('job');
+        return id==='4303'?route.fulfill({status:404,body:''}):route.fulfill({contentType:'image/webp',body:frame});
+      });
+    }
     if(url==='catalog.html'||url==='collection.html'){
       const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAYAAAAdQkUa1r/+BiOh/AAA=','base64');
       await ctx.route('https://ro-collectitem-yuno.netlify.app/gacha-art/*.webp',
@@ -839,12 +846,15 @@ const server=http.createServer((req,res)=>{
         await atlasSearch.fill('小孩劍士');
         assert.match(await p.locator('#catalogStatus').textContent(),/符合條件 0 筆/);
         assert.equal(await atlasTab('jobs').locator('[data-atlas-count]').textContent(),'86');
+        await atlasSearch.fill('夜行使');
+        await p.locator('#catalogResults [data-job-id="4306"] img').first().waitFor();
         await atlasSearch.fill('冰刃斬');
         await p.getByRole('button',{name:'查看 禁咒魔導士 技能樹'}).click();
         assert.ok(await p.getByRole('img',{name:'禁咒魔導士 職業圖示'}).isVisible());
         assert.match(await p.locator('#atlasSkillTree header p').textContent(),/可用 255 點/);
         const staffSkill=p.getByRole('combobox',{name:'雙手杖使用熟練度 等級',exact:true});
         await staffSkill.selectOption('3');
+        await p.locator('#atlasSkillTree [data-job-id="4255"] img').waitFor();
         assert.equal(await staffSkill.inputValue(),'3');
         assert.match(await p.locator('#atlasSkillTree header p').textContent(),/已配 3／255 點 · 可用 252 點/);
         await p.reload({waitUntil:'domcontentloaded'});
@@ -1426,6 +1436,49 @@ const server=http.createServer((req,res)=>{
           for(let i=4;i<10;i++)assert.equal(await p.locator('#backSlot'+i).inputValue(),'');
         };
         await expectBlank();
+        {
+          const image=p.locator('#damagePortrait');
+          const appearance=p.locator('#damageAppearance');
+          const expectJob=async(name,id,gender)=>{
+            await job.selectOption(name);
+            await image.locator('img').waitFor();
+            const src=new URL(await image.locator('img').getAttribute('src'));
+            assert.equal(src.searchParams.get('job'),String(id));
+            assert.equal(src.searchParams.get('gender'),gender);
+            assert.equal(src.searchParams.get('frame'),'0');
+            assert.equal(await image.getAttribute('data-job-id'),String(id));
+          };
+          assert.ok(await appearance.isHidden());
+          await expectJob('夜行使',4306,'male');
+          const oldPose=await image.locator('img').elementHandle();
+          await appearance.getByText('女',{exact:true}).click();
+          await image.locator('img[src*="gender=female"]').waitFor();
+          await oldPose.evaluate(img=>img.dispatchEvent(new Event('error')));
+          assert.equal(await image.getAttribute('data-ready'),'true');
+          await p.locator('#damageBackTitle').click();
+          await image.locator('img[src*="job=4306"]').waitFor();
+          await p.locator('#damageFrontTitle').click();
+          await expectJob('月影忍者/疾風忍者',4305,'female');
+          await appearance.getByText('男',{exact:true}).click();
+          await image.locator('img[src*="job=4304"]').waitFor();
+          assert.equal(await p.locator('#damageJob').textContent(),'月影忍者');
+          await expectJob('樂之舞靈',4264,'female');
+          assert.ok(await appearance.isHidden());
+          await expectJob('天籟頌者',4263,'male');
+          await job.selectOption('阿莉緹亞');
+          assert.ok(await p.locator('#damageIllustration').isVisible());
+          assert.equal(await image.getAttribute('data-job-id'),'4355');
+          for(const gender of ['male','female']){
+            await appearance.locator('button[value='+gender+']').click();
+            await image.locator('img[src="assets/alitea.webp"]').waitFor();
+            assert.equal(await image.getAttribute('data-gender'),gender);
+          }
+          await appearance.getByText('男',{exact:true}).click();
+          await job.selectOption('契靈士');
+          assert.ok(await p.locator('#damageIllustration').isHidden());
+          await p.locator('#damagePortrait[data-ready=false][data-job-id="4303"]').waitFor();
+          assert.equal(await image.locator('img').count(),0);
+        }
         await job.selectOption('夜行使');
         await skill.selectOption('圓桌舞蹈');
         const roundLevel=p.locator('#roundTripLevel');
@@ -1561,9 +1614,9 @@ const server=http.createServer((req,res)=>{
         assert.equal(await petIntimacy.inputValue(),'close');
         assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/寵物・/);
         assert.ok(await portrait.isVisible());
-        assert.equal(await portrait.getAttribute('data-portrait'),'arch-mage');
+        assert.equal(await portrait.getAttribute('data-job-id'),'4255');
         assert.equal(await p.locator('#damageJob').textContent(),'禁咒魔導士');
-        assert.match(await portrait.evaluate(node=>getComputedStyle(node).backgroundImage),/damage-fourth-classes/);
+        await portrait.locator('img[src*="job=4255"]').waitFor();
         assert.equal((await p.request.get(base+'/assets/damage-fourth-classes.webp')).status(),200);
         assert.equal(await p.getByRole('link',{name:'收藏專區・裝備百科',exact:true}).count(),0);
         assert.equal(await p.getByText('一般裝備加成',{exact:true}).count(),0);
@@ -1974,7 +2027,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.getByLabel('面板 ATK 前段',{exact:true}).isVisible());
         await job.selectOption('帝國聖衛軍');
         await skill.selectOption('聖十字雨');
-        assert.equal(await p.getByRole('img',{name:'帝國聖衛軍'}).getAttribute('data-portrait'),'imperial-guard');
+        assert.equal(await p.getByRole('img',{name:'帝國聖衛軍'}).getAttribute('data-job-id'),'4258');
         await mode.selectOption('magic');
         await capeBook.selectOption('UR服飾魔法書(技能爆擊)');
         assert.ok(await p.locator('#damageUseGear').isChecked());

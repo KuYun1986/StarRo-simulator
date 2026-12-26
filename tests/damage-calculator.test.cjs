@@ -2,6 +2,25 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
+const portraits=require('../job-portraits.js');
+test('測傷與圖鑑各職業立姿用遊戲編號，阿莉緹亞為非騎乘 4355',()=>{
+  const atlas=Object.values(require('../data/twro-atlas-skills.json').jobs);
+  for(const {id,name} of atlas){
+    const pose=portraits.resolve(name,'male',id);
+    assert.equal(pose.job,id);
+    assert.equal(new URL(pose.src).searchParams.get('job'),String(id));
+    if(id>=4252)assert.equal(portraits.resolve(name).job,id,name);
+  }
+  assert.equal(Object.keys(portraits.jobs).length,21);
+  assert.equal(portraits.resolve('阿莉緹亞').job,4355);
+  assert.equal(portraits.resolve('阿莉緹亞').src,'assets/alitea.webp');
+  assert.equal(portraits.resolve('阿莉緹亞','female').illustration,true);
+  assert.equal(portraits.resolve('月影忍者/疾風忍者','female').job,4305);
+  assert.equal(portraits.resolve('月影忍者/疾風忍者','male').job,4304);
+  assert.equal(portraits.resolve('天籟頌者','female').gender,'male');
+  assert.equal(portraits.resolve('樂之舞靈','male').gender,'female');
+  assert.equal(portraits.resolve('未知職業'),null);
+});
 const affixCapture = require('../equipment-affix-screenshot.js');
 const pointBuffs = require('../damage-point-buffs.js');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');

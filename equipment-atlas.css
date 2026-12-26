@@ -133,35 +133,10 @@
 .atlas-entry .catalog-card__name { margin: 0; }
 .atlas-entry .catalog-card__bottom { color: var(--atlas-muted); font-size: .81rem; }
 .atlas-portrait {
-  display: inline-block;
-  width: 54px;
-  height: 54px;
-  flex: 0 0 54px;
-  border-radius: 8px;
-  background: #e4efe8 url("assets/damage-classes.webp") no-repeat 100% 50% / 400% 300%;
+  display:inline-block; width:54px; height:68px; flex:0 0 54px;
+  border-radius:8px; background-color:#e4efe8;
 }
-.atlas-portrait.family-swordsman { background-position: 0 0; }
-.atlas-portrait.family-mage { background-position: 66.667% 0; }
-.atlas-portrait.family-archer, .atlas-portrait.family-gunslinger { background-position: 66.667% 50%; }
-.atlas-portrait.family-acolyte { background-position: 33.333% 0; }
-.atlas-portrait.family-merchant { background-position: 33.333% 50%; }
-.atlas-portrait.family-thief { background-position: 0 50%; }
-.atlas-portrait.family-ninja { background-position: 100% 0; }
-.atlas-portrait.family-taekwon { background-position: 100% 100%; }
-.atlas-portrait.family-summoner { background-position: 66.667% 100%; }
-.atlas-portrait[class*="portrait-"] { background-image: url("assets/damage-fourth-classes.webp"); }
-.atlas-portrait.portrait-dragon-knight { background-position: 0 0; }
-.atlas-portrait.portrait-cardinal { background-position: 33.333% 0; }
-.atlas-portrait.portrait-arch-mage { background-position: 66.667% 0; }
-.atlas-portrait.portrait-windhawk { background-position: 100% 0; }
-.atlas-portrait.portrait-shadow-cross { background-position: 0 50%; }
-.atlas-portrait.portrait-meister { background-position: 33.333% 50%; }
-.atlas-portrait.portrait-imperial-guard { background-position: 66.667% 50%; }
-.atlas-portrait.portrait-inquisitor { background-position: 100% 50%; }
-.atlas-portrait.portrait-elemental-master { background-position: 0 100%; }
-.atlas-portrait:is(.portrait-troubadour,.portrait-trouvere) { background-position: 33.333% 100%; }
-.atlas-portrait.portrait-abyss-chaser { background-position: 66.667% 100%; }
-.atlas-portrait.portrait-biolo { background-position: 100% 100%; }
+.atlas-job-heading .atlas-portrait { flex-basis:82px; width:82px; height:105px; }
 .atlas-job-heading {
   display: flex; flex-wrap: wrap; align-items: center; gap: 13px;
   background: #e8f2ec; border: 1px solid var(--atlas-line);
