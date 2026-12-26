@@ -22,14 +22,18 @@ const StarroJobPortraits=(()=>{
     const job=id??jobs[name];
     if(!Number.isSafeInteger(job) || job<0)return null;
     const gender=fixedFemale.has(job)?'female':fixedMale.has(job)?'male':preference;
-    const src='https://assets.latam-tools.com.br/image?job='+job+'&gender='+gender+'&head=1&action=0&frame=0';
-    return {job,gender,name,src,canSwitch:ninja||!(fixedMale.has(job)||fixedFemale.has(job))};
+    // The public renderer lists ALITEA but has no standing poses for this job.
+    const illustration=job===4355;
+    const src=illustration?'assets/alitea.webp':
+      'https://assets.latam-tools.com.br/image?job='+job+'&gender='+gender+'&head=1&action=0&frame=0';
+    return {job,gender,name,src,illustration,canSwitch:ninja||!(fixedMale.has(job)||fixedFemale.has(job))};
   }
 
   function show(container,portrait,lazy=false){
     container.replaceChildren();
     container.removeAttribute('data-ready');
     container.removeAttribute('data-job-id');
+    container.removeAttribute('data-gender');
     container.removeAttribute('data-abbr');
     container.removeAttribute('title');
     if(!portrait)return;
@@ -40,8 +44,9 @@ const StarroJobPortraits=(()=>{
     img.loading=lazy?'lazy':'eager';
     img.decoding='async';
     container.dataset.jobId=String(job);
+    container.dataset.gender=gender;
     container.dataset.abbr=name.slice(0,2);
-    container.title=name+' · '+(gender==='female'?'女':'男')+' · #'+job;
+    container.title=name+' · '+(gender==='female'?'女':'男')+' · #'+job+(portrait.illustration?' · 造型示意':'');
     // A previous selection can finish loading after the next selection.
     img.onload=()=>{
       if(img.parentElement!==container)return;
@@ -62,11 +67,13 @@ const StarroJobPortraits=(()=>{
     const container=document.getElementById('damagePortrait');
     const controls=document.getElementById('damageAppearance');
     const title=document.getElementById('damageJob');
+    const note=document.getElementById('damageIllustration');
     let preference='male',selected='';
     function render(name){
       selected=name;
       const portrait=resolve(name,preference);
       title.textContent=portrait?.name||name||'尚未選擇職業';
+      note.hidden=!portrait?.illustration;
       container.hidden=!portrait;
       container.setAttribute('aria-label',title.textContent);
       controls.hidden=!portrait?.canSwitch;

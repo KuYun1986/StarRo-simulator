@@ -13,6 +13,8 @@ test('測傷與圖鑑各職業立姿用遊戲編號，阿莉緹亞為非騎乘 4
   }
   assert.equal(Object.keys(portraits.jobs).length,21);
   assert.equal(portraits.resolve('阿莉緹亞').job,4355);
+  assert.equal(portraits.resolve('阿莉緹亞').src,'assets/alitea.webp');
+  assert.equal(portraits.resolve('阿莉緹亞','female').illustration,true);
   assert.equal(portraits.resolve('月影忍者/疾風忍者','female').job,4305);
   assert.equal(portraits.resolve('月影忍者/疾風忍者','male').job,4304);
   assert.equal(portraits.resolve('天籟頌者','female').gender,'male');

@@ -30,7 +30,7 @@ jobs:
           files=(index.html collection.html collection-cloud.js collection-screenshot-import.js catalog.html catalog.css catalog.js catalog-gacha.js catalog-reference-data.js catalog-reference-lookup.js catalog-twro-item-descriptions.js equipment-search.js data/twro-equipment-index.json data/twro-equipment-descriptions.json catalog-exchange-planner.js identify.html cms-definitions.js front-cms.js admin-fullcms.js shadow.html skills.html weapon-skill-energies.js skill-multipliers.js skill-multipliers.css character-stat-points.js character-stat-screenshot.js jro-mvp-data.js jro-mvp.js character-stat-calculator.js character-stat-calculator.css catalog-simulation.css damage.html damage.css damage-equipment-picker.js damage-calculator.js damage-talisman-enchants.js damage-shoe-enchants.js damage-recommended-loadouts.js damage-weapon-reference.js damage-loadout-effects.js privacy.html terms.html starro-official-equipment.js front-gear-reference.js shadow-crystal-data.js shadow-enchant-reference.js collection-simulation-core.js rune-monument-data.js auction-needle-data.js huajin-affix-data.js equipment-affix-data.js equipment-affix-screenshot.js pet-equipment-affixes.js pet-equipment-identify.js assets/damage-classes.webp assets/damage-fourth-classes.webp CASH.html admin.html admin-enhancements.js starro-config.js starro-polish.css starro-global-navigation.js starro-global-navigation.css monsters.html monsters.js monsters.css data/monsters/re.json data/monsters/pre-re.json)
           files+=(skill-cooldown-reference.js damage-point-buffs.js life-cycle-equipment.js research.html research.css research-planner.js research-page.js research-profile.js encyclopedia.html equipment-atlas.html equipment.html equipment-cost.css guyun.html catalog-equipment-admin.js)
           files+=(equipment-atlas.js equipment-atlas.css data/twro-atlas-counts.json data/twro-atlas-items.json data/twro-atlas-skills.json)
-          files+=(gear-effect-status.js gear-effect-status.css gear-set-rules.js gear-reference.js gear-supplement.js job-portraits.js job-portraits.css)
+          files+=(gear-effect-status.js gear-effect-status.css gear-set-rules.js gear-reference.js gear-supplement.js job-portraits.js job-portraits.css assets/alitea.webp)
           for file in "${files[@]}"; do
             url="${SITE}${file}"
             if [ "$file" = "index.html" ]; then url="$SITE"; fi
@@ -52,7 +52,7 @@ jobs:
       - name: Check public job images on source changes and release verification
         shell: bash
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]] && git diff --quiet HEAD^1 HEAD -- job-portraits.js tests/public-job-portraits.cjs; then
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]] && git diff --quiet HEAD^1 HEAD -- job-portraits.js tests/public-job-portraits.cjs assets/alitea.webp; then
             exit 0
           fi
           node tests/public-job-portraits.cjs

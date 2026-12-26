@@ -15,6 +15,13 @@
   visibility:hidden;
 }
 .job-sprite[data-ready=true] img { visibility:visible; }
+/* Local Alitea illustration has two equally sized panels, male then female. */
+.job-sprite[data-job-id="4355"] img {
+  width:200%;
+  max-width:none;
+  image-rendering:auto;
+}
+.job-sprite[data-job-id="4355"][data-gender="female"] img { left:-100%; }
 .job-source { color:#465e70; font-size:.78rem; margin:8px 0; }
 .job-source a { color:#21576a; }
 

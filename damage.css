@@ -281,6 +281,8 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 }
 .wardrobe-avatar h2 { font-size:.95rem; margin:6px 0; text-align:center; color:var(--ink); border:0; }
 .wardrobe-avatar .damage-portrait { width:min(100%,150px); height:clamp(104px,16vw,165px); }
+#damagePortrait[data-job-id="4355"] { width:min(100%,84px); height:auto; aspect-ratio:631/1246; }
+#damageIllustration { font-size:.78rem; color:#465e70; margin-bottom:6px; }
 .wardrobe-avatar h2 { max-width:100%; overflow-wrap:anywhere; }
 .wardrobe-avatar:has(#damagePortrait[hidden])::before {
   content:""; width:65%; aspect-ratio:1; max-width:98px;

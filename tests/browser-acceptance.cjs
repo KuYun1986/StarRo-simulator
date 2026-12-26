@@ -1450,8 +1450,11 @@ const server=http.createServer((req,res)=>{
           };
           assert.ok(await appearance.isHidden());
           await expectJob('夜行使',4306,'male');
+          const oldPose=await image.locator('img').elementHandle();
           await appearance.getByText('女',{exact:true}).click();
           await image.locator('img[src*="gender=female"]').waitFor();
+          await oldPose.evaluate(img=>img.dispatchEvent(new Event('error')));
+          assert.equal(await image.getAttribute('data-ready'),'true');
           await p.locator('#damageBackTitle').click();
           await image.locator('img[src*="job=4306"]').waitFor();
           await p.locator('#damageFrontTitle').click();
@@ -1462,8 +1465,17 @@ const server=http.createServer((req,res)=>{
           await expectJob('樂之舞靈',4264,'female');
           assert.ok(await appearance.isHidden());
           await expectJob('天籟頌者',4263,'male');
-          await expectJob('阿莉緹亞',4355,'male');
+          await job.selectOption('阿莉緹亞');
+          assert.ok(await p.locator('#damageIllustration').isVisible());
+          assert.equal(await image.getAttribute('data-job-id'),'4355');
+          for(const gender of ['male','female']){
+            await appearance.locator('button[value='+gender+']').click();
+            await image.locator('img[src="assets/alitea.webp"]').waitFor();
+            assert.equal(await image.getAttribute('data-gender'),gender);
+          }
+          await appearance.getByText('男',{exact:true}).click();
           await job.selectOption('契靈士');
+          assert.ok(await p.locator('#damageIllustration').isHidden());
           await p.locator('#damagePortrait[data-ready=false][data-job-id="4303"]').waitFor();
           assert.equal(await image.locator('img').count(),0);
         }

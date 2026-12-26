@@ -4,7 +4,8 @@
 
 ## 系統與功能
 - 測傷的 20 組職業選項和圖鑑的 86 個職業共用 `job-portraits.js` 與 `job-portraits.css`。一般與特殊裝備可切換職業的男女外觀，固定性別職業自動選用對應圖。月影忍者／疾風忍者分別為 4304／4305。畫面選擇獨立於試算和存檔。
-- 編號依 [台版圖鑑對照表](data/twro-atlas-skills.json) 與 [ROenglishRE 職業表](https://github.com/llchrisll/ROenglishRE/blob/0684eddba47f87f6c77a14c25416e86a35d30461/Additions/data/luafiles514/lua%20files/datainfo/jobidentity.lub) 核對。阿莉緹亞使用非騎乘的 ALITEA 4355。立姿採用 [RagAssets 公開圖片服務](https://github.com/adsonpleal/ragassets/tree/6c20fe1ff379ea39b3b31af8d0e8cd3677d32a78)，遊戲圖像 © Gravity。只送出職業、外觀和站姿參數，省略來源頁網址。不同版本配色可能不同，外部服務中斷時以同職業站內插圖或文字代替。
+- 編號依 [台版圖鑑對照表](data/twro-atlas-skills.json) 與 [ROenglishRE 職業表](https://github.com/llchrisll/ROenglishRE/blob/0684eddba47f87f6c77a14c25416e86a35d30461/Additions/data/luafiles514/lua%20files/datainfo/jobidentity.lub) 核對。阿莉緹亞對應非騎乘的 ALITEA 4355，公開圖源男女圖皆回傳 HTTP 500，使用本站以 AI 繪製的男女造型示意圖 `assets/alitea.webp`，不作為遊戲服裝依據。
+- 其餘職業立姿採用 [RagAssets 公開圖片服務](https://github.com/adsonpleal/ragassets/tree/6c20fe1ff379ea39b3b31af8d0e8cd3677d32a78)，遊戲圖像 © Gravity。只送出職業、外觀和站姿參數，省略來源頁網址。不同版本配色可能不同，外部服務中斷時以同職業站內插圖或文字代替。
 - 測傷區的 `damage-equipment-picker.js` 讓玩家在一般裝備與特殊裝備分頁選擇部位，沿用同一份裝備、附魔、卡片與精煉欄位。預設單格編輯，保留主動開啟的全部編輯。護身符列依畫面提供一般六格、特殊四格。只有披肩護身符的已核對效果參與試算，其他格記錄名稱。
 - `equipment-affix-screenshot.js` 共用收藏辨識的本機 Tesseract.js 引擎。依單件裝備的灰框切行，繁中辨識後對無法對應的行補讀英文及數值。支援貼圖、選圖和逐行校訂。只在確認時套用有效詞與清除明確未解鎖格，截圖與草稿不存檔。
 - 夜行使圓桌舞蹈（2565）使用本服及台版逐級倍率，Base Lv. 修正和冷卻參照 [rAthena 1c330583](https://github.com/rathena/rathena/tree/1c3305835acb7387463b9e1395c2b58082bc8a1b)，不含撞牆追傷。830002、830010 依精煉加成。懺悔覺醒機關槍另有夜裡的警惕增傷，評級 A 以上合計 23%。悔恨能量 66578 在 +20 提供 60%，S 起套用繁星技能平衡 607%，專注瞄準次數保留僅提示。

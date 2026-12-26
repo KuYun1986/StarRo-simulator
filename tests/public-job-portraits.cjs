@@ -1,6 +1,8 @@
 // Read-only integration check for the public standing poses used by the damage page.
 'use strict';
 const {jobs,resolve}=require('../job-portraits.js');
+const fs=require('node:fs');
+const path=require('node:path');
 const {setTimeout:pause}=require('node:timers/promises');
 
 async function verify(){
@@ -8,7 +10,15 @@ async function verify(){
   const failures=[];
   for(const name of Object.keys(jobs)){
     for(const preference of ['male','female']){
-      const {job,gender,src}=resolve(name,preference);
+      const {job,gender,src,illustration}=resolve(name,preference);
+      if(illustration){
+        const bytes=fs.readFileSync(path.resolve(__dirname,'..',src));
+        if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'){
+          throw Error(name+' expected a WebP illustration');
+        }
+        console.log(name,job,gender,'local illustration');
+        continue;
+      }
       if(checked.has(src))continue;
       checked.add(src);
       try{
