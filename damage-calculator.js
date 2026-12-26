@@ -419,7 +419,7 @@
   const nightAccessories=['490367','490404'];
   const jroHeadEnchantHoles = {
     '420270':{4:['29725'],3:['jro:ignoreDef50'],2:['jro:ignoreDef50']},
-    '490367':{4:['312395'],3:['jro:heroic']},
+    '490367':{4:['312395'],3:['jro:heroic'],2:['jro:cri25']},
     '410211':{4:basicHeadStats.map(stat=>'jro:'+stat+5),3:['jro:abyssKing'],
       2:['jro:overflow','jro:cast15','jro:delay15','jro:perfectHit25','jro:uninterruptible','311284']},
     '410247':{4:['jro:calamity'],3:basicHeadStats.map(stat=>'jro:'+stat+5),
@@ -492,7 +492,7 @@
   };
   const armorLevelFiveEnchants = {
     2:['67455','67457','67458','67459'],
-    3:['67443','67444','67445','67446']
+    3:['67437','67438','67439','67440','67443','67444','67445','67446']
   };
   const dragonSpecialEnchants = {
     2:['68545','68547','68548','68549'],
@@ -1033,10 +1033,7 @@
     const special = dragon ? dragonSpecialEnchants[hole] || [] : [];
     const familyName = {4:'尼夫',3:'星雲',2:'星團'}[hole];
     const advanced = ids.filter(id=>familyName && frontReference.enchants[id]?.[0].includes(familyName));
-    if(includeLegacy || !kaisar)return [...advanced,...levelFive,...special];
-    const type = hole===4 ? '尼夫' : hole===2 ? '星團' : '';
-    const levelThree = type ? advanced.filter(id=>frontReference.enchants[id][0].endsWith(type+'Lv.3')) : [];
-    return [...levelThree,...levelFive];
+    return [...advanced.sort((a,b)=>Number(a)-Number(b)),...levelFive,...special];
   }
 
   function setFrontEnchantOptions(select,name,family,itemId,hole,previous,includeLegacy=false){
@@ -1696,15 +1693,28 @@
     status.hidden = !invalid;
   }
 
-  function refreshAffixOptions(saved, auctionOnly = false){
+  function refreshAffixOptions(saved, auctionOnly = false, armorOnly = false){
+    const armorFamily = $('frontSlot3').value;
+    const dragon = armorFamily==='龍甲';
+    if(!auctionOnly){
+      $('armorAffixInfo').textContent = dragon
+        ? '深淵龍影之力（68651）第 1 詞固定，第 2 詞 50%，第 3 詞 25%。'
+        : '凱薩星辰之力（67485）前兩詞固定，第 3 詞 60%。';
+      const link=document.createElement('a');
+      link.href='identify.html#'+(dragon?'dragonArmorCard':'kaiserArmorCard');
+      link.textContent='前往洗詞鑑定';
+      $('armorAffixInfo').append(' ',link);
+      $('armorAffixInfo').closest('details').hidden = !dragon && armorFamily!=='凱薩';
+    }
     const config = window.StarroConfig?.get('features.auctionNeedle',{});
     for(const field of affixFields){
       const {number,select,amount,source,fixed} = field;
+      if(armorOnly && source!=='frontArmor')continue;
       if(auctionOnly && (source !== 'costume' || number > 3))continue;
       const previous = saved?.[amount.id] ?? amount.value;
       const rows = source === 'pet' ? STARRO_PET_AFFIXES.pools[number-1].rows
         : STARRO_HUAJIN_AFFIXES[source]?.rows[number-1] ??
-          STARRO_EQUIPMENT_AFFIXES[source]?.[number-1] ??
+          STARRO_EQUIPMENT_AFFIXES[source==='frontArmor' && dragon?'dragonArmor':source]?.[number-1] ??
           (number === 4 ? fourthAffixes : number === 5 ? urBooks : STARRO_AUCTION_NEEDLE.pool(number,config));
       const previousName = fixed ? rows[0][0] : saved?.[select.id] ?? select.value;
       const selected = source==='costume' && number===3 ? STARRO_AUCTION_NEEDLE.normalizeName(previousName) : previousName;
@@ -1720,7 +1730,7 @@
         for(const row of rows){
           if(!Array.isArray(row) || typeof row[0] !== 'string' || !row[0])continue;
           const [name,min,max,rawUnit,rawEffect] = row;
-          const key = prefix+name;
+          const key = prefix+name+(source==='frontArmor' && rawUnit==='%' && ['ATK','MATK'].includes(name) ? '%' : '');
           if(options.has(key))continue;
           const unit = typeof rawUnit === 'string' ? rawUnit : '';
           const effect = typeof rawEffect === 'string' ? rawEffect : '';
@@ -1792,6 +1802,7 @@
         link.textContent = label;
         references.append(link);
       }
+      if(text==='鎧甲')references.id='armorAffixInfo';
       if(!affixes.links.length)references.textContent='目前僅列實測提供的詞條數值。';
       details.append(references);
       STARRO_EQUIPMENT_AFFIXES[affixes.source].forEach((_,line) => {
@@ -2936,6 +2947,9 @@
     renderCastComparison();
   });
   function rememberPresetChange(values,stats){
+    $('nightUndo').hidden=true;
+    detached.clear();
+    $('slotChanges').textContent='';
     previousEquipment = {
       values:Object.fromEntries(Object.keys(values).map(id => [id,$(id) ? fieldValue($(id)) : legacyCostumeNames[id]])),
       stats:stats ? charPoints.load() : null
@@ -2984,7 +2998,12 @@
     finishRecommendation(values,'已清空一般與特殊裝備選擇。',null);
   });
   undoPreset.addEventListener('click',() => {
-    const {values,stats} = previousEquipment;
+    const {values,stats,skill} = previousEquipment;
+    if(skill)chooseSkill(...skill);
+    detached.clear();
+    $('nightUndo').hidden=true;
+    $('slotChanges').textContent='';
+    nightStatus.textContent='已復原上次套用前的設定。';
     previousEquipment = null;
     finishRecommendation(values,'已復原上一次的配裝或素質變更。',stats);
     ($('damageApplyPreset').disabled ? presetType : $('damageApplyPreset')).focus();
@@ -2992,6 +3011,125 @@
   previewRecommendation();
 
   // The shortcuts edit the ordinary saved loadout. Totals use evaluated effects, never the preset labels.
+  const nightSlots = {
+    0:{id:'400549',family:'精銳部隊帽-LT',refine:'18',grade:'A',cards:['65516']},
+    1:{id:'410544',cards:['65694']},
+    2:{id:'420270',enchants:['29725','jro:ignoreDef50','jro:ignoreDef50']},
+    3:{id:'450386',family:'凱薩',refine:'20',grade:'S',cards:['65509'],
+      enchants:['29004','67438','310685'],affixes:[['ATK',81],['遠距離物理傷害',15]]},
+    4:{id:'830010',family:'懺悔',refine:'20',grade:'SS',cards:['27182','4134'],
+      enchants:['server:悔恨能量(夜裡的警惕)'],
+      affixes:[['ATK',141],['67310:ATK',18],['對全種族魔物的物理攻擊增加',14],null,['全技能最終傷害',18]]},
+    6:{id:'480312',family:'時光超越者斗篷-LT',refine:'20',grade:'A',cards:['300675'],
+      affixes:[['DEF',2],['爆擊傷害',1],['受到遠距離攻擊的傷害',7],['RES',12]]},
+    7:{id:'470183',family:'超越',refine:'20',grade:'SS',cards:['65507'],
+      enchants:['69437','69439'],affixes:[['SPL',3],['ATK',73]]},
+    8:{id:'490404',cards:['65789']},
+    9:{id:'490367',cards:['65512'],enchants:['312395','jro:heroic','jro:cri25']}
+  };
+  function slotFields(index){
+    return savedFields.filter(el=>el.closest('#damageFrontSlots .damage-front-slot')===frontProfiles[index].equipment.closest('.damage-front-slot') ||
+      el.id==='damageRefine'+index || el.id==='damageGrade'+index);
+  }
+  function blankSlot(index){
+    return Object.fromEntries(slotFields(index).map(el=>[el.id,el.type==='checkbox'?false:'']));
+  }
+  function chooseSkill(job,skill){
+    for(const [id,next] of [['skillMultiplierJob',job],['skillMultiplierName',skill]]){
+      if($(id).value===next)continue;
+      $(id).value=next;
+      $(id).dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  }
+  const detached = new Map();
+  const nightStatus = $('nightStatus');
+  $('nightPlan').checked=!Object.keys(charPoints.load()).length;
+  function swapTotals(){
+    const totals=new Map([['減傷後',$('damageAfter').textContent]]);
+    for(const node of $('damageTotalValues').querySelectorAll('dd[data-bonus-key]')){
+      if(['attack','patk','STR','DEX','POW','CON','CRT','range','specificSkill'].includes(node.dataset.bonusKey)){
+        totals.set(node.previousElementSibling.textContent,node.textContent);
+      }
+    }
+    return totals;
+  }
+  const updateSlotButtons = ()=>{
+    for(const row of frontProfiles){
+      if(!row.swap)continue;
+      const equipped=Boolean(row.equipment.value);
+      row.swap.hidden=!equipped && !detached.has(row.index);
+      row.swap.textContent=(equipped?'卸下':'裝回')+row.name;
+    }
+  };
+  for(const row of frontProfiles.slice(0,frontSlots.length)){
+    const button=document.createElement('button');
+    row.swap=button;
+    button.type='button';
+    button.className='wardrobe-link';
+    button.id='swapSlot'+row.index;
+    row.equipment.closest('.damage-front-slot').append(button);
+    button.addEventListener('click',()=>{
+      const values=loadoutSnapshot();
+      const before=swapTotals();
+      const remove=Boolean(row.equipment.value);
+      if(remove){
+        detached.set(row.index,Object.fromEntries(slotFields(row.index).map(el=>[el.id,fieldValue(el)])));
+        Object.assign(values,blankSlot(row.index));
+      }else{
+        Object.assign(values,detached.get(row.index));
+        detached.delete(row.index);
+      }
+      restoreEquipment(values);
+      row.group.open=!remove;
+      renderDamage();
+      saveLoadout();
+      const after=swapTotals();
+      const changes=[...new Set([...before.keys(),...after.keys()])].filter(key=>before.get(key)!==after.get(key))
+        .map(key=>key+' '+(before.get(key)??'0')+' → '+(after.get(key)??'0'));
+      nightStatus.textContent=(remove?'已卸下':'已裝回')+row.name+'。'+($('damageAtkRear').value!==''?'已填面板後段，換裝後請同步更新實測值。':'');
+      $('slotChanges').textContent=changes.join(' · ');
+    });
+  }
+  $('nightApply').addEventListener('click',()=>{
+    const values=loadoutSnapshot();
+    const stats=$('nightPlan').checked ? {level:285,STR:130,AGI:11,VIT:1,INT:2,DEX:125,LUK:130,
+      POW:120,STA:0,WIS:0,SPL:0,CON:0,CRT:80} : null;
+    rememberPresetChange(values,stats);
+    previousEquipment.skill=[$('skillMultiplierJob').value,$('skillMultiplierName').value];
+    const skill=['圓桌舞蹈','夜裡的警惕'].includes(selectedSkill.skill)?selectedSkill.skill:'圓桌舞蹈';
+    chooseSkill('夜行使',skill);
+    for(const row of frontProfiles.slice(0,frontSlots.length)){
+      const i=row.index;
+      Object.assign(values,blankSlot(i));
+      const item=nightSlots[i];
+      if(!item)continue;
+      values[row.equipment.id]=item.family || frontReference.gear[item.id][0];
+      if(row.variant && i!==7)values[row.variant.id]=item.id;
+      values['damageRefine'+i]=item.refine || '';
+      values['damageGrade'+i]=item.grade || '';
+      row.cards.forEach((card,n)=>values[card.id]=item.cards?.[n] || '');
+      for(const {hole,select} of row.enchants)values[select.id]=item.enchants?.[4-hole] || '';
+      item.affixes?.forEach((pair,n)=>{
+        if(!pair)return;
+        const key=row.equipment.id+'Affix'+(n+1);
+        values[key]=pair[0];
+        values[key+'Value']=String(pair[1]);
+      });
+    }
+    Object.assign(values,{damageUseGear:true,damageType:'physical',damageAttackRange:'遠距離',damageAttackArea:'area',
+      damageShoeGearActive:false,damageShoeAwakeningActive:false,damageGeffenArmor:'',damageLifeStarSoul:'0',
+      damageGraceStone0:false,damageGraceStone1:false,damageGraceNebula:''});
+    if(stats){
+      Object.assign(values,{damageUseStatPlan:true,damageFormulaMode:'detailed',damageAtk:'',damageAtkRear:'',
+        'damageMeasured-patk':'','damageMeasured-crate':'','detail-weaponAtk':'','detail-cardAtk':'0'});
+    }else if(!values.damageAtk && !values.damageAtkRear)values.damageFormulaMode='detailed';
+    finishRecommendation(values,'已套用夜行使正面裝備。',stats);
+    $('damageFrontTitle').click();
+    $('nightUndo').hidden=false;
+    nightStatus.textContent='已套用 9 件。點選部位可卸下或裝回。'+(values.damageAtkRear?'已保留面板後段，換裝後請更新實測值。':'');
+  });
+  $('nightUndo').addEventListener('click',()=>undoPreset.click());
+
   const dropMenus = new Map();
   const dropGear = StarroGearReference;
   function changeDropGear(changes,shadowMode=''){
@@ -3318,7 +3456,7 @@
     const blocked = !item ? '詞池待核對'
       : hasAmount && !Number.isFinite(amount) ? '數值待修正'
       : key.startsWith('67310:') && !['神話','懺悔','善惡'].includes(weaponFamily) ? '適用神話 LT、懺悔或善惡武器'
-      : field.source==='frontArmor' && (proposed?.frontVariant3 ?? $('frontVariant3').value)!=='450386' ? '需巴克斯裝甲-LT'
+      : field.source==='frontArmor' && !frontReference.families[proposed?.frontSlot3 ?? $('frontSlot3').value]?.includes(proposed?.frontVariant3 ?? $('frontVariant3').value) ? '需選擇龍甲或凱薩型號'
       : field.source==='frontCape' && (proposed?.frontVariant6 ?? $('frontVariant6').value)!=='480312' ? '需時光超越者斗篷-LT'
       : field.source==='pet' && !petEquipment ? '先選擇寵物裝備'
       : field.source==='pet' && wrongPet ? '所選寵物與裝備不相符' : '';
@@ -4249,6 +4387,7 @@
   }
 
   function renderDamage(){
+    updateSlotButtons();
     $('damageTargetRankLabel').textContent=$('damageTrainingRank').selectedOptions[0].textContent;
     syncPresetButtons();
     const id = skillId(selectedSkill.skill);
@@ -4636,6 +4775,10 @@
     }
     const profile = frontProfiles.find(row => [row.equipment,row.variant,...row.cards].includes(event.target));
     if(profile && event.target===profile.equipment){
+      if(profile.name==='鎧甲'){
+        for(const field of affixFields)if(field.source==='frontArmor')field.select.value='';
+        refreshAffixOptions(null,false,true);
+      }
       profile.guideEnchants.value = '';
       profile.catalogId.value = '';
       defaultEquipmentSpecs(profile);

@@ -13,6 +13,8 @@
       ['huajinArmor','🔥 華金一條龍(鎧甲/戰靴)','#huajinArmorCard'],
       ['huajinAccessory','💎 華金一條龍(耳環/飾品)','#huajinAccessoryCard'],
       ['auctionNeedle','🪡 競標針','#auctionNeedleCard'],
+      ['kaiserArmor','凱薩星辰之力','#kaiserArmorCard'],
+      ['dragonArmor','深淵龍影之力','#dragonArmorCard'],
       ['weaponIdentify','🗡️ 進階武器鑑定','#weaponIdentifyCard'],
       ['weaponChip','💠 武器終傷晶片','#weaponChipCard'],
       ['midIdentify','🎀 頭中鑑定棒','#midIdentifyCard'],
@@ -46,8 +48,10 @@
     if(!Array.isArray(saved))return page.blocks.map(defaultBlock);
     const blocks=saved.map(block=>block?.key==='weaponChip' && /^(?:💠 )?武器指定晶片$/.test(block.title)
       ? {...block,title:block.title.replace('武器指定晶片','武器終傷晶片')} : block);
-    if(page.key==='identify' && !blocks.some(block=>block?.key==='petEquipmentIdentify')){
-      return [...blocks,defaultBlock(P.identify.blocks.find(block=>block.key==='petEquipmentIdentify'))];
+    if(page.key==='identify'){
+      for(const key of ['kaiserArmor','dragonArmor','petEquipmentIdentify']){
+        if(!blocks.some(block=>block?.key===key))blocks.push(defaultBlock(P.identify.blocks.find(block=>block.key===key)));
+      }
     }
     return blocks;
   };

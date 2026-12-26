@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=mask410544">
+  <link rel="stylesheet" href="damage.css?v=night-loadout">
   <link rel="stylesheet" href="job-portraits.css?v=1">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
@@ -22,14 +22,14 @@
   <script defer src="rune-monument-data.js?v=20261223"></script>
   <script defer src="auction-needle-data.js?v=weighted-pools"></script>
   <script defer src="huajin-affix-data.js?v=20261223"></script>
-  <script defer src="equipment-affix-data.js?v=night-gear"></script>
+  <script defer src="equipment-affix-data.js?v=night-loadout"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=night-gear"></script>
+  <script defer src="damage-loadout-effects.js?v=night-loadout"></script>
   <script defer src="gear-effect-status.js?v=all-gear"></script>
   <script defer src="damage-point-buffs.js?v=vip-groups"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=night-gear"></script>
+  <script defer src="front-gear-reference.js?v=night-loadout"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=night-gear"></script>
+  <script defer src="damage-calculator.js?v=night-loadout"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -276,6 +276,12 @@
 
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-label="裝備欄" id="damageWardrobe">
+        <div class="night-kit">
+          <button type="button" id="nightApply">一鍵套用夜行使正面裝備</button>
+          <button type="button" class="wardrobe-link" id="nightUndo" hidden>復原套用</button>
+          <label><input type="checkbox" id="nightPlan"> 套用 Lv.285 配點並清除實測 ATK，改用六段試算</label>
+          <p class="tiny" id="nightStatus" role="status">替換一般裝備及卡片、附魔、詞條。保留特殊裝備與 BUFF。</p>
+        </div>
         <div class="wardrobe-header">
           <div class="wardrobe-tabs" role="group" aria-label="裝備分類">
             <button type="button" id="damageFrontTitle" aria-pressed="true">一般裝備</button>
@@ -310,6 +316,7 @@
             <button type="button" class="wardrobe-link" id="damageFindSlot" hidden>從圖鑑選裝備</button>
             <button type="button" class="wardrobe-link" id="damageFinishEditing">完成</button>
           </div>
+          <p class="tiny" id="slotChanges" role="status"></p>
           <div class="damage-slots" id="damageFrontSlots"></div>
           <div class="damage-slots" id="damageBackSlots"></div>
           <div class="damage-slots" id="damageCharmFields"></div>

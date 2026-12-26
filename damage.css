@@ -366,3 +366,8 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 #damagePointSelection [data-extra]:not([hidden]) {
   background: #e5ebf3; color: #374963; padding: 2px 4px; border-radius: 4px;
 }
+
+.night-kit {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--edge)}
+.night-kit label {display:flex;align-items:center;gap:6px;font-size:.9rem}
+.night-kit p {flex-basis:100%;margin:0;text-align:start}
+#nightApply {background:#225753;color:#fff;border-color:#225753}
