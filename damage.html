@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=all-gear">
+  <link rel="stylesheet" href="damage.css?v=blank-start">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
@@ -46,8 +46,8 @@
   <script defer src="gear-supplement.js?v=all-gear"></script>
   <script defer src="gear-reference.js?v=all-gear"></script>
   <script defer src="gear-set-rules.js?v=all-gear"></script>
-  <script defer src="damage-calculator.js?v=auto-crit"></script>
-  <script defer src="skill-multipliers.js?v=panel-spl"></script>
+  <script defer src="damage-calculator.js?v=blank-start"></script>
+  <script defer src="skill-multipliers.js?v=blank-start"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -81,9 +81,12 @@
     <p id="damageSaveError" class="tiny" role="alert" hidden>瀏覽器無法儲存這次配裝。請確認網站儲存權限和剩餘空間。</p>
     <a class="damage-compare-link" id="damageCompareTopLink" href="#damageEquipmentComparison">裝備比較</a>
 
-    <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle"
-      data-compact data-default-job="禁咒魔導士" data-default-skill="神秘幻滅">
+    <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle" data-compact>
       <h2 id="damageSkillTitle">選擇技能</h2>
+      <div id="damageResume" class="damage-preset-controls" hidden>
+        <button type="button" id="damageLoadPrevious">載入上次配裝與技能</button>
+        <span class="tiny">開始新試算後會更新本機存檔。</span>
+      </div>
       <div id="skillMultiplierControls"></div>
       <div id="damageNoonField" hidden>
         <label><input type="checkbox" id="damageNoon" data-damage-persist> 正午狀態（天晨一陽可爆擊）</label>
@@ -151,30 +154,34 @@
       <div class="damage-preset-controls">
         <label><span id="damagePresetTypeLabel">配裝類型</span>
           <select id="damagePresetType" aria-labelledby="damagePresetTypeLabel">
+            <option value="">選擇類型</option>
             <option value="physical">物理</option>
-            <option value="magic" selected>法系</option>
+            <option value="magic">法系</option>
           </select>
         </label>
         <label><span id="damagePresetStageLabel">裝備階段</span>
           <select id="damagePresetStage" aria-labelledby="damagePresetStageLabel">
+            <option value="">選擇階段</option>
             <option value="1">一階</option>
             <option value="2">二階</option>
             <option value="3">三階</option>
-            <option value="4" selected>四階</option>
+            <option value="4">四階</option>
             <option value="5">五階</option>
           </select>
         </label>
-        <button id="damageApplyPreset" type="button">套用推薦配裝</button>
+        <button id="damageApplyPreset" type="button" disabled>套用推薦配裝</button>
         <button id="damageApplyTunedPreset" type="button" disabled>套用門檻推薦</button>
         <button id="damageClearPresetStats" type="button">取消素質</button>
         <button id="damageClearEquipment" type="button">取消裝備</button>
         <button id="damageUndoPreset" type="button" hidden>復原套用</button>
       </div>
       <input id="damageGuideStatsBefore" type="hidden" data-damage-persist>
-      <label><input id="damageApplyPresetStats" type="checkbox" checked data-damage-persist> 同時套用推薦配點</label>
-      <label><input id="damageRecommendConsumables" type="checkbox" checked data-damage-persist> 同時食用推薦輔助道具</label>
+      <div class="damage-preset-extras">
+        <label><input id="damageApplyPresetStats" type="checkbox" data-damage-persist> 同時套用推薦配點</label>
+        <label><input id="damageRecommendConsumables" type="checkbox" data-damage-persist> 同時食用推薦輔助道具</label>
+      </div>
       <p class="tiny">五階以目前技能、等級、VIP、輔助效果、收藏及已選型號比較。門檻推薦保留競標詞條與冷卻書，按無變動詠唱、零冷卻的順序調整配點與冷卻石。</p>
-      <table class="damage-cast-comparison">
+      <table class="damage-cast-comparison" id="damagePresetTable" hidden>
         <caption>五階配裝門檻</caption>
         <thead><tr><th scope="col">階段</th><th scope="col">素質無變動詠唱</th><th scope="col">零冷卻</th><th scope="col">門檻推薦</th></tr></thead>
         <tbody id="damagePresetCastComparison"></tbody>
@@ -184,7 +191,7 @@
         <h3 id="damageAppliedGearTitle">目前配裝的已知加成</h3>
         <dl id="damageAppliedGearStats" aria-labelledby="damageAppliedGearTitle"></dl>
       </div>
-      <details class="damage-preset-preview">
+      <details class="damage-preset-preview" id="damagePresetPreview" hidden>
         <summary>查看配裝內容</summary>
         <ul id="damagePresetContents"></ul>
         <p id="damagePresetNotes" class="tiny"></p>
@@ -272,6 +279,7 @@
           <summary>頭中下裝備預設</summary>
           <label>頭中下套裝
             <select id="damageHeadgearPreset" aria-label="頭中下套裝">
+              <option value="">選擇套裝</option>
               <option value="ghost">法系入門・幽魅套</option>
               <option value="scarf">法系中階・暴徒領巾-LT＋眼鏡</option>
               <option value="magicStar">法系中階・魔力星陣套</option>
@@ -279,7 +287,7 @@
             </select>
           </label>
           <p class="tiny">夢羅克套也會更換頭中、鞋子和兩個飾品的卡片。鞋子或飾品欄位留空時會帶入有插槽的裝備。</p>
-          <button type="button" id="damageApplyHeadgearPreset">套用頭中下裝備</button>
+          <button type="button" id="damageApplyHeadgearPreset" disabled>套用頭中下裝備</button>
           <p class="tiny" role="status" id="damageHeadgearPresetStatus"></p>
         </details>
         <details id="damageEquipmentSearch" class="damage-plan-group">
@@ -318,8 +326,8 @@
       </section>
 
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
-        <div id="damagePortrait" class="damage-portrait" role="img" aria-label="禁咒魔導士" data-portrait="arch-mage"></div>
-        <h2 id="damageJob">禁咒魔導士</h2>
+        <div id="damagePortrait" class="damage-portrait" role="img" aria-label="尚未選擇職業" hidden></div>
+        <h2 id="damageJob">尚未選擇職業</h2>
         <label>試算公式
           <select id="damageFormulaMode" aria-label="試算公式" data-damage-persist>
             <option value="panel">面板公式（抄遊戲面板）</option>
@@ -513,6 +521,7 @@
           <p class="tiny">套用六件 +10 裝備，並清除這六個部位原有的評級、附魔和詞條。</p>
           <div class="damage-fields">
             <label>影子階段<select id="damageShadowPreset" aria-label="影子階段">
+              <option value="">選擇階段</option>
               <option value="master">入門・職業大師</option><option value="basic">初階・猛瑪／真魔力</option>
               <option value="middle">中階・猛瑪／真魔力</option><option value="advanced">高階・華金六件</option>
             </select></label>
@@ -520,7 +529,7 @@
               <option value="">依目前傷害類型</option><option value="physical">物理・猛瑪</option><option value="magic">法系・真魔力</option>
             </select></label>
           </div>
-          <button id="damageApplyShadowPreset" type="button">套用影子裝備</button>
+          <button id="damageApplyShadowPreset" type="button" disabled>套用影子裝備</button>
           <p id="damageShadowPresetStatus" role="status" class="tiny"></p>
         </details>
         <div class="damage-slots" id="damageBackSlots"></div>

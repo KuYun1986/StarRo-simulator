@@ -299,7 +299,7 @@ ${characterFields}
 <div class="skill-multiplier-grid">
   <label>技能原始倍率（%）<input id="skillMultiplierOriginal" type="number" min="0" step="any"></label>
   <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any" aria-describedby="skillMultiplierBalanceEvidence"></label>
-  <label>全技能最終傷害（%）<input id="skillMultiplierExtra" type="number" step="any" value="0"></label>
+  <label>全技能最終傷害（%）<input id="skillMultiplierExtra" type="number" step="any"></label>
 </div>
 <p class="tiny" id="skillMultiplierBalanceEvidence" hidden></p>
 <div class="summary" role="status">
@@ -347,7 +347,7 @@ ${characterFields}
   let calculatedOriginal = '';
 
   function skillResult(raw,bonuses,equipped){
-    const skillFinal = extra.valueAsNumber + (bonuses?.['技能終傷%'] || 0);
+    const skillFinal = (extra.value==='' ? 0 : extra.valueAsNumber) + (bonuses?.['技能終傷%'] || 0);
     const matches = STARRO_WEAPON_ENERGIES.matches(equipped,skill.value);
     const balance = matches || (!equipmentMode && !job.value) ? bonus.valueAsNumber : 0;
     const originalValue = original.disabled ? NaN : raw;
@@ -492,7 +492,9 @@ ${characterFields}
     const presetBonus = entry?.[1];
     activeFormula = entry ? formulas.get(name) : null;
     original.disabled = bonus.disabled = extra.disabled = name==='消除噩夢';
-    bonus.value = presetBonus ?? 0;
+    bonus.value = entry ? presetBonus ?? 0 : '';
+    if(!entry)extra.value = '';
+    if(stats)stats.hidden = !entry;
     if(energy){
       const previous = energy.value;
       const choices = STARRO_WEAPON_ENERGIES.available(name);
@@ -506,7 +508,8 @@ ${characterFields}
       : `繁星技能平衡記載 ${presetBonus}%。`;
     original.value = '';
     original.placeholder = activeFormula?.baseOnly ? '待確認，可手動輸入' : '';
-    method.textContent = activeFormula?.method || specialNotes[name] || '輸入原始技能倍率與繁星平衡加成。';
+    method.textContent = activeFormula?.method || specialNotes[name] ||
+      (entry ? '輸入原始技能倍率與繁星平衡加成。' : '請選擇職業與技能，或手動輸入原始技能倍率。');
     basis.hidden = !activeFormula?.baseOnly;
     breathEffect.hidden = name!=='天龍氣息';
     const skillFields = (activeFormula?.fields ?? []).filter(key=>!characterStats.includes(key));
@@ -520,12 +523,12 @@ ${characterFields}
     const entries = JOB_SKILLS[job.value] || [];
     values = job.value==='月影忍者/疾風忍者' ? parameterValues.ninja : parameterValues.general;
     if(stats){
-      stats.hidden = entries.length===0;
       statsGrid.replaceChildren(...(entries.length ? characterStats.map(key=>makeParameter(key)) : []));
     }
     syncAllocatedStats();
-    skill.replaceChildren(...entries.map(([name])=>new Option(name==='深淵墜落' ? '深淵墜落（深淵墳場）' : name, name)));
-    field('skillMultiplierNameLabel').hidden = entries.length===0;
+    skill.replaceChildren(new Option('選擇技能',''),
+      ...entries.map(([name])=>new Option(name==='深淵墜落' ? '深淵墜落（深淵墳場）' : name, name)));
+    skill.disabled = entries.length===0;
     if(entries.some(([name])=>name===preferred)) skill.value = preferred;
     setSkill();
   }
@@ -546,9 +549,9 @@ ${characterFields}
     }
   }
 
-  job.add(new Option('自訂倍率',''));
+  job.add(new Option('選擇職業或自訂倍率',''));
   for(const name of Object.keys(JOB_SKILLS)) job.add(new Option(name,name));
-  job.value = root.dataset.defaultJob || '盧恩龍爵';
+  job.value = root.dataset.defaultJob || '';
   job.addEventListener('change',()=>setJob());
   skill.addEventListener('change',setSkill);
   original.addEventListener('input',renderResult);
@@ -570,7 +573,7 @@ ${characterFields}
     }catch{}
     if(savedSkill){
       const valid = savedSkill.job==='' ? savedSkill.skill===''
-        : Object.hasOwn(JOB_SKILLS,savedSkill.job) && root.jobSkillNames(savedSkill.job).includes(savedSkill.skill);
+        : Object.hasOwn(JOB_SKILLS,savedSkill.job) && (savedSkill.skill==='' || root.jobSkillNames(savedSkill.job).includes(savedSkill.skill));
       if(!valid)savedSkill = null;
     }
     root.cloudSkillProfile = () => ({
@@ -587,7 +590,7 @@ ${characterFields}
       else if(key==='climax' && typeof value==='boolean')manual[key] = value;
     }
   }
-  setJob(savedSkill?.skill || root.dataset.defaultSkill || '天龍氣息');
+  setJob(savedSkill?.skill);
   if(savedSkill){
     if(typeof savedSkill.balance==='string')bonus.value = savedSkill.balance;
     if(typeof savedSkill.extra==='string')extra.value = savedSkill.extra;
