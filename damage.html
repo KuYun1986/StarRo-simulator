@@ -39,14 +39,14 @@
   <script defer src="damage-recommended-loadouts.js?v=jro-headgear"></script>
   <script defer src="equipment-search.js?v=jro-headgear"></script>
   <script defer src="weapon-skill-energies.js?v=comet-energy"></script>
-  <script defer src="skill-cooldown-reference.js?v=1"></script>
+  <script defer src="skill-cooldown-reference.js?v=auto-crit"></script>
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
   <script defer src="gear-supplement.js?v=all-gear"></script>
   <script defer src="gear-reference.js?v=all-gear"></script>
   <script defer src="gear-set-rules.js?v=all-gear"></script>
-  <script defer src="damage-calculator.js?v=all-gear"></script>
+  <script defer src="damage-calculator.js?v=auto-crit"></script>
   <script defer src="skill-multipliers.js?v=panel-spl"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -85,6 +85,9 @@
       data-compact data-default-job="禁咒魔導士" data-default-skill="神秘幻滅">
       <h2 id="damageSkillTitle">選擇技能</h2>
       <div id="skillMultiplierControls"></div>
+      <div id="damageNoonField" hidden>
+        <label><input type="checkbox" id="damageNoon" data-damage-persist> 正午狀態（天晨一陽可爆擊）</label>
+      </div>
     </section>
 
     <section class="damage-character-plan" id="damageCharacterStats" aria-labelledby="damageCharacterPlanHeading">
@@ -495,6 +498,7 @@
           </dl>
         </div>
         <p class="tiny" id="damageRecast" hidden>含再次施放的平均傷害 <strong id="damageRecastExpected"></strong><br>以追加一次相同傷害估算。</p>
+        <p class="tiny" id="damageAutoCritical" role="status" hidden></p>
         <p id="damageMessage">填入面板數值以計算傷害。</p>
         <a id="damageDropLink" class="damage-compare-link" href="#damageDropGear">裝備掉寶率 <strong id="damageDropCurrent">+0%</strong></a>
         <a id="damageEffectLink" class="damage-compare-link" href="#damageEffectStatus">查看裝備與卡片效果</a>
@@ -579,6 +583,7 @@
           <summary id="damageCollectionSummary">收藏能力</summary>
           <dl id="damageCollectionEffects"></dl>
           <p id="damageCollectionNotes" class="tiny"></p>
+          <p id="damageCollectionCritical" class="tiny" hidden></p>
         </details>
       </section>
       <details id="damageManualPanel" class="damage-modifiers">
@@ -615,7 +620,7 @@
           </select>
         </label>
         <label>爆擊公式
-          <select id="damageCriticalFormula" aria-label="爆擊公式" aria-describedby="damageCriticalStatus" data-damage-persist>
+          <select id="damageCriticalFormula" aria-label="爆擊公式" aria-describedby="damageCriticalStatus damageCriticalHint" data-damage-persist>
             <option value="none">無</option>
             <option value="crit">爆傷</option>
             <option value="skill">技爆</option>
@@ -623,6 +628,7 @@
         </label>
       </div>
       <p id="damageCriticalStatus" class="tiny"></p>
+      <p id="damageCriticalHint" class="tiny">技能、石頭、第 5 詞魔法書與達標收藏會自動套用。技爆版計入一半額外爆傷，爆傷版優先計入全部。沒有自動來源時可手動選擇。</p>
       <details class="damage-modifiers">
         <summary>攻擊屬性與屬性克制</summary>
         <div class="damage-fields">
@@ -690,7 +696,7 @@
               <li>技能傷害＝全段 MATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 魔法範圍增傷%）× C.RATE 係數</li>
               <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 法終傷%）× 各適用的終傷係數</li>
             </ol>
-            <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。選「技爆版」時採半爆傷，C.RATE 使用已換算的面板值。</p>
+            <p class="tiny">武器第 4、5 詞的全技能最終傷害在最後一段各自乘算。技爆版採一半額外爆傷，爆傷版採完整額外爆傷。C.RATE 使用已換算的面板值。</p>
           </details>
         </div>
       </details>

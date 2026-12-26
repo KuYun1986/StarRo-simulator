@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
 const pointBuffs = require('../damage-point-buffs.js');
-const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
+const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
 const effectStatus = require('../gear-effect-status.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
@@ -435,6 +435,11 @@ test('the six-stage physical formula keeps weapon ATK, skill balance and final c
     check(result.stages[index],expected)
   );
   check(result.after,84.6082136835936);
+  const hit=options=>detailedPhysicalDamage({...scenario,
+    values:{...scenario.values,criticalMode:loadoutCritical(options).formula}}).before;
+  const normal=hit({skill:'風暴衝擊'});
+  check(hit({skill:'風暴斬擊'}),normal*1.15*1.5);
+  check(hit({skill:'風暴斬擊',books:['UR服飾魔法書(爆擊傷害)']}),normal*1.3*1.5);
   const penalized = detailedPhysicalDamage({...scenario,weaponSizeMultiplier:.5});
   assert.equal(penalized.stages[0],result.stages[0]);
   check(penalized.stages[1],612.5);
@@ -481,8 +486,47 @@ test('crystal points scale the crystal contribution and both critical settings k
   assert.deepEqual(criticalFactors(80,50,'skill'),{crit:1.4,crate:1.9});
 });
 
-test('an explicit skill critical formula takes precedence and applies each factor once', () => {
-  const resolved = resolveCritical({requested:'skill',forced:true,full:true,magicEnabled:true,mode:'magic'});
+test('技能本身可爆擊才啟用技爆，核對武器和正午狀態，不把一般爆傷或連擊當成來源',()=>{
+  const skills = ['風暴斬擊','天龍擊刺','光芒之矛','三連雷射','混亂的荊棘','十字斬','野蠻衝擊','心靈震波','十字斬擊',
+    '狂暴射擊','追跡射擊','聖光打擊(書)','聖光打擊(錘)','爆破衝擊','第三擊 癒治','烈火氣彈',
+    '漸進狙擊','詭影閃光','狂野射擊','巨型音速投擲','鐵虎空心爪','鐵虎亂舞'];
+  for(const skill of skills){
+    assert.equal(loadoutCritical({skill}).formula,'skill',skill);
+    assert.equal(loadoutCritical({skill,books:['UR服飾魔法書(爆擊傷害)']}).formula,'crit',skill);
+  }
+  for(const skill of ['獨一槍彈','螺旋射擊']){
+    assert.equal(loadoutCritical({skill,weaponType:'手槍'}).formula,'none');
+    assert.equal(loadoutCritical({skill,weaponType:'來福槍'}).formula,'skill');
+  }
+  assert.equal(loadoutCritical({skill:'天晨一陽'}).formula,'none');
+  assert.equal(loadoutCritical({skill:'天晨一陽',noon:true}).formula,'skill');
+  for(const skill of ['神秘幻滅','毀滅彗星','冰刃斬','toString','']){
+    assert.equal(loadoutCritical({skill,noon:true,stones:['爆擊連擊石'],books:['爆擊傷害']}).formula,'none');
+    assert.equal(loadoutCritical({skill,stones:['技能爆擊石']}).formula,'skill');
+    for(const stones of [['技能爆擊石','爆擊傷害石'],['爆擊傷害石','技能爆擊石']]){
+      assert.equal(loadoutCritical({skill,stones,books:['UR服飾魔法書(技能爆擊)']}).formula,'crit');
+    }
+  }
+});
+
+test('兩個特殊收藏分別核對實際 JRO 件數，完整爆傷優先，停止套用時回到技能或手動設定',()=>{
+  const full='特殊收藏|25|黑暗的祝聖信仰',half='特殊收藏|36|覺醒阿爾忒彌斯力量';
+  const resolve=(jroCount,...keys)=>loadoutCritical({jroCount,collections:new Set(keys),requested:'none'});
+  assert.equal(resolve(4).formula,'none');
+  assert.equal(resolve(4,'普通收藏|25|黑暗的祝聖信仰').formula,'none');
+  assert.equal(resolve(2,full,half).formula,'none');
+  assert.equal(resolve(3,full).formula,'crit');
+  assert.equal(resolve(3,half).formula,'none');
+  assert.equal(resolve(4,half).formula,'skill');
+  const both=resolve(4,half,full);
+  assert.deepEqual(both.automatic,['黑暗的祝聖信仰']);
+  assert.deepEqual(both.superseded,['覺醒阿爾忒彌斯力量']);
+  assert.ok(both.conditions.every(item=>item.met));
+  assert.equal(both.formula,'crit');
+});
+
+test('automatic critical sources take precedence over the saved fallback and apply each factor once', () => {
+  const resolved = resolveCritical({requested:'none',forced:true,full:false});
   assert.deepEqual(resolved,{active:true,formula:'skill'});
   const normal = damageEstimate({...base,mode:'magic'});
   const result = damageEstimate({...base,mode:'magic',values:{
@@ -490,8 +534,15 @@ test('an explicit skill critical formula takes precedence and applies each facto
   }});
   check(result.before,normal.before*1.4*1.9);
   assert.deepEqual(resolveCritical({forced:true,full:false,mode:'magic'}),{active:true,formula:'skill'});
-  assert.deepEqual(resolveCritical({forced:false,full:true,mode:'magic'}),{active:false,formula:''});
-  assert.deepEqual(resolveCritical({requested:'none',forced:true,full:true,mode:'magic'}),{active:false,formula:'none'});
+  for(const requested of ['none','skill','crit']){
+    assert.deepEqual(resolveCritical({requested,forced:false,full:true}),{active:true,formula:'crit'});
+    assert.deepEqual(resolveCritical({requested,forced:true,full:true}),{active:true,formula:'crit'});
+  }
+  assert.deepEqual(resolveCritical({requested:'crit',forced:true}),{active:true,formula:'skill'});
+  assert.deepEqual(resolveCritical({requested:'crit'}),{active:true,formula:'crit'});
+  assert.deepEqual(resolveCritical({requested:'none'}),{active:false,formula:'none'});
+  const full = damageEstimate({...base,mode:'magic',values:{...base.values,crit:80,crate:50,criticalMode:'crit'}});
+  check(full.before,normal.before*1.8*1.9);
   const withoutCritical = damageEstimate({...base,mode:'magic',values:{...base.values,crit:60,crate:50,criticalMode:'none'}});
   check(withoutCritical.before,normal.before);
 });

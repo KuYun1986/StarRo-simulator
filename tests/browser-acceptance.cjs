@@ -1572,10 +1572,14 @@ const server=http.createServer((req,res)=>{
         await bookValue.selectOption('0.6');
         const capeBook=p.locator('#damageCostume3Affix5');
         await capeBook.selectOption('UR服飾魔法書(爆擊傷害)');
-        assert.equal(await p.locator('#damageCostume3Affix5Effect').textContent(),'所有技能套用爆擊。');
-        await capeBook.selectOption('UR服飾魔法書(技能爆擊)');
         assert.equal(await p.locator('#damageCostume3Affix5Effect').textContent(),'技能爆擊時的額外傷害不會被減半。');
+        assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'crit');
+        await capeBook.selectOption('UR服飾魔法書(技能爆擊)');
+        assert.equal(await p.locator('#damageCostume3Affix5Effect').textContent(),'所有技能套用爆擊，額外爆傷減半。');
+        assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
         assert.ok(await p.locator('#damageCostume3Affix5Value').isHidden());
+        await capeBook.selectOption('');
+        assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'none');
         const topStone=p.getByLabel('競標頭上 UR 石頭',{exact:true});
         const capeStone=p.getByLabel('競標披肩 UR 石頭',{exact:true});
         await topStone.selectOption('近距離物理終傷石');
@@ -1773,6 +1777,8 @@ const server=http.createServer((req,res)=>{
         await job.selectOption('帝國聖衛軍');
         assert.equal(await p.getByRole('img',{name:'帝國聖衛軍'}).getAttribute('data-portrait'),'imperial-guard');
         await mode.selectOption('magic');
+        await capeBook.selectOption('UR服飾魔法書(技能爆擊)');
+        assert.ok(await p.locator('#damageUseGear').isChecked());
 
         await reduction.selectOption('99.93');
         await p.reload({waitUntil:'domcontentloaded'});
@@ -1785,6 +1791,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await book.inputValue(),'UR服飾魔法書(冷卻)');
         assert.equal(await bookValue.inputValue(),'0.6');
         assert.equal(await capeBook.inputValue(),'UR服飾魔法書(技能爆擊)');
+        assert.equal(await p.locator('#damageCriticalFormula').inputValue(),'skill');
+        assert.match(await p.locator('#damageAutoCritical').textContent(),/技能爆擊書/);
         assert.equal(await petName.inputValue(),'隔離測試寵物');
         assert.equal(await petLevel.inputValue(),'10');
         assert.equal(await p.getByLabel('寵物親密度',{exact:true}).inputValue(),'close');
@@ -1803,9 +1811,11 @@ const server=http.createServer((req,res)=>{
         assert.equal(await gardenLevel.inputValue(),'15');
         assert.equal(await urLevel.inputValue(),'1');
         assert.equal(await reduction.inputValue(),'99.93');
+        assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_damage_loadout')).damageCriticalFormula),'none');
         await p.evaluate(()=>{
           const key='starro_damage_loadout';
           const saved=JSON.parse(localStorage.getItem(key));
+          saved.damageCostume3Affix5='';
           saved.damagePetEquipment='寵物神聖裝甲';
           saved.frontSlot4='測試法杖';
           saved.frontCard4='27293';
@@ -3439,6 +3449,75 @@ const server=http.createServer((req,res)=>{
           localStorage.removeItem(window.StarroCharacterStats.storageKey);
         });
         await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
+        // 從乾淨配裝直接選來源，整段流程都不手動切換爆擊公式。
+        {
+          const critical=p.locator('#damageCriticalFormula');
+          const auto=p.locator('#damageAutoCritical');
+          const reveal=async locator=>locator.evaluate(el=>{
+            for(let node=el.parentElement;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;
+          });
+          const selected=await p.evaluate(()=>localStorage.getItem('starro_collection_selected'));
+          const setCollections=keys=>p.evaluate(keys=>{
+            const key='starro_collection_selected';
+            if(keys===null)localStorage.removeItem(key);
+            else localStorage.setItem(key,keys);
+            window.dispatchEvent(new StorageEvent('storage',{key}));
+          },keys);
+          await setCollections('[]');
+          await p.locator('#damageMatk').fill('1000');
+          const extra=p.locator('#panel-crit');
+          await reveal(extra);
+          await extra.fill('80');
+          const normal=await amount('#damageBefore');
+          assert.ok(normal>0);
+          const expectHit=async (formula,factor)=>{
+            assert.equal(await critical.inputValue(),formula);
+            assert.equal(await critical.isDisabled(),formula!=='none');
+            assert.ok(Math.abs(await amount('#damageBefore')-normal*factor)<0.05,formula+' ×'+factor);
+          };
+          await expectHit('none',1);
+          await reveal(stone(0));
+          await stone(0).selectOption('技能爆擊石');
+          await expectHit('skill',1.4*1.7);
+          assert.match(await auto.textContent(),/技爆版.*技能爆擊石/);
+          await reveal(stone(1));
+          await stone(1).selectOption('爆擊傷害石');
+          await expectHit('crit',1.8*1.7);
+          await stone(0).selectOption('');
+          await expectHit('crit',1.8*1.7);
+          await stone(1).selectOption('');
+          await expectHit('none',1);
+          await reveal(capeBook);
+          await capeBook.selectOption('UR服飾魔法書(爆擊傷害)');
+          await expectHit('crit',1.8*1.4);
+          await capeBook.selectOption('UR服飾魔法書(技能爆擊)');
+          await expectHit('skill',1.4*1.4);
+          await capeBook.selectOption('');
+          await expectHit('none',1);
+          const half='特殊收藏|36|覺醒阿爾忒彌斯力量',full='特殊收藏|25|黑暗的祝聖信仰';
+          await setCollections(JSON.stringify([half,full]));
+          for(const [i,name] of ['鎧甲','手套','神盾','戰靴'].entries()){
+            const row=p.locator('#backSlot'+(4+i));
+            await reveal(row);
+            await row.fill('+10 (JRO)華麗金屬'+name);
+            assert.equal(await critical.inputValue(),i<2?'none':'crit');
+          }
+          assert.match(await auto.textContent(),/爆傷版.*黑暗的祝聖信仰/);
+          await setCollections(JSON.stringify([half]));
+          assert.match(await auto.textContent(),/技爆版.*覺醒阿爾忒彌斯力量/);
+          await applyCollection.uncheck();
+          assert.equal(await critical.inputValue(),'none');
+          await applyCollection.check();
+          await p.locator('#backSlot7').fill('(JRO)自訂名稱');
+          assert.match(await auto.textContent(),/JRO 3／4 件/);
+          assert.equal(await critical.inputValue(),'none');
+          await job.selectOption('風鷹狩獵者');
+          await skill.selectOption('漸進狙擊');
+          assert.match(await auto.textContent(),/技爆版.*漸進狙擊/);
+          await setCollections(selected);
+          await p.evaluate(()=>localStorage.removeItem('starro_damage_loadout'));
+          await p.reload({waitUntil:'domcontentloaded'});
+        }
         assert.equal(await p.locator('#damageRecommendationTitle').textContent(),'古雲攻略配裝');
         await applyCollection.uncheck();
         await mode.selectOption('magic');

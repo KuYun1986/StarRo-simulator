@@ -118,7 +118,11 @@ const STARRO_SKILL_COOLDOWNS = (() => {
     return {seconds:ms/1000,level,source:source+'#:~:text=-%20Id%3A%20'+id};
   }
 
-  return {lookup};
+  function skillId(name){
+    return Object.hasOwn(records,name) ? records[name]?.[0] : undefined;
+  }
+
+  return {lookup,skillId};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = STARRO_SKILL_COOLDOWNS;
