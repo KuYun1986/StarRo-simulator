@@ -1990,7 +1990,27 @@
       const toggle = persistable(document.createElement('input'),'damagePointBuff-'+entry.id);
       toggle.type = 'checkbox';
       const label = document.createElement('label');
-      label.append(toggle,document.createTextNode(entry.name));
+      const icon=document.createElement('span');
+      icon.className='point-buff-icon';
+      icon.setAttribute('aria-hidden','true');
+      if(entry.skillId){
+        const img=new Image(28,28);
+        img.alt='';
+        img.loading='lazy';
+        img.referrerPolicy='no-referrer';
+        img.onerror=()=>{
+          icon.textContent=entry.name[0];
+          icon.title=entry.name+' · 圖示暫時無法載入';
+        };
+        icon.title=entry.name+' · #'+entry.skillId;
+        img.src='https://static.divine-pride.net/images/skill/'+entry.skillId+'.png';
+        icon.append(img);
+      }else{
+        icon.classList.add('odin-blessing');
+        icon.title='奧丁的祝福 · 造型示意';
+        icon.textContent='✦';
+      }
+      label.append(toggle,icon,document.createTextNode(entry.name));
       const description = document.createElement('p');
       description.className = 'tiny';
       const cost = entry.cost===null ? '消耗待補' : entry.cost+' 點';

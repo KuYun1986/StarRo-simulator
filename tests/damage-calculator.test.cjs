@@ -190,7 +190,14 @@ test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',
   const choose = names=>new Map(names.map(name=>[byName.get(name).id,null]));
   const vip = new Set(['copper','silver','gold']);
   const preset = pointBuffs.selection({selected:choose(pointBuffs.preset),vip});
-  assert.equal(pointBuffs.entries.length,59);
+  assert.equal(pointBuffs.entries.length,60);
+  const skills=Object.values(require('../data/twro-atlas-skills.json').skills);
+  for(const {name,skillId} of pointBuffs.entries){
+    if(name==='奧丁的祝福')assert.equal(skillId,null);
+    else if(name==='奧丁之神力')assert.equal(skillId,2537);
+    else assert.equal(skills.find(row=>row[0]===skillId)?.[1],name.split(' ')[0]);
+  }
+  assert.equal(byName.get('武器值最大化').skillId,114);
   assert.equal(preset.budget,300);
   assert.equal(preset.spent,225);
   assert.equal(preset.active.length,7);

@@ -3567,7 +3567,9 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damagePointBuffs > summary').click();
         const pointsStatus=p.locator('#damagePointBuffStatus');
         const budget=p.locator('#damagePointBudget');
-        assert.equal(await p.locator('#damagePointBuffOptions input[type="checkbox"]').count(),59);
+        assert.equal(await p.locator('#damagePointBuffOptions input[type="checkbox"]').count(),60);
+        assert.equal(await p.locator('#damagePointBuffOptions .point-buff-icon').count(),60);
+        assert.equal(await p.locator('#damagePointBuff-61').isChecked(),false);
         assert.match(await pointsStatus.textContent(),/0／300 點 · 剩餘 300 點/);
         const damageWithoutPoints=await amount('#damageAfter');
         await p.locator('#damageApplyPointPreset').click();
@@ -3668,7 +3670,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await savedGear(),saveBefore);
         await comparisonItemA.selectOption('current');
         assert.equal(await p.locator('#damageCompareEnchantsA').isHidden(),true);
-        assert.equal(await equipDamage.locator('td').first().textContent(),await p.locator('#damageAfter').textContent());
+        assert.equal(Number((await equipDamage.locator('td').first().textContent()).replaceAll(',','')),await amount('#damageAfter'));
         assert.equal(await p.locator('#damageCompareDamage tr').nth(1).locator('td').first().textContent(),await p.locator('#damageDps').textContent());
         const finalDamage=p.locator('#panel-final');
         const priorFinal=await finalDamage.inputValue();
