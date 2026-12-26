@@ -1499,11 +1499,14 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageAtk').fill('1000');
         const direct=async()=>Number((await p.locator('#damageBefore').textContent()).replaceAll(',',''));
         await p.locator('#nightPlan').check();
+        await p.locator('#nightArmorChoice').selectOption('atk');
         await p.locator('#nightApply').click();
         for(const [id,expected] of Object.entries({frontVariant0:'400549',frontCard1:'65694',frontVariant2:'420270',
           'frontEnchant3-4':'29004','frontEnchant3-3':'67438','frontEnchant3-2':'310685',frontSlot3Affix1Value:'81',
-          frontVariant4:'830010',frontSlot4Affix5Value:'18',frontCard6:'300675','frontEnchant7-4':'69437',
+          frontVariant4:'830010','frontEnchant4-3':'66593',frontSlot4Affix5Value:'18',frontCard6:'300675','frontEnchant7-4':'69437',
           frontCard8:'65789','frontEnchant9-2':'jro:cri25'}))assert.equal(await p.locator('#'+id).inputValue(),expected,id);
+        const nightPanel=p.locator('#nightPanel');
+        assert.match(await nightPanel.textContent(),/1438 ＋ 2371 · P.ATK 288 · POW 211 · CON 87/);
         const equippedNight=await direct();
         assert.ok(equippedNight>0);
         for(const index of [3,4,7]){
@@ -1513,6 +1516,40 @@ const server=http.createServer((req,res)=>{
           await toggle.evaluate(el=>el.click());
           assert.equal(await direct(),equippedNight);
         }
+        const checkPanel=async (slot,values)=>{
+          await p.locator('#swapSlot'+slot).evaluate(el=>el.click());
+          const panel=await nightPanel.textContent();
+          assert.deepEqual(panel.match(/\d+/g).map(Number),values,panel);
+        };
+        await checkPanel(8,[1438,2371,268,211,87]);
+        await checkPanel(9,[1438,2315,268,211,87]);
+        await checkPanel(7,[1338,1985,250,191,67]);
+        await checkPanel(6,[1267,1835,242,186,67]);
+        await checkPanel(3,[1210,1271,186,176,57]);
+        await checkPanel(2,[1194,1271,186,176,57]);
+        await checkPanel(0,[1194,1091,179,176,57]);
+        await checkPanel(1,[1073,901,171,161,42]);
+        await checkPanel(4,[923,0,50,131,11]);
+        await checkPanel(6,[994,150,59,136,11]);
+        await checkPanel(7,[1094,473,77,156,31]);
+        await p.locator('#nightUndo').click();
+        await p.locator('#nightArmorChoice').selectOption('crit');
+        await p.locator('#nightApply').click();
+        assert.deepEqual(await p.locator('#frontSlot3Affix1,#frontSlot3Affix1Value,#frontSlot3Affix2,#frontSlot3Affix2Value').evaluateAll(els=>els.map(el=>el.value)),['爆擊傷害','19','CRI','14']);
+        assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'234%');
+        assert.equal(await p.locator('#damageTotalValues [data-bonus-key=crit]').textContent(),'170%');
+        assert.match(await nightPanel.textContent(),/1438 ＋ 2273 · P.ATK 288 · POW 211 · CON 87/);
+        await skill.selectOption('夜裡的警惕');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'40643.85');
+        assert.equal(await p.locator('#damageTotalValues [data-bonus-key=specificSkill]').textContent(),'143%');
+        await checkPanel(8,[1438,2273,268,211,87]);
+        await checkPanel(9,[1438,2226,268,211,87]);
+        await checkPanel(2,[1422,2226,268,211,87]);
+        await checkPanel(0,[1422,2046,261,211,87]);
+        await checkPanel(1,[1301,1849,253,196,72]);
+        await checkPanel(4,[1146,848,132,166,41]);
+        await checkPanel(7,[1046,525,114,146,21]);
+        await checkPanel(6,[975,375,106,141,21]);
         await p.locator('#nightUndo').click();
         assert.equal(await p.locator('#damageAtk').inputValue(),'1000');
         assert.equal(await p.locator('#frontSlot4').inputValue(),'');

@@ -840,3 +840,15 @@ test('鎧甲鑑定依洗詞畫面分欄加權，龍甲第三詞依賴第二詞',
     assert.equal(pool.roll(()=>n).length,count);
   }
 });
+
+test('夜行使前段以空裝為基準，機關槍採 DEX，兩張武器百分比卡合計後才取整',()=>{
+  const {nightFrontAtk,nightWeaponBonus}=require('../damage-calculator.js');
+  for(const [STR,DEX,LUK,POW,gun,result] of [
+    [134,134,136,131,false,923],[134,141,136,141,false,975],[149,149,151,131,false,946],
+    [134,134,136,161,true,1073],[164,164,166,176,true,1194],[164,171,166,196,true,1301],
+    [194,201,196,211,true,1422],[204,211,206,211,true,1438]
+  ])assert.equal(nightFrontAtk({STR,DEX,LUK,POW},gun),result);
+  for(const [base,flat,rate,result] of [[0,73,10,0],[260,141,10,40],[260,214,10,47],[260,214,20,94],[260,295,20,111]]){
+    assert.equal(nightWeaponBonus(base,flat,rate),result);
+  }
+});
