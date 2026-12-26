@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=vip-groups">
+  <link rel="stylesheet" href="damage.css?v=mask410544">
   <link rel="stylesheet" href="job-portraits.css?v=1">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
@@ -29,7 +29,7 @@
   <script defer src="damage-point-buffs.js?v=vip-groups"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=summer-card"></script>
+  <script defer src="front-gear-reference.js?v=mask410544"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -38,7 +38,7 @@
   <script defer src="collection-screenshot-import.js?v=stat-screenshot"></script>
   <script defer src="character-stat-screenshot.js?v=1"></script>
   <script defer src="damage-recommended-loadouts.js?v=jro-headgear"></script>
-  <script defer src="equipment-search.js?v=jro-headgear"></script>
+  <script defer src="equipment-search.js?v=mask410544"></script>
   <script defer src="weapon-skill-energies.js?v=round-trip"></script>
   <script defer src="skill-cooldown-reference.js?v=round-trip"></script>
   <script defer src="research-planner.js?v=tech-buffs"></script>
@@ -46,10 +46,10 @@
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
   <script defer src="gear-supplement.js?v=all-gear"></script>
   <script defer src="gear-reference.js?v=card-role"></script>
-  <script defer src="gear-set-rules.js?v=all-gear"></script>
+  <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=card-role"></script>
+  <script defer src="damage-calculator.js?v=mask410544"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -548,11 +548,11 @@
           <summary>輔助技能</summary>
           <label><input id="damageUseVipBuffs" type="checkbox" data-damage-persist> 套用 VIP 隨身 BUFF</label>
           <p class="tiny" id="damageVipSupportStatus" role="status"></p>
-          <p class="tiny">依 <a href="#damageVip">VIP 疊加</a> 勾選的卡片帶入。標有 VIP 的技能依下方等級施放，預設滿級。隨身 BUFF 不使用右上角積分，兩區分開勾選。</p>
+          <p class="tiny">依 <a href="#damageVip">VIP 疊加</a> 勾選的卡片帶入。隨身 BUFF 不使用右上角積分，兩區分開勾選。</p>
           <label><input id="damageUseNpcBuffs" type="checkbox" data-damage-persist> 套用繁星輔助 NPC</label>
-          <p class="tiny">同時套用風之步、加速術、天使之賜福、神威祈福、犧牲祈福、聖母之頌歌及天使之障壁。技能等級依 Renewal 參考值，同名效果取較高等級。</p>
-          <div class="damage-support-grid" id="damageSupportOptions"></div>
-          <p class="tiny">慈悲術、純白百合花按基礎技能 Lv.10 和施術者 Job 試算。布萊奇之詩與刺客的黃昏擇一，搖擺舞先採技能等級的攻速效果。<a href="https://github.com/rathena/rathena/tree/1c3305835acb7387463b9e1395c2b58082bc8a1b/src/map/skills" target="_blank" rel="noopener">Renewal 技能資料</a></p>
+          <p class="tiny">同時套用風之步、加速術、天使之賜福、神威祈福、犧牲祈福、聖母之頌歌及天使之障壁。</p>
+          <p class="tiny" id="damageNpcStatus" role="status"></p>
+          <p class="tiny">勾選前請填施放前的面板，避免重複計入神威祈福的 ATK／MATK +25。</p>
           <p class="tiny" id="damageSupportStatus" role="status"></p>
         </details>
         <details class="damage-plan-group" id="damageVip">
@@ -573,21 +573,27 @@
         <details class="damage-plan-group" id="damagePointBuffs">
           <summary>右上角 Buff 積分</summary>
           <strong id="damagePointSummary" aria-live="polite"></strong>
-          <p id="damagePointSelection" class="tiny"></p>
+          <p class="tiny" id="damagePointBuffStatus" role="status"></p>
           <p id="damagePointSuggestions" class="tiny"></p>
           <div class="damage-preset-controls">
             <button id="damageApplyPointSuggestions" type="button">重新試算最高傷害</button>
             <button id="damageClearPoints" type="button">清空右上 BUFF</button>
           </div>
-          <p class="tiny">上限 300 點、10 招。按目前配裝、技能、爆擊及已套用的科技比較減傷後單下傷害。手動改選會暫停自動搭配。隨身技能不占名額。</p>
           <div class="damage-preset-controls">
             <label>每次可用積分<input id="damagePointBudget" type="number" min="0" max="300" step="1" value="300" inputmode="numeric" data-damage-persist></label>
           </div>
           <label id="damageAutoPointBuffsField" hidden><input id="damageAutoPointBuffs" type="checkbox" checked data-damage-persist> 用剩餘點數自動補傷害 Buff</label>
-          <p class="tiny" id="damagePointBuffStatus" role="status"></p>
-          <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。59 招依台服圖鑑採最高等級試算，幻影步、魔法省悟採 Lv.1。手推車加速與奧丁系列沿用本站說明。四種靈魂擇一，依清單順序優先。武器值最大化需銅卡，原價 7 點。魔法省悟與手動醒悟只套用一次。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
-          <p class="tiny">技能圖示 © Gravity · <a href="https://www.divine-pride.net/" target="_blank" rel="noopener noreferrer">Divine Pride</a>。奧丁的祝福為示意圖。武器值最大化列在一般技能。</p>
+          <details id="damageAppliedSkills" open>
+            <summary>已套用技能</summary>
+            <div id="damagePointSelection"></div>
+            <p class="tiny" id="damageFillerHint" hidden>補位技能不增加目前的單下傷害，仍占名額及點數。</p>
+          </details>
           <div id="damagePointBuffOptions"></div>
+          <details><summary>試算說明</summary>
+          <p class="tiny">上限 300 點、10 招。按目前配裝、技能、爆擊及已套用的科技比較減傷後單下傷害。手動改選會暫停自動搭配。隨身技能不占名額。</p>
+          <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。59 招依台服圖鑑採最高等級試算，幻影步、魔法省悟採 Lv.1。手推車加速與奧丁系列沿用本站說明。四種靈魂擇一，依清單順序優先。武器值最大化需銅卡，原價 7 點。魔法省悟與手動醒悟只套用一次。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
+          <p class="tiny">技能圖示 © Gravity · <a href="https://www.divine-pride.net/" target="_blank" rel="noopener noreferrer">Divine Pride</a>。奧丁的祝福為示意圖。</p>
+          </details>
         </details>
         <div class="damage-result" role="status">
           <span>減傷後單下傷害</span>

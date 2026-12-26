@@ -103,18 +103,12 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-fields, .damage-slots { display: grid; gap: 7px; }
 .damage-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px),1fr)); }
 .damage-fields label, .damage-character label { display: grid; gap: 4px; }
-.damage-buff-options, .damage-support-grid { margin-bottom: 8px; }
-.damage-buff-options label, .damage-support-grid label:first-child {
+.damage-buff-options { margin-bottom: 8px; }
+.damage-buff-options label {
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 42px;
-}
-.damage-support-grid { display: grid; gap: 6px; }
-.damage-support-grid > div { display: grid; grid-template-columns: 1fr minmax(70px, 38%); gap: 8px; align-items: end; }
-#damageSupportOptions .vip-supplied::after {
-  content:'VIP'; font-size:.7rem; font-weight:700; background:#fcecc4;
-  color:#63430d; padding:2px 5px; border-radius:4px;
 }
 .damage-point-buff { border-top: 1px solid #c6d8df; padding-block: 5px; }
 .damage-point-buff > label:first-child { display: flex; align-items: center; gap: 6px; min-height: 36px; }
@@ -348,4 +342,27 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
   #damageCharmSlots { gap:3px; }
   #damageWardrobe .wardrobe-tabs button { padding:5px 8px; font-size:.9rem; }
   #damageWardrobe .wardrobe-link { font-size:.8rem; padding-inline:3px; }
+}
+
+#damagePointBuffs > summary { margin-bottom: 10px; }
+#damagePointSummary { display: block; }
+#damagePointBuffStatus, #damagePointSuggestions { margin: 4px 0; }
+#damagePointBuffs > .damage-preset-controls { margin: 12px 0; }
+#damageAppliedSkills { margin: 12px 0; border-top: 1px solid #c6d8df; padding-top: 10px; }
+#damagePointSelection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,184px),1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+#damagePointSelection button {
+  display: flex; align-items: center; gap: 6px; padding: 8px;
+  border: 1px solid #b4ceca; border-radius: 8px; background: #f4faf9;
+  color: #184a45; text-align: left; font: inherit; cursor: pointer;
+}
+#damagePointSelection button:hover { border-color: #1c6157; }
+#damagePointSelection button > span:nth-child(2) { flex: 1; line-height: 1.35; }
+#damagePointSelection span small { display: block; color: #42576b; }
+#damagePointSelection [data-extra]:not([hidden]) {
+  background: #e5ebf3; color: #374963; padding: 2px 4px; border-radius: 4px;
 }
