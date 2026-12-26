@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=buff-icons">
+  <link rel="stylesheet" href="damage.css?v=vip-support">
   <link rel="stylesheet" href="job-portraits.css?v=1">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
@@ -24,9 +24,9 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=round-trip"></script>
+  <script defer src="damage-loadout-effects.js?v=point-limit"></script>
   <script defer src="gear-effect-status.js?v=all-gear"></script>
-  <script defer src="damage-point-buffs.js?v=buff-icons"></script>
+  <script defer src="damage-point-buffs.js?v=point-limit"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
   <script defer src="front-gear-reference.js?v=round-trip"></script>
@@ -50,7 +50,7 @@
   <script defer src="gear-set-rules.js?v=all-gear"></script>
   <script defer src="damage-equipment-picker.js?v=round-trip"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=buff-icons"></script>
+  <script defer src="damage-calculator.js?v=point-limit"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -461,6 +461,7 @@
             </div>
           </fieldset>
         </div>
+        <p id="damageMaximizeStatus" class="tiny" role="status" hidden></p>
         <p id="damagePanelAttackHint" class="tiny">照遊戲填前後段，後段為零請填 0。六段會沿用填好的合計。只填前段時，面板公式會把它當作加成前的基礎值。</p>
         <div id="damageMeasuredPoints" hidden>
           <div class="damage-fields">
@@ -562,6 +563,9 @@
         </details>
         <details class="damage-plan-group" id="damageSupportSkills">
           <summary>輔助技能</summary>
+          <label><input id="damageUseVipBuffs" type="checkbox" data-damage-persist> 套用 VIP 隨身 BUFF</label>
+          <p class="tiny" id="damageVipSupportStatus" role="status"></p>
+          <p class="tiny">依 <a href="#damageVip">VIP 疊加</a> 勾選的卡片帶入。標有 VIP 的技能依下方等級施放，預設滿級。隨身 BUFF 不使用右上角積分，兩區分開勾選。</p>
           <label><input id="damageUseNpcBuffs" type="checkbox" data-damage-persist> 套用繁星輔助 NPC</label>
           <p class="tiny">同時套用風之步、加速術、天使之賜福、神威祈福、犧牲祈福、聖母之頌歌及天使之障壁。技能等級依 Renewal 參考值，同名效果取較高等級。</p>
           <div class="damage-support-grid" id="damageSupportOptions"></div>
@@ -577,18 +581,26 @@
             <p class="tiny" id="damageVipPerks"></p>
             <p class="tiny" id="damageVipExtras" hidden></p>
             <p class="tiny" id="damageVipBuffs"></p>
-            <p class="tiny">請在 <a href="#damageSupportSkills">輔助技能</a> 勾選實際施放的 Buff 與等級。</p>
+            <p class="tiny">施放後請在 <a href="#damageSupportSkills">輔助技能</a> 勾選「套用 VIP 隨身 BUFF」。</p>
           </div>
         </details>
         <details class="damage-plan-group" id="damagePointBuffs">
           <summary>右上角 Buff 積分</summary>
+          <strong id="damagePointSummary" aria-live="polite"></strong>
+          <p id="damagePointSelection" class="tiny"></p>
+          <p id="damagePointSuggestions" class="tiny"></p>
+          <div class="damage-preset-controls">
+            <button id="damageApplyPointSuggestions" type="button">依 VIP 補上推薦</button>
+            <button id="damageClearPoints" type="button">清空右上 BUFF</button>
+          </div>
+          <p class="tiny">基本 300 點，手選與自動合計最多 10 招。依「VIP 疊加」持有的卡片、傷害類型和剩餘點數推薦，保留手選，排除費用待補項目。隨身輔助技能不占名額。</p>
           <div class="damage-preset-controls">
             <label>每次可用積分<input id="damagePointBudget" type="number" min="0" step="1" value="300" inputmode="numeric" data-damage-persist></label>
             <button id="damageApplyPointPreset" type="button">套用表內 7 項</button>
           </div>
           <label id="damageAutoPointBuffsField" hidden><input id="damageAutoPointBuffs" type="checkbox" checked data-damage-persist> 用剩餘點數自動補傷害 Buff</label>
           <p class="tiny" id="damagePointBuffStatus" role="status"></p>
-          <p class="tiny">依已勾選的 VIP 核對資格。消耗待補的技能可填入已確認的積分。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
+          <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。消耗待補的技能可填入已確認的積分。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
           <p class="tiny">技能圖示 © Gravity · <a href="https://www.divine-pride.net/" target="_blank" rel="noopener noreferrer">Divine Pride</a>。奧丁的祝福為示意圖。武器值最大化列在一般技能。</p>
           <div id="damagePointBuffOptions"></div>
         </details>

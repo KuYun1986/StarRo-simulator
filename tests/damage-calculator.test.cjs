@@ -23,7 +23,7 @@ test('測傷與圖鑑各職業立姿用遊戲編號，阿莉緹亞為非騎乘 4
 });
 const affixCapture = require('../equipment-affix-screenshot.js');
 const pointBuffs = require('../damage-point-buffs.js');
-const {formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
+const {weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
 const effectStatus = require('../gear-effect-status.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
@@ -215,10 +215,10 @@ test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',
   const partial = choose(['心神凝聚','鮪魚派對','祝福讚歌']);
   const zero = pointBuffs.selection({selected:partial,vip:new Set(['diamond'])});
   assert.deepEqual(zero.levels,{focus:10});
-  assert.equal(zero.spent,0);
+  assert.equal(zero.spent,20);
   assert.equal(zero.active.length,2);
   partial.set(byName.get('鮪魚派對').id,25);
-  assert.equal(pointBuffs.selection({selected:partial,vip}).spent,25);
+  assert.equal(pointBuffs.selection({selected:partial,vip}).spent,20);
 });
 
 test('Renewal cooldown distinguishes zero, unknown and rank-dependent values',()=>{
@@ -444,6 +444,17 @@ test('exemption flags apply without a roll value and the panel penalty only scal
   check(damageEstimate({...scenario,weaponSizeMultiplier:.5}).after,full.after*.8);
 });
 
+test('武器值最大化只追加武器浮動，受體型修正且不影響魔法',()=>{
+  const weapon={ATK:260,'武器等級':5,refine:'20',grade:'SS'};
+  assert.equal(weaponRollBonus(weapon),65);
+  assert.equal(weaponRollBonus(weapon,101),25);
+  assert.equal(weaponRollBonus({ATK:260}),null);
+  const panel={...base,mode:'physical',attack:1974,weaponAttack:260,weaponSizeMultiplier:0.5};
+  check(damageEstimate({...panel,weaponRoll:65}).after,damageEstimate({...panel,attack:2006.5}).after);
+  const magic={...base,mode:'magic'};
+  assert.deepEqual(damageEstimate({...magic,weaponRoll:65}),damageEstimate(magic));
+});
+
 test('negative damage becomes one after mitigation in either panel formula', () => {
   const values = {...base.values,final:-200};
   for(const mode of ['physical','magic']){
@@ -504,6 +515,8 @@ test('the six-stage physical formula keeps weapon ATK, skill balance and final c
   const normal=hit({skill:'風暴衝擊'});
   check(hit({skill:'風暴斬擊'}),normal*1.15*1.5);
   check(hit({skill:'風暴斬擊',books:['UR服飾魔法書(爆擊傷害)']}),normal*1.3*1.5);
+  const maximized=detailedPhysicalDamage({...scenario,weaponRoll:65,weaponSizeMultiplier:.5});
+  check(maximized.stages[1],(1125+65)*.5+50);
   const penalized = detailedPhysicalDamage({...scenario,weaponSizeMultiplier:.5});
   assert.equal(penalized.stages[0],result.stages[0]);
   check(penalized.stages[1],612.5);
@@ -733,4 +746,41 @@ test('減傷後單下傷害達千萬以 K 顯示，捨去不足千的尾數',()=
   assert.equal(formatSingleHit(9999999.99),'9,999,999.99');
   assert.equal(formatSingleHit(58917),'58,917');
   assert.equal(formatSingleHit(0),'0');
+});
+
+test('VIP 隨身施放按卡種帶入，同名右上角技能獨立計點',()=>{
+  const all=['加速術','天使之賜福','聖母之頌歌','天使之障壁','神威祈福','犧牲祈福','風之步','聖母之祈福','聖典','全心奉獻','祝福讚歌'];
+  for(const [tier,n] of Object.entries({copper:2,silver:4,gold:7,diamond:11})){
+    const vip=new Set([tier]);
+    const portable=vipBenefits(vip).buffs;
+    assert.deepEqual(portable,all.slice(0,n));
+    const result=pointBuffs.selection({vip,selected:new Map([[2,null],[3,null]])});
+    assert.equal(result.spent,10);
+    assert.deepEqual(result.levels,{increaseAgi:10,blessing:10});
+  }
+  const {effects}=battleBuffs({skills:{assumptio:5,fidus:3,benedictum:4}});
+  const totals=Object.fromEntries(effects.map(e=>[e.name,e.value]));
+  assert.deepEqual(totals,{DEF:250,'被治癒量':10,SPL:6,WIS:6,STA:6,POW:8,CRT:8,CON:8});
+});
+
+test('右上角 BUFF 費用、VIP 推薦、積分和十招上限',()=>{
+  const costs={12:20,14:5,15:7,16:7,17:10,18:10,19:7,20:10,21:10,22:15,23:15,24:15,25:15,26:15,27:15,28:15,29:15,30:15,32:25};
+  for(const [id,price] of Object.entries(costs))assert.equal(pointBuffs.entries.find(e=>e.id===+id).cost,price);
+  const vip=new Set(['copper','silver','gold']);
+  const base={mode:'physical',element:'neutral',critical:true,selected:new Map(),vip};
+  const plan=pointBuffs.selection(base);
+  assert.equal(plan.recommendations.length,10);
+  assert.ok(plan.recommendations.some(e=>e.name==='狙殺瞄準'));
+  assert.ok(plan.recommendations.every(e=>e.cents!==null));
+  assert.ok(plan.recommendations.reduce((n,e)=>n+e.price,0)<=300);
+  const plain=pointBuffs.selection({...base,vip:new Set(),budget:25});
+  assert.ok(plain.recommendations.every(e=>!e.tier));
+  assert.ok(plain.recommendations.reduce((n,e)=>n+e.price,0)<=25);
+  const selected=new Map([2,3,4,5,6,7,8,9,10].map(i=>[i,null]));
+  const fill=pointBuffs.selection({...base,selected,discount:25,automatic:true});
+  assert.equal(fill.choices.length,10);
+  assert.equal(fill.recommendations.length,0);
+  assert.equal(fill.choices.filter(e=>e.automatic).length,1);
+  selected.set(11,null).set(12,null);
+  assert.equal(pointBuffs.selection({...base,selected}).choices.length,10);
 });

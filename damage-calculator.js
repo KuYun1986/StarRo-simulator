@@ -117,8 +117,16 @@
       : criticalFactors(values.crit,values.crate,values.criticalMode,base);
   }
 
+  // Renewal weapon roll (rAthena src/map/battle.cpp, SC_MAXIMIZEPOWER).
+  // Fixed stat, refinement and equipment contributions stay in their original terms.
+  function weaponRollBonus(weapon,base=weapon.ATK){
+    const level=weapon['武器等級'];
+    return Number.isFinite(base) && base>0 && Number.isInteger(level) && level>=1 && level<=5
+      ? Math.floor(base*level/20) : null;
+  }
+
   function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1,
-    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,panelParts}){
+    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,weaponRoll=0,panelParts}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
       return null;
@@ -130,7 +138,7 @@
       ? factor(values.matkPercent) * targetFactor * factor(values.elementMagic) * factor(values.smatk)
       : (targetFactor * factor(values.elementAttack) + values.atkPercent / 100) *
         factor(values.range) * factor(values.patk);
-    const adjustedAttack = mode==='physical' ? attack-weaponAttack*(1-weaponSizeMultiplier) : attack;
+    const adjustedAttack = mode==='physical' ? attack-weaponAttack*(1-weaponSizeMultiplier)+weaponRoll*weaponSizeMultiplier : attack;
     const before = adjustedAttack * attackFactor * sharedFactor * (skillPercent / 100) * extraMultiplier *
       (mode==='magic' ? mdefMultiplier : defMultiplier);
     if(!Number.isFinite(before))return null;
@@ -163,13 +171,13 @@
     ...finalGroups.map(([key,label]) => [key,label+'（%）',0])
   ];
 
-  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,meleeBonus=0,hitMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1}){
+  function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,meleeBonus=0,weaponRoll=0,hitMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1}){
     const {BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,allSkill,areaDamage} = inputs;
     if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,
       allSkill,areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
     const front = (1+BLV/4+STR+DEX/5+LUK/3+POW*5)*2;
-    const weapon = weaponAtk*(1+STR/200*5*0.05)*weaponSizeMultiplier+refineAtk;
+    const weapon = (weaponAtk*(1+STR/200*5*0.05)+weaponRoll)*weaponSizeMultiplier+refineAtk;
     const back = (weapon+cardAtk)*(factor(values.element)*factor(values.race)*factor(values.rank)*
       factor(values.size)*factor(values.elementAttack)*factor(poison)+values.atkPercent/100);
     const {crit,crate} = damageCriticalFactors(values);
@@ -254,7 +262,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -1947,6 +1955,7 @@
     ['clementia','慈悲術',70],['canto','純白百合花',70],['blessing','天使之賜福',10],['increaseAgi','加速術',10],
     ['sacrament','聖典',5],['suffragium','犧牲祈福',3],['focus','心神凝聚',10],
     ['bragi','布萊奇之詩',10],['sunset','刺客的黃昏',10],['swing','搖擺舞',5],
+    ['assumptio','聖母之祈福',5],['fidus','全心奉獻',5],['benedictum','祝福讚歌',5],
     ['windWalk','風之步',10],['impositio','神威祈福',5],['magnificat','聖母之頌歌',5],['angelus','天使之障壁',10]
   ].map(([key,name,max])=>{
     const row = document.createElement('div');
@@ -1960,7 +1969,7 @@
     labeledControl(row,max===70 ? '主教 Job' : '技能 Lv.',level);
     level.setAttribute('aria-label',name+(max===70 ? ' 主教 Job' : ' 等級'));
     $('damageSupportOptions').append(row);
-    return {key,toggle,level};
+    return {key,name,toggle,level};
   });
   const vipControls = StarroDamageLoadout.vipTiers.map(({key,name})=>{
     const toggle = persistable(document.createElement('input'),'damageVip-'+key);
@@ -2030,6 +2039,18 @@
       details.append(row);
       return {entry,toggle,custom,status};
     });
+  });
+  let suggestedIds=new Set();
+  $('damageApplyPointSuggestions').addEventListener('click',()=>{
+    for(const {toggle,entry} of pointBuffControls)if(suggestedIds.has(entry.id))toggle.checked=true;
+    saveLoadout();
+    renderDamage();
+  });
+  $('damageClearPoints').addEventListener('click',()=>{
+    for(const {toggle} of pointBuffControls)toggle.checked=false;
+    $('damageAutoPointBuffs').checked=false;
+    saveLoadout();
+    renderDamage();
   });
   $('damageApplyPointPreset').addEventListener('click',()=>{
     for(const {entry,toggle} of pointBuffControls)toggle.checked = presetPointBuffs.has(entry.name);
@@ -2560,6 +2581,7 @@
     const selectedVip = new Set(vipControls.filter(({toggle})=>toggle.checked).map(({key})=>key));
     const vip = StarroDamageLoadout.vipBenefits(selectedVip);
     const enteredBudget = value($('damagePointBudget'),pointBuffs.defaultBudget);
+    const portable = $('damageUseVipBuffs').checked ? vip.buffs : [];
     const points = pointBuffs.selection({
       budget:Number.isFinite(enteredBudget)?enteredBudget:pointBuffs.defaultBudget,vip:selectedVip,
       discount:applyResearch.checked ? research.buffDiscount : 0,automatic:$('damageAutoPointBuffs').checked,
@@ -2568,8 +2590,8 @@
         .map(({entry,custom})=>[entry.id,custom?value(custom,null):null]))
     });
     const npc = $('damageUseNpcBuffs').checked ? StarroDamageLoadout.npcBuffLevels : {};
-    const skills = Object.fromEntries(supportControls.map(({key,toggle,level})=>[
-      key,Math.max(toggle.checked ? value(level)||0 : 0,points.levels[key]||0,npc[key]||0)
+    const skills = Object.fromEntries(supportControls.map(({key,name,toggle,level})=>[
+      key,Math.max(toggle.checked || portable.includes(name) ? value(level)||0 : 0,points.levels[key]||0,npc[key]||0)
     ]));
     const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
     const stats = {
@@ -3602,6 +3624,13 @@
   function renderBattleBuffs(buffs,aspd){
     const {stats,desired,speedPotion,panel,vip,points} = buffs;
     renderVipBenefits(vip);
+    const usingVip=$('damageUseVipBuffs').checked;
+    const vipStatus=$('damageVipSupportStatus');
+    vipStatus.textContent=!vip.buffs.length ? '請先在「VIP 疊加」選擇持有的卡片。' :
+      (usingVip?'已套用':'可施放')+' '+vip.buffs.length+' 招 · '+vip.buffs.join('、');
+    for(const {name,toggle} of supportControls){
+      toggle.parentElement.classList.toggle('vip-supplied',usingVip && vip.buffs.includes(name));
+    }
     renderPointBuffs(points);
     renderResearch();
     $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
@@ -3635,24 +3664,39 @@
     }));
   }
 
-  function renderPointBuffs({budget,spent,overBudget,remaining,choices,discount}){
+  function renderPointBuffs({budget,spent,overBudget,remaining,choices,discount,recommendations,mode}){
+    const manual=choices.filter(choice=>!choice.automatic);
+    const full=manual.length>=pointBuffs.maxChoices;
+    const manualIds=new Set(manual.map(choice=>choice.id));
+    for(const {entry,toggle} of pointBuffControls){
+      if(toggle.checked && !manualIds.has(entry.id))toggle.checked=false;
+      toggle.disabled=full && !toggle.checked;
+    }
+    suggestedIds=new Set(recommendations.map(choice=>choice.id));
+    $('damageApplyPointSuggestions').disabled=!recommendations.length;
+    const roles={physical:'物理',magic:'魔法'};
+    const selectedVip=vipControls.filter(({toggle})=>toggle.checked).map(({key})=>pointBuffs.tierNames[key]||'VIP鑽卡');
+    $('damagePointSummary').textContent='已選 '+choices.length+'／'+pointBuffs.maxChoices+' 招 · '+(selectedVip.join('、')||'無 VIP')+' · '+(roles[mode]||'通用');
+    $('damagePointSelection').textContent=choices.map(choice=>choice.name+(choice.automatic?'（自動）':'')).join('、');
+    $('damagePointSuggestions').textContent=recommendations.length ?
+      '建議補入 '+recommendations.map(choice=>choice.name+' '+choice.price+' 點').join('、') :
+      full?'已手選 10 招，取消一招後可改選。':overBudget?'請先調降已選技能的點數。':'目前沒有可再補入的推薦技能。';
     let missing = 0;
     let locked = 0;
     const byId = new Map(choices.map(choice=>[choice.id,choice]));
     for(const {entry,custom,status} of pointBuffControls){
       const choice = byId.get(entry.id);
       status.hidden = !choice;
-      if(custom)custom.parentElement.hidden = !choice?.eligible || choice.diamondService;
+      if(custom)custom.parentElement.hidden = !choice?.eligible;
       if(!choice)continue;
       if(!choice.eligible){
         locked++;
         status.textContent = '未達使用條件';
       }else if(!Number.isFinite(choice.price)){
         missing++;
-        status.textContent = '消耗待補，尚未納入試算';
+        status.textContent = entry.id===61 ? '消耗待補，勾選即按遊戲中已啟用處理。' : '消耗待補，尚未納入試算';
       }else{
-        status.textContent = choice.diamondService ? '使用 VIP 鑽卡隨身服務' :
-          (choice.automatic ? '科技自動補入 · ' : '')+'已知消耗 '+choice.price+' 點';
+        status.textContent = (choice.automatic ? '科技自動補入 · ' : '')+'已知消耗 '+choice.price+' 點';
       }
     }
     $('damageAutoPointBuffsField').hidden = !discount;
@@ -3937,6 +3981,11 @@
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const manualWeaponMatk = splitFormula && ($('detail-weaponMatk').value || advanced.refineMatk)
       ? {baseMatk:value($('detail-weaponMatk'),null),refineMatk:advanced.refineMatk} : undefined;
+    const maximizing = mode==='physical' && !gear.buffs.points.overBudget &&
+      gear.buffs.points.choices.some(choice=>choice.id===61 && choice.eligible);
+    const maxRoll = maximizing ? weaponRollBonus(gear.weapon,
+      splitFormula ? value($('detail-weaponAtk'),weaponAtk) : weaponAtk) : null;
+    const weaponRoll = maxRoll ?? 0;
     const awakened = magic && $('damageMagicAwakening').checked;
     const manualUpperBonus = value($('damageMagicAwakeningMatk'),null);
     const {calibratedUpperBonus} = gear;
@@ -3984,14 +4033,14 @@
     const detailArgs = {
       inputs:detailInputs,groups:finalGroupValues,
       values,skill,reduction,critical,ranged:range!=='近距離',meleeBonus:gearValue('range'),hitMultiplier:matchup.multiplier,
-      mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,weaponMatkUpperBonus:maxMatkBonus ?? 0
+      mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,weaponRoll,weaponMatkUpperBonus:maxMatkBonus ?? 0
     };
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
     const result = splitFormula ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
       : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
         mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
-        weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
+        weaponRoll,weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
         panelParts:detailed ? [attackPanel.front,attackPanel.rear] : undefined});
     const dex = (allocated?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+stats.DEX;
     const int = (allocated?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+stats.INT;
@@ -4001,7 +4050,7 @@
     const aspd = readBattleAspd(gear.buffs,front);
     const timing = castTiming(gear.panel);
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
-    return {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    return {result,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -4167,9 +4216,14 @@
     const attackName = magic ? 'MATK' : 'ATK';
     effectiveAttack.hidden = splitFormula || !mode || measuredPanel || (!Number.isFinite(attack) && !attackBonus);
     if(!effectiveAttack.hidden){
-      effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack)
+      effectiveAttack.textContent = Number.isFinite(attack) ? '實際 '+attackName+' '+displayNumber.format(attack+(calculated.maxRoll??0))
         : '目前固定加成 '+attackName+' '+displayEffect.format(attackBonus);
     }
+    const maxStatus=$('damageMaximizeStatus');
+    maxStatus.hidden=!calculated.maximizing;
+    maxStatus.textContent=!calculated.maximizing ? '' : calculated.maxRoll===null
+      ? '武器值最大化未套用，請選擇有基礎 ATK 和武器等級的武器。'
+      : '武器值最大化已套用 · 武器浮動上限 ATK +'+displayNumber.format(calculated.maxRoll)+'（體型修正前）';
     $('damageMagicAwakeningSettings').hidden = !awakened;
     const upperBonusSource = manualUpperBonus!==null ? '手填' : calibratedUpperBonus!==null ? '繁星實測校正'
       : Number(gear.weapon.refine)>20 ? '+21 起先按 +20 估算' : '武器資料與評級估算';
@@ -4212,7 +4266,8 @@
           magic?detailInputs.equipmentMatk:detailInputs.cardAtk);
         if(magic)appendTotal(totals,'traitMatk','素質 MATK（含配點）',detailInputs.traitMatk);
       }
-      else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack);
+      else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack+(calculated.maxRoll??0));
+      if(calculated.maxRoll!=null)appendTotal(totals,'weaponRoll','武器值最大化追加 ATK',calculated.maxRoll);
       if(awakened && Number.isFinite(maxMatkBonus))appendTotal(totals,'weaponMatkUpper','魔法醒悟追加 MATK',maxMatkBonus);
       if(magicAmplificationBonus)appendTotal(totals,'magicAmplification','魔力增幅',magicAmplificationBonus,'%');
       for(const [key,label] of fields){
