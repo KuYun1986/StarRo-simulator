@@ -29,7 +29,7 @@
   <script defer src="damage-point-buffs.js?v=vip-groups"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=round-trip"></script>
+  <script defer src="front-gear-reference.js?v=summer-card"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -45,11 +45,11 @@
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
   <script defer src="gear-supplement.js?v=all-gear"></script>
-  <script defer src="gear-reference.js?v=all-gear"></script>
+  <script defer src="gear-reference.js?v=card-role"></script>
   <script defer src="gear-set-rules.js?v=all-gear"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=vip-groups"></script>
+  <script defer src="damage-calculator.js?v=card-role"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -656,13 +656,19 @@
 
     <section class="card damage-section" id="damageTotalBonus" aria-labelledby="damageTotalTitle">
       <h2 id="damageTotalTitle">總加成</h2>
-      <p id="damageTrainingTargetInfo" class="tiny">測試用魔物 Lv.100・中型・無形種族・一般魔物・屬性 Lv.4</p>
+      <p id="damageTrainingTargetInfo" class="tiny">測試用魔物 Lv.100・中型・無形種族・<span id="damageTargetRankLabel">一般魔物</span>・屬性 Lv.4</p>
       <div class="damage-fields">
         <label hidden>目標硬 DEF
           <input id="damageTargetDEF" type="number" min="0" step="1" inputmode="numeric" value="50" placeholder="50" data-damage-persist>
         </label>
         <label hidden>目標硬 MDEF
           <input id="damageTargetMDEF" type="number" min="0" step="1" inputmode="numeric" value="50" placeholder="50" data-damage-persist>
+        </label>
+        <label>測試用魔物階級
+          <select id="damageTrainingRank" data-damage-persist>
+            <option value="normal">一般魔物</option>
+            <option value="boss">首領魔物</option>
+          </select>
         </label>
         <label>測試用魔物屬性
           <select id="damageTrainingElement" aria-label="測試用魔物屬性" aria-describedby="damageTrainingTargetInfo" data-damage-persist></select>

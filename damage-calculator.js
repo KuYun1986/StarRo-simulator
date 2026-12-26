@@ -561,7 +561,8 @@
   function frontOptions(select,placeholder,ids,reference,selected='',usage={}){
     select.replaceChildren(new Option(placeholder,''),...ids.map(id=>{
       const role = usage[id]?.label;
-      const label = reference[id][0]+(pendingCard(id) ? '（效果待確認）' : '（'+id+'）')+(role?'｜'+role:'');
+      const suffix=reference===frontReference.cards && !pendingCard(id)?StarroGearReference.cardRole(reference[id]):'';
+      const label = reference[id][0]+suffix+(pendingCard(id) ? '（效果待確認）' : '（'+id+'）')+(role?'｜'+role:'');
       return new Option(label,id);
     }));
     select.value = ids.includes(selected) ? selected : '';
@@ -780,7 +781,7 @@
       if(pendingCard(resolved))cardInfo.append(label+' ・ '+note);
       else{
         const id = known ? resolved : guide.id;
-        cardInfo.append(label+'（'+id+'） ・ '+note);
+        cardInfo.append(label+StarroGearReference.cardRole(known)+'（'+id+'） ・ '+note);
         if(!documentedCards.has(id))cardInfo.append(' ・ ',equipmentCatalogLink(label,'查看卡片圖鑑'));
       }
     }
@@ -806,13 +807,13 @@
         const previous = savedCardId(saved?.[card.id] ?? card.value);
         frontOptions(card,ids.length ? '未插卡' : '未插卡・無已確認搭配',ids,frontReference.cards,previous);
         if(previous && !ids.includes(previous) && cardFits(row,previous)){
-          card.add(new Option(frontReference.cards[previous][0]+'（原有卡片）',previous));
+          card.add(new Option(frontReference.cards[previous][0]+StarroGearReference.cardRole(frontReference.cards[previous])+'（原有卡片）',previous));
           card.value = previous;
         }else if(guideCards.has(previous)){
           const guide = guideCards.get(previous);
           const resolved = resolveFrontCard(row,previous);
           const known = frontReference.cards[resolved];
-          const label = known ? known[0]+'（'+resolved+'・古雲）' : guide.name+'（'+guide.id+'・待確認）';
+          const label = known ? known[0]+StarroGearReference.cardRole(known)+'（'+resolved+'・古雲）' : guide.name+'（'+guide.id+'・待確認）';
           card.add(new Option(label,previous));
           card.value = previous;
         }
@@ -3974,7 +3975,7 @@
   }
 
   function damageTarget(){
-    return {element:$('damageTrainingElement').value,elementLevel:4,race:'formless',size:'medium',rank:'normal'};
+    return {element:$('damageTrainingElement').value,elementLevel:4,race:'formless',size:'medium',rank:$('damageTrainingRank').value};
   }
 
   function readPanelAttack(inputId){
@@ -4198,6 +4199,7 @@
   }
 
   function renderDamage(){
+    $('damageTargetRankLabel').textContent=$('damageTrainingRank').selectedOptions[0].textContent;
     syncPresetButtons();
     const id = skillId(selectedSkill.skill);
     $('damageNoonField').hidden = id!==5466;
@@ -4619,7 +4621,7 @@
       refreshCollection();
       return;
     }
-    if(['damageAttackRange','damageTrainingElement'].includes(event.target.id))previewRecommendation();
+    if(['damageAttackRange','damageTrainingElement','damageTrainingRank'].includes(event.target.id))previewRecommendation();
     if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist') ||

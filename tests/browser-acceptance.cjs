@@ -3896,6 +3896,18 @@ const server=http.createServer((req,res)=>{
         await p.locator('.damage-front-specs').evaluate(details=>details.open=true);
         await p.locator('#damageRefine4').selectOption('20');
         await p.locator('#damageGrade4').selectOption('SS');
+        const monsterRank=p.locator('#damageTrainingRank');
+        await p.locator('#frontCard4').selectOption('300662');
+        assert.match(await p.locator('#frontCard4 option:checked').textContent(),/夏迪思卡片（法）/);
+        assert.equal(await bonusValue('rank').textContent(),'0%');
+        await monsterRank.selectOption('boss');
+        assert.equal(await bonusValue('rank').textContent(),'12%');
+        await p.locator('#frontCard4Second').selectOption('300660');
+        assert.equal(await bonusValue('rank').textContent(),'16%');
+        assert.equal(await bonusValue('smatk').textContent(),'10');
+        await monsterRank.selectOption('normal');
+        assert.equal(await bonusValue('rank').textContent(),'16%');
+        await p.locator('#frontCard4Second').selectOption('');
         await p.locator('#frontCard4').selectOption('300520');
         const effectRows=p.locator('#damageEffectRows');
         const priestCard=effectRows.locator('[data-effect-id="300520"]');

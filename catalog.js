@@ -447,7 +447,8 @@ function renderItemCard(it,i){
 }
 function renderEquipmentCard(item,i){
   const info=equipmentInfo(item);
-  const name='<div class="catalog-card__name">'+esc(item.name)+'</div>';
+  const role=equipmentAtlas && item.atlasCard ? StarroGearReference.cardRole(item.atlasCard.card) : '';
+  const name='<div class="catalog-card__name">'+esc(item.name+role)+'</div>';
   return '<article class="catalog-card catalog-card--equipment"><div class="catalog-card__top">'+
     imageHtml(equipmentImage(item,info),'🛡️','lazy',equipmentAtlas?StarroAtlas.image(info.itemId):'')+
     (equipmentAtlas?'<div class="effect-item-name">'+name+atlas.effectBadges(info.itemId)+'</div>':name)+'</div>'+
