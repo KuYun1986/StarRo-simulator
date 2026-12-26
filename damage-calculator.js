@@ -1980,20 +1980,14 @@
     return {key,toggle};
   });
   const pointBuffs = STARRO_POINT_BUFFS;
-  const presetPointBuffs = new Set(pointBuffs.preset);
-  const pointBuffGroups = [
-    ['表內推薦',entry=>presetPointBuffs.has(entry.name)],
-    ...Object.entries({'':'一般技能',...pointBuffs.tierNames}).map(([tier,name])=>[name,entry=>
-      entry.tier===tier && !presetPointBuffs.has(entry.name)])
-  ];
-  const pointBuffControls = pointBuffGroups.flatMap(([group,matches],index)=>{
+  const pointBuffGroups = Object.entries({'':'一般技能',...pointBuffs.tierNames});
+  const pointBuffControls = pointBuffGroups.flatMap(([tier,group])=>{
     const details = document.createElement('details');
-    details.open = index===0;
     const summary = document.createElement('summary');
     summary.textContent = group;
     details.append(summary);
     $('damagePointBuffOptions').append(details);
-    return pointBuffs.entries.filter(matches).map(entry=>{
+    return pointBuffs.entries.filter(entry=>entry.tier===tier).map(entry=>{
       const row = document.createElement('div');
       row.className = 'damage-point-buff';
       const toggle = persistable(document.createElement('input'),'damagePointBuff-'+entry.id);
@@ -2023,7 +2017,7 @@
       const description = document.createElement('p');
       description.className = 'tiny';
       const cost = entry.cost===null ? '消耗待補' : entry.cost+' 點';
-      description.textContent = [pointBuffs.tierNames[entry.tier],cost,entry.description||'效果待確認']
+      description.textContent = [cost,entry.level && !entry.name.includes('Lv.') ? 'Lv.'+entry.level : '',entry.description,entry.infoOnly?'僅供參考，未納入傷害試算':'']
         .filter(Boolean).join(' · ');
       const status = document.createElement('p');
       status.className = 'tiny';
@@ -2108,12 +2102,6 @@
     manualPoints();
     for(const {toggle} of pointBuffControls)toggle.checked=false;
     $('damageAutoPointBuffs').checked=false;
-    saveLoadout();
-    renderDamage();
-  });
-  $('damageApplyPointPreset').addEventListener('click',()=>{
-    manualPoints();
-    for(const {entry,toggle} of pointBuffControls)toggle.checked = presetPointBuffs.has(entry.name);
     saveLoadout();
     renderDamage();
   });
@@ -2672,7 +2660,7 @@
       for(const [name,amount] of evaluated[key])gear[key].set(name,(gear[key].get(name)||0)+amount);
     }
     gear.results.push(...evaluated.results);
-    const researchAspd = researchEffects.reduce((sum,effect)=>effect.name==='ASPD'&&effect.unit!=='%'?sum+effect.value:sum,0);
+    const researchAspd = [...researchEffects,...points.effects].reduce((sum,effect)=>effect.name==='ASPD'&&effect.unit!=='%'?sum+effect.value:sum,0);
     return {...buffs,stats,desired,speedPotion,panel:evaluated.panel,vip,points,researchAspd};
   }
 
@@ -3750,7 +3738,7 @@
       if(!choice)continue;
       if(!choice.eligible){
         locked++;
-        status.textContent = '未達使用條件';
+        status.textContent = choice.conflict ? '靈魂效果互斥，已優先套用'+choice.conflict : '未達使用條件';
       }else if(!Number.isFinite(choice.price)){
         missing++;
         status.textContent = entry.id===61 ? '消耗待補，勾選即按遊戲中已啟用處理。' : '消耗待補，尚未納入試算';
@@ -4108,13 +4096,14 @@
     if(preview){
       if(!result)return null;
       const field=magic?'equipmentMatk':'cardAtk';
-      const inputs={...values,flat:splitFormula?detailInputs[field]:attack,roll:weaponRoll};
+      const inputs={...values,flat:splitFormula?detailInputs[field]:attack,roll:weaponRoll,defense:magic?mdef.multiplier:def.multiplier};
       const key=JSON.stringify(args);
       args.values=inputs;
       return {key,inputs,score(){
         if(splitFormula)detailInputs[field]=inputs.flat;
         else panelArgs.attack=inputs.flat;
         args.weaponRoll=inputs.roll;
+        args[magic?'mdefMultiplier':'defMultiplier']=inputs.defense;
         return compute(args)?.after;
       }};
     }
@@ -4812,15 +4801,6 @@
   }
   initEquipmentSearch();
   initStatScreenshot();
-  window.StarroAffixCapture.bind(affixFields,changes=>{
-    for(const {field,key,amount} of changes){
-      field.select.value = field.fixed ? field.options.keys().next().value : key;
-      updateAffixAmount(field,amount);
-    }
-    applyGear.checked = true;
-    renderDamage();
-    saveLoadout();
-  });
   equipmentPicker=StarroEquipmentPicker.bind({
     frontName(index){
       const row=frontProfiles[index];

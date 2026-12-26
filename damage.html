@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=vip-support">
+  <link rel="stylesheet" href="damage.css?v=vip-groups">
   <link rel="stylesheet" href="job-portraits.css?v=1">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
@@ -24,9 +24,9 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=point-best"></script>
+  <script defer src="damage-loadout-effects.js?v=vip-groups"></script>
   <script defer src="gear-effect-status.js?v=all-gear"></script>
-  <script defer src="damage-point-buffs.js?v=point-best"></script>
+  <script defer src="damage-point-buffs.js?v=vip-groups"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
   <script defer src="front-gear-reference.js?v=round-trip"></script>
@@ -37,7 +37,6 @@
   <script defer src="character-stat-points.js?v=trait120"></script>
   <script defer src="collection-screenshot-import.js?v=stat-screenshot"></script>
   <script defer src="character-stat-screenshot.js?v=1"></script>
-  <script defer src="equipment-affix-screenshot.js?v=round-trip"></script>
   <script defer src="damage-recommended-loadouts.js?v=jro-headgear"></script>
   <script defer src="equipment-search.js?v=jro-headgear"></script>
   <script defer src="weapon-skill-energies.js?v=round-trip"></script>
@@ -48,9 +47,9 @@
   <script defer src="gear-supplement.js?v=all-gear"></script>
   <script defer src="gear-reference.js?v=all-gear"></script>
   <script defer src="gear-set-rules.js?v=all-gear"></script>
-  <script defer src="damage-equipment-picker.js?v=slot-side"></script>
+  <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=point-best"></script>
+  <script defer src="damage-calculator.js?v=vip-groups"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -275,19 +274,6 @@
       </div>
     </details>
 
-    <template id="damageAffixTemplate">
-      <summary>截圖辨識詞條</summary>
-      <label>套用部位<select class="affix-target"><option value="">請選擇部位</option></select></label>
-      <p class="tiny">請截取單件裝備的完整詞條框。可選圖或在這裡貼上截圖（Ctrl＋V）。首次需下載辨識工具，圖片只在本機處理。</p>
-      <label>選擇截圖<input type="file" accept="image/*"></label>
-      <img alt="本次辨識的裝備詞條" hidden>
-      <label>核對文字，每行一詞
-        <textarea rows="5" maxlength="1000" spellcheck="false" placeholder="可直接貼上文字。漏讀的詞請留空行，未開放的位置請填「尚未解鎖」。"></textarea>
-      </label>
-      <ol class="affix-preview"></ol>
-      <p class="tiny" role="status"></p>
-      <button class="btn" type="button" disabled>套用已辨識詞條</button>
-    </template>
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-label="裝備欄" id="damageWardrobe">
         <div class="wardrobe-header">
@@ -322,7 +308,6 @@
           <div class="wardrobe-header">
             <h3 id="damageEditingTitle"></h3>
             <button type="button" class="wardrobe-link" id="damageFindSlot" hidden>從圖鑑選裝備</button>
-            <button type="button" class="wardrobe-link" id="damageReadSlot" hidden>截圖選詞</button>
             <button type="button" class="wardrobe-link" id="damageFinishEditing">完成</button>
           </div>
           <div class="damage-slots" id="damageFrontSlots"></div>
@@ -334,8 +319,6 @@
             <div id="damageFrontSpecs"></div>
           </details>
         </div>
-        <details class="damage-plan-group affix-capture" id="frontAffixCapture"></details>
-        <details class="damage-plan-group affix-capture" id="backAffixCapture"></details>
         <details class="damage-plan-group" id="damageHeadgearPresets">
           <summary>頭中下裝備預設</summary>
           <label>頭中下套裝
@@ -596,14 +579,13 @@
             <button id="damageApplyPointSuggestions" type="button">重新試算最高傷害</button>
             <button id="damageClearPoints" type="button">清空右上 BUFF</button>
           </div>
-          <p class="tiny">上限 300 點、10 招。按目前配裝、技能、爆擊及已套用的科技比較減傷後單下傷害。只計已知或已填費用，手動改選會暫停自動搭配。隨身技能不占名額。</p>
+          <p class="tiny">上限 300 點、10 招。按目前配裝、技能、爆擊及已套用的科技比較減傷後單下傷害。手動改選會暫停自動搭配。隨身技能不占名額。</p>
           <div class="damage-preset-controls">
             <label>每次可用積分<input id="damagePointBudget" type="number" min="0" max="300" step="1" value="300" inputmode="numeric" data-damage-persist></label>
-            <button id="damageApplyPointPreset" type="button">套用表內 7 項</button>
           </div>
           <label id="damageAutoPointBuffsField" hidden><input id="damageAutoPointBuffs" type="checkbox" checked data-damage-persist> 用剩餘點數自動補傷害 Buff</label>
           <p class="tiny" id="damagePointBuffStatus" role="status"></p>
-          <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。59 招已填原價。武器值最大化需銅卡，原價 7 點。魔法省悟與手動醒悟只套用一次。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
+          <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。59 招依台服圖鑑採最高等級試算，幻影步、魔法省悟採 Lv.1。手推車加速與奧丁系列沿用本站說明。四種靈魂擇一，依清單順序優先。武器值最大化需銅卡，原價 7 點。魔法省悟與手動醒悟只套用一次。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
           <p class="tiny">技能圖示 © Gravity · <a href="https://www.divine-pride.net/" target="_blank" rel="noopener noreferrer">Divine Pride</a>。奧丁的祝福為示意圖。武器值最大化列在一般技能。</p>
           <div id="damagePointBuffOptions"></div>
         </details>

@@ -1520,12 +1520,10 @@ const server=http.createServer((req,res)=>{
           assert.equal(await p.locator('#damageCharmSlots button:visible').count(),4);
           await slot('影子鎧甲');
           assert.ok(await p.locator('#backSlot4').isVisible());
-          assert.equal(await p.locator('#backAffixCapture select').inputValue(),'影子鎧甲');
           await p.locator('#damageFrontTitle').click();
           await p.locator('#damageCharmSlots button:visible').nth(3).click();
           assert.ok(await p.locator('#frontTalisman').isVisible());
           await slot('武器');
-          assert.equal(await p.locator('#frontAffixCapture select').inputValue(),'武器');
           const set=async(id,value)=>{
             const el=p.locator('#'+id);
             await el.evaluate(element=>{
@@ -1589,43 +1587,13 @@ const server=http.createServer((req,res)=>{
           assert.match(await p.locator('#damageSpDrain').textContent(),/10%.*5%.*回復/);
           await set('frontSlot4Affix4','全技能最終傷害');
           await set('frontSlot4Affix4Value','9');
-          const front=p.locator('#frontAffixCapture');
-          await p.locator('#damageReadSlot').click();
-          assert.equal(await front.locator('select').inputValue(),'武器');
-          const image=await p.evaluate(()=>{
-            const lines=['ATK + 141','ATK + 18%','對全種族魔物的物理攻擊+14%','- 尚未解鎖 -','全技能最終傷害+18%(乘算)'];
-            window.Tesseract={PSM:{SPARSE_TEXT:'11'},async createWorker(){
-              return {async setParameters(){},async terminate(){},async recognize(){return {data:{text:lines.shift()}}}};
-            }};
-            const c=document.createElement('canvas');
-            c.width=347;c.height=563;
-            const ctx=c.getContext('2d');
-            ctx.fillStyle='white';ctx.fillRect(0,0,347,563);
-            ctx.fillStyle='#ccc';
-            for(let i=0;i<5;i++){
-              ctx.fillRect(2,344+i*37,343,2);ctx.fillRect(2,377+i*37,343,2);
-            }
-            return c.toDataURL().split(',')[1];
-          });
-          await front.locator('input').setInputFiles({name:'weapon.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
-          await front.getByRole('status').filter({hasText:'5 格'}).waitFor();
-          assert.equal(await p.locator('#frontSlot4Affix4Value').inputValue(),'9');
-          await front.locator('button').click();
-          for(const [i,amount] of ['141','18','14','','18'].entries()){
-            assert.equal(await p.locator('#frontSlot4Affix'+(i+1)+'Value').inputValue(),amount);
-          }
-          assert.equal(await p.locator('#frontSlot4Affix2').inputValue(),'67310:ATK');
-          assert.equal(await p.locator('#frontCard4Second').inputValue(),'4134');
-          const back=p.locator('#backAffixCapture');
+          assert.equal(await p.locator('#damageReadSlot,#frontAffixCapture,#backAffixCapture').count(),0);
+          await set('frontSlot4Affix4','');
+          await set('frontSlot4Affix5Value','18');
           await p.locator('#damageBackTitle').click();
-          await back.locator('summary').click();
-          await back.locator('select').selectOption('影子鎧甲');
-          await back.locator('textarea').fill('STR +6\nP.ATK +88\n全技能最終傷害+12%');
-          assert.match(await back.locator('ol').textContent(),/1～10，保留原詞/);
-          await back.locator('button').click();
-          assert.equal(await p.locator('#backSlot4Affix1Value').inputValue(),'6');
-          assert.equal(await p.locator('#backSlot4Affix2').inputValue(),'');
-          assert.equal(await p.locator('#backSlot4Affix3Value').inputValue(),'12');
+          await slot('影子鎧甲');
+          await set('backSlot4Affix3','全技能終傷');
+          await set('backSlot4Affix3Value','12');
         }
         await reloadAndRestore(p);
         assert.equal(await skill.inputValue(),'圓桌舞蹈');
@@ -3623,7 +3591,13 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damagePointBuff-61').isChecked(),false);
         assert.match(await pointsStatus.textContent(),/0／300 點 · 剩餘 300 點/);
         const damageWithoutPoints=await amount('#damageAfter');
-        await p.locator('#damageApplyPointPreset').click();
+        assert.deepEqual(await p.locator('#damagePointBuffOptions > details > summary').allTextContents(),
+          ['一般技能','VIP銅卡','VIP銀卡','VIP金卡']);
+        for(const [tier,ids] of [['VIP銅卡',[26,28]],['VIP銀卡',[40]],['VIP金卡',[54,56,58,60]]]){
+          const group=p.locator('#damagePointBuffOptions details').filter({has:p.getByText(tier,{exact:true})});
+          await group.locator('summary').click();
+          for(const id of ids)await group.locator('#damagePointBuff-'+id).check();
+        }
         assert.match(await pointsStatus.textContent(),/225／300 點 · 剩餘 75 點/);
         assert.ok(await amount('#damageAfter')>damageWithoutPoints);
         await budget.fill('224');

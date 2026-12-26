@@ -101,15 +101,14 @@ const StarroEquipmentPicker=(()=>{
       bulk.textContent=all?'返回單格':'全部編輯';
       single.hidden=!all && !current;
       $('damageFindSlot').hidden=current?.index===undefined || (side===1 && current.index<4);
-      $('damageReadSlot').hidden=!current?.card.querySelector('.affix-shortcut');
       $('damageSlotHint').hidden=!single.hidden;
       $('damageEditingTitle').textContent=all?'全部裝備':current ? current.name+(current.index===undefined?'護身符':''):'';
       const specPanel=$('damageFrontSpecs').parentElement;
       specs.forEach((el,i)=>el.classList.toggle('wardrobe-hide',!all && (current?.tab!==0 || current.index!==i)));
       specPanel.hidden=!all && (current?.tab!==0 || !specs[current.index] || specs[current.index].hidden);
       if(!all)specPanel.open=!specPanel.hidden;
-      for(const id of ['frontAffixCapture','damageHeadgearPresets'])$(id).hidden=!all && side===1;
-      for(const id of ['backAffixCapture','damageShadowPresets','damageCostumeHint'])$(id).hidden=!all && side===0;
+      for(const id of ['damageHeadgearPresets'])$(id).hidden=!all && side===1;
+      for(const id of ['damageShadowPresets','damageCostumeHint'])$(id).hidden=!all && side===0;
       update();
     }
 
@@ -120,10 +119,6 @@ const StarroEquipmentPicker=(()=>{
       all=false;
       draw();
       if(!current)return;
-      const capture=$(side?'backAffixCapture':'frontAffixCapture');
-      const affix=capture.querySelector('select');
-      affix.value=slot.card.querySelector('.affix-shortcut')?.dataset.target || '';
-      affix.dispatchEvent(new Event('change'));
       const details=slot.card.querySelector('details');
       if(slot.card.classList.contains('damage-costume'))details.open=true;
       if(single.getBoundingClientRect().top>window.innerHeight-180)single.scrollIntoView({block:'start'});
@@ -136,7 +131,6 @@ const StarroEquipmentPicker=(()=>{
       current=null;
       draw();
     }));
-    $('damageReadSlot').addEventListener('click',()=>current.card.querySelector('.affix-shortcut').click());
     $('damageFindSlot').addEventListener('click',()=>{
       const search=$('damageEquipmentSearchSlot');
       const target=side ? special[current.index] : current.card.dataset.slot;
