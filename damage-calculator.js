@@ -2040,19 +2040,79 @@
       return {entry,toggle,custom,status};
     });
   });
-  let suggestedIds=new Set();
+  const autoPoints=$('damageOptimizePoints');
+  const pointReport=$('damagePointSuggestions');
+  let optimizing=false,optimizationTimer,allowBasic=false,techChosen=false;
+  function manualPoints(){
+    autoPoints.checked=false;
+    $('damageAutoPointBuffs').checked=false;
+    clearTimeout(optimizationTimer);
+  }
+  function scheduleBestPoints(context,gear,calculated){
+    if(optimizing)return;
+    clearTimeout(optimizationTimer);
+    const vip=new Set(vipControls.filter(({toggle})=>toggle.checked).map(({key})=>key));
+    const summary=$('damageOptimizeNote');
+    const show=text=>{summary.textContent=pointReport.textContent=text;};
+    if(!autoPoints.checked){
+      show('手動選擇中。勾選自動試算可重新搭配全部名額。');
+      return;
+    }
+    if(!vip.size && !allowBasic){
+      show('選擇 VIP 卡片後自動試算。沒有 VIP 可按「試算一般技能」。');
+      return;
+    }
+    if(!selectedSkill.skill || !calculated.result || !Number.isFinite(selectedSkill.percent)){
+      show('請先選技能並填入有效的攻擊面板。');
+      return;
+    }
+    const {mode,target}=context;
+    const {discount,budget}=gear.buffs.points;
+    const {active:critical,formula}=gear.critical;
+    const custom=new Map(pointBuffControls.filter(row=>row.custom)
+      .map(({entry,custom})=>[entry.id,value(custom,null)]));
+    const project=ids=>{
+      const candidate=gear.trial(new Map(ids.map(id=>[id,custom.get(id)])));
+      const stats=skillBonuses(candidate.skill,context);
+      const skill=skillCalculator.projectSkill(skillPanelStats,stats,candidate.weapon.skillEnergy);
+      return calculateDamage(context,candidate,stats,skill,frontProfiles,true);
+    };
+    show('正在比較可用的 BUFF 組合…');
+    optimizationTimer=setTimeout(()=>{
+      const best=pointBuffs.optimize({vip,mode,critical,element:target.element,budget,discount,custom},project);
+      if(!best){show('無法試算，請核對技能和面板。');return;}
+      const selected=new Set(best.ids);
+      const changed=pointBuffControls.some(({entry,toggle})=>toggle.checked!==selected.has(entry.id));
+      if(changed){
+        optimizing=true;
+        try{
+          for(const {entry,toggle} of pointBuffControls)toggle.checked=selected.has(entry.id);
+          renderDamage();
+        }finally{optimizing=false;}
+      }
+      const tech=applyResearch.checked && research.learned ? '已套用科技，積分折抵 '+discount+'%' : '未套用科技';
+      const crit=critical?(formula==='crit'?'完整爆傷':'技爆'):'未爆擊';
+      const names=pointBuffControls.filter(({entry})=>selected.has(entry.id)&&!best.extra.includes(entry.id)).map(({entry})=>entry.name);
+      const extras=best.extra.map(id=>pointBuffs.entries.find(row=>row.id===id).name);
+      show('最高單下 '+formatDamage(best.hit)+' · '+crit+' · '+tech+' · '+best.ids.length+' 招，'+best.cents/100+' 點'+
+        (names.length?'。已帶入 '+names.join('、'):'')+(extras.length?'。同傷補位：'+extras.join('、'):''));
+    },180);
+  }
   $('damageApplyPointSuggestions').addEventListener('click',()=>{
-    for(const {toggle,entry} of pointBuffControls)if(suggestedIds.has(entry.id))toggle.checked=true;
+    autoPoints.checked=true;
+    allowBasic=true;
     saveLoadout();
     renderDamage();
   });
   $('damageClearPoints').addEventListener('click',()=>{
+    manualPoints();
     for(const {toggle} of pointBuffControls)toggle.checked=false;
     $('damageAutoPointBuffs').checked=false;
     saveLoadout();
     renderDamage();
   });
   $('damageApplyPointPreset').addEventListener('click',()=>{
+    manualPoints();
     for(const {entry,toggle} of pointBuffControls)toggle.checked = presetPointBuffs.has(entry.name);
     saveLoadout();
     renderDamage();
@@ -2071,9 +2131,13 @@
   renderNumberMenu(petRefineMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:31,label:n=>'+'+n},'0');
   renderNumberMenu(petVitMenu,{min:0,max:Number.MAX_SAFE_INTEGER,pageSize:131},'0');
 
-  const fieldValue = input => input===criticalMenu ? manualCritical : input.type==='checkbox' ? input.checked : input.value;
+  const fieldValue = input => autoPoints.checked && input.type==='checkbox' && input.id.startsWith('damagePointBuff-') ? false :
+    input===criticalMenu ? manualCritical : input.type==='checkbox' ? input.checked : input.value;
 
   function setSavedFields(values){
+    if(typeof values?.damageUseResearch==='boolean')techChosen=true;
+    if(values && !Object.hasOwn(values,'damageOptimizePoints') &&
+       pointBuffControls.some(({toggle})=>values[toggle.id]===true))autoPoints.checked=false;
     for(const input of savedFields){
       const legacyElement = values?.damageTargetPreset==='' && Object.hasOwn(attackElements,values.damageTargetElement);
       const value = input.id==='damageTrainingElement' && legacyElement ? values.damageTargetElement : values?.[input.id];
@@ -2572,7 +2636,7 @@
   const noAwakening = new Set(['樞機主教','天籟頌者','樂之舞靈']);
   const potionNames = {concentration:'集中藥水',awakening:'覺醒藥水',berserk:'菠色克藥水'};
 
-  function readBattleBuffs(gear,context,{proposed,plan,baseLevel,dex,agi}){
+  function readBattleBuffs(gear,context,{proposed,plan,baseLevel,dex,agi,trial}){
     const desired = proposed?.damageSpeedPotion ?? $('damageSpeedPotion').value;
     const mayAwaken = baseLevel>=40 && !noAwakening.has(selectedSkill.job);
     const mayBerserk = baseLevel>=85 && berserkJobs.has(selectedSkill.job);
@@ -2583,10 +2647,10 @@
     const enteredBudget = value($('damagePointBudget'),pointBuffs.defaultBudget);
     const portable = $('damageUseVipBuffs').checked ? vip.buffs : [];
     const points = pointBuffs.selection({
-      budget:Number.isFinite(enteredBudget)?enteredBudget:pointBuffs.defaultBudget,vip:selectedVip,
-      discount:applyResearch.checked ? research.buffDiscount : 0,automatic:$('damageAutoPointBuffs').checked,
+      budget:Number.isFinite(enteredBudget)?Math.min(enteredBudget,pointBuffs.defaultBudget):pointBuffs.defaultBudget,vip:selectedVip,
+      discount:applyResearch.checked ? research.buffDiscount : 0,automatic:!trial && !autoPoints.checked && $('damageAutoPointBuffs').checked,
       mode:context.mode,element:context.element ?? damageTarget().element,critical:context.critical,
-      selected:new Map(pointBuffControls.filter(({toggle})=>toggle.checked)
+      selected:trial ?? new Map(pointBuffControls.filter(({toggle})=>toggle.checked)
         .map(({entry,custom})=>[entry.id,custom?value(custom,null):null]))
     });
     const npc = $('damageUseNpcBuffs').checked ? StarroDamageLoadout.npcBuffLevels : {};
@@ -3450,7 +3514,7 @@
       if(selectedCollections.has('特殊收藏|'+id+'|'+source))linked.push({source:'收藏・'+source+'（'+weapon+'觸發）',name,value:50,unit:'%'});
       else records.push(source+'（請先勾選並套用該收藏）');
     }
-    const evaluate = (equipmentEffects,equippedWeapon,report=false)=>{
+    const evaluate = (equipmentEffects,equippedWeapon,report=false,trial)=>{
       const weapon = applyGear.checked ? equippedWeapon : {};
       const critical = loadoutCritical({
         requested:manualCritical,skill:selectedSkill.skill,noon:$('damageNoon').checked,
@@ -3492,7 +3556,7 @@
       const gearEffects = applyGear.checked ? equipmentEffects : equipmentEffects.map(effect=>({...effect,blocked:'暫停套用'}));
       const result = StarroDamageLoadout.evaluateEffects([...gearEffects,...linked],context);
       const buffs = readBattleBuffs(result,context,{
-        plan:allocated,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)),agi:value($('damageBaseAgi'),null)
+        trial,plan:allocated,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)),agi:value($('damageBaseAgi'),null)
       });
       if(result.panel.has('nonStackingFixedCast')){
         result.panel.set('固定詠唱%',Math.min(result.panel.get('固定詠唱%')||0,result.panel.get('nonStackingFixedCast')));
@@ -3528,7 +3592,7 @@
       row.enchantGradeInfo.textContent = Number.isFinite(value)
         ? grade+' 級・'+displayEffect.format(value)+'%・'+note : note;
     }
-    return {...result,groups,records,project(projection,replacedSlot){
+    return {...result,groups,records,trial:selection=>evaluate(effects,weapon,false,selection),project(projection,replacedSlot){
       const replacement = [];
       const projectedWeapon = selectedFrontEffects([],replacement,{baseLevel,allocated,mode,projection});
       const projectedEffects = effects.slice(0,frontStart).filter(effect=>effect.affixSlot!==replacedSlot);
@@ -3664,7 +3728,7 @@
     }));
   }
 
-  function renderPointBuffs({budget,spent,overBudget,remaining,choices,discount,recommendations,mode}){
+  function renderPointBuffs({budget,spent,overBudget,remaining,choices,discount,mode}){
     const manual=choices.filter(choice=>!choice.automatic);
     const full=manual.length>=pointBuffs.maxChoices;
     const manualIds=new Set(manual.map(choice=>choice.id));
@@ -3672,15 +3736,10 @@
       if(toggle.checked && !manualIds.has(entry.id))toggle.checked=false;
       toggle.disabled=full && !toggle.checked;
     }
-    suggestedIds=new Set(recommendations.map(choice=>choice.id));
-    $('damageApplyPointSuggestions').disabled=!recommendations.length;
     const roles={physical:'物理',magic:'魔法'};
     const selectedVip=vipControls.filter(({toggle})=>toggle.checked).map(({key})=>pointBuffs.tierNames[key]||'VIP鑽卡');
     $('damagePointSummary').textContent='已選 '+choices.length+'／'+pointBuffs.maxChoices+' 招 · '+(selectedVip.join('、')||'無 VIP')+' · '+(roles[mode]||'通用');
     $('damagePointSelection').textContent=choices.map(choice=>choice.name+(choice.automatic?'（自動）':'')).join('、');
-    $('damagePointSuggestions').textContent=recommendations.length ?
-      '建議補入 '+recommendations.map(choice=>choice.name+' '+choice.price+' 點').join('、') :
-      full?'已手選 10 招，取消一招後可改選。':overBudget?'請先調降已選技能的點數。':'目前沒有可再補入的推薦技能。';
     let missing = 0;
     let locked = 0;
     const byId = new Map(choices.map(choice=>[choice.id,choice]));
@@ -3699,7 +3758,8 @@
         status.textContent = (choice.automatic ? '科技自動補入 · ' : '')+'已知消耗 '+choice.price+' 點';
       }
     }
-    $('damageAutoPointBuffsField').hidden = !discount;
+    $('damageAutoPointBuffsField').hidden = !discount || autoPoints.checked;
+    $('damageApplyPointSuggestions').textContent=selectedVip.length?'重新試算最高傷害':'試算一般技能';
     const automatic = choices.filter(choice=>choice.automatic).map(choice=>choice.name);
     $('damagePointBuffStatus').textContent = [
       '已知消耗 '+spent+'／'+budget+' 點',
@@ -3940,7 +4000,7 @@
     return {hasRear,hasInput,front,rear,sum};
   }
 
-  function calculateDamage({mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel},gear,stats,skill,front=frontProfiles){
+  function calculateDamage({mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel},gear,stats,skill,front=frontProfiles,preview=false){
     const magic = mode==='magic';
     const {active:critical,formula:criticalMode} = gear.critical;
     const derived = allocated ? charPoints.traitPanel(allocated,stats) : null;
@@ -4037,11 +4097,26 @@
     };
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
-    const result = splitFormula ? (magic ? detailedMagicDamage(detailArgs) : detailedPhysicalDamage(detailArgs))
-      : damageEstimate({mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
-        mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
-        weaponRoll,weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
-        panelParts:detailed ? [attackPanel.front,attackPanel.rear] : undefined});
+    const panelArgs={mode,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
+      mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
+      weaponRoll,weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
+      panelParts:detailed ? [attackPanel.front,attackPanel.rear] : undefined};
+    const args=splitFormula?detailArgs:panelArgs;
+    const compute=splitFormula?(magic?detailedMagicDamage:detailedPhysicalDamage):damageEstimate;
+    const result=compute(args);
+    if(preview){
+      if(!result)return null;
+      const field=magic?'equipmentMatk':'cardAtk';
+      const inputs={...values,flat:splitFormula?detailInputs[field]:attack,roll:weaponRoll};
+      const key=JSON.stringify(args);
+      args.values=inputs;
+      return {key,inputs,score(){
+        if(splitFormula)detailInputs[field]=inputs.flat;
+        else panelArgs.attack=inputs.flat;
+        args.weaponRoll=inputs.roll;
+        return compute(args)?.after;
+      }};
+    }
     const dex = (allocated?.DEX ?? value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX)))+stats.DEX;
     const int = (allocated?.INT ?? value($('damageCastInt'),skillPanelStats.INT))+stats.INT;
     const reductionSeconds = gearValue('全技能冷卻秒')+collectionCooldown(collectionTotals,selectedSkill.skill);
@@ -4203,6 +4278,7 @@
     const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
+    scheduleBestPoints(context,gear,calculated);
     showEffectStatus(gear,context);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
@@ -4472,6 +4548,15 @@
   }
 
   page.addEventListener('input', event => {
+    if(event.target.closest('#damagePointBuffOptions') && event.target.type==='checkbox')manualPoints();
+    if(event.target===applyResearch)techChosen=true;
+    if(event.target.closest('#damageVipOptions') || event.target===autoPoints){
+      if(autoPoints.checked && !techChosen && research.learned)applyResearch.checked=true;
+      allowBasic=true;
+      if(autoPoints.checked){
+        for(const {toggle} of pointBuffControls)toggle.checked=false;
+      }
+    }
     if(event.target===criticalMenu && !criticalMenu.disabled)manualCritical = criticalMenu.value;
     if(event.target.closest('#damageDropChoices') || event.target.id==='damageDropProc')return;
     if(['frontCard6','frontSlot6','frontVariant6'].includes(event.target.id))$('frontCardCondition6').checked = false;

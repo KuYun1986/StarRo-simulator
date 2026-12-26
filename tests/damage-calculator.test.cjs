@@ -768,19 +768,34 @@ test('右上角 BUFF 費用、VIP 推薦、積分和十招上限',()=>{
   for(const [id,price] of Object.entries(costs))assert.equal(pointBuffs.entries.find(e=>e.id===+id).cost,price);
   const vip=new Set(['copper','silver','gold']);
   const base={mode:'physical',element:'neutral',critical:true,selected:new Map(),vip};
-  const plan=pointBuffs.selection(base);
-  assert.equal(plan.recommendations.length,10);
-  assert.ok(plan.recommendations.some(e=>e.name==='狙殺瞄準'));
-  assert.ok(plan.recommendations.every(e=>e.cents!==null));
-  assert.ok(plan.recommendations.reduce((n,e)=>n+e.price,0)<=300);
-  const plain=pointBuffs.selection({...base,vip:new Set(),budget:25});
-  assert.ok(plain.recommendations.every(e=>!e.tier));
-  assert.ok(plain.recommendations.reduce((n,e)=>n+e.price,0)<=25);
   const selected=new Map([2,3,4,5,6,7,8,9,10].map(i=>[i,null]));
   const fill=pointBuffs.selection({...base,selected,discount:25,automatic:true});
   assert.equal(fill.choices.length,10);
-  assert.equal(fill.recommendations.length,0);
+
   assert.equal(fill.choices.filter(e=>e.automatic).length,1);
   selected.set(11,null).set(12,null);
   assert.equal(pointBuffs.selection({...base,selected}).choices.length,10);
+});
+
+test('最佳單下比較倍率乘區、爆擊、VIP、折扣與未知費用',()=>{
+  const project=ids=>{
+    const inputs={atk:100,crit:1};
+    for(const id of ids){
+      inputs.atk+=({60:200,22:45,23:44,61:500,6:2}[id]||0);
+      if(id===28)inputs.crit+=1;
+    }
+    return {inputs,key:JSON.stringify(inputs),score:()=>inputs.atk*inputs.crit};
+  };
+  const settings={mode:'physical',critical:false,vip:new Set(['copper','gold']),budget:100};
+  const solve=opts=>pointBuffs.optimize({...settings,...opts},project);
+  assert.equal(solve({}).hit,300);
+  assert.equal(solve({critical:true}).hit,382);
+  assert.equal(solve({critical:true,discount:25}).hit,690);
+  assert.equal(solve({vip:new Set(['copper'])}).hit,191);
+  assert.equal(solve({vip:new Set(['diamond'])}).hit,102);
+  assert.equal(solve({custom:new Map([[61,100]])}).hit,600);
+  assert.equal(solve({budget:15}).hit,145);
+  assert.equal(solve({budget:0}).cents,0);
+  assert.ok(solve({budget:999}).cents<=30000);
+  assert.ok(solve({budget:300}).ids.length<=10);
 });

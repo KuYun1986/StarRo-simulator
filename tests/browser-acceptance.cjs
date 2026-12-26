@@ -1529,6 +1529,23 @@ const server=http.createServer((req,res)=>{
           await set('frontVariant4','830010');
           assert.equal(await p.locator('#damageRefine4').inputValue(),'20');
           assert.equal(await p.locator('#damageGrade4').inputValue(),'SS');
+          const optimizeNote=p.locator('#damageOptimizeNote');
+          const optimized=async()=>{
+            await p.waitForFunction(()=>document.querySelector('#damageOptimizeNote').textContent.startsWith('最高單下'));
+            assert.ok((await optimizeNote.textContent()).includes(await p.locator('#damageAfter').textContent()));
+          };
+          for(const tier of ['diamond','gold','silver','copper']){
+            await p.locator('#damageVip-'+tier).evaluate(el=>el.click());
+          }
+          await optimized();
+          assert.equal(await p.locator('#damagePointBuffOptions input:checked').count(),10);
+          assert.equal(await p.locator('#damagePointBuff-28').isChecked(),false);
+          await p.locator('#damageVip-gold').evaluate(el=>el.click());
+          await optimized();
+          assert.equal(await p.locator('#damagePointBuff-60').isChecked(),false);
+          for(const tier of ['diamond','silver','copper'])await p.locator('#damageVip-'+tier).evaluate(el=>el.click());
+          await p.locator('#damageOptimizePoints').evaluate(el=>el.click());
+          await p.locator('#damageClearPoints').evaluate(el=>el.click());
           const maximize=p.locator('#damagePointBuff-61');
           const initial=await direct();
           await maximize.evaluate(el=>el.click());
@@ -3557,6 +3574,7 @@ const server=http.createServer((req,res)=>{
           const n=Number(cell.textContent.match(/\d+/)?.[0] ?? 0);
           return cell.textContent.includes('差') ? -n : n;
         }));
+        await p.locator('#damageOptimizePoints').uncheck();
         const beforeVip=await castMargin();
         const damageWithoutVip=await amount('#damageAfter');
         for(const input of await vipOptions.all())await input.check();
@@ -3626,6 +3644,8 @@ const server=http.createServer((req,res)=>{
         await reloadAndRestore(p);
         const useResearch=p.locator('#damageUseResearch');
         await useResearch.check();
+        await p.locator('#damagePointBuffs').evaluate(details=>details.open=true);
+        await p.locator('#damageAutoPointBuffs').check();
         assert.match(await pointsStatus.textContent(),/輔助科技節省 25%.*自動補入 奧丁之神力/);
         const withExtraBuff=await amount('#damageAfter');
         await p.locator('#damagePointBuffs').evaluate(details=>details.open=true);

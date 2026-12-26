@@ -127,22 +127,6 @@ const STARRO_POINT_BUFFS = (() => {
         spentHundredths += choice.cents;
       }
     }
-    // Preview only. Manual selections and technology fills have priority.
-    const recommendations=[];
-    const occupied=new Set(choices.map(choice=>choice.id));
-    const priority=mode==='magic' ? [60,59,17,3,8,25,20,7,2,16,26,40] :
-      mode==='physical' ? [60,22,23,54,56,10,...(critical?[28]:[]),35,45,59,6,17,7,3,8,2,25,26,40] :
-      [3,2,7,17,4,26,40];
-    if(mode && fiveElements.has(element))priority.splice(1,0,58);
-    let available=limit-spentHundredths;
-    for(const id of priority){
-      if(choices.length+recommendations.length>=maxChoices || available<0)break;
-      if(occupied.has(id) || (id===25 && occupied.has(24)))continue;
-      const candidate=quote(entries.find(entry=>entry.id===id));
-      if(!candidate.eligible || candidate.cents===null || candidate.cents>available)continue;
-      recommendations.push(candidate);
-      available-=candidate.cents;
-    }
     const active = overBudget ? [] : choices.filter(choice=>choice.eligible && Number.isFinite(choice.price));
     const levels = {};
     const effects = active.flatMap(({name})=>{
@@ -152,10 +136,100 @@ const STARRO_POINT_BUFFS = (() => {
       }
       return (battleEffects[name]||[]).map(([label,value,unit=''])=>({source:'右上角 Buff・'+name,name:label,value,unit}));
     });
-    return {mode,recommendations,budget,spent:spentHundredths/100,remaining:(limit-spentHundredths)/100,overBudget,choices,active,levels,effects,discount};
+    return {mode,budget,spent:spentHundredths/100,remaining:(limit-spentHundredths)/100,overBudget,choices,active,levels,effects,discount};
   }
 
-  return {entries,preset,tierNames,defaultBudget,maxChoices,selection};
+  // Stat changes can alter a skill's base, so project each stat subset through
+  // the skill calculator. The other buffs modify additive damage inputs only.
+  const statIds=new Set([2,3,4,6,7,8,26,40,50,51]);
+  const attackIds=new Set([10,17,22,23,28,35,45,54,56,58,59,60,61]);
+  function optimize({vip,mode,critical,element,budget=defaultBudget,discount=0,custom=new Map()},project){
+    const limit=Math.round(Math.min(defaultBudget,budget)*100);
+    const stats=[],direct=[],fillers=[];
+    for(const entry of entries){
+      const {id,tier}=entry;
+      const cost=entry.cost??custom.get(id);
+      if((tier && !vip.has(tier)) || !Number.isFinite(cost) || cost<0)continue;
+      const cents=Math.round(cost*(100-discount));
+      if(cents>limit || (id===28 && !critical) || (id===58 && !fiveElements.has(element)))continue;
+      const item={id,cents};
+      if(statIds.has(id))stats.push(item);
+      else if(attackIds.has(id)){
+        if(mode==='magic' && [10,22,23,35,45,54,56,61].includes(id))continue;
+        direct.push(item);
+      }else if([5,9,11,12,14,15,16,19,20,21,24,25,30,33].includes(id))fillers.push(item);
+    }
+    const empty=project([]);
+    if(!empty)return null;
+    const changes=direct.map(item=>{
+      const one=project([item.id]);
+      const delta=[];
+      for(const key of Object.keys(empty.inputs)){
+        const value=one.inputs[key]-empty.inputs[key];
+        if(value)delta.push([key,value]);
+      }
+      if(!delta.length)fillers.push(item);
+      return {...item,delta};
+    }).filter(item=>item.delta.length);
+    fillers.sort((a,b)=>a.cents-b.cents);
+    let best=null;
+    const chosen=[],seen=new Map();
+    function scoreDirect(start,cents,model){
+      const hit=model.score();
+      if(Number.isFinite(hit) && (!best || hit>best.hit || hit===best.hit && cents<best.cents)){
+        best={hit,cents,ids:chosen.slice()};
+      }
+      if(chosen.length===maxChoices)return;
+      for(let i=start;i<changes.length;i++){
+        const item=changes[i];
+        if(cents+item.cents>limit)continue;
+        chosen.push(item.id);
+        const original=[];
+        for(const [key,value] of item.delta){
+          original.push(model.inputs[key]);
+          model.inputs[key]+=value;
+        }
+        scoreDirect(i+1,cents+item.cents,model);
+        item.delta.forEach(([key],j)=>model.inputs[key]=original[j]);
+        chosen.pop();
+      }
+    }
+    function scoreStats(start,cents){
+      const model=chosen.length?project(chosen):empty;
+      if(!model)return;
+      const prior=seen.get(model.key)||[];
+      if(!prior.some(([slots,price])=>slots<=chosen.length && price<=cents)){
+        prior.push([chosen.length,cents]);
+        seen.set(model.key,prior);
+        scoreDirect(0,cents,model);
+      }
+      if(chosen.length===maxChoices)return;
+      for(let i=start;i<stats.length;i++){
+        const item=stats[i];
+        if(cents+item.cents>limit)continue;
+        chosen.push(item.id);
+        scoreStats(i+1,cents+item.cents);
+        chosen.pop();
+      }
+    }
+    scoreStats(0,0);
+    if(!best)return null;
+    // Fill remaining slots only when doing so preserves the highest hit.
+    const extra=[];
+    for(const item of [...stats,...fillers].sort((a,b)=>a.cents-b.cents)){
+      if(best.ids.length===maxChoices)break;
+      if(best.ids.includes(item.id)||best.cents+item.cents>limit)continue;
+      if((item.id===24 && best.ids.includes(25))||(item.id===25 && best.ids.includes(24)))continue;
+      const next=project([...best.ids,item.id]);
+      if(!next || next.score()<best.hit-1e-6)continue;
+      best.ids.push(item.id);
+      best.cents+=item.cents;
+      extra.push(item.id);
+    }
+    return {...best,extra};
+  }
+
+  return {entries,preset,tierNames,defaultBudget,maxChoices,selection,optimize};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = STARRO_POINT_BUFFS;
