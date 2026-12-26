@@ -3608,8 +3608,8 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damagePointBuffs > summary').click();
         const pointsStatus=p.locator('#damagePointBuffStatus');
         const budget=p.locator('#damagePointBudget');
-        assert.equal(await p.locator('#damagePointBuffOptions input[type="checkbox"]').count(),60);
-        assert.equal(await p.locator('#damagePointBuffOptions .point-buff-icon').count(),60);
+        assert.equal(await p.locator('#damagePointBuffOptions input[type="checkbox"]').count(),59);
+        assert.equal(await p.locator('#damagePointBuffOptions .point-buff-icon').count(),59);
         assert.equal(await p.locator('#damagePointBuff-61').isChecked(),false);
         assert.match(await pointsStatus.textContent(),/0／300 點 · 剩餘 300 點/);
         const damageWithoutPoints=await amount('#damageAfter');

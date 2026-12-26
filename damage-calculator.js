@@ -4046,7 +4046,8 @@
     const maxRoll = maximizing ? weaponRollBonus(gear.weapon,
       splitFormula ? value($('detail-weaponAtk'),weaponAtk) : weaponAtk) : null;
     const weaponRoll = maxRoll ?? 0;
-    const awakened = magic && $('damageMagicAwakening').checked;
+    const awakened = magic && ($('damageMagicAwakening').checked || (!gear.buffs.points.overBudget &&
+      gear.buffs.points.choices.some(choice=>choice.id===47 && choice.eligible)));
     const manualUpperBonus = value($('damageMagicAwakeningMatk'),null);
     const {calibratedUpperBonus} = gear;
     const maxMatkBonus = awakened
