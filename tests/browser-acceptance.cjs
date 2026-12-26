@@ -1527,6 +1527,8 @@ const server=http.createServer((req,res)=>{
           };
           await set('frontSlot4','懺悔');
           await set('frontVariant4','830010');
+          assert.equal(await p.locator('#damageRefine4').inputValue(),'20');
+          assert.equal(await p.locator('#damageGrade4').inputValue(),'SS');
           await skill.selectOption('夜裡的警惕');
           await set('frontEnchant4-4','server:悔恨能量(夜裡的警惕)');
           await set('damageRefine4','20');
@@ -1728,9 +1730,11 @@ const server=http.createServer((req,res)=>{
         const characterLevel=p.locator('#damagePlan-level');
         const originalLevel=await characterLevel.inputValue();
         await characterLevel.fill('199');
-        assert.ok(!(await capeLines.allTextContents()).some(line=>line.includes('全屬性 +20')));
+        const capeStats=()=>capeLines.filter({hasText:'全屬性 +20（角色素質）'}).count();
+        assert.equal(await capeStats(),1); // 精煉達 +10
         assert.match((await capeLines.allTextContents()).join('\n'),/全階級物理傷害 \+20%（已套用）/);
         await characterLevel.fill('200');
+        assert.equal(await capeStats(),2); // Base Lv. 200 再加一次
         assert.match((await capeLines.allTextContents()).join('\n'),/全屬性 \+20（角色素質）/);
         await characterLevel.fill(originalLevel);
         await skillDetails.evaluate((el,open)=>el.open=open,skillDetailsOpen);
@@ -1929,7 +1933,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.getByLabel('頭中精煉',{exact:true}).isHidden());
         assert.ok(await p.getByLabel('頭下評級',{exact:true}).isHidden());
         await refine.selectOption('30');
-        assert.equal(await grade.inputValue(),'SSS');
+        assert.equal(await grade.inputValue(),'SS');
         await grade.selectOption('SSS');
         assert.equal(await refine.locator('option').last().textContent(),'+30');
         assert.equal(await grade.locator('option').last().textContent(),'SSS');
@@ -2268,9 +2272,12 @@ const server=http.createServer((req,res)=>{
         await p.locator('.damage-front-specs summary').click();
         const topRefine=p.getByLabel('頭上精煉',{exact:true});
         const topGrade=p.getByLabel('頭上評級',{exact:true});
+        assert.equal(await topRefine.inputValue(),'20');
+        assert.equal(await topGrade.inputValue(),'SS');
+        await topRefine.selectOption('');
         const baseMatkPercent=Number((await total.locator('[data-bonus-key="matkPercent"]').textContent()).slice(0,-1));
         await topRefine.selectOption('20');
-        assert.equal(await topGrade.inputValue(),'SSS');
+        assert.equal(await topGrade.inputValue(),'SS');
         assert.equal(await total.locator('[data-bonus-key="matkPercent"]').textContent(),(baseMatkPercent+30)+'%');
         for(const selectedGrade of ['A','S','SS','SSS']){
           await topGrade.selectOption(selectedGrade);
@@ -3959,6 +3966,8 @@ const server=http.createServer((req,res)=>{
         await thirdWeaponEnchant.selectOption('');
         await p.locator('#frontCard4').selectOption('');
         await p.locator('#damageRefine4').selectOption('0');
+        assert.equal(await p.locator('#damageGrade4').inputValue(),'SS');
+        await p.locator('#damageGrade4').selectOption('');
         await p.locator('#damageMatkRear').fill('200');
         const steelWithoutAwakening=await amount('#damageAfter');
         const awakeningStatus=p.locator('#damageMagicAwakeningStatus');
