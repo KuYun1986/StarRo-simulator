@@ -1979,6 +1979,7 @@
       const row = document.createElement('div');
       row.className = 'damage-point-buff';
       const toggle = persistable(document.createElement('input'),'damagePointBuff-'+entry.id);
+      toggle.setAttribute('aria-label',entry.name);
       toggle.type = 'checkbox';
       const label = document.createElement('label');
       const icon=document.createElement('span');
