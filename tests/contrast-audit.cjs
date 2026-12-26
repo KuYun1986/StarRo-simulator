@@ -92,6 +92,8 @@ async function clickIf(p,selector){
      await runAxe(p,report,file,mode,'gacha-exchange');
 
     }else if(file==='damage.html'){
+     await p.locator('#skillMultiplierJob').selectOption('禁咒魔導士');
+     await p.locator('#skillMultiplierName').selectOption('神秘幻滅');
      for(const slot of ['頭上','頭中','頭下']){
        await p.getByRole('group',{name:slot+'裝備欄',exact:true}).locator('.damage-front-profile summary').click();
      }

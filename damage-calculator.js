@@ -1073,7 +1073,7 @@
     const conviction = name==='頭上' && equipment===convictionFamily;
     const family = oldLifeCape ? '生命' : lifeBoot ? lifeCycle.family : name==='頭下' ? name : equipment;
     const hasFamily = Object.hasOwn(frontReference.families,family);
-    const job = lifeBoot || conviction ? equipmentJob() : selectedSkill.job || skillCalculator.dataset.defaultJob;
+    const job = equipmentJob();
     const ids = lifeBoot ? (lifeCycle.byJob[job] || [])
       : conviction ? (frontReference.convictionByJob[job] || [])
       : name==='武器' ? (weaponReference.byJob[job]?.[family] || [])
@@ -2086,10 +2086,26 @@
     refreshAffixOptions(values);
   }
 
-  let saved, lastLoadout;
+  // 只在同一筆瀏覽紀錄重整時接續試算。新進站保留舊檔，等玩家主動載入。
+  function resumeOnReload(){
+    if(!history.state?.starroDamageActive){
+      history.replaceState({...history.state,starroDamageActive:true},'');
+    }
+    $('damageResume').hidden = true;
+  }
+  $('damageLoadPrevious').addEventListener('click',()=>{
+    resumeOnReload();
+    location.reload();
+  });
+  let saved = {}, lastLoadout;
   try{
-    lastLoadout = localStorage.getItem(storageKey);
-    saved = JSON.parse(lastLoadout || '{}');
+    const previous = localStorage.getItem(storageKey);
+    if(previous && history.state?.starroDamageActive){
+      saved = JSON.parse(previous) || {};
+      lastLoadout = previous;
+    }else if(previous){
+      $('damageResume').hidden = false;
+    }
   }catch{}
   if(saved){
     for(const row of frontProfiles){
@@ -2115,7 +2131,7 @@
       }).join('、');
     }
   }
-  if(research.buffDiscount && typeof saved?.damageUseResearch!=='boolean')applyResearch.checked = true;
+  if(lastLoadout && research.buffDiscount && typeof saved?.damageUseResearch!=='boolean')applyResearch.checked = true;
   if((usesRetiredFaithHead(saved) || saved?.frontSlot0===convictionFamily || saved?.frontSlot0?.startsWith?.('信念意志頭盔') ||
     frontReference.upgradedCapeJobs[savedCardId(saved?.frontCard6)]) &&
     Object.hasOwn(weaponReference.byJob,saved.damageWeaponJob)){
@@ -2153,6 +2169,7 @@
     try{
       localStorage.setItem(storageKey,data);
       lastLoadout = data;
+      resumeOnReload();
       $('damageSaveError').hidden = true;
     }catch{
       $('damageSaveError').hidden = false;
@@ -2204,6 +2221,7 @@
         if(profile.research!==undefined)researchProfile.addBundleWrites(localStorage,writes,profile.research);
       }
       researchProfile.applyWrites(localStorage,writes);
+      if(profile)resumeOnReload();
       location.reload();
     }
   };
@@ -2264,12 +2282,12 @@
     renderDamage();
   });
   const currentPreset = (stage=Number(presetStage.value)) => {
-    const preset = recommendations[presetType.value][stage-1];
-    return stage===1 ? {...preset,shadow:STARRO_DAMAGE_SHADOW_PRESETS.master(selectedSkill.job || skillCalculator.dataset.defaultJob)} : preset;
+    const preset = recommendations[presetType.value]?.[stage-1];
+    if(!preset)return null;
+    return stage===1 ? {...preset,shadow:STARRO_DAMAGE_SHADOW_PRESETS.master(selectedSkill.job)} : preset;
   };
   const presetLabel = () => '古雲'+presetType.selectedOptions[0].textContent+presetStage.selectedOptions[0].textContent;
   let previousEquipment;
-  presetType.value = type.value || 'magic';
 
   function recommendedStone(name){
     return name==='近距離物理終傷石' && $('damageAttackRange').value==='遠距離' ? '遠距離物理終傷石' : name;
@@ -2306,6 +2324,13 @@
 
   function previewRecommendation(){
     const preset = currentPreset();
+    $('damageApplyPreset').disabled = !preset;
+    $('damagePresetPreview').hidden = !preset;
+    if(!preset){
+      $('damagePresetContents').replaceChildren();
+      $('damagePresetNotes').textContent = '';
+      return;
+    }
     const lines = Object.entries(preset.front).map(([slot,item]) => {
       const {name,id,refine,grade,alternatives} = item;
       return [
@@ -2644,6 +2669,11 @@
   function renderCastComparison(){
     const active = Number(presetStage.value);
     applyTunedPreset.disabled = true;
+    $('damagePresetTable').hidden = !presetType.value || !active;
+    if($('damagePresetTable').hidden){
+      $('damagePresetCastComparison').replaceChildren();
+      return;
+    }
     const rows = [1,2,3,4,5].map(stage=>{
       const plan = stageCastRecommendation(stage);
       const row = document.createElement('tr');
@@ -2654,7 +2684,7 @@
       }
       const name = document.createElement('th');
       name.scope = 'row';
-      name.textContent = presetStage.options[stage-1].textContent;
+      name.textContent = presetStage.querySelector('option[value="'+stage+'"]').textContent;
       row.append(name);
       const after = plan.changes.length ? plan.changes.join('、')+
         '（'+formatCastMargin(plan.after.castMargin,' 點')+'／'+formatCastMargin(plan.after.cooldownMargin,' 秒')+'）' : '沿用原配裝';
@@ -2691,9 +2721,18 @@
     }
   }
 
+  const shadowMode = ()=>$('damageShadowPresetType').value || type.value || damageModes[selectedSkill.job] || presetType.value;
+  function syncPresetButtons(){
+    $('damageApplyHeadgearPreset').disabled = !$('damageHeadgearPreset').value;
+    const tier = $('damageShadowPreset').value;
+    $('damageApplyShadowPreset').disabled = !tier || (tier==='master' ? !selectedSkill.job : !shadowMode());
+  }
+  for(const id of ['damageHeadgearPreset','damageShadowPreset','damageShadowPresetType']){
+    $(id).addEventListener('change',syncPresetButtons);
+  }
   $('damageApplyShadowPreset').addEventListener('click',()=>{
     const preset = $('damageShadowPreset');
-    const mode = $('damageShadowPresetType').value || type.value || damageModes[selectedSkill.job] || presetType.value;
+    const mode = shadowMode();
     const values = loadoutSnapshot();
     const shadow = STARRO_DAMAGE_SHADOW_PRESETS.select(preset.value,mode,selectedSkill.job)
       .map(({name,id,refine})=>({name,id,refine}));
@@ -2756,6 +2795,8 @@
   }
 
   for(const select of [presetType,presetStage])select.addEventListener('change',()=>{
+    presetStatus.textContent = '';
+    syncPresetButtons();
     previewRecommendation();
     renderCastComparison();
   });
@@ -2811,7 +2852,7 @@
     const {values,stats} = previousEquipment;
     previousEquipment = null;
     finishRecommendation(values,'已復原上一次的配裝或素質變更。',stats);
-    $('damageApplyPreset').focus();
+    ($('damageApplyPreset').disabled ? presetType : $('damageApplyPreset')).focus();
   });
   previewRecommendation();
 
@@ -3990,6 +4031,7 @@
   }
 
   function renderDamage(){
+    syncPresetButtons();
     const id = skillId(selectedSkill.skill);
     $('damageNoonField').hidden = id!==5466;
     const defaultMode = damageModes[selectedSkill.job] || (criticalSkills.has(id) ? 'physical' : '');
@@ -4213,6 +4255,7 @@
     $('damageRecast').hidden = !result || !recastChance;
     $('damageRecastExpected').textContent = result && recastChance ? formatDamage(result.after*factor(recastChance)) : '';
     const damageMessage = result ? (collection.needsRange ? '選擇近／遠距類型以套用對應收藏。' : '')
+      : !selectedSkill.skill && !Number.isFinite(selectedSkill.original) ? '請選擇職業與技能，或手動填入技能倍率。'
       : !mode ? '請選擇傷害類型。'
       : !Number.isFinite(splitFormula ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
       : !splitFormula && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
@@ -4255,7 +4298,8 @@
       $('damageBaseAfterCast').value = '';
     }
     if(changedJob){
-      const name = next.job || '自訂角色';
+      const name = next.job || '尚未選擇職業';
+      $('damagePortrait').hidden = !next.job;
       $('damagePortrait').dataset.portrait = portraits[next.job] || 'novice';
       $('damagePortrait').setAttribute('aria-label',name);
       $('damageJob').textContent = name;
@@ -4408,7 +4452,7 @@
         const knownBoots = row.name==='鞋子' && shoeEnchants.itemFamilies[item.id];
         const family = knownBoots || (row.variant && row.equipment.tagName==='SELECT' &&
           Object.entries(frontReference.families).find(([family,ids])=>ids.includes(item.id) && [...row.equipment.options].some(option=>option.value===family))?.[0]);
-        if(family && row.name==='武器' && !weaponReference.byJob[selectedSkill.job || skillCalculator.dataset.defaultJob]?.[family]?.includes(item.id)){
+        if(family && row.name==='武器' && !weaponReference.byJob[equipmentJob()]?.[family]?.includes(item.id)){
           status.textContent = '請先選擇可裝備此武器的職業。';
           return;
         }

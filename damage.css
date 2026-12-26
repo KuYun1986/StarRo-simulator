@@ -26,6 +26,8 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(220px,.85fr) minmax(0,1fr); gap: 12px; align-items: start; }
 .damage-layout .damage-section { margin: 0; }
 .damage-preset-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+#damageResume { align-items: center; margin-bottom: 12px; }
+.damage-preset-extras { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
 .damage-preset-controls label { display: grid; gap: 4px; flex: 1 1 7rem; max-width: 14rem; }
 .damage-preset-controls button {
   min-height: 42px;

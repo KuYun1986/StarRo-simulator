@@ -304,7 +304,15 @@ const server=http.createServer((req,res)=>{
         assert.equal(await panel.getByRole('link',{name:'查看舊版試算來源'}).count(),0);
         assert.equal(await job.locator('option').count(),21);
         assert.equal(await job.locator('option[value="阿莉緹亞"]').count(),1);
-        assert.equal(await skill.inputValue(),'天龍氣息');
+        assert.equal(await job.inputValue(),'');
+        assert.equal(await skill.inputValue(),'');
+        assert.ok(await skill.isDisabled());
+        assert.equal(await basePct.inputValue(),'');
+        assert.equal(await bonusPct.inputValue(),'');
+        assert.equal(await finalPct.textContent(),'—');
+        await job.selectOption('盧恩龍爵');
+        assert.equal(await skill.inputValue(),'');
+        await skill.selectOption('天龍氣息');
         assert.equal(await level.inputValue(),'285');
         assert.equal(await pow.inputValue(),'1000');
         assert.equal(await basePct.inputValue(),'2644087.5');
@@ -348,6 +356,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await basePct.isDisabled());
 
         await job.selectOption('禁咒魔導士');
+        await skill.selectOption('冰刃斬');
         await energy.selectOption('善惡能量(冰刃斬)');
         assert.equal(await basePct.inputValue(),'14560');
         assert.equal(await bonusPct.inputValue(),'1488');
@@ -421,11 +430,14 @@ const server=http.createServer((req,res)=>{
         const jobs=await job.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean));
         for(const name of jobs){
           await job.selectOption(name);
+          assert.equal(await skill.inputValue(),'');
+          await skill.selectOption({index:1});
           assert.ok(await stats.isVisible(),name+' 應顯示角色素質');
           assert.deepEqual(await stats.getByRole('spinbutton').evaluateAll(inputs=>inputs.map(input=>input.labels[0].textContent)),
             ['Base Lv.','POW','SPL','CON','STR','INT'],name+' 應提供完整素質欄位');
         }
         await job.selectOption('元素支配者');
+        await skill.selectOption('超自然波');
         await intelligence.fill('100');
         assert.equal(await basePct.inputValue(),'3640');
         await skill.selectOption('雷霆陣地');
@@ -433,6 +445,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await spl.inputValue(),'100');
         assert.equal(await basePct.inputValue(),'18760');
         await job.selectOption('風鷹狩獵者');
+        await skill.selectOption('漸進狙擊');
         await con.fill('600');
         assert.equal(await basePct.inputValue(),'54600');
         await spl.clear();
@@ -445,7 +458,8 @@ const server=http.createServer((req,res)=>{
         assert.ok(await stats.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
 
         await job.selectOption('');
-        assert.ok(await skill.isHidden());
+        assert.ok(await skill.isDisabled());
+        assert.equal(await skill.inputValue(),'');
         assert.ok(await stats.isHidden());
         assert.ok(await balanceEvidence.isHidden());
         await basePct.fill('1000');
@@ -1354,8 +1368,30 @@ const server=http.createServer((req,res)=>{
         const skill=p.getByLabel('技能',{exact:true});
         const job=p.getByLabel('職業',{exact:true});
         const portrait=p.getByRole('img',{name:'禁咒魔導士',exact:true});
-        assert.equal(await skill.inputValue(),'神秘幻滅');
-        assert.equal(await p.locator('#damagePresetStage').inputValue(),'4');
+        const expectBlank=async()=>{
+          for(const id of ['skillMultiplierJob','skillMultiplierName','skillMultiplierOriginal','skillMultiplierBonus',
+            'skillMultiplierExtra','damagePresetType','damagePresetStage','damageHeadgearPreset','damageShadowPreset',
+            'damageShadowPresetType','damagePetSelection','damagePetEquipment','damageBaseCooldown']){
+            assert.equal(await p.locator('#'+id).inputValue(),'',id);
+          }
+          for(const id of ['damageApplyPreset','damageApplyTunedPreset','damageApplyHeadgearPreset','damageApplyShadowPreset']){
+            assert.ok(await p.locator('#'+id).isDisabled(),id);
+          }
+          assert.ok(await p.locator('#damagePortrait').isHidden());
+          for(const id of ['damageApplyPresetStats','damageRecommendConsumables','damageUseResearch']){
+            assert.equal(await p.locator('#'+id).isChecked(),false,id);
+          }
+          assert.ok(await p.locator('#damagePresetTable').isHidden());
+          assert.equal(await p.locator('#damagePresetContents li').count(),0);
+          assert.equal(await p.locator('#damageAfter').textContent(),'—');
+          assert.equal(await p.locator('#damageDropTotal').textContent(),'+0%');
+          for(let i=0;i<10;i++)assert.equal(await p.locator('#frontSlot'+i).inputValue(),'');
+          for(let i=4;i<10;i++)assert.equal(await p.locator('#backSlot'+i).inputValue(),'');
+        };
+        await expectBlank();
+        await job.selectOption('禁咒魔導士');
+        assert.equal(await skill.inputValue(),'');
+        await skill.selectOption('神秘幻滅');
         assert.match(await p.locator('#damageElementStatus').textContent(),/闇屬性/);
         const petLevel=p.getByLabel('寵物等級',{exact:true});
         const petIntimacy=p.getByLabel('寵物親密度',{exact:true});
@@ -1775,6 +1811,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.getByRole('img',{name:'盧恩龍爵',exact:true}).isVisible());
         assert.ok(await p.getByLabel('面板 ATK 前段',{exact:true}).isVisible());
         await job.selectOption('帝國聖衛軍');
+        await skill.selectOption('聖十字雨');
         assert.equal(await p.getByRole('img',{name:'帝國聖衛軍'}).getAttribute('data-portrait'),'imperial-guard');
         await mode.selectOption('magic');
         await capeBook.selectOption('UR服飾魔法書(技能爆擊)');
@@ -1958,6 +1995,7 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await options(topVariant),['']);
         assert.equal(await topVariant.isDisabled(),true);
         await job.selectOption('禁咒魔導士');
+        await skill.selectOption('冰刃斬');
         await p.evaluate(()=>{
           const key='starro_damage_loadout';
           const equipped=JSON.parse(localStorage.getItem(key));
@@ -2224,6 +2262,8 @@ const server=http.createServer((req,res)=>{
         await linkedSkills.locator('#charCalcApplyTraitPanel').check();
         assert.equal(await linkedSkills.locator('#charCalcCombat [data-char-key="MATK"] + .cc-add + .cc-total').textContent(),'450');
         await linkedSkills.locator('#charCalcUseSkill').check();
+        await linkedSkills.locator('#skillMultiplierJob').selectOption('盧恩龍爵');
+        await linkedSkills.locator('#skillMultiplierName').selectOption('天龍氣息');
         assert.equal(await linkedSkills.locator('#skillMultiplierStats input[name="POW"]').inputValue(),'100');
         await linkedSkills.locator('#charCalcLevel').fill('280');
         await p.waitForFunction(()=>document.getElementById('damagePlan-level').value==='280');
@@ -2264,6 +2304,8 @@ const server=http.createServer((req,res)=>{
           localStorage.setItem('starro_collection_selected',JSON.stringify(['特殊收藏|30|星座之印的力量']));
         });
         await p.reload({waitUntil:'domcontentloaded'});
+        await job.selectOption('禁咒魔導士');
+        await skill.selectOption('神秘幻滅');
         await mode.selectOption('physical');
         assert.equal(await p.locator('.damage-shadow-extra').count(),6);
         assert.equal(await p.locator('.damage-shadow-extra option[value="種族抵抗"]').count(),0);
@@ -2301,6 +2343,8 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageReduction').selectOption('99.93');
         const initialWeapon=await p.locator('#frontSlot4').inputValue();
         await presetType.selectOption('magic');
+        assert.ok(await applyPreset.isDisabled());
+        assert.equal(await p.locator('#damagePresetContents li').count(),0);
         await presetStage.selectOption('5');
         assert.equal(await p.locator('#frontSlot4').inputValue(),initialWeapon,'preview must leave equipped gear alone');
         const armorPreview=p.locator('#damagePresetContents li').filter({hasText:'鎧甲｜'});
@@ -2386,6 +2430,7 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await weaponIds(),['700065','510091']);
         assert.equal(await weaponModels.inputValue(),'');
         await job.selectOption('禁咒魔導士');
+        await skill.selectOption('冰刃斬');
         assert.equal(await p.locator('#frontCard4').inputValue(),'300621');
         assert.equal(await p.locator('#frontCard4Second').inputValue(),'300621');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/升級時間支配者卡片（需先選擇有卡槽的裝備）/);
@@ -2770,6 +2815,7 @@ const server=http.createServer((req,res)=>{
 
         await applyPlan.uncheck();
         await job.selectOption('盧恩龍爵');
+        await skill.selectOption('風暴衝擊');
         await presetType.selectOption('physical');
         await presetStage.selectOption('2');
         await applyPreset.click();
@@ -3258,6 +3304,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageSupport-clementiaLevel').inputValue(),'60');
         assert.match(await aspd.textContent(),/實測 ASPD 190/);
         await p.locator('#damageRecommendConsumables').check();
+        await presetType.selectOption('magic');
+        await presetStage.selectOption('4');
         await applyPreset.click();
         assert.equal(await p.locator('#damageSpeedPotion').inputValue(),'auto');
         assert.equal(await p.locator('#damageMeasuredAspd').inputValue(),'');
@@ -3449,6 +3497,27 @@ const server=http.createServer((req,res)=>{
           localStorage.removeItem(window.StarroCharacterStats.storageKey);
         });
         await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
+        await expectBlank();
+        await job.selectOption('禁咒魔導士');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await job.inputValue(),'禁咒魔導士');
+        assert.equal(await skill.inputValue(),'');
+        await skill.selectOption('神秘幻滅');
+        await p.locator('#damageDropGear > summary').click();
+        await p.locator('#damageDropFull').click();
+        const previousSet=await savedGear();
+        await p.goto(base+'/skills.html',{waitUntil:'domcontentloaded'});
+        await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
+        await expectBlank();
+        assert.equal(await savedGear(),previousSet);
+        await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.locator('#damageLoadPrevious').click()]);
+        assert.equal(await skill.inputValue(),'神秘幻滅');
+        assert.equal(await p.locator('#damageDropTotal').textContent(),'+98%');
+        await p.evaluate(()=>localStorage.removeItem('starro_damage_loadout'));
+        await p.reload({waitUntil:'domcontentloaded'});
+        await expectBlank();
+        await job.selectOption('禁咒魔導士');
+        await skill.selectOption('神秘幻滅');
         // 從乾淨配裝直接選來源，整段流程都不手動切換爆擊公式。
         {
           const critical=p.locator('#damageCriticalFormula');
@@ -3517,6 +3586,8 @@ const server=http.createServer((req,res)=>{
           await setCollections(selected);
           await p.evaluate(()=>localStorage.removeItem('starro_damage_loadout'));
           await p.reload({waitUntil:'domcontentloaded'});
+          await job.selectOption('禁咒魔導士');
+          await skill.selectOption('神秘幻滅');
         }
         assert.equal(await p.locator('#damageRecommendationTitle').textContent(),'古雲攻略配裝');
         await applyCollection.uncheck();
@@ -3770,10 +3841,12 @@ const server=http.createServer((req,res)=>{
         const personalInt=p.locator('#damagePlan-INT');
         await personalInt.fill('77');
         await applyPlan.check();
+        await p.locator('#damageApplyPresetStats').check();
         await p.locator('#damageRecommendConsumables').uncheck();
         await p.locator('#damageSupportSkills > summary').click();
         await p.locator('#damageUseNpcBuffs').check();
         await job.selectOption('禁咒魔導士');
+        await skill.selectOption('冰刃斬');
         await presetType.selectOption('magic');
         await presetStage.selectOption('3');
         await applyPreset.click();
@@ -4274,6 +4347,8 @@ const server=http.createServer((req,res)=>{
         await p.locator('#researchCurrent').selectOption('5');
         const damage=await ctx.newPage();
         await damage.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
+        await damage.locator('#skillMultiplierJob').selectOption('禁咒魔導士');
+        await damage.locator('#skillMultiplierName').selectOption('神秘幻滅');
         assert.equal(await damage.locator('h1').textContent(),'測傷區');
         assert.ok(await damage.locator('main > section:last-child#damageResearch').count());
         await damage.locator('#damageType').selectOption('magic');
