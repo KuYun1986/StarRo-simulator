@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=night-check"></script>
+  <script defer src="damage-calculator.js?v=night-crit"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -277,10 +277,10 @@
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-label="裝備欄" id="damageWardrobe">
         <div class="night-kit">
-          <label>凱薩第 1 詞
-            <select id="nightArmorChoice">
-              <option value="atk">原配裝 ATK +81</option>
-              <option value="blank">本輪比對，先留空</option>
+          <label>凱薩詞條
+            <select id="nightArmorChoice" data-damage-persist>
+              <option value="crit">目前 · 爆傷 +19%／CRI +14</option>
+              <option value="atk">原配裝 · ATK +81／遠距 +15%</option>
             </select>
           </label>
           <button type="button" id="nightApply">一鍵套用夜行使正面裝備</button>

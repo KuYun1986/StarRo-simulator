@@ -3142,8 +3142,10 @@
       values['damageGrade'+i]=item.grade || '';
       row.cards.forEach((card,n)=>values[card.id]=item.cards?.[n] || '');
       for(const {hole,select} of row.enchants)values[select.id]=item.enchants?.[4-hole] || '';
-      item.affixes?.forEach((pair,n)=>{
-        if(!pair || (i===3 && n===0 && $('nightArmorChoice').value==='blank'))return;
+      const affixes=i===3 && $('nightArmorChoice').value==='crit'
+        ? [['爆擊傷害',19],['CRI',14]] : item.affixes;
+      affixes?.forEach((pair,n)=>{
+        if(!pair)return;
         const key=row.equipment.id+'Affix'+(n+1);
         values[key]=pair[0];
         values[key+'Value']=String(pair[1]);

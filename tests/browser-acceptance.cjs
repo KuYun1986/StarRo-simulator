@@ -1499,6 +1499,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageAtk').fill('1000');
         const direct=async()=>Number((await p.locator('#damageBefore').textContent()).replaceAll(',',''));
         await p.locator('#nightPlan').check();
+        await p.locator('#nightArmorChoice').selectOption('atk');
         await p.locator('#nightApply').click();
         for(const [id,expected] of Object.entries({frontVariant0:'400549',frontCard1:'65694',frontVariant2:'420270',
           'frontEnchant3-4':'29004','frontEnchant3-3':'67438','frontEnchant3-2':'310685',frontSlot3Affix1Value:'81',
@@ -1532,8 +1533,11 @@ const server=http.createServer((req,res)=>{
         await checkPanel(6,[994,150,59,136,11]);
         await checkPanel(7,[1094,473,77,156,31]);
         await p.locator('#nightUndo').click();
-        await p.locator('#nightArmorChoice').selectOption('blank');
+        await p.locator('#nightArmorChoice').selectOption('crit');
         await p.locator('#nightApply').click();
+        assert.deepEqual(await p.locator('#frontSlot3Affix1,#frontSlot3Affix1Value,#frontSlot3Affix2,#frontSlot3Affix2Value').evaluateAll(els=>els.map(el=>el.value)),['爆擊傷害','19','CRI','14']);
+        assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'234%');
+        assert.equal(await p.locator('#damageTotalValues [data-bonus-key=crit]').textContent(),'170%');
         assert.match(await nightPanel.textContent(),/1438 ＋ 2273 · P.ATK 288 · POW 211 · CON 87/);
         await skill.selectOption('夜裡的警惕');
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'40643.85');
