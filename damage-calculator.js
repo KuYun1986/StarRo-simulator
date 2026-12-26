@@ -253,6 +253,7 @@
   }
 
   const page = document.querySelector('.damage-page');
+  let equipmentPicker;
   if(!page)return;
   const $ = id => document.getElementById(id);
   const lifeCycle = STARRO_LIFE_CYCLE;
@@ -1496,14 +1497,24 @@
           const balanceGrade = detail?.balanceGrade;
           const eligible = !balanceGrade || gradeRank>=frontGrades.indexOf(balanceGrade);
           if(energy && eligible)weapon.skillEnergy = label;
+          if(energy && !eligible && STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill)){
+            weapon.balanceRequirement=label+'需武器 '+balanceGrade+' 級以上。繁星技能平衡 +0%。';
+          }
           const status = !energy ? '繁星效果待確認' : !applyGear.checked ? '暫停套用'
             : !STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill) ? '目前技能不符'
             : eligible ? '已啟用對應技能平衡' : '武器 '+balanceGrade+' 級起啟用技能平衡';
           const source = name+'第 '+hole+' 洞 '+label;
           records.push(source+'（'+status+'）'+(detail ? '・道具 '+detail.id : ''));
           const energyGroup = group(detail?.id,label,name+'第 '+hole+' 洞');
-          const active = energy && eligible && STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill);
+          const active = energy && applyGear.checked && eligible && STARRO_WEAPON_ENERGIES.matches(label,selectedSkill.skill);
           statusView.record(energyGroup,'繁星技能平衡',!energy?'pending':active?'applied':'blocked',status);
+          if(detail?.keepAimAt){
+            const condition = !applyGear.checked ? '暫停套用' : Number(refine)<detail.keepAimAt ? '需武器精煉 +'+detail.keepAimAt+' 以上' : '';
+            const text = '攻擊時專注瞄準次數不會重置';
+            const reason = condition || '已達門檻，單次測傷不模擬瞄準次數消耗';
+            records.push(source+'・'+text+'（'+reason+'）');
+            statusView.record(energyGroup,text,condition?'blocked':'pending',reason);
+          }
           if(detail)add(source,detail.effects,[],energyGroup);
           else if(energy)statusView.record(energyGroup,'其他專屬附魔效果','pending','僅已核對技能平衡');
           continue;
@@ -1728,9 +1739,9 @@
     }else if(equipment){
       const options = equipment.map(name=>[text==='鞋子' && namedBoots.has(name) ? shoeEnchants.boots[shoeEnchants.defaultIds[name]][0] : name,name]);
       const select = selectField(parent,id,text==='鎧甲'?'衣服（鎧甲）':text,[['未選擇',''],...options]);
-      select.setAttribute('aria-label','正面裝 '+text);
+      select.setAttribute('aria-label','一般裝備 '+text);
       select.dataset.frontEquipment = '';
-    }else slot(parent,id,text,'正面裝');
+    }else slot(parent,id,text,'一般裝備');
     addFrontProfile(parent,index,text,$(id));
     const affixes = frontAffixes[text];
     if(affixes){
@@ -1771,6 +1782,16 @@
     ]).dataset.frontSpec = 'grade';
     $('damageFrontSpecs').append(fields);
   });
+  for(const [i,part] of StarroEquipmentPicker.charmNames.entries()){
+    if(part==='披肩')continue;
+    const name=part+'護身符';
+    const card=addEquipmentCard('damageCharmFields',name,name,'damage-charm');
+    slot(card,'damageCharm'+i,name,i<6?'一般裝備':'特殊裝備');
+    const hint=document.createElement('p');
+    hint.className='tiny';
+    hint.textContent='此格可記錄名稱，效果待核對，未計入傷害。';
+    card.append(hint);
+  }
   costumeSlots.forEach((text,index) => {
     const costume = addEquipmentCard('damageBackSlots',text.slice('競標'.length),text,'damage-costume');
     addCostumeFields(costume,text,index);
@@ -1778,7 +1799,7 @@
   backSlots.forEach(row => {
     const {name,source,id} = row;
     const parent = addEquipmentCard('damageBackSlots',name.slice('影子'.length),name,'damage-shadow-slot');
-    slot(parent,id,name,'反面裝');
+    slot(parent,id,name,'特殊裝備');
     selectField(parent,id+'Grade',name+'評級',shadowGradeOptions).value = '';
     addShadowEquipmentFields(row,parent);
     if(!source)return;
@@ -2086,21 +2107,23 @@
     refreshAffixOptions(values);
   }
 
-  // 只在同一筆瀏覽紀錄重整時接續試算。新進站保留舊檔，等玩家主動載入。
-  function resumeOnReload(){
-    if(!history.state?.starroDamageActive){
-      history.replaceState({...history.state,starroDamageActive:true},'');
-    }
-    $('damageResume').hidden = true;
-  }
-  $('damageLoadPrevious').addEventListener('click',()=>{
-    resumeOnReload();
+  // 僅手動載入可以要求下一次初始化還原。先消耗旗標，後續重新整理仍是空白試算。
+  function loadSavedProfile(){
+    history.replaceState({...history.state,starroLoadOnce:true},'');
     location.reload();
-  });
+  }
+  $('damageLoadPrevious').addEventListener('click',loadSavedProfile);
+  const restoreRequested = history.state?.starroLoadOnce===true;
+  if(restoreRequested || history.state?.starroDamageActive){
+    const state = {...history.state};
+    delete state.starroLoadOnce;
+    delete state.starroDamageActive;
+    history.replaceState(state,'');
+  }
   let saved = {}, lastLoadout;
   try{
     const previous = localStorage.getItem(storageKey);
-    if(previous && history.state?.starroDamageActive){
+    if(previous && restoreRequested){
       saved = JSON.parse(previous) || {};
       lastLoadout = previous;
     }else if(previous){
@@ -2169,7 +2192,7 @@
     try{
       localStorage.setItem(storageKey,data);
       lastLoadout = data;
-      resumeOnReload();
+      $('damageResume').hidden = true;
       $('damageSaveError').hidden = true;
     }catch{
       $('damageSaveError').hidden = false;
@@ -2221,8 +2244,8 @@
         if(profile.research!==undefined)researchProfile.addBundleWrites(localStorage,writes,profile.research);
       }
       researchProfile.applyWrites(localStorage,writes);
-      if(profile)resumeOnReload();
-      location.reload();
+      if(profile)loadSavedProfile();
+      else location.reload();
     }
   };
 
@@ -2846,7 +2869,7 @@
     }
     for(const {levelSelect} of runeRows)values[levelSelect.id] = levelSelect.options[0].value;
     rememberPresetChange(values,false);
-    finishRecommendation(values,'已清空正面與反面的裝備選擇。',null);
+    finishRecommendation(values,'已清空一般與特殊裝備選擇。',null);
   });
   undoPreset.addEventListener('click',() => {
     const {values,stats} = previousEquipment;
@@ -2927,7 +2950,7 @@
   }
   const dropShadow=document.createElement('select');
   dropShadow.id='damageDropShadow';
-  for(const [key,label] of [['none','未裝備'],['physical','雙重強運（物理）＋運氣提升'],['magic','雙重強運（魔法）＋運氣提升'],['custom','自訂配裝，詳見反面裝']]){
+  for(const [key,label] of [['none','未裝備'],['physical','雙重強運（物理）＋運氣提升'],['magic','雙重強運（魔法）＋運氣提升'],['custom','自訂配裝，詳見特殊裝備']]){
     const option=new Option(label,key);
     option.disabled=key==='custom';
     dropShadow.add(option);
@@ -3487,12 +3510,14 @@
     return bonuses;
   }
 
-  function updateSkillBonuses(bonuses,allocated,skillEnergy=''){
+  function updateSkillBonuses(bonuses,allocated,{skillEnergy='',balanceRequirement}){
     if(allocated!==skillCalculator.allocatedStats || skillEnergy!==skillCalculator.weaponSkillEnergy ||
+      balanceRequirement!==skillCalculator.balanceRequirement ||
       Object.entries(bonuses).some(([key,value]) => value!==skillCalculator.additionalBonuses?.[key])){
       skillCalculator.allocatedStats = allocated;
       skillCalculator.additionalBonuses = bonuses;
       skillCalculator.weaponSkillEnergy = skillEnergy;
+      skillCalculator.balanceRequirement = balanceRequirement;
       updatingSkillBonuses = true;
       try{skillCalculator.dispatchEvent(new Event('starro-skill-bonuses-change'));}
       finally{updatingSkillBonuses = false;}
@@ -3962,7 +3987,7 @@
     $('damageEffectCounts').innerHTML = statusView.badges(visible);
     const html = statusView.details(visible,filter);
     if(!html){
-      list.textContent = currentEffects.length ? '目前沒有符合此狀態的效果。' : '選擇正面裝備或卡片後，在這裡查看效果。';
+      list.textContent = currentEffects.length ? '目前沒有符合此狀態的效果。' : '選擇一般裝備或卡片後，在這裡查看效果。';
       return;
     }
     list.innerHTML = html;
@@ -4099,7 +4124,7 @@
     const panelSPL = showSpl ? value(splInput,null) : null;
     const context = {mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel,panelSPL};
     const stats = skillBonuses(gear.skill,context);
-    updateSkillBonuses(stats,skillPanelStats,gear.weapon.skillEnergy);
+    updateSkillBonuses(stats,skillPanelStats,gear.weapon);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     showEffectStatus(gear,context);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
@@ -4226,6 +4251,10 @@
 
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
     $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
+    const drain = gearValue('spDrain');
+    $('damageSpDrain').hidden = !drain;
+    $('damageSpDrain').textContent = drain ? '德古拉伯爵卡片有 10% 機率吸收物理傷害的 '+drain+'% 為 SP'+
+      (result ? '，本次觸發約可回復 '+formatDamage(Math.floor(result.after*drain/100))+' SP。' : '。') : '';
     const defense = magic ? mdef : def;
     const targetDefense = magic ? targetMdef : targetDef;
     $('damageDefenseStatus').textContent = mode && Number.isFinite(targetDefense)
@@ -4264,6 +4293,7 @@
     $('damageMessage').textContent = [gearMessage,damageMessage].filter(Boolean).join(' ');
     renderCastComparison();
     renderEquipmentComparison(context,gear,calculated);
+    equipmentPicker?.update();
   }
 
   function renderEquipmentStats(mode,{skill,panel,crystalPoints,weapon},scaledCrystals){
@@ -4291,6 +4321,12 @@
     const next = event.detail;
     const changedJob = next.job !== selectedSkill.job;
     const changedSkill = next.skill !== selectedSkill.skill || next.level !== selectedSkill.level;
+    if(['圓桌舞蹈','夜裡的警惕'].includes(next.skill) && next.skill!==selectedSkill.skill && skillCalculator.dataset.ready==='true'){
+      type.value = '';
+      $('damageAttackRange').value = '遠距離';
+      $('damageAttackArea').value = 'area';
+      previewRecommendation();
+    }
     selectedSkill = next;
     if(changedJob || changedSkill){
       syncSkillCooldown();
@@ -4480,6 +4516,7 @@
         saveLoadout();
         renderDamage();
       }
+      equipmentPicker?.show(row.equipment.closest('.damage-slot-card'));
       status.textContent = '已將 '+item.name+' 加入'+row.name+'。';
     }
 
@@ -4526,6 +4563,7 @@
             select.value = id;
             row.group.open = true;
             select.dispatchEvent(new Event('input',{bubbles:true}));
+            equipmentPicker?.show(row.equipment.closest('.damage-slot-card'));
             select.focus();
           });
           entry.append(label,insert);
@@ -4604,6 +4642,24 @@
   }
   initEquipmentSearch();
   initStatScreenshot();
+  window.StarroAffixCapture.bind(affixFields,changes=>{
+    for(const {field,key,amount} of changes){
+      field.select.value = field.fixed ? field.options.keys().next().value : key;
+      updateAffixAmount(field,amount);
+    }
+    applyGear.checked = true;
+    renderDamage();
+    saveLoadout();
+  });
+  equipmentPicker=StarroEquipmentPicker.bind({
+    frontName(index){
+      const row=frontProfiles[index];
+      const name=frontReference.gear[frontItemId(row)]?.[0] || row.equipment.value.trim();
+      const level=frontSpec(index,'Refine'),grade=frontSpec(index,'Grade');
+      return name ? [level && '+'+level,grade,name].filter(Boolean).join(' ') : '';
+    },
+    shadowName:index=>backSlots[index-costumeSlots.length].equipment.value.trim()
+  });
   if(comparison)initEquipmentComparison();
   const panelLinks = [$('damageManualPanelLink'),$('damageDetailedAttackLink'),$('damageEffectLink'),$('damageDropLink')];
   for(const link of panelLinks){

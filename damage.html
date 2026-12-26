@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=blank-start">
+  <link rel="stylesheet" href="damage.css?v=round-trip">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
   <script defer src="supabase-config.js"></script>
@@ -23,12 +23,12 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=all-gear"></script>
+  <script defer src="damage-loadout-effects.js?v=round-trip"></script>
   <script defer src="gear-effect-status.js?v=all-gear"></script>
   <script defer src="damage-point-buffs.js?v=npc-buffs"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=all-gear"></script>
+  <script defer src="front-gear-reference.js?v=round-trip"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -36,18 +36,20 @@
   <script defer src="character-stat-points.js?v=trait120"></script>
   <script defer src="collection-screenshot-import.js?v=stat-screenshot"></script>
   <script defer src="character-stat-screenshot.js?v=1"></script>
+  <script defer src="equipment-affix-screenshot.js?v=round-trip"></script>
   <script defer src="damage-recommended-loadouts.js?v=jro-headgear"></script>
   <script defer src="equipment-search.js?v=jro-headgear"></script>
-  <script defer src="weapon-skill-energies.js?v=comet-energy"></script>
-  <script defer src="skill-cooldown-reference.js?v=auto-crit"></script>
+  <script defer src="weapon-skill-energies.js?v=round-trip"></script>
+  <script defer src="skill-cooldown-reference.js?v=round-trip"></script>
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
   <script defer src="gear-supplement.js?v=all-gear"></script>
   <script defer src="gear-reference.js?v=all-gear"></script>
   <script defer src="gear-set-rules.js?v=all-gear"></script>
-  <script defer src="damage-calculator.js?v=blank-start"></script>
-  <script defer src="skill-multipliers.js?v=blank-start"></script>
+  <script defer src="damage-equipment-picker.js?v=round-trip"></script>
+  <script defer src="damage-calculator.js?v=round-trip"></script>
+  <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -85,7 +87,7 @@
       <h2 id="damageSkillTitle">選擇技能</h2>
       <div id="damageResume" class="damage-preset-controls" hidden>
         <button type="button" id="damageLoadPrevious">載入上次配裝與技能</button>
-        <span class="tiny">開始新試算後會更新本機存檔。</span>
+        <span class="tiny">重新整理會清空畫面。開始新試算後會更新本機存檔。</span>
       </div>
       <div id="skillMultiplierControls"></div>
       <div id="damageNoonField" hidden>
@@ -271,10 +273,61 @@
       </div>
     </details>
 
+    <template id="damageAffixTemplate">
+      <summary>截圖辨識詞條</summary>
+      <label>套用部位<select class="affix-target"><option value="">請選擇部位</option></select></label>
+      <p class="tiny">請截取單件裝備的完整詞條框。可選圖或在這裡貼上截圖（Ctrl＋V）。首次需下載辨識工具，圖片只在本機處理。</p>
+      <label>選擇截圖<input type="file" accept="image/*"></label>
+      <img alt="本次辨識的裝備詞條" hidden>
+      <label>核對文字，每行一詞
+        <textarea rows="5" maxlength="1000" spellcheck="false" placeholder="可直接貼上文字。漏讀的詞請留空行，未開放的位置請填「尚未解鎖」。"></textarea>
+      </label>
+      <ol class="affix-preview"></ol>
+      <p class="tiny" role="status"></p>
+      <button class="btn" type="button" disabled>套用已辨識詞條</button>
+    </template>
     <div class="damage-layout" id="damageLoadout">
-      <section class="card damage-section damage-equipment" aria-labelledby="damageFrontTitle">
-        <h2 id="damageFrontTitle">正面裝</h2>
-        <p class="tiny">選定裝備型號後，可查看裝備圖鑑並選擇已核對的搭配卡。</p>
+      <section class="card damage-section damage-equipment" aria-label="裝備欄" id="damageWardrobe">
+        <div class="wardrobe-header">
+          <div class="wardrobe-tabs" role="group" aria-label="裝備分類">
+            <button type="button" id="damageFrontTitle" aria-pressed="true">一般裝備</button>
+            <button type="button" id="damageBackTitle" aria-pressed="false">特殊裝備</button>
+          </div>
+          <button type="button" class="wardrobe-link" id="damageBulkEdit" aria-pressed="false">全部編輯</button>
+        </div>
+        <div class="wardrobe-body">
+          <div class="wardrobe-stage">
+            <div id="damageWardrobeLeft"></div>
+            <div class="wardrobe-avatar">
+              <div id="damagePortrait" class="damage-portrait" role="img" aria-label="尚未選擇職業" hidden></div>
+              <h2 id="damageJob">尚未選擇職業</h2>
+            </div>
+            <div id="damageWardrobeRight"></div>
+          </div>
+          <div class="wardrobe-charms">
+            <h3>護身符</h3>
+            <div id="damageCharmSlots"></div>
+          </div>
+        </div>
+        <p class="tiny" id="damageSlotHint">點選部位穿戴裝備，再設定精煉、卡片和詞條。</p>
+        <div id="damageSlotEditor" hidden>
+          <div class="wardrobe-header">
+            <h3 id="damageEditingTitle"></h3>
+            <button type="button" class="wardrobe-link" id="damageFindSlot" hidden>從圖鑑選裝備</button>
+            <button type="button" class="wardrobe-link" id="damageReadSlot" hidden>截圖選詞</button>
+            <button type="button" class="wardrobe-link" id="damageFinishEditing">完成</button>
+          </div>
+          <div class="damage-slots" id="damageFrontSlots"></div>
+          <div class="damage-slots" id="damageBackSlots"></div>
+          <div class="damage-slots" id="damageCharmFields"></div>
+          <details class="damage-front-specs">
+            <summary>精煉與評級</summary>
+            <p class="tiny">精煉選 +20～+30 時自動帶入 SSS，可再調整評級。A 級以上累計 D、C、B、A 的道具效果。</p>
+            <div id="damageFrontSpecs"></div>
+          </details>
+        </div>
+        <details class="damage-plan-group affix-capture" id="frontAffixCapture"></details>
+        <details class="damage-plan-group affix-capture" id="backAffixCapture"></details>
         <details class="damage-plan-group" id="damageHeadgearPresets">
           <summary>頭中下裝備預設</summary>
           <label>頭中下套裝
@@ -301,7 +354,7 @@
         </details>
         <details id="damageEffectStatus" class="damage-plan-group">
           <summary>裝備與卡片效果<span class="effect-badges" id="damageEffectCounts"></span></summary>
-          <p class="tiny">依目前正面配裝、影子掉寶裝與技能逐項判定。已套用包含角色素質與輔助效果。套裝加成只計一次，選「條件未達」可查缺件。</p>
+          <p class="tiny">依目前一般裝備、影子掉寶裝與技能逐項判定。已套用包含角色素質與輔助效果。套裝加成只計一次，選「條件未達」可查缺件。</p>
           <label>篩選效果
             <select id="damageEffectFilter">
               <option value="">全部效果</option><option value="applied">已套用</option>
@@ -312,22 +365,66 @@
           <div id="damageEffectRows"></div>
           <p id="damageEffectSyncError" class="tiny" role="alert" hidden>瀏覽器無法儲存本次效果，圖鑑可能仍顯示上次試算。</p>
         </details>
-        <div class="damage-slots" id="damageFrontSlots"></div>
         <details class="damage-plan-group" id="damageJroEnchants">
           <summary>其他部位已裝備的 JRO 附魔</summary>
           <div class="damage-buff-options" id="damageJroEnchantOptions"></div>
           <p class="tiny"><a href="enchant.html#jroMvpBox" target="_blank" rel="noopener">附魔與搭配效果</a></p>
         </details>
-        <details class="damage-front-specs">
-          <summary>精煉與評級</summary>
-          <p class="tiny">精煉選 +20～+30 時自動帶入 SSS，可再調整評級。A 級以上累計 D、C、B、A 的道具效果。</p>
-          <div id="damageFrontSpecs"></div>
+        <p class="tiny" id="damageCostumeHint">四件競標服飾，各可設定五個詞條。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
+        <details class="damage-plan-group" id="damageShadowPresets">
+          <summary>影子裝備預設</summary>
+          <p class="tiny">套用六件 +10 裝備，並清除這六個部位原有的評級、附魔和詞條。</p>
+          <div class="damage-fields">
+            <label>影子階段<select id="damageShadowPreset" aria-label="影子階段">
+              <option value="">選擇階段</option>
+              <option value="master">入門・職業大師</option><option value="basic">初階・猛瑪／真魔力</option>
+              <option value="middle">中階・猛瑪／真魔力</option><option value="advanced">高階・華金六件</option>
+            </select></label>
+            <label>影子配裝類型<select id="damageShadowPresetType" aria-label="影子配裝類型">
+              <option value="">依目前傷害類型</option><option value="physical">物理・猛瑪</option><option value="magic">法系・真魔力</option>
+            </select></label>
+          </div>
+          <button id="damageApplyShadowPreset" type="button" disabled>套用影子裝備</button>
+          <p id="damageShadowPresetStatus" role="status" class="tiny"></p>
+        </details>
+        <p class="tiny">影子裝備未指定精煉時採 +10。影子評級合計 <output id="damageShadowGradeTotal">0</output>。</p>
+        <details id="damagePetPanel" class="damage-plan-group">
+          <summary>寵物</summary>
+          <div class="damage-slots damage-slot-card damage-pet-slot" data-slot="寵物" role="group" aria-label="寵物設定">
+            <div id="damagePetSelectField"></div>
+            <label id="damagePetNameField" hidden>自訂寵物名稱<input id="damagePetName" type="text" maxlength="100" data-damage-persist></label>
+            <div id="damagePetLevelField"></div>
+            <label>親密度
+              <select id="damagePetIntimacy" aria-label="寵物親密度" data-damage-persist>
+                <option value="normal">普通</option>
+                <option value="friendly">有點親密</option>
+                <option value="close" selected>非常親密</option>
+              </select>
+            </label>
+            <label id="damagePetVitField" hidden>純粹 VIT
+              <select id="damagePetVit" aria-label="純粹 VIT" data-damage-persist></select>
+            </label>
+            <p id="damagePetInfo" class="tiny" hidden></p>
+          </div>
+        </details>
+        <details class="damage-pet-equipment damage-slot-card" data-slot="寵物裝備">
+          <summary>寵物裝備</summary>
+          <div id="damagePetEquipmentFields"></div>
+          <label>寵物裝備精煉
+            <select id="damagePetRefine" aria-label="寵物裝備精煉" data-damage-persist></select>
+          </label>
+          <div id="damagePetAffixes"></div>
+          <p class="tiny"><a href="identify.html#petEquipmentIdentifyCard" target="_blank" rel="noopener">寵物裝備詞池與洗詞試算</a></p>
+        </details>
+        <details class="damage-runes damage-slot-card" data-slot="符文">
+          <summary id="damageRuneSummary">符文</summary>
+          <p class="tiny">可複選已啟用的套組，各自設定強化等級。</p>
+          <div id="damageRuneOptions"></div>
         </details>
       </section>
 
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
-        <div id="damagePortrait" class="damage-portrait" role="img" aria-label="尚未選擇職業" hidden></div>
-        <h2 id="damageJob">尚未選擇職業</h2>
+        <h2>測傷結果</h2>
         <label>試算公式
           <select id="damageFormulaMode" aria-label="試算公式" data-damage-persist>
             <option value="panel">面板公式（抄遊戲面板）</option>
@@ -505,65 +602,13 @@
             <div><dt>滲透 × 連擊</dt><dd id="damageCombinedMultiplier">—</dd></div>
           </dl>
         </div>
+        <p class="tiny" id="damageSpDrain" hidden></p>
         <p class="tiny" id="damageRecast" hidden>含再次施放的平均傷害 <strong id="damageRecastExpected"></strong><br>以追加一次相同傷害估算。</p>
         <p class="tiny" id="damageAutoCritical" role="status" hidden></p>
         <p id="damageMessage">填入面板數值以計算傷害。</p>
         <a id="damageDropLink" class="damage-compare-link" href="#damageDropGear">裝備掉寶率 <strong id="damageDropCurrent">+0%</strong></a>
         <a id="damageEffectLink" class="damage-compare-link" href="#damageEffectStatus">查看裝備與卡片效果</a>
         <a class="damage-compare-link" href="#damageEquipmentComparison">裝備比較</a>
-      </section>
-
-      <section class="card damage-section damage-equipment" aria-labelledby="damageBackTitle">
-        <h2 id="damageBackTitle">反面裝</h2>
-        <p class="tiny">展開四件競標服飾，各可設定五個詞條。 <a href="identify.html#auctionNeedleCard" target="_blank" rel="noopener">前 3 詞來源・競標針</a></p>
-        <details class="damage-plan-group">
-          <summary>影子裝備預設</summary>
-          <p class="tiny">套用六件 +10 裝備，並清除這六個部位原有的評級、附魔和詞條。</p>
-          <div class="damage-fields">
-            <label>影子階段<select id="damageShadowPreset" aria-label="影子階段">
-              <option value="">選擇階段</option>
-              <option value="master">入門・職業大師</option><option value="basic">初階・猛瑪／真魔力</option>
-              <option value="middle">中階・猛瑪／真魔力</option><option value="advanced">高階・華金六件</option>
-            </select></label>
-            <label>影子配裝類型<select id="damageShadowPresetType" aria-label="影子配裝類型">
-              <option value="">依目前傷害類型</option><option value="physical">物理・猛瑪</option><option value="magic">法系・真魔力</option>
-            </select></label>
-          </div>
-          <button id="damageApplyShadowPreset" type="button" disabled>套用影子裝備</button>
-          <p id="damageShadowPresetStatus" role="status" class="tiny"></p>
-        </details>
-        <div class="damage-slots" id="damageBackSlots"></div>
-        <p class="tiny">影子裝備未指定精煉時採 +10。影子評級合計 <output id="damageShadowGradeTotal">0</output>。</p>
-        <div class="damage-slots damage-slot-card damage-pet-slot" data-slot="寵物" role="group" aria-label="寵物設定">
-          <div id="damagePetSelectField"></div>
-          <label id="damagePetNameField" hidden>自訂寵物名稱<input id="damagePetName" type="text" maxlength="100" data-damage-persist></label>
-          <div id="damagePetLevelField"></div>
-          <label>親密度
-            <select id="damagePetIntimacy" aria-label="寵物親密度" data-damage-persist>
-              <option value="normal">普通</option>
-              <option value="friendly">有點親密</option>
-              <option value="close" selected>非常親密</option>
-            </select>
-          </label>
-          <label id="damagePetVitField" hidden>純粹 VIT
-            <select id="damagePetVit" aria-label="純粹 VIT" data-damage-persist></select>
-          </label>
-          <p id="damagePetInfo" class="tiny" hidden></p>
-        </div>
-        <details class="damage-pet-equipment damage-slot-card" data-slot="寵物裝備">
-          <summary>寵物裝備</summary>
-          <div id="damagePetEquipmentFields"></div>
-          <label>寵物裝備精煉
-            <select id="damagePetRefine" aria-label="寵物裝備精煉" data-damage-persist></select>
-          </label>
-          <div id="damagePetAffixes"></div>
-          <p class="tiny"><a href="identify.html#petEquipmentIdentifyCard" target="_blank" rel="noopener">寵物裝備詞池與洗詞試算</a></p>
-        </details>
-        <details class="damage-runes damage-slot-card" data-slot="符文">
-          <summary id="damageRuneSummary">符文</summary>
-          <p class="tiny">可複選已啟用的套組，各自設定強化等級。</p>
-          <div id="damageRuneOptions"></div>
-        </details>
       </section>
     </div>
 

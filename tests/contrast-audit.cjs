@@ -92,6 +92,11 @@ async function clickIf(p,selector){
      await runAxe(p,report,file,mode,'gacha-exchange');
 
     }else if(file==='damage.html'){
+     await p.locator('#damageBackTitle').click();
+     await p.locator('#damageWardrobeLeft button:visible').nth(1).click();
+     await p.locator('#damageReadSlot').click();
+     await runAxe(p,report,file,mode,'equipment-picker');
+     await p.locator('#damageBulkEdit').click();
      await p.locator('#skillMultiplierJob').selectOption('禁咒魔導士');
      await p.locator('#skillMultiplierName').selectOption('神秘幻滅');
      for(const slot of ['頭上','頭中','頭下']){

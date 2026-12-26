@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const weaponEnergies = require('../weapon-skill-energies.js');
+const affixCapture = require('../equipment-affix-screenshot.js');
 const pointBuffs = require('../damage-point-buffs.js');
 const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
@@ -196,6 +197,12 @@ test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',
 
 test('Renewal cooldown distinguishes zero, unknown and rank-dependent values',()=>{
   assert.equal(skillCooldowns.lookup('冰刃斬').seconds,0.45);
+  assert.equal(skillCooldowns.skillId('圓桌舞蹈'),2565);
+  for(let level=1;level<=10;level++){
+    assert.equal(skillCooldowns.lookup('圓桌舞蹈',level).seconds,(30-2*level)/10);
+  }
+  assert.equal(loadoutCritical({skill:'圓桌舞蹈'}).formula,'none');
+  assert.equal(loadoutCritical({skill:'圓桌舞蹈',stones:['技能爆擊石']}).formula,'skill');
   assert.equal(skillCooldowns.lookup('毀滅彗星').seconds,20);
   assert.equal(skillCooldowns.lookup('致命威脅').seconds,0);
   assert.equal(skillCooldowns.lookup('滲透',2).seconds,1.25);
@@ -264,6 +271,37 @@ test('weapon energies are matched by the selected skill across the three weapon 
   assert.equal(weaponEnergies.matches('善惡能量(深淵墳場)','深淵墜落'),true);
   assert.equal(weaponEnergies.matches('悔恨能量(冰刃斬)','毀滅彗星'),false);
   assert.equal(weaponEnergies.matches('','冰刃斬'),false);
+});
+
+test('悔恨能量 66578 的精煉增傷與 S 級平衡門檻各自判定',()=>{
+  const label='悔恨能量(夜裡的警惕)';
+  const item=weaponEnergies.documented[label];
+  assert.equal(item.id,'66578');
+  assert.equal(item.balanceGrade,'S');
+  assert.equal(item.keepAimAt,20);
+  assert.equal(weaponEnergies.matches(label,'圓桌舞蹈'),false);
+  const boost=n=>item.effects.reduce((total,[,v,,rule])=>{
+    assert.deepEqual(rule.skills,['夜裡的警惕']);
+    return total+(rule.min>n?0:rule.step?Math.floor(n/rule.step)*v:v);
+  },0);
+  assert.deepEqual([0,4,8,9,12,15,16,20].map(boost),[10,15,20,30,35,50,55,60]);
+});
+
+test('詞條截圖限定部位、詞序、單位、正負與數值範圍，保留空白與待核對列',()=>{
+  const field=(name,min,max,unit='',effect='',step=1)=>({options:new Map([[name,{name,min,max,unit,effect,step}]])});
+  const fields=[field('MATK',50,250),field('ATK',1,30,'%'),field('對全種族魔物的物理攻擊增加',1,35,'%'),
+    field('全技能最終傷害',1,30,'%'),field('全技能最終傷害',1,30,'%')];
+  const parse=text=>affixCapture.parse(fields,text).map(row=>row.amount);
+  assert.deepEqual(parse('ＭＡＴＫ＋１４１\nATK +18%\n對全種族魔物的物理攻擊+14%\n- 尚未解鎖 -\n全技能最終傷害+18%（乘算）'),
+    ['141','18','14','','18']);
+  assert.deepEqual(parse('ATK +141\nATK +18\n對全種族魔物的魔法攻擊+14%\n\n全技能最終傷害+31%'),Array(5).fill(undefined));
+  assert.deepEqual(parse('\nATK -18%\n\n\n全技能最終傷害+18%'),[undefined,undefined,undefined,undefined,'18']);
+  assert.deepEqual(parse('裝備說明\n1\n2\n3\n4\n5'),[]);
+  const book=field('UR服飾魔法書(冷卻)',.3,.6,'秒','技能冷卻時間減少',.1);
+  assert.equal(affixCapture.parse([book],'技能冷卻時間減少 0.4秒')[0].amount,'0.4');
+  assert.equal(affixCapture.parse([book],'冷卻 0.45秒')[0].key,undefined);
+  const crit=field('UR服飾魔法書(技能爆擊)',null,null);
+  assert.equal(affixCapture.parse([crit],'技能爆擊')[0].key,'UR服飾魔法書(技能爆擊)');
 });
 
 test('weapon energy options follow the job roster without broadening skill balance matches',()=>{

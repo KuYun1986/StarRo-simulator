@@ -24,6 +24,16 @@ const STARRO_WEAPON_ENERGIES = (() => {
 
   const labels = {'善惡':moral,'神話':mythic,'懺悔':penitent};
   const documented = {
+    '悔恨能量(夜裡的警惕)': {
+      id:'66578',balanceGrade:'S',
+      effects:[
+        ['夜裡的警惕傷害',10,'%',{skills:['夜裡的警惕']}],
+        ['夜裡的警惕傷害',5,'%',{step:4,skills:['夜裡的警惕']}],
+        ['夜裡的警惕傷害',10,'%',{min:9,skills:['夜裡的警惕']}],
+        ['夜裡的警惕傷害',15,'%',{min:15,skills:['夜裡的警惕']}]
+      ],
+      keepAimAt:20
+    },
     '善惡能量(毀滅彗星)': {
       id:'68137',balanceGrade:'S',
       effects:[
