@@ -214,7 +214,7 @@ test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',
   assert.deepEqual(pointBuffs.selection({budget:224,selected:choose(pointBuffs.preset),vip}).effects,[]);
   const partial = choose(['心神凝聚','鮪魚派對','祝福讚歌']);
   const zero = pointBuffs.selection({selected:partial,vip:new Set(['diamond'])});
-  assert.deepEqual(zero.levels,{focus:10});
+  assert.deepEqual(zero.levels,{focus:10,benedictum:5});
   assert.equal(zero.spent,0);
   assert.equal(zero.active.length,2);
   partial.set(byName.get('鮪魚派對').id,25);
@@ -746,4 +746,19 @@ test('減傷後單下傷害達千萬以 K 顯示，捨去不足千的尾數',()=
   assert.equal(formatSingleHit(9999999.99),'9,999,999.99');
   assert.equal(formatSingleHit(58917),'58,917');
   assert.equal(formatSingleHit(0),'0');
+});
+
+test('VIP 隨身施放按卡種帶入，同名積分技能不重複消耗',()=>{
+  const all=['加速術','天使之賜福','聖母之頌歌','天使之障壁','神威祈福','犧牲祈福','風之步','聖母之祈福','聖典','全心奉獻','祝福讚歌'];
+  for(const [tier,n] of Object.entries({copper:2,silver:4,gold:7,diamond:11})){
+    const vip=new Set([tier]);
+    const portable=vipBenefits(vip).buffs;
+    assert.deepEqual(portable,all.slice(0,n));
+    const result=pointBuffs.selection({vip,portable,selected:new Map([[2,null],[3,null]])});
+    assert.equal(result.spent,0);
+    assert.deepEqual(result.levels,{});
+  }
+  const {effects}=battleBuffs({skills:{assumptio:5,fidus:3,benedictum:4}});
+  const totals=Object.fromEntries(effects.map(e=>[e.name,e.value]));
+  assert.deepEqual(totals,{DEF:250,'被治癒量':10,SPL:6,WIS:6,STA:6,POW:8,CRT:8,CON:8});
 });

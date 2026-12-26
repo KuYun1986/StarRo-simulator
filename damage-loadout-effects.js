@@ -261,7 +261,7 @@ const StarroDamageLoadout = (() => {
       buffs:['加速術','天使之賜福','聖母之頌歌','天使之障壁','神威祈福','犧牲祈福','風之步']},
     {key:'diamond',name:'VIP鑽石箱子',all:5,resource:5,atk:5,refine:1,instance:30,idle:10,quests:5,merchant:10,storage:Infinity,
       buffs:['加速術','天使之賜福','聖母之頌歌','天使之障壁','神威祈福','犧牲祈福','風之步',
-        '聖母之祈福','奧丁之神力','聖典','全心奉獻','祝福讚歌']}
+        '聖母之祈福','聖典','全心奉獻','祝福讚歌']}
   ];
 
   function vipBenefits(active){
@@ -300,6 +300,10 @@ const StarroDamageLoadout = (() => {
       [['AGI',agiBuff+2],['攻擊後延遲',-agiBuff,'%']]);
     if(windWalk)add('風之步',[['FLEE',Math.ceil(windWalk/2)],['移動速度提升',null]]);
     if(impositio)add('神威祈福',[['ATK',5*impositio],['MATK',5*impositio]]);
+    // TWRO skill descriptions 361, 5281 and 5282 (data/twro-atlas-skills.json).
+    if(skills.assumptio)add('聖母之祈福',[['DEF',50*skills.assumptio],['被治癒量',2*skills.assumptio,'%']]);
+    if(skills.fidus)add('全心奉獻',['SPL','WIS','STA'].map(stat=>[stat,2*skills.fidus]));
+    if(skills.benedictum)add('祝福讚歌',['POW','CRT','CON'].map(stat=>[stat,2*skills.benedictum]));
     if(magnificat)add('聖母之頌歌',[['SP自然恢復速度',100,'%']]);
     if(angelus){
       const vit = stats.VIT+effects.reduce((sum,effect)=>

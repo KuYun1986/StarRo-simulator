@@ -112,6 +112,10 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 }
 .damage-support-grid { display: grid; gap: 6px; }
 .damage-support-grid > div { display: grid; grid-template-columns: 1fr minmax(70px, 38%); gap: 8px; align-items: end; }
+#damageSupportOptions .vip-supplied::after {
+  content:'VIP'; font-size:.7rem; font-weight:700; background:#fcecc4;
+  color:#63430d; padding:2px 5px; border-radius:4px;
+}
 .damage-point-buff { border-top: 1px solid #c6d8df; padding-block: 5px; }
 .damage-point-buff > label:first-child { display: flex; align-items: center; gap: 6px; min-height: 36px; }
 .point-buff-icon {

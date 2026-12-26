@@ -3497,7 +3497,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageCastInt').fill('100');
         await p.locator('#damageConsumables > summary').click();
         await p.locator('#damageSupportSkills > summary').click();
-        assert.equal(await p.locator('#damageSupportOptions input[type="checkbox"]').count(),14);
+        assert.equal(await p.locator('#damageSupportOptions input[type="checkbox"]').count(),17);
         const npcBuffs=p.locator('#damageUseNpcBuffs');
         await npcBuffs.check();
         assert.match(await p.locator('#damageSupportStatus').textContent(),/變動詠唱 -20%.*FLEE \+5.*SP 自然恢復速度 \+100%/);
@@ -3566,7 +3566,15 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageCastStatus').textContent(),/626／530/);
         assert.deepEqual(await castMargin(),beforeVip.map(margin=>margin+30));
         assert.ok(await amount('#damageAfter')>damageWithoutVip);
+        const vipCast=p.locator('#damageUseVipBuffs');
+        assert.equal(await vipCast.isChecked(),false);
+        await vipCast.evaluate(el=>el.click());
+        assert.equal(await p.locator('#damageSupportOptions .vip-supplied').count(),11);
+        assert.doesNotMatch(await p.locator('#damageVipSupportStatus').textContent(),/奧丁/);
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/祝福讚歌・POW \+10/);
         await p.locator('#damageVip-diamond').uncheck();
+        assert.equal(await p.locator('#damageSupportOptions .vip-supplied').count(),7);
+        await vipCast.evaluate(el=>el.click());
         assert.match(await p.locator('#damageVipTotals').textContent(),/全基本素質 \+5 · MaxHP／MaxSP 各 \+5%/);
         assert.match(await p.locator('#damageCastStatus').textContent(),/611／530/);
         await reloadAndRestore(p);

@@ -1955,6 +1955,7 @@
     ['clementia','慈悲術',70],['canto','純白百合花',70],['blessing','天使之賜福',10],['increaseAgi','加速術',10],
     ['sacrament','聖典',5],['suffragium','犧牲祈福',3],['focus','心神凝聚',10],
     ['bragi','布萊奇之詩',10],['sunset','刺客的黃昏',10],['swing','搖擺舞',5],
+    ['assumptio','聖母之祈福',5],['fidus','全心奉獻',5],['benedictum','祝福讚歌',5],
     ['windWalk','風之步',10],['impositio','神威祈福',5],['magnificat','聖母之頌歌',5],['angelus','天使之障壁',10]
   ].map(([key,name,max])=>{
     const row = document.createElement('div');
@@ -1968,7 +1969,7 @@
     labeledControl(row,max===70 ? '主教 Job' : '技能 Lv.',level);
     level.setAttribute('aria-label',name+(max===70 ? ' 主教 Job' : ' 等級'));
     $('damageSupportOptions').append(row);
-    return {key,toggle,level};
+    return {key,name,toggle,level};
   });
   const vipControls = StarroDamageLoadout.vipTiers.map(({key,name})=>{
     const toggle = persistable(document.createElement('input'),'damageVip-'+key);
@@ -2568,7 +2569,9 @@
     const selectedVip = new Set(vipControls.filter(({toggle})=>toggle.checked).map(({key})=>key));
     const vip = StarroDamageLoadout.vipBenefits(selectedVip);
     const enteredBudget = value($('damagePointBudget'),pointBuffs.defaultBudget);
+    const portable = $('damageUseVipBuffs').checked ? vip.buffs : [];
     const points = pointBuffs.selection({
+      portable,
       budget:Number.isFinite(enteredBudget)?enteredBudget:pointBuffs.defaultBudget,vip:selectedVip,
       discount:applyResearch.checked ? research.buffDiscount : 0,automatic:$('damageAutoPointBuffs').checked,
       mode:context.mode,element:context.element ?? damageTarget().element,critical:context.critical,
@@ -2576,8 +2579,8 @@
         .map(({entry,custom})=>[entry.id,custom?value(custom,null):null]))
     });
     const npc = $('damageUseNpcBuffs').checked ? StarroDamageLoadout.npcBuffLevels : {};
-    const skills = Object.fromEntries(supportControls.map(({key,toggle,level})=>[
-      key,Math.max(toggle.checked ? value(level)||0 : 0,points.levels[key]||0,npc[key]||0)
+    const skills = Object.fromEntries(supportControls.map(({key,name,toggle,level})=>[
+      key,Math.max(toggle.checked || portable.includes(name) ? value(level)||0 : 0,points.levels[key]||0,npc[key]||0)
     ]));
     const getStat = key=>collectionSimulation.statBonus(key,collectionTotals)+collectionSimulation.statBonus(key,gear.skill);
     const stats = {
@@ -3610,6 +3613,13 @@
   function renderBattleBuffs(buffs,aspd){
     const {stats,desired,speedPotion,panel,vip,points} = buffs;
     renderVipBenefits(vip);
+    const usingVip=$('damageUseVipBuffs').checked;
+    const vipStatus=$('damageVipSupportStatus');
+    vipStatus.textContent=!vip.buffs.length ? '請先在「VIP 疊加」選擇持有的卡片。' :
+      (usingVip?'已套用':'可施放')+' '+vip.buffs.length+' 招 · '+vip.buffs.join('、');
+    for(const {name,toggle} of supportControls){
+      toggle.parentElement.classList.toggle('vip-supplied',usingVip && vip.buffs.includes(name));
+    }
     renderPointBuffs(points);
     renderResearch();
     $('damageSpeedPotionStatus').textContent = speedPotion ? '目前套用 '+potionNames[speedPotion]+'。'
@@ -3650,9 +3660,11 @@
     for(const {entry,custom,status} of pointBuffControls){
       const choice = byId.get(entry.id);
       status.hidden = !choice;
-      if(custom)custom.parentElement.hidden = !choice?.eligible || choice.diamondService;
+      if(custom)custom.parentElement.hidden = !choice?.eligible || choice.diamondService || choice.supplied;
       if(!choice)continue;
-      if(!choice.eligible){
+      if(choice.supplied){
+        status.textContent='由 VIP 隨身 BUFF 提供，不重複扣點或計算。';
+      }else if(!choice.eligible){
         locked++;
         status.textContent = '未達使用條件';
       }else if(!Number.isFinite(choice.price)){

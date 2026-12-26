@@ -53,8 +53,8 @@ const STARRO_POINT_BUFFS = (() => {
     [47, "魔法省悟 Lv.1", "silver", null, "魔法攻擊傷害固定以最高MATK計算、SP消耗 +25%；Lv1持續60秒", 2206],
     [48, "光耀天命", "gold", null, "", 5271],
     [49, "神聖防護", "gold", null, "", 5272],
-    [50, "全心奉獻", "gold", null, "", 5281],
-    [51, "祝福讚歌", "gold", null, "可透過 VIP 鑽卡隨身施放", 5282],
+    [50, "全心奉獻", "gold", null, "Lv.5 時 SPL、WIS、STA 各 +10", 5281],
+    [51, "祝福讚歌", "gold", null, "Lv.5 時 POW、CRT、CON 各 +10，可透過 VIP 鑽卡隨身施放", 5282],
     [52, "暮色小夜曲", "gold", null, "", 5362],
     [53, "音樂劇插曲", "gold", null, "", 5361],
     [54, "普隆德拉進行曲", "gold", 30, "PATK +15", 5364],
@@ -70,6 +70,7 @@ const STARRO_POINT_BUFFS = (() => {
   const tierNames = {'copper':'VIP銅卡','silver':'VIP銀卡','gold':'VIP金卡'};
 
   const supportSkills = {
+    '聖母之祈福':['assumptio',5], '全心奉獻':['fidus',5], '祝福讚歌':['benedictum',5],
     '加速術':['increaseAgi',10], '天使之賜福':['blessing',10], '心神凝聚':['focus',10],
     '風之步':['windWalk',10], '神威祈福':['impositio',5], '聖母之頌歌':['magnificat',5], '天使之障壁':['angelus',10],
     '犧牲祈福':['suffragium',3], '刺客的黃昏':['sunset',10], '布萊奇之詩':['bragi',10], '聖典':['sacrament',5]
@@ -78,7 +79,6 @@ const STARRO_POINT_BUFFS = (() => {
     '大聲吶喊':[['STR',4],['ATK',30]],
     '念':[['STR',5],['INT',5]],
     '蝦群':[['ATK',10,'%']],
-    '聖母之祈福':[['DEF',250],['被治癒量',10,'%']],
     '狙殺瞄準':[['ATK',20,'%'],['CRI',10],['HIT',30,'%']],
     '集中攻擊':[['ATK',15,'%'],['HIT',50],['DEF',-15,'%']],
     '伊登的蘋果':[['MHP',20,'%'],['被治癒量',20,'%']],
@@ -102,15 +102,16 @@ const STARRO_POINT_BUFFS = (() => {
     physical:[60,59,54,56,10,35,45,6]
   };
 
-  function selection({budget=defaultBudget,selected,vip,discount=0,automatic=false,mode,element,critical}){
+  function selection({budget=defaultBudget,selected,vip,portable=[],discount=0,automatic=false,mode,element,critical}){
     let spentHundredths = 0;
     function quote(entry,auto=false){
       const {id,name,tier,cost} = entry;
       const diamondService = name==='祝福讚歌' && vip.has('diamond');
-      const basePrice = diamondService ? 0 : cost ?? selected.get(id);
+      const supplied = portable.includes(name);
+      const basePrice = supplied || diamondService ? 0 : cost ?? selected.get(id);
       const cents = Number.isFinite(basePrice) ? Math.round(basePrice*(100-discount)) : null;
-      const eligible = !tier || vip.has(tier) || diamondService;
-      return {...entry,price:cents===null?null:cents/100,cents,eligible,diamondService,automatic:auto};
+      const eligible = !tier || vip.has(tier) || supplied || diamondService;
+      return {...entry,price:cents===null?null:cents/100,cents,eligible,supplied,diamondService,automatic:auto};
     }
     const choices = entries.filter(({id})=>selected.has(id)).map(entry=>quote(entry));
     for(const choice of choices)if(choice.eligible && choice.cents!==null)spentHundredths += choice.cents;
@@ -126,7 +127,7 @@ const STARRO_POINT_BUFFS = (() => {
         spentHundredths += choice.cents;
       }
     }
-    const active = overBudget ? [] : choices.filter(choice=>choice.eligible && Number.isFinite(choice.price));
+    const active = overBudget ? [] : choices.filter(choice=>!choice.supplied && choice.eligible && Number.isFinite(choice.price));
     const levels = {};
     const effects = active.flatMap(({name})=>{
       if(supportSkills[name]){

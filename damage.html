@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=20261223-damage">
-  <link rel="stylesheet" href="damage.css?v=buff-icons">
+  <link rel="stylesheet" href="damage.css?v=vip-support">
   <link rel="stylesheet" href="job-portraits.css?v=1">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
@@ -24,9 +24,9 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=weapon-chips"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=round-trip"></script>
+  <script defer src="damage-loadout-effects.js?v=vip-support"></script>
   <script defer src="gear-effect-status.js?v=all-gear"></script>
-  <script defer src="damage-point-buffs.js?v=max-power"></script>
+  <script defer src="damage-point-buffs.js?v=vip-support"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
   <script defer src="front-gear-reference.js?v=round-trip"></script>
@@ -50,7 +50,7 @@
   <script defer src="gear-set-rules.js?v=all-gear"></script>
   <script defer src="damage-equipment-picker.js?v=round-trip"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=max-power"></script>
+  <script defer src="damage-calculator.js?v=vip-support"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -563,6 +563,9 @@
         </details>
         <details class="damage-plan-group" id="damageSupportSkills">
           <summary>輔助技能</summary>
+          <label><input id="damageUseVipBuffs" type="checkbox" data-damage-persist> 套用 VIP 隨身 BUFF</label>
+          <p class="tiny" id="damageVipSupportStatus" role="status"></p>
+          <p class="tiny">依 <a href="#damageVip">VIP 疊加</a> 勾選的卡片帶入。標有 VIP 的技能依下方等級施放，預設滿級。手動、NPC 與積分技能同名時只取一次，隨身提供的技能不扣積分。</p>
           <label><input id="damageUseNpcBuffs" type="checkbox" data-damage-persist> 套用繁星輔助 NPC</label>
           <p class="tiny">同時套用風之步、加速術、天使之賜福、神威祈福、犧牲祈福、聖母之頌歌及天使之障壁。技能等級依 Renewal 參考值，同名效果取較高等級。</p>
           <div class="damage-support-grid" id="damageSupportOptions"></div>
@@ -578,7 +581,7 @@
             <p class="tiny" id="damageVipPerks"></p>
             <p class="tiny" id="damageVipExtras" hidden></p>
             <p class="tiny" id="damageVipBuffs"></p>
-            <p class="tiny">請在 <a href="#damageSupportSkills">輔助技能</a> 勾選實際施放的 Buff 與等級。</p>
+            <p class="tiny">施放後請在 <a href="#damageSupportSkills">輔助技能</a> 勾選「套用 VIP 隨身 BUFF」。</p>
           </div>
         </details>
         <details class="damage-plan-group" id="damagePointBuffs">
