@@ -50,17 +50,18 @@ const StarroEquipmentPicker=(()=>{
       $(container).append(button);
     }
     const positions=[
-      [0,1,4,6,8,2,3,5,7,9],
+      [0,2,4,6,9,1,3,5,7,8],
       [0,1,5,3,8,2,4,6,7,9]
     ];
-    const glyphs=['hat','eyes','sword','cape','ring','mask','armor','shield','shoe','ring'];
+    const glyphs=['hat','eyes','mask','armor','sword','shield','cape','shoe','ring','ring'];
+    const specialGlyphs=['hat','eyes','mask','cape','armor','glove','shield','shoe','ring','ring'];
     const special=['服飾頭上','服飾頭中','服飾頭下','服飾披肩','影子鎧甲','影子手套','影子盾牌','影子鞋子','影子耳環','影子墜子'];
     for(const [tab,order] of positions.entries()){
       for(const [i,k] of order.entries()){
         const card=(tab?back:front)[k];
         const read=()=>tab ? (k<4 ? '' : shadowName(k)) : frontName(k);
         add(tab,i<5?'damageWardrobeLeft':'damageWardrobeRight',card,tab?special[k]:card.dataset.slot,
-          tab && k===5?'glove':glyphs[i],read,k);
+          tab?specialGlyphs[k]:glyphs[k],read,k);
       }
     }
     const charmIcons=['hat','armor','sword','cape','shoe','ring','cart','letter','star','paw'];

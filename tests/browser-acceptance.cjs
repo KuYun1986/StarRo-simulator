@@ -1501,6 +1501,14 @@ const server=http.createServer((req,res)=>{
           assert.ok(await p.locator('#damageSlotEditor').isHidden());
           assert.equal(await p.locator('.wardrobe-stage .wardrobe-slot:visible').count(),10);
           assert.equal(await p.locator('#damageCharmSlots button:visible').count(),6);
+          for(const [side,names] of [
+            ['Left',['頭上','頭下','武器','披肩','飾品右']],
+            ['Right',['頭中','鎧甲','盾牌','鞋子','飾品左']]
+          ])assert.deepEqual(await p.locator('#damageWardrobe'+side+' .wardrobe-slot:visible strong').allTextContents(),names);
+          for(const [name,index] of [['頭中',1],['頭下',2],['飾品右',9],['飾品左',8]]){
+            await slot(name);
+            assert.ok(await p.locator('#frontSlot'+index).isVisible());
+          }
           await slot('頭上');
           assert.ok(await p.locator('#frontSlot0').isVisible());
           assert.ok(await p.locator('#frontSlot4').isHidden());
