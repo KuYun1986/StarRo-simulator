@@ -1724,7 +1724,7 @@ const server=http.createServer((req,res)=>{
         await bootFamily.selectOption('');
         await job.selectOption('盧恩龍爵');
         await capeCard.selectOption('300757');
-        assert.equal(await capeCard.locator('option:checked').textContent(),'升級的盧恩龍爵卡片（300757）');
+        assert.equal(await capeCard.locator('option:checked').textContent(),'升級的盧恩龍爵卡片（物）（300757）');
         const capeLines=p.locator('#damageLoadoutEffects li').filter({hasText:'披肩卡片 升級的盧恩龍爵卡片・'});
         const skillDetails=p.locator('.skill-multiplier-advanced');
         const skillDetailsOpen=await skillDetails.evaluate(el=>el.open);
