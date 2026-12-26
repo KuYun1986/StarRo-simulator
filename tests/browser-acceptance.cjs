@@ -585,7 +585,7 @@ const server=http.createServer((req,res)=>{
         const petWash=p.locator('#petEquipmentIdentifyCard[data-cms-key="petEquipmentIdentify"]');
         await weaponChip.getByRole('heading',{name:'💠 武器終傷晶片',exact:true}).waitFor();
         await petWash.getByRole('heading',{name:'寵物鑑定',exact:true}).waitFor();
-        assert.equal(await p.locator('.grid > .card[data-cms-key]').count(),14);
+        assert.equal(await p.locator('.grid > .card[data-cms-key]').count(),16);
         const previousConfig=await p.evaluate(()=>{
           const previous=window.StarroConfig.all();
           const config=window.StarroConfig.all();
@@ -605,6 +605,14 @@ const server=http.createServer((req,res)=>{
         await weaponChip.getByRole('heading',{name:'💠 武器終傷晶片',exact:true}).waitFor();
         assert.ok(await p.locator('#weaponIdentifyCard').isVisible());
         await p.evaluate(()=>{Math.random=()=>0;});
+        for(const key of ['kaiser','dragon']){
+          const armor=p.locator('#'+key+'ArmorCard');
+          await armor.locator('summary').first().click();
+          await armor.locator('input[type=checkbox]').first().check();
+          await armor.locator('[data-rolls="100"]').click();
+          assert.match(await armor.locator('.armor-tally').textContent(),/命中.*累計 1 次，三詞 1 次/);
+          assert.match(await armor.locator('.armor-hit').textContent(),key==='kaiser'?/ATK .70$/:/ATK .50$/);
+        }
         await weaponChip.getByRole('button',{name:'指定 1 次',exact:true}).click();
         assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/本次花費 49 紅利/);
         assert.match(await weaponChip.locator('#weaponChipNow').textContent(),/全技能最終傷害/);
@@ -1490,6 +1498,24 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageAttackArea').inputValue(),'area');
         await p.locator('#damageAtk').fill('1000');
         const direct=async()=>Number((await p.locator('#damageBefore').textContent()).replaceAll(',',''));
+        await p.locator('#nightPlan').check();
+        await p.locator('#nightApply').click();
+        for(const [id,expected] of Object.entries({frontVariant0:'400549',frontCard1:'65694',frontVariant2:'420270',
+          'frontEnchant3-4':'29004','frontEnchant3-3':'67438','frontEnchant3-2':'310685',frontSlot3Affix1Value:'81',
+          frontVariant4:'830010',frontSlot4Affix5Value:'18',frontCard6:'300675','frontEnchant7-4':'69437',
+          frontCard8:'65789','frontEnchant9-2':'jro:cri25'}))assert.equal(await p.locator('#'+id).inputValue(),expected,id);
+        const equippedNight=await direct();
+        assert.ok(equippedNight>0);
+        for(const index of [3,4,7]){
+          const toggle=p.locator('#swapSlot'+index);
+          await toggle.evaluate(el=>el.click());
+          assert.ok(await direct()<equippedNight);
+          await toggle.evaluate(el=>el.click());
+          assert.equal(await direct(),equippedNight);
+        }
+        await p.locator('#nightUndo').click();
+        assert.equal(await p.locator('#damageAtk').inputValue(),'1000');
+        assert.equal(await p.locator('#frontSlot4').inputValue(),'');
         const high=await direct();
         assert.ok(high>0);
         await roundLevel.selectOption('1');
@@ -2200,10 +2226,11 @@ const server=http.createServer((req,res)=>{
         const armorNebula=p.getByLabel('鎧甲第 3 洞附魔',{exact:true});
         const armorCluster=p.getByLabel('鎧甲第 2 洞附魔',{exact:true});
         const options=select=>select.locator('option').evaluateAll(elements=>elements.map(option=>option.value));
-        const clouds=['67443','67444','67445','67446'];
+        const levels=start=>Array.from({length:18},(_,n)=>String(start+n));
+        const clouds=[...levels(310727),'67437','67438','67439','67440','67443','67444','67445','67446'];
         const clusters=['67455','67457','67458','67459'];
-        assert.deepEqual(await options(armorEnchant),['','4996','4999','29002','29005','29008','29011']);
-        assert.deepEqual(await options(armorCluster),['','310676','310679','310682','310685','310688','310691',...clusters]);
+        assert.deepEqual(await options(armorEnchant),['',...levels(4994).slice(0,6),...levels(29000).slice(0,12)]);
+        assert.deepEqual(await options(armorCluster),['',...levels(310674),...clusters]);
         assert.deepEqual(await options(armorNebula),['',...clouds]);
         await p.evaluate(()=>{
           const saved=JSON.parse(localStorage.getItem('starro_damage_loadout'));
@@ -2217,7 +2244,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await armorEnchant.locator('option[value="4714"]').count(),0);
         assert.equal(await total.locator('[data-bonus-key="INT"]').count(),0);
         assert.equal(await armorNebula.inputValue(),'310735');
-        assert.equal(await armorNebula.locator('option:checked:disabled').count(),1);
+        assert.equal(await armorNebula.locator('option:checked:disabled').count(),0);
         await armorNebula.selectOption('');
         assert.deepEqual(await options(armorNebula),['',...clouds]);
         await armorEnchant.selectOption('29002');

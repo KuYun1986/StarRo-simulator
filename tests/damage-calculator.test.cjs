@@ -826,3 +826,17 @@ test('台服 BUFF 等級、物魔增益與抗性分開計算',()=>{
   assert.deepEqual(souls.active.map(row=>row.id),[43]);
   assert.equal(souls.spent,30);
 });
+
+test('鎧甲鑑定依洗詞畫面分欄加權，龍甲第三詞依賴第二詞',()=>{
+  const build=require('../armor-identify.js');
+  const pools=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../equipment-affix-data.js'),'utf8')+'\nSTARRO_EQUIPMENT_AFFIXES');
+  const kaiser=build('kaiser',pools), dragon=build('dragon',pools);
+  assert.deepEqual(kaiser.lines.map(l=>l.terms.length).join(','),'15,15,18');
+  assert.equal(dragon.lines.map(l=>l.terms.length).join(','),'15,10,8');
+  assert.equal(kaiser.lines[0].terms.find(t=>t.label==='ATK +12～15%').weight,1.33);
+  assert.equal(kaiser.lines[1].terms.find(t=>t.label==='ATK +12～15%').weight,1.67);
+  assert.equal(dragon.lines[0].total,100);
+  for(const [pool,n,count] of [[dragon,.51,1],[dragon,.50,2],[dragon,.26,2],[dragon,.25,3],[kaiser,.6,2],[kaiser,.59,3]]){
+    assert.equal(pool.roll(()=>n).length,count);
+  }
+});

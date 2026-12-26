@@ -191,10 +191,18 @@ a{color:#77a9ff}
 <script src="starro-config.js?v=auction-weights"></script>
 <script src="auction-needle-data.js?v=weighted-pools"></script>
 <script src="huajin-affix-data.js?v=20261223"></script>
-<script src="equipment-affix-data.js?v=20261223"></script>
+<script src="equipment-affix-data.js?v=night-loadout"></script>
+<script defer src="armor-identify.js?v=armor-stones"></script>
+<style>
+.armor-terms label {display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;text-align:left;padding:6px 2px;border-bottom:1px solid #c5dce2}
+.armor-terms label input[type=checkbox]{width:18px;height:18px;margin:0}
+.armor-terms summary {cursor:pointer;padding:8px 0;font-weight:700}
+.armor-hit {font-weight:700;text-decoration:underline}
+.armor-result {line-height:1.8;margin-block:10px}
+</style>
 <script defer src="pet-equipment-affixes.js?v=20261223-immunity"></script>
 <script defer src="pet-equipment-identify.js?v=20261223-unlimited"></script>
-<script src="cms-definitions.js?v=weapon-final-chip"></script>
+<script src="cms-definitions.js?v=armor-stones"></script>
 <link rel="stylesheet" href="ro-front-theme.css">
 <link rel="stylesheet" href="front-cms.css">
 <link rel="stylesheet" href="starro-polish.css?v=20261125-atlas">
@@ -289,6 +297,34 @@ a{color:#77a9ff}
   <summary style="cursor:pointer;font-weight:700">查看目前詞池</summary>
   <div id="auctionNeedlePools" class="auction-pool-grid tiny"></div>
 </details>
+</section>
+<section class="card" id="kaiserArmorCard">
+<h2>凱薩星辰之力</h2>
+<p class="tiny">道具 67485 · 未鎖詞，每次消耗 1 個。前兩詞必出，第 3 詞出現率 60%。</p>
+<div class="actions">
+<button type="button" class="primary" data-rolls="1">鑑定 1 次</button>
+<button type="button" data-rolls="10">鑑定 10 次</button>
+<button type="button" data-rolls="100">鑑定 100 次</button>
+<button type="button" data-rolls="1000">鑑定 1,000 次</button>
+<button type="button" data-rolls="0">重設統計</button>
+</div>
+<div role="status"><div class="armor-result">尚未鑑定</div><div class="armor-tally tiny"></div></div>
+<p class="tiny">展開可勾選目標，任一勾選詞出現即停止。各欄按畫面機率比例抽選，區間內整數等機率。</p>
+<div class="armor-terms"></div>
+</section>
+<section class="card" id="dragonArmorCard">
+<h2>深淵龍影之力</h2>
+<p class="tiny">道具 68651 · 未鎖詞，每次消耗 1 個。第 1 詞必出，第 2 詞出現率 51%，出現後再以 26% 判定第 3 詞，合計 13.26%。</p>
+<div class="actions">
+<button type="button" class="primary" data-rolls="1">鑑定 1 次</button>
+<button type="button" data-rolls="10">鑑定 10 次</button>
+<button type="button" data-rolls="100">鑑定 100 次</button>
+<button type="button" data-rolls="1000">鑑定 1,000 次</button>
+<button type="button" data-rolls="0">重設統計</button>
+</div>
+<div role="status"><div class="armor-result">尚未鑑定</div><div class="armor-tally tiny"></div></div>
+<p class="tiny">展開可勾選目標，任一勾選詞出現即停止。各欄按畫面機率比例抽選，區間內整數等機率。</p>
+<div class="armor-terms"></div>
 </section>
 <section class="card" id="weaponIdentifyCard">
 <h2>🗡️ 進階武器鑑定</h2>
