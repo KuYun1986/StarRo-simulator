@@ -806,10 +806,11 @@ test('最佳單下比較倍率乘區、爆擊、VIP、折扣與預算',()=>{
 test('右上 BUFF 補登原價與物理、魔法武器上限',()=>{
   const prices={61:7,33:15,34:15,36:30,37:35,38:25,39:45,41:25,42:25,43:30,44:30,46:30,47:25,48:25,49:25,50:20,51:20,52:30,53:30,55:20,57:20};
   for(const [id,cost] of Object.entries(prices))assert.equal(pointBuffs.entries.find(row=>row.id===Number(id)).cost,cost);
-  const solve=(mode,budget)=>pointBuffs.optimize({mode,budget,vip:new Set(['silver'])},ids=>{
+  const solve=(mode,budget,tiers=['silver','copper'])=>pointBuffs.optimize({mode,budget,vip:new Set(tiers)},ids=>{
     const inputs={atk:ids.includes(47)||ids.includes(61)?200:100};
     return {inputs,key:String(inputs.atk),score:()=>inputs.atk};
   });
+  assert.equal(solve('physical',300,['diamond','gold','silver']).hit,100);
   assert.equal(solve('physical',7).hit,200);
   assert.equal(solve('magic',24).hit,100);
   assert.equal(solve('magic',25).hit,200);

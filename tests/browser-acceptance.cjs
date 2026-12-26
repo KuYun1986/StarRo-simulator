@@ -1543,7 +1543,7 @@ const server=http.createServer((req,res)=>{
           await p.locator('#damageVip-gold').evaluate(el=>el.click());
           await optimized();
           assert.equal(await p.locator('#damagePointBuff-60').isChecked(),false);
-          for(const tier of ['diamond','silver','copper'])await p.locator('#damageVip-'+tier).evaluate(el=>el.click());
+          for(const tier of ['diamond','silver'])await p.locator('#damageVip-'+tier).evaluate(el=>el.click());
           await p.locator('#damageOptimizePoints').evaluate(el=>el.click());
           await p.locator('#damageClearPoints').evaluate(el=>el.click());
           const maximize=p.locator('#damagePointBuff-61');
@@ -1552,6 +1552,8 @@ const server=http.createServer((req,res)=>{
           assert.match(await p.locator('#damageMaximizeStatus').textContent(),/ATK \+65/);
           assert.ok(await direct()>initial);
           assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'1995');
+          await p.locator('#damageVip-copper').evaluate(el=>el.click());
+          assert.equal(await direct(),initial);
           await maximize.evaluate(el=>el.click());
           assert.equal(await direct(),initial);
           await skill.selectOption('夜裡的警惕');
