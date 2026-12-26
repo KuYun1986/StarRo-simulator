@@ -136,7 +136,7 @@
     const sharedFactor = crit * crate * factor(values.final);
     const attackFactor = mode === 'magic'
       ? factor(values.matkPercent) * targetFactor * factor(values.elementMagic) * factor(values.smatk)
-      : (targetFactor * factor(values.elementAttack) + values.atkPercent / 100) *
+      : (targetFactor * factor(values.elementAttack)) *
         factor(values.range) * factor(values.patk);
     const adjustedAttack = mode==='physical' ? attack-weaponAttack*(1-weaponSizeMultiplier)+weaponRoll*weaponSizeMultiplier : attack;
     const before = adjustedAttack * attackFactor * sharedFactor * (skillPercent / 100) * extraMultiplier *
@@ -189,7 +189,7 @@
     const front = (inputs.nightFront ?? (1+BLV/4+STR+DEX/5+LUK/3+POW*5))*2;
     const weapon = (weaponAtk*(1+STR/200*5*0.05)+weaponRoll)*weaponSizeMultiplier+refineAtk;
     const back = (weapon+cardAtk)*(factor(values.element)*factor(values.race)*factor(values.rank)*
-      factor(values.size)*factor(values.elementAttack)*factor(poison)+values.atkPercent/100);
+      factor(values.size)*factor(values.elementAttack)*factor(poison));
     const {crit,crate} = damageCriticalFactors(values);
     const totalAtk = (front+back)*factor(values.patk)*factor(ranged ? values.range : meleeBonus)*crit;
     const skillDamage = totalAtk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
@@ -221,7 +221,7 @@
   }
 
   const panelFields = [
-    ['atkPercent','ATK（%）','physical','ATK%'], ['matkPercent','MATK（%）','magic','MATK%'],
+    ['matkPercent','MATK（%）','magic','MATK%'],
     ['patk','P.ATK','physical','P.ATK'], ['smatk','S.MATK','magic','S.MATK'], ['final','其他終傷（%）'],
     ['element','對屬性（%）'], ['rank','對階級（%）'], ['race','對種族（%）'], ['size','對體型（%）'],
     ['elementAttack','屬性攻擊（%）','physical'], ['range','近／遠距傷害（%）','physical'],
@@ -3776,8 +3776,9 @@
   }
 
   function renderLoadoutSummary({results,records}){
-    const entries = results.map(({source,name,value,unit='',description,note,statusRow}) =>
+    const entries = results.map(({source,name,value,unit='',description,note,statusRow,jroRank}) =>
       source+'・'+name+(Number.isFinite(value)?' '+displayEffect.format(value)+unit:'')+
+      (jroRank ? ' → 全階級物理傷害' : '')+
       (note==='效果記錄' && description && description!==name ? '・'+description : '')+
       '（'+(statusRow?.status==='blocked' && (note==='已套用'||note==='角色素質') ? '條件未達，'+statusRow.reason : note)+'）'
     ).concat(records);
@@ -4567,7 +4568,7 @@
       ? magic ? '魔法六段公式以有效硬 MDEF 計算魔防倍率，各類終傷分別乘算。'
         : '物理六段公式採正服參考。武器基礎 ATK 先乘體型倍率，再加精煉 ATK。'
       : mode==='physical'
-        ? '物理傷害＝ATK（武器基礎 ATK 先乘體型倍率）×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊% ＋ ATK%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類'
+        ? '物理傷害＝ATK（武器基礎 ATK 先乘體型倍率）×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類'
         : mode==='magic'
           ? '魔法傷害＝MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類 × 魔防倍率'
           : '選擇物理或魔法以顯示公式。';
