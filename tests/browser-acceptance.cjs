@@ -70,6 +70,25 @@ const server=http.createServer((req,res)=>{
       return image?.getAttribute('src')===src&&image.complete&&image.naturalWidth===2&&image.naturalHeight===3;
     },{selector,src},{timeout:5000});
   }
+  async function loadPrevious(page){
+    await Promise.all([
+      page.waitForEvent('domcontentloaded'),
+      page.locator('#damageLoadPrevious').click()
+    ]);
+    assert.ok(await page.locator('#damageResume').isHidden());
+  }
+  async function reloadAndRestore(page){
+    const saved=await page.evaluate(()=>localStorage.getItem('starro_damage_loadout'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    assert.equal(await page.locator('#skillMultiplierJob').inputValue(),'');
+    assert.equal(await page.locator('#skillMultiplierName').inputValue(),'');
+    assert.equal(await page.locator('#frontSlot4').inputValue(),'');
+    assert.equal(await page.locator('#damageDropTotal').textContent(),'+0%');
+    assert.ok(await page.evaluate(previous=>localStorage.getItem('starro_damage_loadout')===previous,saved));
+    await loadPrevious(page);
+    assert.ok(await page.locator('#damageSlotEditor').isHidden());
+    await page.locator('#damageBulkEdit').click();
+  }
   async function check(url,mode){
     const ctx=await browser.newContext(mode==='mobile'?{...devices['iPhone 13'],locale:'zh-TW'}:{viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'zh-TW'});
     await allowLocalRequests(ctx,base);
@@ -310,6 +329,24 @@ const server=http.createServer((req,res)=>{
         assert.equal(await basePct.inputValue(),'');
         assert.equal(await bonusPct.inputValue(),'');
         assert.equal(await finalPct.textContent(),'—');
+        await job.selectOption('夜行使');
+        await skill.selectOption('圓桌舞蹈');
+        const roundLevel=panel.locator('#roundTripLevel');
+        assert.equal(await roundLevel.inputValue(),'10');
+        assert.equal(await basePct.inputValue(),'7125');
+        assert.equal(await bonusPct.inputValue(),'0');
+        await level.fill('100');
+        for(let i=1;i<=10;i++){
+          await roundLevel.selectOption(String(i));
+          assert.equal(await basePct.inputValue(),String(500+200*i));
+          const side=[7,7,7,9,9,9,11,11,11,13][i-1];
+          assert.ok((await panel.locator('#roundTripStatus').textContent()).includes(side+' × '+side));
+        }
+        await level.fill('285');
+        await p.reload({waitUntil:'domcontentloaded'});
+        assert.equal(await job.inputValue(),'');
+        assert.equal(await skill.inputValue(),'');
+        assert.ok(await roundLevel.isHidden());
         await job.selectOption('盧恩龍爵');
         assert.equal(await skill.inputValue(),'');
         await skill.selectOption('天龍氣息');
@@ -1389,6 +1426,131 @@ const server=http.createServer((req,res)=>{
           for(let i=4;i<10;i++)assert.equal(await p.locator('#backSlot'+i).inputValue(),'');
         };
         await expectBlank();
+        await job.selectOption('夜行使');
+        await skill.selectOption('圓桌舞蹈');
+        const roundLevel=p.locator('#roundTripLevel');
+        assert.equal(await roundLevel.inputValue(),'10');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'7125');
+        assert.match(await p.locator('#roundTripStatus').textContent(),/13 × 13.*2,500%.*7,125%.*撞牆/);
+        assert.equal(await p.locator('#damageBaseCooldown').inputValue(),'1');
+        assert.equal(await p.locator('#damageAttackRange').inputValue(),'遠距離');
+        assert.equal(await p.locator('#damageAttackArea').inputValue(),'area');
+        await p.locator('#damageAtk').fill('1000');
+        const direct=async()=>Number((await p.locator('#damageBefore').textContent()).replaceAll(',',''));
+        const high=await direct();
+        assert.ok(high>0);
+        await roundLevel.selectOption('1');
+        assert.equal(await p.locator('#damageBaseCooldown').inputValue(),'2.8');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'1995');
+        assert.ok(Math.abs(await direct()-high*700/2500)<.05);
+        {
+          const slot=async name=>p.locator('.wardrobe-slot:visible').filter({has:p.getByText(name,{exact:true})}).first().click();
+          assert.ok(await p.locator('#damageSlotEditor').isHidden());
+          assert.equal(await p.locator('.wardrobe-stage .wardrobe-slot:visible').count(),10);
+          assert.equal(await p.locator('#damageCharmSlots button:visible').count(),6);
+          await slot('頭上');
+          assert.ok(await p.locator('#frontSlot0').isVisible());
+          assert.ok(await p.locator('#frontSlot4').isHidden());
+          await p.locator('#damageFindSlot').click();
+          assert.equal(await p.locator('#damageEquipmentSearchSlot').inputValue(),'頭上');
+          await p.locator('#damageEquipmentSearch > summary').click();
+          await p.locator('#damageBackTitle').click();
+          assert.ok(await p.locator('#frontSlot0').isHidden());
+          assert.equal(await p.locator('#damageCharmSlots button:visible').count(),4);
+          await slot('影子鎧甲');
+          assert.ok(await p.locator('#backSlot4').isVisible());
+          assert.equal(await p.locator('#backAffixCapture select').inputValue(),'影子鎧甲');
+          await p.locator('#damageFrontTitle').click();
+          await p.locator('#damageCharmSlots button:visible').nth(3).click();
+          assert.ok(await p.locator('#frontTalisman').isVisible());
+          await slot('武器');
+          assert.equal(await p.locator('#frontAffixCapture select').inputValue(),'武器');
+          const set=async(id,value)=>{
+            const el=p.locator('#'+id);
+            await el.evaluate(element=>{
+              for(let n=element;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
+            });
+            await el.selectOption(value);
+          };
+          await set('frontSlot4','懺悔');
+          await set('frontVariant4','830010');
+          await skill.selectOption('夜裡的警惕');
+          await set('frontEnchant4-4','server:悔恨能量(夜裡的警惕)');
+          await set('damageRefine4','20');
+          await set('damageGrade4','A');
+          const skillIncrease=p.locator('#damageTotalValues [data-bonus-key=specificSkill]');
+          assert.equal(await skillIncrease.textContent(),'83%');
+          assert.match(await p.locator('#damageLoadoutEffects').textContent(),/S 級起啟用技能平衡）・道具 66578/);
+          await set('damageGrade4','SS');
+          assert.equal(await skillIncrease.textContent(),'83%');
+          assert.match(await p.locator('#skillMultiplierEnergyStatus').textContent(),/技能平衡 607%/);
+          assert.match(await p.locator('#damageLoadoutEffects').textContent(),/專注瞄準次數不會重置（已達門檻/);
+          await skill.selectOption('圓桌舞蹈');
+          assert.equal(await skillIncrease.textContent(),'55%');
+          await set('damageRefine4','10');
+          await set('frontCard4','27182');
+          const effects=p.locator('#damageLoadoutEffects');
+          assert.match(await effects.textContent(),/船長裴陸卡片・ATK \+30（已套用）/);
+          assert.match(await effects.textContent(),/毀滅重擊、天神憤怒傷害 \+30%（適用技能/);
+          assert.equal(await p.locator('#damageTotalValues [data-bonus-key=specificSkill]').textContent(),'40%');
+          const before=await direct();
+          await set('frontCard4Second','4134');
+          assert.equal(await direct(),before);
+          assert.match(await p.locator('#damageSpDrain').textContent(),/10%.*5%.*回復/);
+          await set('frontSlot4Affix4','全技能最終傷害');
+          await set('frontSlot4Affix4Value','9');
+          const front=p.locator('#frontAffixCapture');
+          await p.locator('#damageReadSlot').click();
+          assert.equal(await front.locator('select').inputValue(),'武器');
+          const image=await p.evaluate(()=>{
+            const lines=['ATK + 141','ATK + 18%','對全種族魔物的物理攻擊+14%','- 尚未解鎖 -','全技能最終傷害+18%(乘算)'];
+            window.Tesseract={PSM:{SPARSE_TEXT:'11'},async createWorker(){
+              return {async setParameters(){},async terminate(){},async recognize(){return {data:{text:lines.shift()}}}};
+            }};
+            const c=document.createElement('canvas');
+            c.width=347;c.height=563;
+            const ctx=c.getContext('2d');
+            ctx.fillStyle='white';ctx.fillRect(0,0,347,563);
+            ctx.fillStyle='#ccc';
+            for(let i=0;i<5;i++){
+              ctx.fillRect(2,344+i*37,343,2);ctx.fillRect(2,377+i*37,343,2);
+            }
+            return c.toDataURL().split(',')[1];
+          });
+          await front.locator('input').setInputFiles({name:'weapon.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+          await front.getByRole('status').filter({hasText:'5 格'}).waitFor();
+          assert.equal(await p.locator('#frontSlot4Affix4Value').inputValue(),'9');
+          await front.locator('button').click();
+          for(const [i,amount] of ['141','18','14','','18'].entries()){
+            assert.equal(await p.locator('#frontSlot4Affix'+(i+1)+'Value').inputValue(),amount);
+          }
+          assert.equal(await p.locator('#frontSlot4Affix2').inputValue(),'67310:ATK');
+          assert.equal(await p.locator('#frontCard4Second').inputValue(),'4134');
+          const back=p.locator('#backAffixCapture');
+          await p.locator('#damageBackTitle').click();
+          await back.locator('summary').click();
+          await back.locator('select').selectOption('影子鎧甲');
+          await back.locator('textarea').fill('STR +6\nP.ATK +88\n全技能最終傷害+12%');
+          assert.match(await back.locator('ol').textContent(),/1～10，保留原詞/);
+          await back.locator('button').click();
+          assert.equal(await p.locator('#backSlot4Affix1Value').inputValue(),'6');
+          assert.equal(await p.locator('#backSlot4Affix2').inputValue(),'');
+          assert.equal(await p.locator('#backSlot4Affix3Value').inputValue(),'12');
+        }
+        await reloadAndRestore(p);
+        assert.equal(await skill.inputValue(),'圓桌舞蹈');
+        assert.equal(await roundLevel.inputValue(),'1');
+        assert.equal(await p.locator('#frontSlot4Affix5Value').inputValue(),'18');
+        assert.equal(await p.locator('#frontSlot4Affix4Value').inputValue(),'');
+        assert.equal(await p.locator('#backSlot4Affix3Value').inputValue(),'12');
+        assert.equal(await p.locator('#frontCard4').inputValue(),'27182');
+        assert.equal(await p.locator('#frontCard4Second').inputValue(),'4134');
+        assert.equal(await p.locator('#damageAtk').inputValue(),'1000');
+        await p.reload({waitUntil:'domcontentloaded'});
+        await expectBlank();
+        assert.ok(await roundLevel.isHidden());
+        await p.locator('#damageBulkEdit').click();
+        assert.equal(await p.locator('#damageAtk').inputValue(),'');
         await job.selectOption('禁咒魔導士');
         assert.equal(await skill.inputValue(),'');
         await skill.selectOption('神秘幻滅');
@@ -1404,11 +1566,11 @@ const server=http.createServer((req,res)=>{
         assert.match(await portrait.evaluate(node=>getComputedStyle(node).backgroundImage),/damage-fourth-classes/);
         assert.equal((await p.request.get(base+'/assets/damage-fourth-classes.webp')).status(),200);
         assert.equal(await p.getByRole('link',{name:'收藏專區・裝備百科',exact:true}).count(),0);
-        assert.equal(await p.getByText('正面裝加成',{exact:true}).count(),0);
-        assert.equal(await p.getByText('反面裝加成',{exact:true}).count(),0);
-        const front=p.getByLabel('正面裝 武器',{exact:true});
-        const back=p.getByLabel('反面裝 影子手套',{exact:true});
-        const talisman=p.getByLabel('正面裝 護身符',{exact:true});
+        assert.equal(await p.getByText('一般裝備加成',{exact:true}).count(),0);
+        assert.equal(await p.getByText('特殊裝備加成',{exact:true}).count(),0);
+        const front=p.getByLabel('一般裝備 武器',{exact:true});
+        const back=p.getByLabel('特殊裝備 影子手套',{exact:true});
+        const talisman=p.getByLabel('一般裝備 護身符',{exact:true});
         const bounds=async menu=>menu.locator('option').evaluateAll(options=>{
           const values=options.map(option=>option.value).filter(value=>value!==''&&Number.isFinite(Number(value))).map(Number);
           return [String(Math.min(...values)),String(Math.max(...values))];
@@ -1416,7 +1578,7 @@ const server=http.createServer((req,res)=>{
         for(const [slot,choices] of [
           ['頭上',['信念頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
           ['盾牌',['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
-        ])assert.deepEqual(await p.getByLabel('正面裝 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
+        ])assert.deepEqual(await p.getByLabel('一般裝備 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
         const lowerPicker=p.locator('#frontVariant2');
         assert.deepEqual(await lowerPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),
           ['','420569','420160','420199','420425','420301','420236']);
@@ -1818,7 +1980,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(await p.locator('#damageUseGear').isChecked());
 
         await reduction.selectOption('99.93');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await mode.inputValue(),'magic');
         assert.equal(await front.inputValue(),'神話');
         assert.equal(await back.inputValue(),'測試影子手套');
@@ -1863,7 +2025,7 @@ const server=http.createServer((req,res)=>{
           saved.damageUseGear=true;
           localStorage.setItem(key,JSON.stringify(saved));
         });
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await petEquipment.inputValue(),'');
         assert.equal(await front.inputValue(),'測試法杖');
         assert.equal(await front.locator('option:checked').textContent(),'測試法杖（原有設定）');
@@ -1915,12 +2077,12 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="smatkIncrease"]').count(),0);
         assert.equal(await total.locator('[data-bonus-key="allSkill"]').textContent(),'30%');
         await shadowCatalog.close();
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await shadowArmorGrade.inputValue(),'A');
         assert.equal(await p.getByLabel('影子耳環第 3 詞數值',{exact:true}).inputValue(),'20');
 
         assert.equal(await p.locator('details.damage-front-profile').count(),11);
-        const armor=p.getByLabel('正面裝 鎧甲',{exact:true});
+        const armor=p.getByLabel('一般裝備 鎧甲',{exact:true});
         await armor.selectOption('凱薩');
         const armorVariant=p.getByLabel('鎧甲裝備型號',{exact:true});
         await armorVariant.selectOption('450294');
@@ -1950,7 +2112,7 @@ const server=http.createServer((req,res)=>{
           saved['frontEnchant3-3']='310735';
           localStorage.setItem('starro_damage_loadout',JSON.stringify(saved));
         });
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await armorVariant.inputValue(),'450386');
         assert.equal(await armorEnchant.inputValue(),'');
         assert.equal(await armorEnchant.locator('option[value="4714"]').count(),0);
@@ -1974,14 +2136,14 @@ const server=http.createServer((req,res)=>{
         for(const id of clusters)assert.equal(await armorCluster.locator('option[value="'+id+'"]').count(),1);
         await armor.selectOption('');
 
-        const top=p.getByLabel('正面裝 頭上',{exact:true});
+        const top=p.getByLabel('一般裝備 頭上',{exact:true});
         const topVariant=p.getByLabel('頭上裝備型號',{exact:true});
         await job.selectOption('禁咒魔導士');
         await top.selectOption('信念頭');
         assert.deepEqual(await options(topVariant),['','400178','400179']);
         assert.deepEqual((await topVariant.locator('option').allTextContents()).slice(1),['I｜靈魂爆炸','II｜毀滅彗星']);
         await topVariant.selectOption('400179');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await topVariant.inputValue(),'400179');
         await job.selectOption('盧恩龍爵');
         assert.equal(await topVariant.inputValue(),'');
@@ -2003,7 +2165,7 @@ const server=http.createServer((req,res)=>{
             'frontEnchant0-3':'29080','frontEnchant0-4':'4844'});
           localStorage.setItem(key,JSON.stringify(equipped));
         });
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await top.inputValue(),'信念頭');
         assert.equal(await topVariant.inputValue(),'');
         assert.equal(await p.locator('#frontEnchant0-3').inputValue(),'');
@@ -2096,7 +2258,7 @@ const server=http.createServer((req,res)=>{
         const cooldownBeforeBlessing=await damageBonus('全技能冷卻秒');
         await isgardSecond.selectOption('68755');
         assert.ok(Math.abs(await damageBonus('全技能冷卻秒')-(cooldownBeforeBlessing-1.5))<0.001);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await isgardSecond.inputValue(),'68755');
         assert.equal(await isgardThird.inputValue(),'68739');
         assert.ok(await magicDefense.isChecked());
@@ -2206,7 +2368,7 @@ const server=http.createServer((req,res)=>{
         const stageWithOnlyFourth=Number((await after.textContent()).replace(/,/g,''));
         await weaponFifth.selectOption('30');
         assert.ok(Math.abs(Number((await after.textContent()).replace(/,/g,''))-stageWithOnlyFourth*1.3)<0.05);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await weaponFifth.inputValue(),'30');
 
         await p.locator('.skill-multiplier-advanced > summary').click();
@@ -2279,7 +2441,7 @@ const server=http.createServer((req,res)=>{
         await planLevel.fill('199');
         assert.match(await p.locator('#damageStatPlanStatus').textContent(),/超過可用點數/);
         await planLevel.fill('280');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await planLevel.inputValue(),'280');
         assert.ok(await p.locator('#damageUseStatPlan').isChecked());
         assert.equal(await stages.locator('[data-bonus-key="stage1"]').textContent(),'1,330.67');
@@ -2304,6 +2466,7 @@ const server=http.createServer((req,res)=>{
           localStorage.setItem('starro_collection_selected',JSON.stringify(['特殊收藏|30|星座之印的力量']));
         });
         await p.reload({waitUntil:'domcontentloaded'});
+        await p.locator('#damageBulkEdit').click();
         await job.selectOption('禁咒魔導士');
         await skill.selectOption('神秘幻滅');
         await mode.selectOption('physical');
@@ -2311,7 +2474,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('.damage-shadow-extra option[value="種族抵抗"]').count(),0);
         assert.deepEqual(await p.locator('#backSlot5CrystalLevel option').allTextContents(),
           Array.from({length:10},(_,i)=>'Lv.'+(i+1)));
-        await p.getByLabel('反面裝 影子手套',{exact:true}).fill('影子大師手套');
+        await p.getByLabel('特殊裝備 影子手套',{exact:true}).fill('影子大師手套');
         const glove=p.locator('.damage-shadow-extra').filter({has:p.locator('#backSlot5Crystal')});
         await glove.locator('summary').click();
         await p.locator('#backSlot5Enchant3').selectOption('312189');
@@ -2330,7 +2493,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="patkCrystal"]').textContent(),'150');
         await p.locator('#backSlot5Crystal').selectOption('無');
         assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'300');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await p.locator('#backSlot5Enchant3').inputValue(),'312189');
         assert.equal(await p.locator('#backSlot5CrystalLevel').inputValue(),'10');
 
@@ -2587,7 +2750,7 @@ const server=http.createServer((req,res)=>{
             }
           }
         }
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await p.locator('#frontEnchant3-4').inputValue(),'68535');
         assert.equal(await p.locator('#frontEnchant3-3').inputValue(),'67446');
         assert.equal(await p.locator('#frontEnchant3-2').inputValue(),'67459');
@@ -2700,7 +2863,7 @@ const server=http.createServer((req,res)=>{
         await applyPreset.click();
         assert.deepEqual(await weaponIds(),['550061']);
         assert.equal(await weaponModels.inputValue(),'550061');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await job.inputValue(),'契靈士');
         assert.equal(await weaponModels.inputValue(),'550061');
 
@@ -2894,7 +3057,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusValue('shadowMagicAreaFinal').count(),0);
         assert.equal(await damageBonus('allSkill'),skillWithEarring);
         await p.locator('#damageAttackArea').selectOption('area');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await armorShadow.inputValue(),'69700');
         assert.equal(await earringShadow.inputValue(),'69704');
         assert.equal(await bonusValue('shadowMagicAreaFinal').textContent(),'15%');
@@ -2904,7 +3067,7 @@ const server=http.createServer((req,res)=>{
           damageCostume0UrStone:'解除石',damageCostume1UrStone:'全屬性魔法終傷石',
           damageCostume3UrStone:'距離石',damageUseCollection:false
         })));
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         const stone=slot=>p.locator('#damageCostume'+slot+'UrStone');
         assert.equal(await stone(0).inputValue(),'');
         assert.equal(await stone(1).inputValue(),'全屬性魔法終傷石');
@@ -2953,7 +3116,7 @@ const server=http.createServer((req,res)=>{
         assert.ok(Math.abs(await amount('#damageRecastExpected')-1.6*await amount('#damageAfter'))<0.03);
         await formulaMode.selectOption('detailed');
         assert.equal(await bonusValue('penetrationFinal').textContent(),'28.8%');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await stacks.inputValue(),'75');
         assert.equal(await p.locator('#damageTargetMDEF').inputValue(),'129');
         await skill.selectOption('毀滅彗星');
@@ -3126,7 +3289,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#backSlot5Grade').inputValue(),'');
         assert.equal(await p.locator('#backSlot5Crystal').inputValue(),'無');
         assert.equal(await p.locator('#frontSlot4').inputValue(),previousWeapon);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await p.locator('#frontCatalogId3').inputValue(),'2301');
         assert.match(await p.locator('#backSlot5').inputValue(),/華麗金屬手套/);
         await p.locator('#damageHeadgearPresets summary').click();
@@ -3163,7 +3326,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontEnchant10-4').inputValue(),'');
         await p.locator('#frontEnchant10-4').selectOption('69902');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/冥夜怒焰 Lv\.5 B 級・P\.ATK \+6（已套用）/);
-        await p.getByLabel('正面裝 鞋子',{exact:true}).selectOption('超越');
+        await p.getByLabel('一般裝備 鞋子',{exact:true}).selectOption('超越');
         await p.locator('.damage-front-specs summary').click();
         await p.getByLabel('鞋子精煉',{exact:true}).selectOption('20');
         await p.getByLabel('鞋子第 3 洞附魔',{exact:true}).selectOption('69439');
@@ -3171,10 +3334,10 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/國王施密特的鬥志 Lv\.5 S 級・全階級物理傷害 \+30%（已套用）/);
         await p.getByLabel('超越鞋 LT 的覺醒效果已觸發',{exact:true}).check();
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/覺醒餓熊威力（已觸發）・POW \+100（角色素質）/);
-        await p.getByLabel('正面裝 鞋子',{exact:true}).selectOption('萬神');
+        await p.getByLabel('一般裝備 鞋子',{exact:true}).selectOption('萬神');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/萬神殿之靴.*?全體型物理傷害 \+60%（已套用）/);
         assert.doesNotMatch(await p.locator('#damageLoadoutEffects').textContent(),/國王施密特的鬥志 Lv\.5 S 級|覺醒餓熊威力（已觸發）/);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await talisman.inputValue(),'拜歐斯護身符');
         assert.equal(await p.locator('#frontEnchant10-4').inputValue(),'69902');
         assert.equal(await p.locator('#frontEnchant7-4').inputValue(),'69435');
@@ -3299,7 +3462,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageMeasuredAspd').fill('190');
         assert.match(await aspd.textContent(),/實測 ASPD 190 · 距 193 還差 3/);
         assert.match(await p.locator('#damageCastStatus').textContent(),/5 下／秒/);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await juice.isChecked(),true);
         assert.equal(await p.locator('#damageSupport-clementiaLevel').inputValue(),'60');
         assert.match(await aspd.textContent(),/實測 ASPD 190/);
@@ -3329,7 +3492,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageVip-diamond').uncheck();
         assert.match(await p.locator('#damageVipTotals').textContent(),/全基本素質 \+5 · MaxHP／MaxSP 各 \+5%/);
         assert.match(await p.locator('#damageCastStatus').textContent(),/611／530/);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await p.locator('#damageVip-copper').isChecked(),true);
         assert.equal(await p.locator('#damageVip-diamond').isChecked(),false);
         await p.locator('#damagePointBuffs > summary').click();
@@ -3354,14 +3517,14 @@ const server=http.createServer((req,res)=>{
         assert.match(await pointsStatus.textContent(),/225／300 點.*1 項消耗待補/);
         await p.getByLabel('鮪魚派對消耗積分',{exact:true}).fill('25');
         assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.match(await pointsStatus.textContent(),/250／300 點 · 剩餘 50 點/);
 
         await p.locator('#damageType').selectOption('magic');
         await p.locator('#damageFormulaMode').selectOption('panel');
         await p.locator('#damageMatk').fill('1000');
         await p.evaluate(()=>localStorage.setItem('starro_research_saved',JSON.stringify({current:{support:5},target:{},notes:{}})));
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         const useResearch=p.locator('#damageUseResearch');
         await useResearch.check();
         assert.match(await pointsStatus.textContent(),/輔助科技節省 25%.*自動補入 奧丁之神力/);
@@ -3375,7 +3538,7 @@ const server=http.createServer((req,res)=>{
         await useResearch.uncheck();
         assert.match(await pointsStatus.textContent(),/250／300 點/);
         await p.evaluate(()=>localStorage.removeItem('starro_research_saved'));
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         await p.locator('#damageUseGear').check();
         const equippedCape=p.locator('#frontSlot6');
         const capeBefore=await equippedCape.inputValue();
@@ -3452,7 +3615,7 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await equipDamage.locator('td').allTextContents(),['1','1','0%']);
         await finalDamage.fill(priorFinal);
         await reduction.selectOption(priorReduction);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await comparisonPanel.evaluate(panel=>panel.open),true);
         assert.equal(await comparisonSlot.inputValue(),'');
         assert.equal(await p.locator('#damageCompareResults').isHidden(),true);
@@ -3499,7 +3662,7 @@ const server=http.createServer((req,res)=>{
         await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
         await expectBlank();
         await job.selectOption('禁咒魔導士');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await job.inputValue(),'禁咒魔導士');
         assert.equal(await skill.inputValue(),'');
         await skill.selectOption('神秘幻滅');
@@ -3510,12 +3673,21 @@ const server=http.createServer((req,res)=>{
         await p.goto(base+'/damage.html',{waitUntil:'domcontentloaded'});
         await expectBlank();
         assert.equal(await savedGear(),previousSet);
-        await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),p.locator('#damageLoadPrevious').click()]);
+        await loadPrevious(p);
+        assert.equal(await skill.inputValue(),'神秘幻滅');
+        assert.equal(await p.locator('#damageDropTotal').textContent(),'+98%');
+        await p.reload({waitUntil:'domcontentloaded'});
+        await expectBlank();
+        await p.reload({waitUntil:'domcontentloaded'});
+        await expectBlank();
+        assert.equal(await savedGear(),previousSet);
+        await loadPrevious(p);
         assert.equal(await skill.inputValue(),'神秘幻滅');
         assert.equal(await p.locator('#damageDropTotal').textContent(),'+98%');
         await p.evaluate(()=>localStorage.removeItem('starro_damage_loadout'));
         await p.reload({waitUntil:'domcontentloaded'});
         await expectBlank();
+        await p.locator('#damageBulkEdit').click();
         await job.selectOption('禁咒魔導士');
         await skill.selectOption('神秘幻滅');
         // 從乾淨配裝直接選來源，整段流程都不手動切換爆擊公式。
@@ -3586,6 +3758,7 @@ const server=http.createServer((req,res)=>{
           await setCollections(selected);
           await p.evaluate(()=>localStorage.removeItem('starro_damage_loadout'));
           await p.reload({waitUntil:'domcontentloaded'});
+          await p.locator('#damageBulkEdit').click();
           await job.selectOption('禁咒魔導士');
           await skill.selectOption('神秘幻滅');
         }
@@ -3795,7 +3968,7 @@ const server=http.createServer((req,res)=>{
         await trainingElement.selectOption('neutral');
         await skill.selectOption('毀滅彗星');
         const savedComet=await amount('#damageAfter');
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await skill.inputValue(),'毀滅彗星');
         assert.equal(await amount('#damageAfter'),savedComet);
         await p.locator('#damageMatkRear').clear();
@@ -3854,7 +4027,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await bonusValue('ignoreMdef').textContent(),'100%');
         await presetStage.selectOption('4');
         await applyPreset.click();
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         const appliedWeapon=await front.inputValue();
         const appliedShadow=await back.inputValue();
         assert.ok(appliedWeapon && appliedShadow);
@@ -3875,7 +4048,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await front.inputValue(),appliedWeapon);
         assert.equal(await back.inputValue(),appliedShadow);
         await p.getByRole('button',{name:'取消裝備',exact:true}).click();
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         for(const selector of cleared)assert.equal(await p.locator(selector).inputValue(),'');
         assert.equal(await personalInt.inputValue(),'77');
 
@@ -3891,7 +4064,7 @@ const server=http.createServer((req,res)=>{
           assert.equal(await p.locator('#damageDropExtra').textContent(),'+26%');
           await p.locator('#damageDropChance').fill('1');
           assert.match(await p.locator('#damageDropEstimate').textContent(),/1\.98%/);
-          await p.reload({waitUntil:'domcontentloaded'});
+          await reloadAndRestore(p);
           assert.equal(await rate(),'+98%');
           await drop.evaluate(el=>el.open=true);
           await p.locator('#damageDropProc').check();
@@ -4053,7 +4226,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damagePlan-CON').inputValue(),'90');
         assert.equal(await p.locator('#damagePlan-CRT').inputValue(),'120');
         assert.equal(await p.locator('#damageUseStatPlan').isChecked(),true);
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await planLevel.inputValue(),'285');
 
         await job.selectOption('禁咒魔導士');
@@ -4064,7 +4237,7 @@ const server=http.createServer((req,res)=>{
             'frontEnchant4-3':'4832','frontEnchant4-4':'311395',damageType:'physical',damageAttackRange:'遠距離'});
           localStorage.setItem(key,JSON.stringify(settings));
         });
-        await p.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(p);
         assert.equal(await thirdWeaponEnchant.inputValue(),'4832');
         assert.equal(await fourthWeaponEnchant.inputValue(),'311395');
         assert.ok(await thirdWeaponEnchant.locator('option[value="4832"]:disabled:checked').count());
@@ -4371,7 +4544,7 @@ const server=http.createServer((req,res)=>{
         await p.getByRole('button',{name:'儲存能力',exact:true}).click();
         await p.locator('#researchSaveProfile').click();
         await damage.waitForFunction(()=>document.getElementById('damageCastStatus').textContent.includes('535／530'));
-        await damage.reload({waitUntil:'domcontentloaded'});
+        await reloadAndRestore(damage);
         assert.equal(await damage.locator('#damageUseResearch').isChecked(),true);
         assert.match(await damage.locator('#damageCastStatus').textContent(),/535／530/);
         await damage.locator('#damageUseResearch').uncheck();

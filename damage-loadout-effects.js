@@ -7,6 +7,7 @@ const StarroDamageLoadout = (() => {
     for(const name of names)rules.set(name,{key,mode,condition});
   };
   register(['ATK'],'atk','physical');
+  register([effectKey('吸收物理傷害為 SP（10% 機率）','%')],'spDrain','physical');
   register(['MATK'],'matk','magic');
   register(['ATK%'],'atkPercent','physical');
   register(['MATK%'],'matkPercent','magic');
@@ -233,6 +234,7 @@ const StarroDamageLoadout = (() => {
       }
       if(rule.condition && !conditions[rule.condition])return {...effect,note:'適用條件：'+rule.condition};
       const current = panel.get(rule.key) || 0;
+      if(rule.key==='spDrain' && current)return {...effect,note:'多張吸收效果的疊加方式待核對'};
       const amount = rule.key==='ignoreWeaponSize' ? 1
         : rule.key==='nonStackingFixedCast' ? Math.min(current,value) : current+value;
       panel.set(rule.key,amount);

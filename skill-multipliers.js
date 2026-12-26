@@ -20,7 +20,7 @@
     "天籟頌者": [["金屬狂怒",131],["節奏射擊",247],["大暴雨",3990],["節奏搖擺",170]],
     "樂之舞靈": [["金屬狂怒",131],["節奏射擊",247],["大暴雨",3990],["節奏搖擺",170]],
     "月影忍者/疾風忍者": [["飛刀-扭曲",null],["飛刀-旋轉",575],["飛刀-曲折",null],["飛刀-噩夢",null],["風魔飛鏢-掌握",null],["風魔飛鏢-構築",350],["詭影狩獵",null],["詭影舞動",null],["詭影閃光",135],["詭影-噩夢",null],["火焰砲",260],["冷焰砲",414],["雷電砲",275],["金龍砲",440],["暗戰砲",600],["暗黑龍-噩夢",null],["海市蜃樓",null],["滲透",null],["致命融化",null],["消除噩夢",null]],
-    "夜行使": [["夜裡的警惕",607],["獨一槍彈",671],["螺旋射擊",800],["洞中急火",900],["落空手榴彈",1285],["狂野射擊",567],["午夜墜落",500]],
+    "夜行使": [["夜裡的警惕",607],["獨一槍彈",671],["螺旋射擊",800],["洞中急火",900],["落空手榴彈",1285],["狂野射擊",567],["午夜墜落",500],["圓桌舞蹈",null]],
     "終極初學者": [["地面重力",218],["地獄毀滅",508],["新霜凍術",305],["巨型音速投擲",260],["連續盾擊衝撞",125]],
     "魂靈師": [["玄鹿砲",363],["玄鹿葉風",305],["鐵虎咆哮",768],["鐵虎空心爪",143],["鐵虎亂舞",363]],
     "天帝": [["天晨一陽",274],["天晨一月",376]],
@@ -195,6 +195,11 @@
     "(技能等級 × 700 + CON × 3) × Base Lv. ÷ 100");
   formula("夜裡的警惕", ["BLV","CON"], ({BLV, CON}) => ((800 + 200 * 10) * 5 + CON * 3) * BLV / 100,
     "((800 + 200 × 10) × 5 + CON × 3) × Base Lv. ÷ 100");
+  // RL_R_TRIP (2565) 採本服說明與 TWRO 圖鑑的逐級倍率。僅等級修正參照 rAthena 1c330583。
+  const roundTripBase = level=>500+200*level;
+  const roundTripArea = level=>7+2*Math.floor((level-1)/3);
+  formula("圓桌舞蹈", ["BLV","SLV"], ({BLV,SLV})=>applyRenewalLevelScaling(roundTripBase(SLV),BLV),
+    "格林機關槍專用，消耗 5 發子彈。基礎倍率為（500 ＋ 200 × 技能等級）%。Base Lv. 100 以上再乘以 Base Lv. ÷ 100 並無條件捨去。等級加成採公開參考式，繁星實際倍率待實測。");
   formula("獨一槍彈", ["BLV","CON"], ({BLV, CON}) => (1200 + (3400 + 350 * 10) * 5 + CON * 3) * BLV / 100,
     "(1200 + (3400 + 350 × 10) × 5 + CON × 3) × Base Lv. ÷ 100");
   formula("螺旋射擊", ["BLV","CON"], ({BLV, CON}) => (1400 + (2800 + 150 * 10) * 5 + CON * 3) * BLV / 100,
@@ -244,7 +249,7 @@
     '海市蜃樓':'分身施放記述技能，倍率依該技能而定。可輸入記述技能原始倍率乘以 0.3 後的數值。',
     '消除噩夢':'舊版記錄為無傷害倍率。'
   };
-  const defaults = {BLV:285, POW:1000, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false, ABYSS_LV:5, MAGIC_SWORD_MASTERY:5};
+  const defaults = {BLV:285, POW:1000, SPL:0, CON:585, STR:0, INT:0, MHP:5000000, MSP:55000, variant:'aura', climax:false, SLV:10, ABYSS_LV:5, MAGIC_SWORD_MASTERY:5};
   const ninjaDefaults = {...defaults, SPL:100, CON:100, SLV:5, PRE:5, variant:'normal'};
   const characterStats = ['BLV','POW','SPL','CON','STR','INT'];
   const bonusStats = ['POW','SPL','CON','STR','INT','MHP','MSP'];
@@ -279,8 +284,10 @@
 <div class="skill-multiplier-grid">
   <label><span id="skillMultiplierJobCaption">職業</span><select id="skillMultiplierJob" aria-labelledby="skillMultiplierJobCaption"></select></label>
   <label id="skillMultiplierNameLabel"><span id="skillMultiplierNameCaption">技能</span><select id="skillMultiplierName" aria-labelledby="skillMultiplierNameCaption"></select></label>
+  <label id="roundTripLevelLabel" hidden>圓桌舞蹈等級<select id="roundTripLevel" aria-label="圓桌舞蹈等級"></select></label>
   ${energyControl}
 </div>
+<p class="tiny" id="roundTripStatus" role="status" hidden></p>
 <p class="tiny" id="skillMultiplierEnergyStatus" role="status" hidden></p>
 `;
   const characterFields = equipmentMode ? '' : `
@@ -316,6 +323,9 @@ ${characterFields}
   const field = id => root.querySelector('#'+id);
   const job = field('skillMultiplierJob');
   const skill = field('skillMultiplierName');
+  const roundTripLevel = field('roundTripLevel');
+  const roundTripStatus = field('roundTripStatus');
+  for(let level=1;level<=10;level++)roundTripLevel.add(new Option('Lv. '+level,String(level)));
   const energy = field('skillMultiplierEnergy');
   const energyStatus = field('skillMultiplierEnergyStatus');
   const original = field('skillMultiplierOriginal');
@@ -363,13 +373,20 @@ ${characterFields}
     const equipped = equipmentMode ? root.weaponSkillEnergy : energy.value;
     const result = skillResult(original.valueAsNumber,root.additionalBonuses,equipped);
     const {balance,skillFinal,percent:adjusted} = result;
+    if(skill.value==='圓桌舞蹈'){
+      const area = roundTripArea(values.SLV);
+      const rate = original.value===calculatedOriginal ? '等級修正後' : '手動倍率';
+      roundTripStatus.textContent = '格林機關槍 · '+area+' × '+area+' · 基礎 ATK '+statFormat.format(roundTripBase(values.SLV))+
+        '% · '+rate+' '+(Number.isFinite(result.original) ? statFormat.format(result.original)+'%' : '—')+' · 僅計直接命中，未含撞牆追傷。';
+    }
     percent.textContent = adjusted===null ? '—' : format.format(adjusted)+'%';
     times.textContent = adjusted===null ? '—' : '×'+format.format(1+(balance+skillFinal)/100);
     energyStatus.hidden = !skill.value || original.disabled;
-    energyStatus.textContent = STARRO_WEAPON_ENERGIES.matches(equipped,skill.value)
+    energyStatus.textContent = skill.value==='圓桌舞蹈' ? '尚無已核對的圓桌舞蹈繁星技能平衡，目前 +0%。'
+      : STARRO_WEAPON_ENERGIES.matches(equipped,skill.value)
       ? equipped+'已啟用繁星技能平衡 '+statFormat.format(balance)+'%。'
       : equipped ? equipped+'適用其他技能。繁星技能平衡 +0%。'
-        : '選擇對應的武器第 4 洞能量可啟用繁星技能平衡。目前 +0%。';
+        : root.balanceRequirement || '選擇對應的武器第 4 洞能量可啟用繁星技能平衡。目前 +0%。';
     root.dispatchEvent(new CustomEvent('starro-skill-change',{detail:result}));
   }
 
@@ -488,6 +505,15 @@ ${characterFields}
 
   function setSkill(){
     const name = skill.value;
+    const roundTrip = name==='圓桌舞蹈';
+    field('roundTripLevelLabel').hidden = roundTripStatus.hidden = !roundTrip;
+    if(roundTrip){
+      if(!Number.isInteger(values.SLV) || values.SLV<1 || values.SLV>10)values.SLV = 10;
+      roundTripLevel.value = String(values.SLV);
+    }else{
+      roundTripLevel.value = '';
+      roundTripStatus.textContent = '';
+    }
     const entry = JOB_SKILLS[job.value]?.find(([item])=>item===name);
     const presetBonus = entry?.[1];
     activeFormula = entry ? formulas.get(name) : null;
@@ -498,7 +524,7 @@ ${characterFields}
     if(energy){
       const previous = energy.value;
       const choices = STARRO_WEAPON_ENERGIES.available(name);
-      field('skillMultiplierEnergyLabel').hidden = !name || original.disabled;
+      field('skillMultiplierEnergyLabel').hidden = !name || original.disabled || roundTrip;
       energy.replaceChildren(new Option('未選擇能量',''),...choices.map(label=>new Option(label,label)));
       energy.value = choices.includes(previous) ? previous : '';
     }
@@ -512,7 +538,7 @@ ${characterFields}
       (entry ? '輸入原始技能倍率與繁星平衡加成。' : '請選擇職業與技能，或手動輸入原始技能倍率。');
     basis.hidden = !activeFormula?.baseOnly;
     breathEffect.hidden = name!=='天龍氣息';
-    const skillFields = (activeFormula?.fields ?? []).filter(key=>!characterStats.includes(key));
+    const skillFields = (activeFormula?.fields ?? []).filter(key=>!characterStats.includes(key) && !(roundTrip && key==='SLV'));
     params.replaceChildren(...skillFields.map(key=>makeParameter(key,name)));
     params.hidden = !params.childElementCount;
     if(activeFormula) updateOriginal();
@@ -554,6 +580,10 @@ ${characterFields}
   job.value = root.dataset.defaultJob || '';
   job.addEventListener('change',()=>setJob());
   skill.addEventListener('change',setSkill);
+  roundTripLevel.addEventListener('change',()=>{
+    values.SLV = Number(roundTripLevel.value);
+    updateOriginal();
+  });
   original.addEventListener('input',renderResult);
   bonus.addEventListener('input',renderResult);
   extra.addEventListener('input',renderResult);
@@ -566,11 +596,6 @@ ${characterFields}
   let savedSkill;
   if(equipmentMode){
     savedSkill = root.savedSkill;
-    const restoreKey = 'starro_damage_cloud_skill_restore';
-    try{
-      savedSkill ??= JSON.parse(localStorage.getItem(restoreKey) || 'null');
-      localStorage.removeItem(restoreKey);
-    }catch{}
     if(savedSkill){
       const valid = savedSkill.job==='' ? savedSkill.skill===''
         : Object.hasOwn(JOB_SKILLS,savedSkill.job) && (savedSkill.skill==='' || root.jobSkillNames(savedSkill.job).includes(savedSkill.skill));
