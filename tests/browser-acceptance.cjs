@@ -1586,7 +1586,22 @@ const server=http.createServer((req,res)=>{
           assert.equal(await direct(),initial);
           await maximize.evaluate(el=>el.click());
           assert.equal(await direct(),initial);
+          const checkLowerPenetration=async()=>{
+            await slot('頭下');
+            await set('frontVariant2','420270');
+            await set('frontEnchant2-4','29725');
+            const unpierced=await direct();
+            assert.ok(unpierced>0);
+            for(const hole of [3,2]){
+              await set('frontEnchant2-'+hole,'jro:ignoreDef50');
+              assert.equal(await direct(),unpierced);
+            }
+            await set('frontVariant2','');
+            await slot('武器');
+          };
+          await checkLowerPenetration();
           await skill.selectOption('夜裡的警惕');
+          await checkLowerPenetration();
           await set('frontEnchant4-4','server:悔恨能量(夜裡的警惕)');
           await set('damageRefine4','20');
           await set('damageGrade4','A');
@@ -1658,12 +1673,12 @@ const server=http.createServer((req,res)=>{
           return [String(Math.min(...values)),String(Math.max(...values))];
         });
         for(const [slot,choices] of [
-          ['頭上',['信念頭','伊斯頭']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
-          ['盾牌',['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]']],['披肩',['吉芬','生命','奧林']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
+          ['頭上',['信念頭','伊斯頭','精銳部隊帽-LT']],['鎧甲',['龍甲','凱薩']],['武器',['懺悔','神話','善惡','黯淡','次元']],
+          ['盾牌',['龜盾','石盾','普盾','毒盾','(IRO)普隆德拉古書[1]']],['披肩',['吉芬','生命','奧林','時光超越者斗篷-LT']],['鞋子',['超越','(IRO)傳奇龍靴 [1]','(IRO)萬神殿之靴 [1]','(IRO)墮落的呻吟 [1]','生命循環戰靴']]
         ])assert.deepEqual(await p.getByLabel('一般裝備 '+slot,{exact:true}).locator('option').allTextContents(),['未選擇',...choices]);
         const lowerPicker=p.locator('#frontVariant2');
         assert.deepEqual(await lowerPicker.locator('option').evaluateAll(options=>options.map(option=>option.value)),
-          ['','420569','420160','420199','420425','420301','420236']);
+          ['','420569','420160','420270','420199','420425','420301','420236']);
         assert.equal(await lowerPicker.locator('optgroup').getAttribute('label'),'頭中下套組');
         const bootFamily=p.locator('#frontSlot7');
         const bootVariant=p.locator('#frontVariant7');
