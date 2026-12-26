@@ -171,12 +171,22 @@
     ...finalGroups.map(([key,label]) => [key,label+'（%）',0])
   ];
 
+  // Lv.285 character snapshot. Residuals are local to the measured loadout, not grade-wide rules.
+  const nightBase = {STR:130,AGI:11,VIT:1,INT:2,DEX:125,LUK:130,POW:120,STA:0,WIS:0,SPL:0,CON:0,CRT:80};
+  function nightFrontAtk({STR,DEX,LUK,POW},gun){
+    const scaled=(main,sub,luk)=>Math.round(285/4+main+sub/5+luk/3);
+    return 923+5*(POW-131)+scaled(gun?DEX:STR,gun?STR:DEX,LUK)-scaled(134,134,136);
+  }
+  function nightWeaponBonus(base,flat,percent){
+    return base ? Math.floor((base+flat)*percent/100) : 0;
+  }
+
   function detailedPhysicalDamage({inputs,values,skill,groups,reduction,ranged,meleeBonus=0,weaponRoll=0,hitMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1}){
     const {BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,allSkill,areaDamage} = inputs;
     if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,
       allSkill,areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
-    const front = (1+BLV/4+STR+DEX/5+LUK/3+POW*5)*2;
+    const front = (inputs.nightFront ?? (1+BLV/4+STR+DEX/5+LUK/3+POW*5))*2;
     const weapon = (weaponAtk*(1+STR/200*5*0.05)+weaponRoll)*weaponSizeMultiplier+refineAtk;
     const back = (weapon+cardAtk)*(factor(values.element)*factor(values.race)*factor(values.rank)*
       factor(values.size)*factor(values.elementAttack)*factor(poison)+values.atkPercent/100);
@@ -262,7 +272,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -1360,6 +1370,18 @@
       });
     }
     const matchedSets = setRules.match(worn);
+    const calibrated=mode==='physical' && equipmentJob()==='夜行使' && allocated?.BLV===285 &&
+      read('nightMeasured') && (!weaponRow.equipment.value.trim() || worn.has('830010'));
+    if(calibrated){
+      weapon.night=true;
+      const base={STR:4,AGI:6,VIT:7,INT:9,DEX:9,LUK:6,POW:11,STA:6,WIS:5,SPL:0,CON:11,CRT:5};
+      for(const [name,amount] of Object.entries(base)){
+        const copper=read('damageVip-copper') && basicHeadStats.includes(name);
+        if(amount)effects.push({source:'夜行使空裝實測',name,value:amount-(copper?1:0),unit:''});
+      }
+      // P.ATK 50 includes floor(131/3) + floor(11/5).
+      effects.push({source:'夜行使空裝實測差額',name:'P.ATK',value:50-Math.floor(131/3)-Math.floor(11/5),unit:''});
+    }
     const starSoulLevel = read('damageLifeStarSoul');
     const transcendence = shoeFamily(shoes)==='超越';
     const geffen = frontReference.families['吉芬'].includes(frontItemId(profiles.find(row=>row.name==='披肩')));
@@ -1470,6 +1492,17 @@
       if(item){
         const source = name+' '+label;
         add(source,item[3],item[4]);
+        const id=frontItemId(row);
+        if(calibrated && Number(refine)===20 && worn.has(id)){
+          const bonus=id==='450386' && grade==='S'?10:['830010','470183'].includes(id) && grade==='SS'?20:0;
+          if(bonus){
+            add(source+'（單件實測差額）',[['全特殊屬性',bonus,'']],[]);
+            if(id==='830010'){
+              add(source+'（單件實測差額）',[['P.ATK',80,'']],[]);
+              weapon.nightRefine=320;
+            }
+          }
+        }
         if(name==='武器'){
           const hasAttachments = Boolean(guideEnchants.value.trim()) ||
             cards.some(card=>!card.disabled && card.value) ||
@@ -3018,7 +3051,7 @@
     3:{id:'450386',family:'凱薩',refine:'20',grade:'S',cards:['65509'],
       enchants:['29004','67438','310685'],affixes:[['ATK',81],['遠距離物理傷害',15]]},
     4:{id:'830010',family:'懺悔',refine:'20',grade:'SS',cards:['27182','4134'],
-      enchants:['server:悔恨能量(夜裡的警惕)'],
+      enchants:['server:悔恨能量(夜裡的警惕)','66593'],
       affixes:[['ATK',141],['67310:ATK',18],['對全種族魔物的物理攻擊增加',14],null,['全技能最終傷害',18]]},
     6:{id:'480312',family:'時光超越者斗篷-LT',refine:'20',grade:'A',cards:['300675'],
       affixes:[['DEF',2],['爆擊傷害',1],['受到遠距離攻擊的傷害',7],['RES',12]]},
@@ -3046,6 +3079,7 @@
   $('nightPlan').checked=!Object.keys(charPoints.load()).length;
   function swapTotals(){
     const totals=new Map([['減傷後',$('damageAfter').textContent]]);
+    if(!$('nightPanel').hidden)totals.set('推算 ATK',$('nightPanel').textContent.split(' · ')[0].replace('推算 ATK ',''));
     for(const node of $('damageTotalValues').querySelectorAll('dd[data-bonus-key]')){
       if(['attack','patk','STR','DEX','POW','CON','CRT','range','specificSkill'].includes(node.dataset.bonusKey)){
         totals.set(node.previousElementSibling.textContent,node.textContent);
@@ -3092,8 +3126,7 @@
   }
   $('nightApply').addEventListener('click',()=>{
     const values=loadoutSnapshot();
-    const stats=$('nightPlan').checked ? {level:285,STR:130,AGI:11,VIT:1,INT:2,DEX:125,LUK:130,
-      POW:120,STA:0,WIS:0,SPL:0,CON:0,CRT:80} : null;
+    const stats=$('nightPlan').checked ? {level:285,...nightBase} : null;
     rememberPresetChange(values,stats);
     previousEquipment.skill=[$('skillMultiplierJob').value,$('skillMultiplierName').value];
     const skill=['圓桌舞蹈','夜裡的警惕'].includes(selectedSkill.skill)?selectedSkill.skill:'圓桌舞蹈';
@@ -3110,7 +3143,7 @@
       row.cards.forEach((card,n)=>values[card.id]=item.cards?.[n] || '');
       for(const {hole,select} of row.enchants)values[select.id]=item.enchants?.[4-hole] || '';
       item.affixes?.forEach((pair,n)=>{
-        if(!pair)return;
+        if(!pair || (i===3 && n===0 && $('nightArmorChoice').value==='blank'))return;
         const key=row.equipment.id+'Affix'+(n+1);
         values[key]=pair[0];
         values[key+'Value']=String(pair[1]);
@@ -3120,7 +3153,7 @@
       damageShoeGearActive:false,damageShoeAwakeningActive:false,damageGeffenArmor:'',damageLifeStarSoul:'0',
       damageGraceStone0:false,damageGraceStone1:false,damageGraceNebula:''});
     if(stats){
-      Object.assign(values,{damageUseStatPlan:true,damageFormulaMode:'detailed',damageAtk:'',damageAtkRear:'',
+      Object.assign(values,{damageUseStatPlan:true,nightMeasured:true,'detail-refineAtk':'',damageFormulaMode:'detailed',damageAtk:'',damageAtkRear:'',
         'damageMeasured-patk':'','damageMeasured-crate':'','detail-weaponAtk':'','detail-cardAtk':'0'});
     }else if(!values.damageAtk && !values.damageAtkRear)values.damageFormulaMode='detailed';
     finishRecommendation(values,'已套用夜行使正面裝備。',stats);
@@ -3705,7 +3738,9 @@
         !equipmentEffects.some(effect=>effect.affixSlot==='武器');
       const calibratedUpperBonus = plainSteelStaff ? 117
         : id==='640036' && Number(refine)===20 && grade==='SS' ? 577 : null;
-      return {...result,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),
+      const nightFlat=weapon.night ? gearEffects.reduce((sum,e)=>
+        !e.blocked && e.affixSlot && e.name==='ATK' && e.unit==='' && Number.isFinite(e.value)?sum+e.value:sum,0) : 0;
+      return {...result,nightFlat,buffs,crystalPoints,critical,elementCounterActive:seen.has('屬性克制石'),
         cooldownStoneActive:seen.has('冷卻石'),weapon,calibratedUpperBonus};
     };
     const result = evaluate(effects,weapon,true);
@@ -4211,7 +4246,8 @@
     const appliedSizeRate = weaponSizeIgnored ? 100 : sizeRate;
     const weaponSizeMultiplier = appliedSizeRate/100;
     const weaponAtk = gear.weapon.ATK||0;
-    const weaponAttackBonus = splitFormula ? 0 : weaponAtk*weaponAtkBonus;
+    const nightBonus=gear.weapon.night ? nightWeaponBonus(weaponAtk,gear.nightFlat,gearValue('weaponAtkPercent')) : null;
+    const weaponAttackBonus = splitFormula ? 0 : (nightBonus ?? weaponAtk*weaponAtkBonus);
     const attackBonus = collection.attack+gearValue(mode==='magic'?'matk':'atk')+weaponAttackBonus;
     const advanced = Object.fromEntries(detailedFields.map(([key])=>[key,value($('detail-'+key))]));
     const manualWeaponMatk = splitFormula && ($('detail-weaponMatk').value || advanced.refineMatk)
@@ -4250,6 +4286,18 @@
       areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill'),
       specificSkill:advanced.specificSkill+gearValue('specificSkill')
     };
+    let nightPanel=null;
+    if(gear.weapon.night){
+      const front=nightFrontAtk(detailInputs,gear.weapon.id==='830010');
+      const refine=value($('detail-refineAtk'),gear.weapon.nightRefine || 0);
+      const rear=weaponAtk+nightBonus+refine+gearValue('atk')+collection.attack+(splitFormula?advanced.cardAtk:0);
+      nightPanel={front,rear};
+      if(splitFormula){
+        detailInputs.nightFront=front;
+        detailInputs.refineAtk=refine;
+        if(!$('detail-weaponAtk').value)detailInputs.weaponAtk=weaponAtk+nightBonus;
+      }
+    }
     const pointIncreases = {};
     const scaledCrystals = {};
     for(const [key] of pointIncreaseTerms){
@@ -4303,7 +4351,7 @@
     const aspd = readBattleAspd(gear.buffs,front);
     const timing = castTiming(gear.panel);
     const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
-    return {result,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    return {result,nightPanel,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -4459,6 +4507,12 @@
     const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
+    const night=calculated.nightPanel;
+    $('nightPanel').hidden=!$('nightMeasured').checked;
+    $('nightPanel').textContent=night
+      ? '推算 ATK '+night.front+' ＋ '+night.rear+' · '+(!splitFormula && $('damageMeasured-patk').value ? '手填 ' : '')+'P.ATK '+calculated.values.patk+
+        ' · POW '+(allocated.POW+stats.POW)+' · CON '+(allocated.CON+stats.CON)
+      : '實測基準未啟用。請確認夜行使、Lv.285 配點、物理、武器與裝備效果。';
     scheduleBestPoints(context,gear,calculated);
     showEffectStatus(gear,context);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,

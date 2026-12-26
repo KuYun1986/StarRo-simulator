@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=night-loadout"></script>
+  <script defer src="damage-calculator.js?v=night-check"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -277,9 +277,23 @@
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-label="裝備欄" id="damageWardrobe">
         <div class="night-kit">
+          <label>凱薩第 1 詞
+            <select id="nightArmorChoice">
+              <option value="atk">原配裝 ATK +81</option>
+              <option value="blank">本輪比對，先留空</option>
+            </select>
+          </label>
           <button type="button" id="nightApply">一鍵套用夜行使正面裝備</button>
           <button type="button" class="wardrobe-link" id="nightUndo" hidden>復原套用</button>
-          <label><input type="checkbox" id="nightPlan"> 套用 Lv.285 配點並清除實測 ATK，改用六段試算</label>
+          <label><input type="checkbox" id="nightPlan"> 同步 Lv.285 配點與實測基準，清除手填攻擊力並改用六段試算</label>
+          <label><input type="checkbox" id="nightMeasured" data-damage-persist> 夜行使實測基準（需套用 Lv.285 配點）</label>
+          <details class="tiny">
+            <summary>實測基準與適用範圍</summary>
+            <p>空裝 ATK 923、POW 131、CON 11、P.ATK 50。已包含空裝加值，請勿再手填同一批加成。銅卡基本素質 1 點計一次。</p>
+            <p>依單件實測，+20 SS 懺悔覺醒機關槍及超越鞋各加全特性 20，+20 S 巴克斯裝甲加 10。武器另計 P.ATK 80 和精煉 ATK 320。這些差額的來源仍待確認，僅限上述型號與等級。</p>
+            <p>前段以空裝為起點，機關槍以 DEX 為主。後段以武器、精煉、卡裝及詞條推算，武器值最大化另計。武器攻擊力百分比暫按武器基礎 ATK 與固定 ATK 詞條合計後取整。六段精煉 ATK 留空時使用實測差額。</p>
+          </details>
+          <p id="nightPanel" class="tiny" hidden></p>
           <p class="tiny" id="nightStatus" role="status">替換一般裝備及卡片、附魔、詞條。保留特殊裝備與 BUFF。</p>
         </div>
         <div class="wardrobe-header">
