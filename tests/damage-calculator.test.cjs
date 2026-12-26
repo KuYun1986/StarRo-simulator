@@ -23,7 +23,7 @@ test('測傷與圖鑑各職業立姿用遊戲編號，阿莉緹亞為非騎乘 4
 });
 const affixCapture = require('../equipment-affix-screenshot.js');
 const pointBuffs = require('../damage-point-buffs.js');
-const {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
+const {formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown} = require('../damage-calculator.js');
 const characterStats = require('../character-stat-points.js');
 const effectStatus = require('../gear-effect-status.js');
 const skillCooldowns = require('../skill-cooldown-reference.js');
@@ -190,7 +190,14 @@ test('right-corner Buffs use the 300-point budget and explicit VIP eligibility',
   const choose = names=>new Map(names.map(name=>[byName.get(name).id,null]));
   const vip = new Set(['copper','silver','gold']);
   const preset = pointBuffs.selection({selected:choose(pointBuffs.preset),vip});
-  assert.equal(pointBuffs.entries.length,59);
+  assert.equal(pointBuffs.entries.length,60);
+  const skills=Object.values(require('../data/twro-atlas-skills.json').skills);
+  for(const {name,skillId} of pointBuffs.entries){
+    if(name==='奧丁的祝福')assert.equal(skillId,null);
+    else if(name==='奧丁之神力')assert.equal(skillId,2537);
+    else assert.equal(skills.find(row=>row[0]===skillId)?.[1],name.split(' ')[0]);
+  }
+  assert.equal(byName.get('武器值最大化').skillId,114);
   assert.equal(preset.budget,300);
   assert.equal(preset.spent,225);
   assert.equal(preset.active.length,7);
@@ -718,4 +725,12 @@ test('shadow ratings enable bonuses from checked collections and preserve damage
   assert.deepEqual([...evaluateEffects(effects,{mode:'magic'}).panel],[['crateIncrease',6],['smatkIncrease',4],['elementFinal',5]]);
   assert.deepEqual([...evaluateEffects(effects,{mode:'physical'}).panel],[['crateIncrease',6],['patkIncrease',4],['rangedFinal',5]]);
   assert.deepEqual(shadowCollectionEffects(new Set(),{gradeTotal:24,huajinCount:6}),[]);
+});
+
+test('減傷後單下傷害達千萬以 K 顯示，捨去不足千的尾數',()=>{
+  assert.equal(formatSingleHit(46029971.72),'46,029K');
+  assert.equal(formatSingleHit(10000000),'10,000K');
+  assert.equal(formatSingleHit(9999999.99),'9,999,999.99');
+  assert.equal(formatSingleHit(58917),'58,917');
+  assert.equal(formatSingleHit(0),'0');
 });

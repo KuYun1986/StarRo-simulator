@@ -247,8 +247,14 @@
     return sum;
   }
 
+  const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
+  const formatDamage = amount => Math.abs(amount)>0 && Math.abs(amount)<0.01 ? amount.toExponential(4) : displayNumber.format(amount);
+  function formatSingleHit(amount){
+    return amount>=10_000_000 ? displayNumber.format(Math.floor(amount/1000))+'K' : formatDamage(amount);
+  }
+
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -376,10 +382,8 @@
   const charPoints = window.StarroCharacterStats;
   const characterStatKeys = [...charPoints.basic,...charPoints.traits];
   const resourceStatKeys = ['MHP','MSP','MHP%','MSP%'];
-  const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
   const displayCoefficient = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:12});
   const displayEffect = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:4,signDisplay:'exceptZero'});
-  const formatDamage = amount => Math.abs(amount)>0 && Math.abs(amount)<0.01 ? amount.toExponential(4) : displayNumber.format(amount);
   const storageKey = 'starro_damage_loadout';
   const statusView = StarroEffectStatus;
   let selectedSkill = {};
@@ -1986,7 +1990,27 @@
       const toggle = persistable(document.createElement('input'),'damagePointBuff-'+entry.id);
       toggle.type = 'checkbox';
       const label = document.createElement('label');
-      label.append(toggle,document.createTextNode(entry.name));
+      const icon=document.createElement('span');
+      icon.className='point-buff-icon';
+      icon.setAttribute('aria-hidden','true');
+      if(entry.skillId){
+        const img=new Image(28,28);
+        img.alt='';
+        img.loading='lazy';
+        img.referrerPolicy='no-referrer';
+        img.onerror=()=>{
+          icon.textContent=entry.name[0];
+          icon.title=entry.name+' · 圖示暫時無法載入';
+        };
+        icon.title=entry.name+' · #'+entry.skillId;
+        img.src='https://static.divine-pride.net/images/skill/'+entry.skillId+'.png';
+        icon.append(img);
+      }else{
+        icon.classList.add('odin-blessing');
+        icon.title='奧丁的祝福 · 造型示意';
+        icon.textContent='✦';
+      }
+      label.append(toggle,icon,document.createTextNode(entry.name));
       const description = document.createElement('p');
       description.className = 'tiny';
       const cost = entry.cost===null ? '消耗待補' : entry.cost+' 點';
@@ -4254,7 +4278,10 @@
     }
 
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
-    $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
+    const hit=$('damageAfter');
+    hit.textContent = result ? formatSingleHit(result.after) : '—';
+    if(result?.after>=10_000_000)hit.title=formatDamage(result.after);
+    else hit.removeAttribute('title');
     const drain = gearValue('spDrain');
     $('damageSpDrain').hidden = !drain;
     $('damageSpDrain').textContent = drain ? '德古拉伯爵卡片有 10% 機率吸收物理傷害的 '+drain+'% 為 SP'+

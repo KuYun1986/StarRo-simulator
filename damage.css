@@ -114,6 +114,16 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .damage-support-grid > div { display: grid; grid-template-columns: 1fr minmax(70px, 38%); gap: 8px; align-items: end; }
 .damage-point-buff { border-top: 1px solid #c6d8df; padding-block: 5px; }
 .damage-point-buff > label:first-child { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.point-buff-icon {
+  display:inline-grid; place-items:center; flex:none; width:28px; height:28px;
+  border-radius:4px; color:#294465; background:#eaf0f9; font-weight:700;
+}
+.point-buff-icon img { width:28px; height:28px; image-rendering:pixelated; }
+.point-buff-icon.odin-blessing {
+  color:white; font-size:24px; line-height:1;
+  background:radial-gradient(circle,#65efff 4%,#196ac9 34%,transparent 60%),
+    repeating-conic-gradient(#172254 0deg 12deg,#436fc9 13deg 17deg,#182352 18deg 30deg);
+}
 .damage-point-buff p { margin: 0 0 5px; }
 .damage-point-buff input[type=number] { max-width: 8rem; }
 .damage-slots > label, :is(.damage-front-slot,.damage-shadow-slot) > label,

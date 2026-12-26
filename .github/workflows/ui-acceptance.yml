@@ -56,6 +56,20 @@ jobs:
             exit 0
           fi
           node tests/public-job-portraits.cjs
+  buff-icons:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.verify_public_pages)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify skill images for point buffs
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]] && git diff --quiet HEAD^1 HEAD -- damage-point-buffs.js tests/public-buff-icons.cjs; then
+            exit 0
+          fi
+          node tests/public-buff-icons.cjs
   public-portraits:
     if: github.event_name == 'workflow_dispatch' && inputs.verify_public_pages
     runs-on: ubuntu-24.04
