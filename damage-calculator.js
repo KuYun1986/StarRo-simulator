@@ -698,6 +698,17 @@
     return link;
   }
 
+  function defaultEquipmentSpecs(row){
+    if(row.talismanSettings || closedFrontSpecs.has(row.name))return;
+    const refine=$('damageRefine'+row.index), grade=$('damageGrade'+row.index);
+    if(!row.equipment.value.trim()){
+      refine.value=grade.value='';
+      return;
+    }
+    if(!refine.value)refine.value='20';
+    if(!grade.value)grade.value='SS';
+  }
+
   function frontSpec(index,key,proposed){
     if(closedFrontSpecs.has(frontSlots[index]))return '';
     const id = 'damage'+key+index;
@@ -4408,7 +4419,7 @@
       if(row){
         if(Number(frontSpec(row.index,'Refine'))>=frontRefineMinimum){
           const grade = $('damageGrade'+row.index);
-          if(!['武器','披肩'].includes(row.name)||!grade.value)grade.value = 'SSS';
+          if(!grade.value)grade.value = 'SS';
           grade.querySelector('option:disabled:not(:checked)')?.remove();
         }
         showFrontCard(row);
@@ -4418,6 +4429,7 @@
     if(profile && event.target===profile.equipment){
       profile.guideEnchants.value = '';
       profile.catalogId.value = '';
+      defaultEquipmentSpecs(profile);
       refreshFrontProfile(profile);
       refreshFrontCards();
       if((profile.variant || profile.talismanSettings || profile.name==='鞋子') && profile.equipment.value)profile.group.open = true;
@@ -4494,6 +4506,7 @@
           row.equipment.add(new Option(item.name+(item.id ? '（'+item.id+'）' : ''),option));
         }
         row.equipment.value = option;
+        defaultEquipmentSpecs(row);
         if(row.name==='鞋子')$('damageShoeAwakeningActive').checked = false;
         if(['鞋子','鎧甲','披肩'].includes(row.name))$('damageShoeGearActive').checked = false;
         row.catalogId.value = family ? '' : item.id || '';

@@ -50,7 +50,7 @@
   <script defer src="gear-set-rules.js?v=all-gear"></script>
   <script defer src="damage-equipment-picker.js?v=round-trip"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=job-portraits"></script>
+  <script defer src="damage-calculator.js?v=equip-defaults"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -330,7 +330,7 @@
           <div class="damage-slots" id="damageCharmFields"></div>
           <details class="damage-front-specs">
             <summary>精煉與評級</summary>
-            <p class="tiny">精煉選 +20～+30 時自動帶入 SSS，可再調整評級。A 級以上累計 D、C、B、A 的道具效果。</p>
+            <p class="tiny">選擇一般裝備時，未設定的精煉及評級預設為 +20、SS，可自行調整。A 級以上累計 D、C、B、A 的道具效果。</p>
             <div id="damageFrontSpecs"></div>
           </details>
         </div>
