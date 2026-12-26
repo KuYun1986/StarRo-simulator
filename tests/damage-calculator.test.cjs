@@ -161,7 +161,7 @@ test('VIP tiers stack combat stats without multiplying shared service limits',()
   assert.equal(collectionSimulation.statBonus('MHP%',magic.skill),10);
   assert.equal(collectionSimulation.statBonus('MSP%',magic.skill),10);
   assert.equal(magic.panel.get('matkPercent'),5);
-  assert.equal(evaluateEffects(vip.effects,{mode:'physical'}).panel.get('atkPercent'),5);
+  assert.equal(evaluateEffects(vip.effects,{mode:'physical'}).panel.has('atkPercent'),false);
   assert.deepEqual(vipBenefits(new Set()).effects,[]);
   active.delete('diamond');
   const withoutDiamond = vipBenefits(active);
@@ -386,10 +386,25 @@ test('element-specific equipment checks the attack attribute before the stone co
   assert.equal(panels('physical','holy').get('elementAttack'),100);
 });
 
-test('physical attack percent is added inside the term for target and element factors', () => {
+test('JRO ATK% adds once to physical rank without converting other sources',()=>{
+  const card={name:'ATK',unit:'%',source:'鎧甲卡片 (JRO)闇答萊屍幻影卡片'};
+  const effects=[{...card,value:6},{...card,value:20},{...card,value:15,blocked:'需搭配'},
+    {...card,value:18,source:'武器詞條'},{name:'全階級物理傷害',unit:'%',value:35}];
+  for(const rank of ['normal','boss']){
+    const {panel,results}=evaluateEffects(effects,{mode:'physical',rank});
+    assert.equal(panel.get('rank'),61);
+    assert.equal(panel.has('atkPercent'),false);
+    assert.equal(results[2].note,'需搭配');
+    assert.match(results[3].note,/不計入/);
+    assert.equal(evaluateEffects(effects.slice(3),{mode:'physical',rank}).panel.get('rank'),35);
+  }
+  assert.equal(evaluateEffects(effects,{mode:'magic'}).panel.has('rank'),false);
+});
+
+test('ordinary ATK percent does not change panel damage', () => {
   const estimate = damageEstimate({...base, mode:'physical'});
-  check(estimate.before,3304);
-  check(estimate.after,2478);
+  check(estimate.before,2904);
+  check(estimate.after,2178);
 });
 
 test('magic attack percent multiplies the separate target term', () => {
@@ -492,10 +507,10 @@ test('the six-stage physical formula keeps weapon ATK, skill balance and final c
     groups:[50,10],reduction:99.93,ranged:true
   };
   const result = detailedPhysicalDamage(scenario);
-  [502,1175,4785.84,9898.83648,50959.21019904,120868.876690848].forEach((expected,index)=>
+  [502,1175,4594.59,9540.81648,49116.12323904,116497.304807598].forEach((expected,index)=>
     check(result.stages[index],expected)
   );
-  check(result.after,84.6082136835936);
+  check(result.after,81.5481133653186);
   const hit=options=>detailedPhysicalDamage({...scenario,
     values:{...scenario.values,criticalMode:loadoutCritical(options).formula}}).before;
   const normal=hit({skill:'風暴衝擊'});
@@ -813,7 +828,7 @@ test('台服 BUFF 等級、物魔增益與抗性分開計算',()=>{
   const physical=evaluateEffects(effects,{mode:'physical'}).panel;
   const magic=evaluateEffects(effects,{mode:'magic'}).panel;
   assert.equal(physical.get('atk'),140);
-  assert.equal(physical.get('atkPercent'),10);
+  assert.equal(physical.has('atkPercent'),false);
   assert.equal(physical.get('ignoreDef'),25);
   assert.equal(magic.get('ignoreMdef'),25);
   assert.equal(magic.get('matkPercent'),10);

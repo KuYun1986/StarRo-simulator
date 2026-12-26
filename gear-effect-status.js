@@ -66,6 +66,7 @@ const StarroEffectStatus = (() => {
         row.reason = '未啟用爆擊';
       }else{
         row.status = 'applied';
+        if(effect.jroRank)row.reason = '計入全階級物理傷害';
         if(effect.note==='角色素質')row.reason = '計入角色素質';
       }
     }

@@ -324,7 +324,7 @@ const server=http.createServer((req,res)=>{
         const damageFormulas=panel.locator('.skill-damage-formulas');
         assert.ok(await damageFormulas.isVisible());
         assert.deepEqual(await damageFormulas.locator('dd').allTextContents(),[
-          'ATK ×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊% ＋ ATK%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類',
+          'ATK ×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類',
           'MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類',
         ]);
         assert.equal(await panel.getByRole('link',{name:'查看舊版試算來源'}).count(),0);
@@ -1507,6 +1507,9 @@ const server=http.createServer((req,res)=>{
           frontCard8:'65789','frontEnchant9-2':'jro:cri25'}))assert.equal(await p.locator('#'+id).inputValue(),expected,id);
         const nightPanel=p.locator('#nightPanel');
         assert.match(await nightPanel.textContent(),/1438 ＋ 2371 · P.ATK 288 · POW 211 · CON 87/);
+        const nightRank=p.locator('#damageTotalValues [data-bonus-key="rank"]');
+        assert.equal(await nightRank.textContent(),'61%');
+        assert.match(await p.locator('#damageLoadoutEffects').textContent(),/繁星一般 ATK% 不計入傷害/);
         const equippedNight=await direct();
         assert.ok(equippedNight>0);
         for(const index of [3,4,7]){

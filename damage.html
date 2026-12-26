@@ -24,8 +24,8 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=night-loadout"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=night-loadout"></script>
-  <script defer src="gear-effect-status.js?v=all-gear"></script>
+  <script defer src="damage-loadout-effects.js?v=atk-source"></script>
+  <script defer src="gear-effect-status.js?v=atk-source"></script>
   <script defer src="damage-point-buffs.js?v=vip-groups"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=night-crit"></script>
+  <script defer src="damage-calculator.js?v=atk-source"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -771,7 +771,8 @@
             <ol class="damage-formula-steps">
               <li>前段總 ATK＝（1 ＋ Base Lv. ÷ 4 ＋ STR ＋ DEX ÷ 5 ＋ LUK ÷ 3 ＋ POW × 5）× 2</li>
               <li>武器總 ATK＝武器基礎 ATK ×（1 ＋ STR ÷ 200 × 5 × 0.05）＋ 精煉 ATK</li>
-              <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）＋ ATK%］</li>
+              <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）］</li>
+              <li>繁星一般 ATK% 不計入傷害。JRO 裝備與卡片的 ATK% 加入對全階級物理傷害，手動輸入請填在對階級欄。</li>
               <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK 面板 ÷ 100］×（1 ＋ 遠傷%）× 爆傷係數</li>
               <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1.4 ＋ CRATE 面板 ÷ 100］</li>
               <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 背刺終傷%）×（1 ＋ 反逆終傷%）×（1 ＋ 滲透終傷%）×（1 ＋ 物終傷%）×（1 ＋ 遠終傷%）×（1 ＋ 爆終傷%）×（1 ＋ 屬性終傷%）×（1 ＋ 種族終傷%）×（1 ＋ 階級終傷%）×（1 ＋ 體型終傷%）</li>

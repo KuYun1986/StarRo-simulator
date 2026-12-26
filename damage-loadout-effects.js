@@ -164,12 +164,16 @@ const StarroDamageLoadout = (() => {
   }
 
   // Both the calculator and the atlas must recognise the same effect names.
-  function destination({name,ruleName,value,unit='',elements}){
+  function destination({name,ruleName,value,unit='',elements,source=''}){
     const term = effectKey(elements ? '全屬性魔法傷害' : ruleName || name,unit);
     const rule = rules.get(term);
     if(!Number.isFinite(value) && rule?.key!=='ignoreWeaponSize')return null;
     if((name==='技能冷卻時間減少' || name==='UR服飾魔法書(冷卻)') && (unit==='秒' || unit==='ms')){
       return {key:'全技能冷卻秒',cooldown:true};
+    }
+    // Only the source of this effect counts. A JRO card does not convert its host's rolls.
+    if(rule?.key==='atkPercent' && /\(JRO\)|\[JRO\]/i.test(source.normalize('NFKC'))){
+      return {...rule,key:'rank',jroRank:true};
     }
     const stat = skillStats.get(term);
     return stat ? {key:stat,stat:true} : rule;
@@ -235,11 +239,13 @@ const StarroDamageLoadout = (() => {
         return {...effect,note:'需使用'+effect.elements.join('、')+'屬性攻擊'};
       }
       if(rule.condition && !conditions[rule.condition])return {...effect,note:'適用條件：'+rule.condition};
+      if(rule.key==='atkPercent')return {...effect,note:'繁星一般 ATK% 不計入傷害'};
       const current = panel.get(rule.key) || 0;
       if(rule.key==='spDrain' && current)return {...effect,note:'多張吸收效果的疊加方式待核對'};
       const amount = rule.key==='ignoreWeaponSize' ? 1
         : rule.key==='nonStackingFixedCast' ? Math.min(current,value) : current+value;
       panel.set(rule.key,amount);
+      if(rule.jroRank)return {...effect,jroRank:true,note:'已套用'};
       return {...effect,note:'已套用'};
     });
     if(panel.has('nonStackingFixedCast')){
