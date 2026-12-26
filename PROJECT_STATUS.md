@@ -3,6 +3,7 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
+- 減傷後單下傷害達一千萬時顯示整千 K，捨去尾數。減傷前數字和計算精度保持不變。
 - 選取可精煉的一般裝備時，未填的精煉與評級預設 +20、SS。手動調整、載入配裝和套組保留指定值。
 - 測傷的 20 組職業選項和圖鑑的 86 個職業共用 `job-portraits.js` 與 `job-portraits.css`。一般與特殊裝備可切換職業的男女外觀，固定性別職業自動選用對應圖。月影忍者／疾風忍者分別為 4304／4305。畫面選擇獨立於試算和存檔。
 - 編號依 [台版圖鑑對照表](data/twro-atlas-skills.json) 與 [ROenglishRE 職業表](https://github.com/llchrisll/ROenglishRE/blob/0684eddba47f87f6c77a14c25416e86a35d30461/Additions/data/luafiles514/lua%20files/datainfo/jobidentity.lub) 核對。阿莉緹亞對應非騎乘的 ALITEA 4355，公開圖源男女圖皆回傳 HTTP 500，使用本站以 AI 繪製的男女造型示意圖 `assets/alitea.webp`，不作為遊戲服裝依據。

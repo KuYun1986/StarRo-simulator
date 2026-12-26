@@ -3166,7 +3166,16 @@ const server=http.createServer((req,res)=>{
         await job.selectOption('禁咒魔導士');
         await skill.selectOption('冰刃斬');
         await p.locator('#damageMatk').fill('1000');
-        const amount=async id=>Number((await p.locator(id).textContent()).replaceAll(',',''));
+        const amount=async id=>{
+          const field=p.locator(id);
+          const label=await field.textContent();
+          if(id==='#damageAfter' && label.endsWith('K')){
+            const full=Number((await field.getAttribute('title')).replaceAll(',',''));
+            assert.equal(label,Math.floor(full/1000).toLocaleString('zh-TW')+'K');
+            return full;
+          }
+          return Number(label.replaceAll(',',''));
+        };
         const oneStoneDamage=await amount('#damageAfter');
         await stone(3).selectOption('魔法滲透石');
         assert.equal(await bonusValue('penetrationFinal').textContent(),'57.6%');

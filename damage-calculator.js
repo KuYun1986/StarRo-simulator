@@ -247,8 +247,14 @@
     return sum;
   }
 
+  const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
+  const formatDamage = amount => Math.abs(amount)>0 && Math.abs(amount)<0.01 ? amount.toExponential(4) : displayNumber.format(amount);
+  function formatSingleHit(amount){
+    return amount>=10_000_000 ? displayNumber.format(Math.floor(amount/1000))+'K' : formatDamage(amount);
+  }
+
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -376,10 +382,8 @@
   const charPoints = window.StarroCharacterStats;
   const characterStatKeys = [...charPoints.basic,...charPoints.traits];
   const resourceStatKeys = ['MHP','MSP','MHP%','MSP%'];
-  const displayNumber = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:2});
   const displayCoefficient = new Intl.NumberFormat('zh-TW', {minimumFractionDigits:2, maximumFractionDigits:12});
   const displayEffect = new Intl.NumberFormat('zh-TW', {maximumFractionDigits:4,signDisplay:'exceptZero'});
-  const formatDamage = amount => Math.abs(amount)>0 && Math.abs(amount)<0.01 ? amount.toExponential(4) : displayNumber.format(amount);
   const storageKey = 'starro_damage_loadout';
   const statusView = StarroEffectStatus;
   let selectedSkill = {};
@@ -4254,7 +4258,10 @@
     }
 
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
-    $('damageAfter').textContent = result ? formatDamage(result.after) : '—';
+    const hit=$('damageAfter');
+    hit.textContent = result ? formatSingleHit(result.after) : '—';
+    if(result?.after>=10_000_000)hit.title=formatDamage(result.after);
+    else hit.removeAttribute('title');
     const drain = gearValue('spDrain');
     $('damageSpDrain').hidden = !drain;
     $('damageSpDrain').textContent = drain ? '德古拉伯爵卡片有 10% 機率吸收物理傷害的 '+drain+'% 為 SP'+
