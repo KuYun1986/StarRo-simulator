@@ -1507,7 +1507,7 @@ const server=http.createServer((req,res)=>{
           ])assert.deepEqual(await p.locator('#damageWardrobe'+side+' .wardrobe-slot:visible strong').allTextContents(),names);
           for(const [name,index] of [['頭中',1],['頭下',2],['飾品右',9],['飾品左',8]]){
             await slot(name);
-            assert.ok(await p.locator('#frontSlot'+index).isVisible());
+            assert.ok(await p.locator('#damageFrontSlots > [data-slot="'+name+'"]:visible #frontSlot'+index).count()===1);
           }
           await slot('頭上');
           assert.ok(await p.locator('#frontSlot0').isVisible());
