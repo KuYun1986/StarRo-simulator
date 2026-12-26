@@ -14,27 +14,27 @@ const STARRO_POINT_BUFFS = (() => {
     [9, "命中率遞增", "", 10, "提升HIT／命中率；實際數值依技能等級與版本", 506],
     [10, "蝦群", "", 15, "ATK+10%", 5040],
     [11, "美味活蝦派對", "", 15, "喵族輔助技能，提供持續恢復類效果；實際數值依版本", 5051],
-    [12, "鮪魚派對", "", null, "喵族防護技能，給予以目標MHP為基礎的護盾；實際比例依版本", 5039],
+    [12, "鮪魚派對", "", 20, "喵族防護技能，給予以目標MHP為基礎的護盾；實際比例依版本", 5039],
     [13, "超級初學者的靈魂", "", null, "悟靈士對超級初學者施放的靈魂連結；可解除死亡紀錄/提供特殊裝備與能力條件（依版本）", 451],
-    [14, "霸邪之陣", "copper", null, "抵擋物理傷害，護盾耐久與次數依技能等級而定。", 73],
-    [15, "聖母之祈福", "copper", null, "DEF +250、受到的恢復效果 +10%（Lv5；依現行技能說明）", 361],
-    [16, "聖母之頌歌", "copper", null, "提升SP自然恢復速度；舊版常見為SP恢復速度×2，版本可能不同", 74],
-    [17, "神威祈福", "copper", null, "ATK +25、MATK +25（Lv5；依現行技能說明）", 66],
-    [18, "幸運之頌歌", "copper", null, "提升LUK；舊版常見Lv10 LUK +30，並間接提升CRI/HIT/FLEE等", 75],
-    [19, "活蝦", "copper", null, "喵族恢復系技能；持續恢復HP，實際數值依版本", 5041],
-    [20, "犧牲祈福", "copper", null, "減少變動詠唱時間；現行說明最高約 -20%（版本差異大）", 67],
-    [21, "風之步", "copper", null, "提升移動速度與迴避率；實際數值依技能等級/版本", 383],
-    [22, "狙殺瞄準", "copper", null, "HIT+30%、ATK+20%、CRI+10", 380],
-    [23, "集中攻擊", "copper", null, "HIT +50、ATK +15%，同時DEF -15%（Lv5）", 357],
-    [24, "刺客的黃昏", "copper", null, "ASPD +20%（Lv10）", 320],
-    [25, "布萊奇之詩", "copper", null, "變動詠唱 -20%、共通技能後延遲 -30%（Lv10）", 321],
+    [14, "霸邪之陣", "copper", 5, "抵擋物理傷害，護盾耐久與次數依技能等級而定。", 73],
+    [15, "聖母之祈福", "copper", 7, "DEF +250、受到的恢復效果 +10%（Lv5；依現行技能說明）", 361],
+    [16, "聖母之頌歌", "copper", 7, "提升SP自然恢復速度；舊版常見為SP恢復速度×2，版本可能不同", 74],
+    [17, "神威祈福", "copper", 10, "ATK +25、MATK +25（Lv5；依現行技能說明）", 66],
+    [18, "幸運之頌歌", "copper", 10, "提升LUK；舊版常見Lv10 LUK +30，並間接提升CRI/HIT/FLEE等", 75],
+    [19, "活蝦", "copper", 7, "喵族恢復系技能；持續恢復HP，實際數值依版本", 5041],
+    [20, "犧牲祈福", "copper", 10, "減少變動詠唱時間；現行說明最高約 -20%（版本差異大）", 67],
+    [21, "風之步", "copper", 10, "提升移動速度與迴避率；實際數值依技能等級/版本", 383],
+    [22, "狙殺瞄準", "copper", 15, "HIT+30%、ATK+20%、CRI+10", 380],
+    [23, "集中攻擊", "copper", 15, "HIT +50、ATK +15%，同時DEF -15%（Lv5）", 357],
+    [24, "刺客的黃昏", "copper", 15, "ASPD +20%（Lv10）", 320],
+    [25, "布萊奇之詩", "copper", 15, "變動詠唱 -20%、共通技能後延遲 -30%（Lv10）", 321],
     [26, "伊登的蘋果", "copper", 15, "MHP +20%、受到的恢復效果 +20%（Lv10）", 322],
-    [27, "勿忘我", "copper", null, "降低敵人ASPD與移動速度；Lv10約ASPD -30%、移速 -20%", 328],
+    [27, "勿忘我", "copper", 15, "降低敵人ASPD與移動速度；Lv10約ASPD -30%、移速 -20%", 328],
     [28, "女神之吻", "copper", 15, "CRI +10、暴擊傷害 +20%（Lv10）", 329],
-    [29, "哼唱之音", "copper", null, "HIT +40（Lv10）", 327],
-    [30, "為您服務", "copper", null, "MSP +20%、SP消耗 -15%（Lv10）", 330],
+    [29, "哼唱之音", "copper", 15, "HIT +40（Lv10）", 327],
+    [30, "為您服務", "copper", 15, "MSP +20%、SP消耗 -15%（Lv10）", 330],
     [31, "戰鼓震天", "copper", 25, "DEF +75、ATK +40。ATK 計入哪一段待核對。", 309],
-    [32, "不死神齊格弗里德", "copper", null, "地/水/火/風抗性 +15%，多種異常狀態耐性 +25%（Lv5）", 313],
+    [32, "不死神齊格弗里德", "copper", 25, "地/水/火/風抗性 +15%，多種異常狀態耐性 +25%（Lv5）", 313],
     [61, "武器值最大化", "", null, "勾選後物理攻擊取武器浮動上限，按基礎 ATK × 武器等級 × 5% 估算。VIP 與費用待核對，積分超額時暫停。", 114],
     [33, "聖典", "silver", null, "", 2515],
     [34, "贖罪", "silver", null, "", 2053],
@@ -54,7 +54,7 @@ const STARRO_POINT_BUFFS = (() => {
     [48, "光耀天命", "gold", null, "", 5271],
     [49, "神聖防護", "gold", null, "", 5272],
     [50, "全心奉獻", "gold", null, "Lv.5 時 SPL、WIS、STA 各 +10", 5281],
-    [51, "祝福讚歌", "gold", null, "Lv.5 時 POW、CRT、CON 各 +10，可透過 VIP 鑽卡隨身施放", 5282],
+    [51, "祝福讚歌", "gold", null, "Lv.5 時 POW、CRT、CON 各 +10", 5282],
     [52, "暮色小夜曲", "gold", null, "", 5362],
     [53, "音樂劇插曲", "gold", null, "", 5361],
     [54, "普隆德拉進行曲", "gold", 30, "PATK +15", 5364],
@@ -67,6 +67,7 @@ const STARRO_POINT_BUFFS = (() => {
   ].map(([id,name,tier,cost,description,skillId])=>({id,name,tier,cost,description,skillId}));
   const preset = ['伊登的蘋果','雷拉多露水','奧丁的祝福','普隆德拉進行曲','武士符','五行符','女神之吻'];
   const defaultBudget = 300;
+  const maxChoices = 10;
   const tierNames = {'copper':'VIP銅卡','silver':'VIP銀卡','gold':'VIP金卡'};
 
   const supportSkills = {
@@ -102,24 +103,23 @@ const STARRO_POINT_BUFFS = (() => {
     physical:[60,59,54,56,10,35,45,6]
   };
 
-  function selection({budget=defaultBudget,selected,vip,portable=[],discount=0,automatic=false,mode,element,critical}){
+  function selection({budget=defaultBudget,selected,vip,discount=0,automatic=false,mode,element,critical}){
     let spentHundredths = 0;
     function quote(entry,auto=false){
-      const {id,name,tier,cost} = entry;
-      const diamondService = name==='祝福讚歌' && vip.has('diamond');
-      const supplied = portable.includes(name);
-      const basePrice = supplied || diamondService ? 0 : cost ?? selected.get(id);
+      const {id,tier,cost} = entry;
+      const basePrice = cost ?? selected.get(id);
       const cents = Number.isFinite(basePrice) ? Math.round(basePrice*(100-discount)) : null;
-      const eligible = !tier || vip.has(tier) || supplied || diamondService;
-      return {...entry,price:cents===null?null:cents/100,cents,eligible,supplied,diamondService,automatic:auto};
+      const eligible = !tier || vip.has(tier);
+      return {...entry,price:cents===null?null:cents/100,cents,eligible,automatic:auto};
     }
-    const choices = entries.filter(({id})=>selected.has(id)).map(entry=>quote(entry));
+    const choices = entries.filter(({id})=>selected.has(id)).slice(0,maxChoices).map(entry=>quote(entry));
     for(const choice of choices)if(choice.eligible && choice.cents!==null)spentHundredths += choice.cents;
     const limit = budget*100;
     const overBudget = spentHundredths>limit;
     if(automatic && discount>0 && !overBudget && automaticByMode[mode]){
       const priority = [...automaticByMode[mode],...(fiveElements.has(element)?[58]:[]),...(critical?[28]:[])];
       for(const id of priority){
+        if(choices.length>=maxChoices)break;
         if(selected.has(id))continue;
         const choice = quote(entries.find(entry=>entry.id===id),true);
         if(!choice.eligible || choice.cents===null || spentHundredths+choice.cents>limit)continue;
@@ -127,7 +127,23 @@ const STARRO_POINT_BUFFS = (() => {
         spentHundredths += choice.cents;
       }
     }
-    const active = overBudget ? [] : choices.filter(choice=>!choice.supplied && choice.eligible && Number.isFinite(choice.price));
+    // Preview only. Manual selections and technology fills have priority.
+    const recommendations=[];
+    const occupied=new Set(choices.map(choice=>choice.id));
+    const priority=mode==='magic' ? [60,59,17,3,8,25,20,7,2,16,26,40] :
+      mode==='physical' ? [60,22,23,54,56,10,...(critical?[28]:[]),35,45,59,6,17,7,3,8,2,25,26,40] :
+      [3,2,7,17,4,26,40];
+    if(mode && fiveElements.has(element))priority.splice(1,0,58);
+    let available=limit-spentHundredths;
+    for(const id of priority){
+      if(choices.length+recommendations.length>=maxChoices || available<0)break;
+      if(occupied.has(id) || (id===25 && occupied.has(24)))continue;
+      const candidate=quote(entries.find(entry=>entry.id===id));
+      if(!candidate.eligible || candidate.cents===null || candidate.cents>available)continue;
+      recommendations.push(candidate);
+      available-=candidate.cents;
+    }
+    const active = overBudget ? [] : choices.filter(choice=>choice.eligible && Number.isFinite(choice.price));
     const levels = {};
     const effects = active.flatMap(({name})=>{
       if(supportSkills[name]){
@@ -136,10 +152,10 @@ const STARRO_POINT_BUFFS = (() => {
       }
       return (battleEffects[name]||[]).map(([label,value,unit=''])=>({source:'右上角 Buff・'+name,name:label,value,unit}));
     });
-    return {budget,spent:spentHundredths/100,remaining:(limit-spentHundredths)/100,overBudget,choices,active,levels,effects,discount};
+    return {mode,recommendations,budget,spent:spentHundredths/100,remaining:(limit-spentHundredths)/100,overBudget,choices,active,levels,effects,discount};
   }
 
-  return {entries,preset,tierNames,defaultBudget,selection};
+  return {entries,preset,tierNames,defaultBudget,maxChoices,selection};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = STARRO_POINT_BUFFS;

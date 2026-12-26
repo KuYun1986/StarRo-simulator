@@ -2040,6 +2040,18 @@
       return {entry,toggle,custom,status};
     });
   });
+  let suggestedIds=new Set();
+  $('damageApplyPointSuggestions').addEventListener('click',()=>{
+    for(const {toggle,entry} of pointBuffControls)if(suggestedIds.has(entry.id))toggle.checked=true;
+    saveLoadout();
+    renderDamage();
+  });
+  $('damageClearPoints').addEventListener('click',()=>{
+    for(const {toggle} of pointBuffControls)toggle.checked=false;
+    $('damageAutoPointBuffs').checked=false;
+    saveLoadout();
+    renderDamage();
+  });
   $('damageApplyPointPreset').addEventListener('click',()=>{
     for(const {entry,toggle} of pointBuffControls)toggle.checked = presetPointBuffs.has(entry.name);
     saveLoadout();
@@ -2571,7 +2583,6 @@
     const enteredBudget = value($('damagePointBudget'),pointBuffs.defaultBudget);
     const portable = $('damageUseVipBuffs').checked ? vip.buffs : [];
     const points = pointBuffs.selection({
-      portable,
       budget:Number.isFinite(enteredBudget)?enteredBudget:pointBuffs.defaultBudget,vip:selectedVip,
       discount:applyResearch.checked ? research.buffDiscount : 0,automatic:$('damageAutoPointBuffs').checked,
       mode:context.mode,element:context.element ?? damageTarget().element,critical:context.critical,
@@ -3653,26 +3664,39 @@
     }));
   }
 
-  function renderPointBuffs({budget,spent,overBudget,remaining,choices,discount}){
+  function renderPointBuffs({budget,spent,overBudget,remaining,choices,discount,recommendations,mode}){
+    const manual=choices.filter(choice=>!choice.automatic);
+    const full=manual.length>=pointBuffs.maxChoices;
+    const manualIds=new Set(manual.map(choice=>choice.id));
+    for(const {entry,toggle} of pointBuffControls){
+      if(toggle.checked && !manualIds.has(entry.id))toggle.checked=false;
+      toggle.disabled=full && !toggle.checked;
+    }
+    suggestedIds=new Set(recommendations.map(choice=>choice.id));
+    $('damageApplyPointSuggestions').disabled=!recommendations.length;
+    const roles={physical:'物理',magic:'魔法'};
+    const selectedVip=vipControls.filter(({toggle})=>toggle.checked).map(({key})=>pointBuffs.tierNames[key]||'VIP鑽卡');
+    $('damagePointSummary').textContent='已選 '+choices.length+'／'+pointBuffs.maxChoices+' 招 · '+(selectedVip.join('、')||'無 VIP')+' · '+(roles[mode]||'通用');
+    $('damagePointSelection').textContent=choices.map(choice=>choice.name+(choice.automatic?'（自動）':'')).join('、');
+    $('damagePointSuggestions').textContent=recommendations.length ?
+      '建議補入 '+recommendations.map(choice=>choice.name+' '+choice.price+' 點').join('、') :
+      full?'已手選 10 招，取消一招後可改選。':overBudget?'請先調降已選技能的點數。':'目前沒有可再補入的推薦技能。';
     let missing = 0;
     let locked = 0;
     const byId = new Map(choices.map(choice=>[choice.id,choice]));
     for(const {entry,custom,status} of pointBuffControls){
       const choice = byId.get(entry.id);
       status.hidden = !choice;
-      if(custom)custom.parentElement.hidden = !choice?.eligible || choice.diamondService || choice.supplied;
+      if(custom)custom.parentElement.hidden = !choice?.eligible;
       if(!choice)continue;
-      if(choice.supplied){
-        status.textContent='由 VIP 隨身 BUFF 提供，不重複扣點或計算。';
-      }else if(!choice.eligible){
+      if(!choice.eligible){
         locked++;
         status.textContent = '未達使用條件';
       }else if(!Number.isFinite(choice.price)){
         missing++;
         status.textContent = entry.id===61 ? '消耗待補，勾選即按遊戲中已啟用處理。' : '消耗待補，尚未納入試算';
       }else{
-        status.textContent = choice.diamondService ? '使用 VIP 鑽卡隨身服務' :
-          (choice.automatic ? '科技自動補入 · ' : '')+'已知消耗 '+choice.price+' 點';
+        status.textContent = (choice.automatic ? '科技自動補入 · ' : '')+'已知消耗 '+choice.price+' 點';
       }
     }
     $('damageAutoPointBuffsField').hidden = !discount;
