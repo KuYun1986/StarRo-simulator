@@ -483,6 +483,17 @@ test('StarRO drilling falls back from JRO [1] to unique zero-slot base, but resp
  delete globalThis.StarroReferenceIndex;
 });
 
+test('莎拉卡片 4610 限鎧甲，僅說明受傷效果',()=>{
+ const card=full.cards['4610'];
+ assert.ok(full.verifiedCardsBySlot.鎧甲.includes('4610'));
+ assert.equal(card[0],'莎拉卡片');
+ assert.equal(card[1],'鎧甲');
+ assert.equal(shared.cardRole(card),'（防禦）');
+ assert.equal(card[2].length,0);
+ assert.match(card[4].join(''),/HP 40%.*固定傷害不會降低/);
+ assert.equal(full.cards['27248'][1],'頭飾');
+});
+
 test('武器卡用途與夏迪思、露娜麗娜的獨立條件',()=>{
  for(const [id,role] of [[300662,'法'],[300660,'法'],[4134,'物'],[27182,'物'],[31005,'物／法']]){
    assert.equal(shared.cardRole(full.cards[id]),'（'+role+'）');

@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 莎拉卡片
+
+2026-12-27 · codex/sara-armor
+- 依遊戲說明補上鎧甲防禦卡 4610，保留固定傷害例外。179 項測試通過，手機與桌機確認插卡、輸出隔離及讀回，部署狀態見 GitHub Actions。
+
 ## 全職業物理 ATK
 
 2026-12-27 · codex/night-silver

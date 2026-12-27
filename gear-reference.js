@@ -200,6 +200,7 @@ const StarroGearReference = (()=>{
   // Display only. Keep the original names for equipment matches and saved builds.
   function cardRole(card){
     if(!card)return '';
+    if(card[5]?.role)return '（'+card[5].role+'）';
     const text=[...card[2].map(([name])=>name),...card[3]].join(' ');
     const physical=/物理|武器攻擊|武器體型|(?:^|[^M])ATK|POW|爆擊傷害|暴擊傷害/i.test(text);
     const magic=/魔法|魔力|MATK|SPL/i.test(text);
