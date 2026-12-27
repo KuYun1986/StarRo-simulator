@@ -167,6 +167,14 @@
       ['圓桌舞蹈','夜裡的警惕'].includes(skill) ? 10 : 0;
   }
 
+  // Empirical residual, in rear ATK units before the target multipliers.
+  // 65512 already adds 47 to the observed panel. Only the remaining
+  // component inferred from paired hits belongs in the damage model.
+  function nightCardResidual(weapon,maximizing){
+    return maximizing && weapon.night && weapon.hasOrcHero && weapon.id==='830010' &&
+      Number(weapon.refine)===20 && weapon.grade==='SS' ? 39.8 : 0;
+  }
+
   function panelFrontAtk(attackPanel,nightPanel){
     if(!attackPanel.hasInput)return nightPanel?.front ?? 0;
     // A legacy single input is base attack before gear, not a copied stat split.
@@ -174,7 +182,7 @@
   }
 
   function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1,
-    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,weaponRoll=0,panelParts,frontAtk=panelParts?.[0] ?? 0}){
+    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,weaponRoll=0,cardResidual=0,panelParts,frontAtk=panelParts?.[0] ?? 0}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
       return null;
@@ -186,7 +194,7 @@
       if(!Number.isFinite(frontAtk) || frontAtk<0 || frontAtk>attack)return null;
       const weaponBase=Math.min(weaponAttack,attack-frontAtk);
       adjustedAttack=attack-weaponBase*(1-weaponSizeMultiplier)+weaponRoll*weaponSizeMultiplier;
-      physical=physicalAttack(frontAtk,adjustedAttack-frontAtk,values);
+      physical=physicalAttack(frontAtk,adjustedAttack-frontAtk+cardResidual,values);
       boostedAttack=physical.total;
     }else{
       const targetFactor = factor(values.element)*factor(values.rank)*factor(values.race)*factor(values.size);
@@ -326,7 +334,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {physicalGains,silverBulletAtk,panelFrontAtk,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {nightCardResidual,physicalGains,silverBulletAtk,panelFrontAtk,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -1431,6 +1439,7 @@
       read('nightMeasured') && (!weaponRow.equipment.value.trim() || worn.has('830010'));
     if(calibrated){
       weapon.night=true;
+      weapon.hasOrcHero=worn.has('65512');
       const base={STR:4,AGI:6,VIT:7,INT:9,DEX:9,LUK:6,POW:11,STA:6,WIS:5,SPL:0,CON:11,CRT:5};
       for(const [name,amount] of Object.entries(base)){
         const copper=read('damageVip-copper') && basicHeadStats.includes(name);
@@ -4333,6 +4342,7 @@
     const maxRoll = maximizing ? weaponRollBonus(gear.weapon,
       splitFormula ? value($('detail-weaponAtk'),weaponAtk) : weaponAtk) : null;
     const weaponRoll = maxRoll ?? 0;
+    const cardResidual=nightCardResidual(gear.weapon,maximizing && applyGear.checked);
     const awakened = magic && ($('damageMagicAwakening').checked || (!gear.buffs.points.overBudget &&
       gear.buffs.points.choices.some(choice=>choice.id===47 && choice.eligible)));
     const manualUpperBonus = value($('damageMagicAwakeningMatk'),null);
@@ -4404,7 +4414,7 @@
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
     const frontAtk=panelFrontAtk(attackPanel,nightPanel);
-    const panelArgs={mode,frontAtk,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
+    const panelArgs={mode,frontAtk,cardResidual,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
       mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
       weaponRoll,weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
       panelParts:detailed ? [attackPanel.front,attackPanel.rear] : undefined};
@@ -4439,7 +4449,7 @@
     const {score,rate,dps}=instantCastDamage(dex,int,cast?.total,cooldown,aspd,timing);
     const limit=rate || timing.cycle!==null ? null
       : instantCastDamage(dex,int,cast?.total,cooldown,aspd,{...timing,noVariable:true});
-    return {result,profile,cast,limit,nightPanel,ammoAtk,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    return {result,profile,cast,limit,nightPanel,ammoAtk,maximizing,maxRoll,cardResidual,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -4696,6 +4706,9 @@
     maxStatus.textContent=!calculated.maximizing ? '' : calculated.maxRoll===null
       ? '武器值最大化未套用，請選擇有基礎 ATK 和武器等級的武器。'
       : '武器值最大化已套用 · 武器浮動上限 ATK +'+displayNumber.format(calculated.maxRoll)+'（體型修正前）';
+    if(calculated.cardResidual){
+      maxStatus.textContent+='。無限獸人英雄卡片實測校正：僅實傷後段另加約 '+calculated.cardResidual+' ATK，不改面板。';
+    }
     $('damageMagicAwakeningSettings').hidden = !awakened;
     const upperBonusSource = manualUpperBonus!==null ? '手填' : calibratedUpperBonus!==null ? '繁星實測校正'
       : Number(gear.weapon.refine)>20 ? '+21 起先按 +20 估算' : '武器資料與評級估算';
@@ -4735,6 +4748,7 @@
         if(magic)appendTotal(totals,'traitMatk','素質 MATK（含配點）',detailInputs.traitMatk);
       }
       else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack+(calculated.maxRoll??0));
+      if(calculated.cardResidual)appendTotal(totals,'cardResidual','無限獸人英雄卡片・實傷後段估值',calculated.cardResidual);
       if(calculated.ammoAtk)appendTotal(totals,'ammoAtk','銀子彈 ATK',calculated.ammoAtk);
       if(calculated.maxRoll!=null)appendTotal(totals,'weaponRoll','武器值最大化追加 ATK',calculated.maxRoll);
       if(awakened && Number.isFinite(maxMatkBonus))appendTotal(totals,'weaponMatkUpper','魔法醒悟追加 MATK',maxMatkBonus);
