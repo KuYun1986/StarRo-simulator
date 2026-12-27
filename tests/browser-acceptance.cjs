@@ -1546,8 +1546,14 @@ const server=http.createServer((req,res)=>{
         await checkPanel(3,[1210,1271,186,176,57]);
         await checkPanel(2,[1194,1271,186,176,57]);
         await checkPanel(0,[1194,1091,179,176,57]);
+        const nightFormula=p.locator('#nightFormula');
+        assert.match(await nightFormula.textContent(),/後段 ATK × 1\.5/);
+        assert.equal(await p.locator('#damageTotalValues [data-bonus-key=size]').textContent(),'248%');
         await checkPanel(1,[1073,901,171,161,42]);
+        assert.equal(await p.locator('#damageTotalValues [data-bonus-key=size]').textContent(),'33%');
+        assert.match(await nightFormula.textContent(),/後段 ATK × 1\.5/);
         await checkPanel(4,[923,0,50,131,11]);
+        assert.doesNotMatch(await nightFormula.textContent(),/後段 ATK × 1\.5/);
         await checkPanel(6,[994,150,59,136,11]);
         await checkPanel(7,[1094,473,77,156,31]);
         await p.locator('#nightUndo').click();

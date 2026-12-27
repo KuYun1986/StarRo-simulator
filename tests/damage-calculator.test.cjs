@@ -894,3 +894,41 @@ test('multi-hit references distinguish repeated, already summed and periodic ski
     assert.deepEqual([cast.hits,cast.total],[hits,total],skill);
   }
 });
+
+test('night calibration requires the measured weapon, a paired ATK panel and a measured skill',()=>{
+  const {calibratedFront}=require('../damage-calculator.js');
+  const gun={id:'830010',refine:'20',grade:'SS'};
+  const auto={front:1073,rear:901};
+  const manual={hasInput:true,hasFront:true,hasRear:true,front:1194};
+  const read=(item=gun,skill='圓桌舞蹈',panel=auto,inputs={})=>calibratedFront(item,skill,panel,inputs);
+  assert.equal(read(),1073);
+  assert.equal(read(gun,'夜裡的警惕',auto,manual),1194);
+  for(const changes of [{grade:'S'},{refine:'19'},{id:'other'}])assert.equal(read({...gun,...changes}),null);
+  assert.equal(read(gun,'狂野射擊'),null);
+  assert.equal(read(gun,'圓桌舞蹈',null),null);
+  for(const key of ['hasRear','hasFront'])assert.equal(read(gun,'圓桌舞蹈',auto,{...manual,[key]:false}),null);
+});
+
+test('night front bypasses target factors and only the rear receives weapon size and roll',()=>{
+  const args={...base,mode:'physical',skillPercent:100,attack:1000,nightFront:400,
+    weaponAttack:200,weaponRoll:60,weaponSizeMultiplier:0.5};
+  const front=800, rear=(600-100+30)*1.5;
+  check(damageEstimate(args).before,front+rear*1.2*1.1*1.1);
+  check(damageEstimate({...args,values:{...args.values,size:200}}).before,front+rear*1.2*1.1*3*1.1);
+  check(damageEstimate({...args,nightFront:null}).before,930*1.2*1.1*1.1);
+});
+
+test('weapon and mask use the same panel rule, with Round Trip as independent check',()=>{
+  for(const [front,rear,patk,con,size,dance,watch] of [
+    [1073,901,171,42,33,1201,8736],[1194,1091,179,57,248,2621,19787]
+  ]){
+    for(const vigil of [false,true]){
+      const estimate=damageEstimate({mode:'physical',attack:front+rear,nightFront:front,weaponRoll:65,
+        values:{...base.values,element:18,rank:0,race:14,size,elementAttack:0,range:25,patk},
+        skillPercent:vigil ? (14000+3*con)*2.51*7.07 : 6275,
+        extraMultiplier:1.18*(vigil?1.83:1.55),defMultiplier:vigil?1:0.9,reduction:99.93});
+      const ratio=estimate.after/(vigil ? 7*watch : dance);
+      assert.ok(Math.abs(ratio-1)<(vigil?0.006:0.035),String(ratio));
+    }
+  }
+});
