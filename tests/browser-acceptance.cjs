@@ -1506,6 +1506,21 @@ const server=http.createServer((req,res)=>{
           frontVariant4:'830010','frontEnchant4-3':'66593',frontSlot4Affix5Value:'18',frontCard6:'300675','frontEnchant7-4':'69437',
           frontCard8:'65789','frontEnchant9-2':'jro:cri25'}))assert.equal(await p.locator('#'+id).inputValue(),expected,id);
         const nightPanel=p.locator('#nightPanel');
+        assert.equal(await p.locator('#damagePlan-level').inputValue(),'251');
+        assert.ok(await p.locator('#damageFormulaMode').isHidden());
+        assert.ok(await p.locator('#damageDetailedFields').isHidden());
+        assert.equal(await p.locator('#damageAtkSum').textContent(),'3,809');
+        const autoNight=await direct();
+        await p.locator('#damageFormulaMode').evaluate(el=>{el.value='detailed';el.dispatchEvent(new Event('input',{bubbles:true}));});
+        assert.equal(await direct(),autoNight);
+        await p.locator('#damageFormulaMode').evaluate(el=>{el.value='panel';el.dispatchEvent(new Event('input',{bubbles:true}));});
+        await p.locator('#damageAtk').fill('1438');
+        await p.locator('#damageAtkRear').fill('2371');
+        assert.equal(await direct(),autoNight);
+        await p.locator('#damageAtk').clear();
+        await p.locator('#damageAtkRear').clear();
+        assert.equal(await direct(),autoNight);
+        assert.match(await p.locator('#damageHitSummary').textContent(),/× 1 下/);
         assert.match(await nightPanel.textContent(),/1438 ＋ 2371 · P.ATK 288 · POW 211 · CON 87/);
         const nightRank=p.locator('#damageTotalValues [data-bonus-key="rank"]');
         assert.equal(await nightRank.textContent(),'61%');
@@ -1543,7 +1558,16 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageTotalValues [data-bonus-key=crit]').textContent(),'170%');
         assert.match(await nightPanel.textContent(),/1438 ＋ 2273 · P.ATK 288 · POW 211 · CON 87/);
         await skill.selectOption('夜裡的警惕');
-        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'40643.85');
+        assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'35795.11');
+        assert.match(await p.locator('#damageHitSummary').textContent(),/× 7 下/);
+        assert.match(await p.locator('#damageBasisLabel').textContent(),/整招/);
+        assert.notEqual(await p.locator('#damageDps').textContent(),'—');
+        await p.locator('#damageCastCycle').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+        const sevenHits=Number((await p.locator('#damageDps').textContent()).replaceAll(',',''));
+        assert.ok(sevenHits>0);
+        await p.locator('#damageHits').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input',{bubbles:true}));});
+        assert.ok(Math.abs(7*Number((await p.locator('#damageDps').textContent()).replaceAll(',',''))-sevenHits)<0.05);
+        await p.locator('#damageHits,#damageCastCycle').evaluateAll(els=>els.forEach(el=>{el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));}));
         assert.equal(await p.locator('#damageTotalValues [data-bonus-key=specificSkill]').textContent(),'143%');
         await checkPanel(8,[1438,2273,268,211,87]);
         await checkPanel(9,[1438,2226,268,211,87]);
@@ -3535,7 +3559,7 @@ const server=http.createServer((req,res)=>{
         await p.locator('#damageCastInt').fill('109');
         assert.equal(await p.locator('#damageDps').textContent(),'—');
         await p.locator('#damageCastInt').fill('110');
-        assert.match(await p.locator('#damageCastStatus').textContent(),/530／530 · 7 下／秒/);
+        assert.match(await p.locator('#damageCastStatus').textContent(),/530／530 · 7 招／秒/);
         assert.ok(Math.abs(await amount('#damageDps')-7*await amount('#damageAfter'))<0.05);
         await cooldown.fill('0.5');
         assert.match(await p.locator('#damageCooldownStatus').textContent(),/剩餘冷卻 0.5 秒/);
@@ -3624,7 +3648,7 @@ const server=http.createServer((req,res)=>{
         assert.match(await aspd.textContent(),/估算 ASPD 193 · 已達 193/);
         await p.locator('#damageMeasuredAspd').fill('190');
         assert.match(await aspd.textContent(),/實測 ASPD 190 · 距 193 還差 3/);
-        assert.match(await p.locator('#damageCastStatus').textContent(),/5 下／秒/);
+        assert.match(await p.locator('#damageCastStatus').textContent(),/5 招／秒/);
         await reloadAndRestore(p);
         assert.equal(await juice.isChecked(),true);
         assert.equal(await npcBuffs.isChecked(),true);
@@ -3796,7 +3820,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await savedGear(),saveBefore);
         await comparisonItemA.selectOption('current');
         assert.equal(await p.locator('#damageCompareEnchantsA').isHidden(),true);
-        assert.equal(Number((await equipDamage.locator('td').first().textContent()).replaceAll(',','')),await amount('#damageAfter'));
+        const currentSingle=(await p.locator('#damageHitSummary').textContent()).match(/平均單下 ([\d,.]+)/)[1];
+        assert.equal(await equipDamage.locator('td').first().textContent(),currentSingle);
         assert.equal(await p.locator('#damageCompareDamage tr').nth(1).locator('td').first().textContent(),await p.locator('#damageDps').textContent());
         const finalDamage=p.locator('#panel-final');
         const priorFinal=await finalDamage.inputValue();

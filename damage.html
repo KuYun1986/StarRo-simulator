@@ -40,7 +40,7 @@
   <script defer src="damage-recommended-loadouts.js?v=jro-headgear"></script>
   <script defer src="equipment-search.js?v=mask410544"></script>
   <script defer src="weapon-skill-energies.js?v=round-trip"></script>
-  <script defer src="skill-cooldown-reference.js?v=round-trip"></script>
+  <script defer src="skill-cooldown-reference.js?v=hit-dps"></script>
   <script defer src="research-planner.js?v=tech-buffs"></script>
   <script defer src="research-profile.js?v=tech-buffs"></script>
   <script defer src="life-cycle-equipment.js?v=life-cycle-boots"></script>
@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=atk-source"></script>
+  <script defer src="damage-calculator.js?v=hit-dps"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -285,13 +285,13 @@
           </label>
           <button type="button" id="nightApply">一鍵套用夜行使正面裝備</button>
           <button type="button" class="wardrobe-link" id="nightUndo" hidden>復原套用</button>
-          <label><input type="checkbox" id="nightPlan"> 同步 Lv.285 配點與實測基準，清除手填攻擊力並改用六段試算</label>
-          <label><input type="checkbox" id="nightMeasured" data-damage-persist> 夜行使實測基準（需套用 Lv.285 配點）</label>
+          <label><input type="checkbox" id="nightPlan"> 同步 Base Lv.251（Job Lv.55） 配點與實測基準，清除手填攻擊力並自動推算面板</label>
+          <label><input type="checkbox" id="nightMeasured" data-damage-persist> 夜行使實測基準（需套用 Lv.251 配點）</label>
           <details class="tiny">
             <summary>實測基準與適用範圍</summary>
             <p>空裝 ATK 923、POW 131、CON 11、P.ATK 50。已包含空裝加值，請勿再手填同一批加成。銅卡基本素質 1 點計一次。</p>
             <p>依單件實測，+20 SS 懺悔覺醒機關槍及超越鞋各加全特性 20，+20 S 巴克斯裝甲加 10。武器另計 P.ATK 80 和精煉 ATK 320。這些差額的來源仍待確認，僅限上述型號與等級。</p>
-            <p>前段以空裝為起點，機關槍以 DEX 為主。後段以武器、精煉、卡裝及詞條推算，武器值最大化另計。武器攻擊力百分比暫按武器基礎 ATK 與固定 ATK 詞條合計後取整。六段精煉 ATK 留空時使用實測差額。</p>
+            <p>前段以空裝為起點，機關槍以 DEX 為主。後段以武器、精煉、卡裝及詞條推算，武器值最大化另計。武器攻擊力百分比暫按武器基礎 ATK 與固定 ATK 詞條合計後取整。拆裝會更新面板，手填前後段時優先採用手填值。</p>
           </details>
           <p id="nightPanel" class="tiny" hidden></p>
           <p class="tiny" id="nightStatus" role="status">替換一般裝備及卡片、附魔、詞條。保留特殊裝備與 BUFF。</p>
@@ -437,6 +437,7 @@
 
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
         <h2>測傷結果</h2>
+        <p id="nightFormula" class="tiny" hidden>夜行使物理傷害採面板公式。前後段 ATK 合計後套用對目標增傷。</p>
         <label>試算公式
           <select id="damageFormulaMode" aria-label="試算公式" data-damage-persist>
             <option value="panel">面板公式（抄遊戲面板）</option>
@@ -466,7 +467,7 @@
           </fieldset>
         </div>
         <p id="damageMaximizeStatus" class="tiny" role="status" hidden></p>
-        <p id="damagePanelAttackHint" class="tiny">照遊戲填前後段，後段為零請填 0。六段會沿用填好的合計。只填前段時，面板公式會把它當作加成前的基礎值。</p>
+        <p id="damagePanelAttackHint" class="tiny">照遊戲填前後段，後段為零請填 0。只填前段時，面板公式會把它當作加成前的基礎值。</p>
         <div id="damageMeasuredPoints" hidden>
           <div class="damage-fields">
             <label data-damage-mode="physical" hidden>面板 P.ATK
@@ -516,6 +517,13 @@
         </label>
         <details class="damage-plan-group">
           <summary>無詠唱、冷卻與 DPS</summary>
+          <div class="damage-fields">
+            <label>每招命中段數<input id="damageHits" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="自動"></label>
+            <label>傷害公式適用範圍<select id="damageHitBasis"><option value="">依技能判定</option><option value="single">單下</option><option value="total">整招</option></select></label>
+          </div>
+          <p class="tiny">段數留空依技能帶入。自訂命中數時維持原單下，選「整招」則依新段數均分。持續傷害按全程命中估算，可依武器、狀態或實際命中數調整。切換技能時還原自動判定。</p>
+          <label>實測每招間隔（秒）<input id="damageCastCycle" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="留空自動估算"></label>
+          <p class="tiny">填入連續兩次出招的間隔後，以整招總傷除以秒數，不再另扣冷卻或詠唱。</p>
           <div id="damageCastInputs">
             <div class="damage-fields">
               <label>無詠唱 DEX
@@ -525,7 +533,7 @@
                 <input id="damageCastInt" type="number" min="0" step="1" inputmode="numeric" data-damage-persist>
               </label>
             </div>
-            <p class="tiny">請填未含本站另計的裝備與收藏素質。留空時使用上方配點或已填的六段 DEX。</p>
+            <p class="tiny">請填未含本站另計的裝備與收藏素質。留空時使用上方配點或手填的 DEX。</p>
           </div>
           <label>目前技能的基礎冷卻（秒）
             <input id="damageBaseCooldown" type="number" min="0" step="0.001" inputmode="decimal">
@@ -538,7 +546,7 @@
             <label>本次試算的基礎固定詠唱（秒）<input id="damageBaseFixedCast" type="number" min="0" step="0.001" inputmode="decimal"></label>
             <label>本次試算的基礎共同延遲（秒）<input id="damageBaseAfterCast" type="number" min="0" step="0.001" inputmode="decimal"></label>
           </div>
-          <p class="tiny">可填固定詠唱及共同延遲試算輔助效果。切換技能時清空，留空以 0 秒估算。</p>
+          <p class="tiny">切換技能時清空。留空依 Renewal 參考，圓桌與警惕無變動詠唱，共同延遲 1 秒，警惕固定詠唱 1.5 秒。其餘未填的時間以 0 秒估算。</p>
           <p class="tiny">以 2 × DEX ＋ INT ≥ 530 判定素質無變動詠唱。套用角色配點時會自動帶入。 <a href="https://github.com/rathena/rathena/blob/e985006171d2eb320ee512a653f4c83aea3d81b6/conf/battle/skill.conf#L53-L54" target="_blank" rel="noopener">Renewal 門檻</a></p>
         </details>
         <details class="damage-plan-group" id="damageConsumables">
@@ -617,13 +625,16 @@
           </details>
         </details>
         <div class="damage-result" role="status">
-          <span>減傷後單下傷害</span>
+          <span id="damageBasisLabel">減傷後單下傷害</span>
           <output id="damageAfter">—</output>
           <small>最終減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
+          <small id="damageHitSummary"></small>
+          <small id="damageHitNote"></small>
           <small id="damageDefenseStatus"></small>
           <div class="damage-dps">
             <span id="damageDpsLabel">每秒傷害（DPS）</span>
             <output id="damageDps" aria-labelledby="damageDpsLabel">—</output>
+            <small id="damageDpsLimit"></small>
             <small id="damageCastStatus"></small>
             <small id="damageCooldownStatus"></small>
             <small id="damageAspdStatus"></small>

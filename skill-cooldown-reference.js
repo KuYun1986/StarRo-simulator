@@ -123,7 +123,59 @@ const STARRO_SKILL_COOLDOWNS = (() => {
     return Object.hasOwn(records,name) ? records[name]?.[0] : undefined;
   }
 
-  return {lookup,skillId};
+  // Signed HitCount from the same Renewal revision (battle.cpp DAMAGE_DIV_FIX).
+  // Positive values repeat the formula. Negative values split an existing total.
+  const hits = {
+    '天龍氣息':-2, '天龍擊刺':5, '瞬間斬擊':3, '盾牌投擲':-7, '光芒之矛':2,
+    '帝國十字':3, '冰刃斬':-3, '毀滅彗星':-10, '鑽石風暴':-5, '大地驅動':-5,
+    '超自然流動':5, '強力粉碎':5, '三連雷射':3, '閃光衝擊波':2, '強力掃擊':5,
+    '能量加農砲':7, '爆炸炸藥':3, '強酸禁地':7, '粉塵爆炸':5, '混亂的荊棘':3,
+    '十字斬':-7, '暗影刺擊':3, '野蠻衝擊':3, '十字斬擊':3, '狂暴射擊':2,
+    '追跡突擊':5, '追跡射擊':2, '靈巧刺擊':5, '神聖之花':-5, '第三擊 癒治':3,
+    '毀滅風暴':-5, '節奏射擊':3, '節奏搖擺':5, '飛刀-扭曲':-2, '飛刀-曲折':8,
+    '飛刀-噩夢':-8, '風魔飛鏢-構築':-3, '詭影舞動':-5, '詭影閃光':-4, '詭影-噩夢':-4,
+    '火焰砲':-3, '冷焰砲':-6, '雷電砲':-2, '暗戰砲':-2, '暗黑龍-噩夢':-4,
+    '滲透':-2, '致命融化':-2, '洞中急火':3, '落空手榴彈':48, '狂野射擊':7,
+    '午夜墜落':3, '地獄毀滅':-3, '地面重力':11, '巨型音速投擲':-8, '連續盾擊衝撞':-5,
+    '鐵虎咆哮':-3, '鐵虎空心爪':-2, '鐵虎亂舞':5, '天晨一陽':-2, '天晨一月':-2,
+    '死靈淨化':-5, '風魔飛鏢-掌握':20, '玄鹿葉風':15,
+    // TWRO atlas: full duration on one target, without optional extra procs.
+    '聖十字雨':8, '雷霆陣地':10, '灼熱岩漿':10, '大暴雨':12, '深淵墜落':5, '深淵火焰':5,
+    // The calculator already combines both parts of Crimson Arrow.
+    '豔紅魔矢':-2, '制裁謳歌':2
+  };
+  function hitProfile(name,level,weapon=''){
+    let count = Object.hasOwn(hits,name) ? hits[name] : 1;
+    let note = 'Renewal／台版圖鑑參考，按全命中估算';
+    if(!skillId(name))note='段數待確認，暫按 1 下';
+    if(name==='螺旋射擊' && /榴彈|發射器/.test(weapon))count=2;
+    if(name==='落空手榴彈')note='隨機落點，16 波各 3 下為理論上限，請依命中數調整';
+    if(name==='飛刀-旋轉')return {hits:12,divisor:3,note:'每波倍率已含 3 下，共 4 波'};
+    if(name==='新霜凍術')count=lookup(name,level).level+3;
+    if(['制裁謳歌','地面重力','新霜凍術'].includes(name))note='各段倍率不同，暫以同傷估算';
+    if(name==='四方神符')note='預設無保佑，依方向可調為 2～5 下';
+    if(name==='神秘幻滅'){
+      count=13;
+      note='Renewal 持續 4 秒，每 0.3 秒一次，暫估 13 次';
+    }
+    if(name==='風暴斬擊')count=lookup(name,level).level;
+    if(name==='超自然波'){
+      // The existing coefficient already includes two strikes per wave.
+      count=lookup(name,level).level+2;
+      return {hits:count*2,divisor:2,note:'每波倍率已含 2 下，共 '+count+' 波'};
+    }
+    if(name==='夜裡的警惕'){
+      // The StarRo gatling formula tracks the measured full cast, not one bullet.
+      const shotgun=/霰彈|散彈/.test(weapon);
+      count=shotgun ? 4 : -7;
+      note=shotgun ? '霰彈槍段數，單下倍率待實測' : '依機關槍實測，現有倍率按整招拆分';
+    }
+    if(name==='戰斧熔滅' && /雙手斧/.test(weapon))count=3;
+    if(name==='致命威脅' && /短劍|匕首/.test(weapon))count=2;
+    return {hits:Math.abs(count),divisor:count<0 ? -count : 1,note};
+  }
+
+  return {lookup,skillId,hitProfile};
 })();
 
 if(typeof module!=='undefined' && module.exports)module.exports = STARRO_SKILL_COOLDOWNS;

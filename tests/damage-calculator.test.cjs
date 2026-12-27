@@ -867,3 +867,30 @@ test('夜行使前段以空裝為基準，機關槍採 DEX，兩張武器百分�
     assert.equal(nightWeaponBonus(base,flat,rate),result);
   }
 });
+
+test('seven gatling hits form one cast and DPS uses the cast rate once',()=>{
+  const {castDamage,instantCastDamage}=require('../damage-calculator.js');
+  const watch=skillCooldowns.hitProfile('夜裡的警惕',5,'懺悔機關槍');
+  for(const [single,total] of [[8736,61152],[19787,138509]]){
+    const cast=castDamage(total,watch);
+    assert.deepEqual(cast,{single,total,hits:7,divisor:7});
+    assert.equal(instantCastDamage(0,0,total,0.5,null,{noVariable:true}).dps,total*2);
+    assert.equal(instantCastDamage(0,0,total,0.5,null,{cycle:2}).dps,total/2);
+    assert.equal(castDamage(total,watch,3).total,3*single);
+    assert.equal(castDamage(single,watch,7,'single').total,total);
+  }
+  assert.equal(skillCooldowns.hitProfile('夜裡的警惕',5,'霰彈槍').hits,4);
+  assert.equal(castDamage(1,watch).total,7);
+  assert.equal(castDamage(0,watch).total,0);
+  assert.equal(castDamage(100,watch,1.5),null);
+});
+
+test('multi-hit references distinguish repeated, already summed and periodic skills',()=>{
+  const {castDamage}=require('../damage-calculator.js');
+  for(const [skill,level,hits,total] of [['圓桌舞蹈',10,1,300],['三連雷射',5,3,900],
+    ['風暴斬擊',3,3,900],['冰刃斬',5,3,300],['毀滅彗星',5,10,300],['大暴雨',5,12,3600],
+    ['超自然波',5,14,2100],['雷霆陣地',5,10,3000],['飛刀-旋轉',10,12,1200],['玄鹿葉風',7,15,4500],['未收錄',1,1,300]]){
+    const cast=castDamage(300,skillCooldowns.hitProfile(skill,level));
+    assert.deepEqual([cast.hits,cast.total],[hits,total],skill);
+  }
+});
