@@ -533,3 +533,30 @@ test('卸下烏爾會移除階級物傷 10 個百分點，手鐲不重複提供�
  }
  assert.equal(evaluateEffects(effects,{mode:'magic',rank:'boss'}).panel.has('rank'),false);
 });
+
+test('猛瑪兩組獨立判定，擊退免疫不重複，全能每級只加六項基本素質',()=>{
+  assert.equal(matches(24679,24682).length,0);
+  const pairs=matches(24679,24680,24681,24682);
+  assert.equal(pairs.length,2);
+  const effects=[];
+  for(const pair of pairs){
+    const [atk,immune,element]=pair.effects;
+    assert.deepEqual(atk.slice(0,3),['ATK',2,'%']);
+    assert.equal(immune[3].min,18);
+    assert.equal(element[3].min,20);
+    assert.deepEqual(element[3].refineSlots,pair.pieces.map(p=>shared.shadow[p.ids[0]][1]));
+    for(const [name,value,unit] of pair.effects)effects.push({name,value,unit});
+  }
+  const {panel}=evaluateEffects(effects,{mode:'physical'});
+  assert.equal(panel.get('擊退免疫%'),100);
+  assert.equal(panel.get('element'),24);
+  for(const [id] of shared.mammoth){
+    const [atk,range,hp]=full.gear[id][3];
+    assert.deepEqual(atk.slice(0,3),['ATK',3,'%']);
+    assert.deepEqual(range,['近/遠距離物理傷害',1,'%',{step:2}]);
+    assert.deepEqual(hp,['MHP',3,'%',{min:10}]);
+  }
+  for(const [id] of shared.almighty){
+    assert.deepEqual(full.gear[id][3],['STR','AGI','VIT','INT','DEX','LUK'].map(key=>[key,1,'',{step:1}]));
+  }
+});

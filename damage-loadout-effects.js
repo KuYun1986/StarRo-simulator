@@ -67,7 +67,7 @@ const StarroDamageLoadout = (() => {
     ['來自玩家受到的傷害','%'],['聖、毒屬性傷害抗性','%'],['暗屬性傷害抗性','%'],['毒、暗屬性傷害抗性','%'],
     ['火、水、風、地、暗、不死屬性傷害抗性','%'],['念、暗、毒屬性傷害抗性','%'],
     ['受物理／魔法攻擊時解除 Lv.5 觸發機率','%'],
-    ['必中攻擊','%'],
+    ['必中攻擊','%'],['擊退免疫','%'],
     ['抗性上限','%'],['ASPD 上限',''],['完全迴避',''],['無屬性傷害抗性','%'],['聖屬性傷害抗性','%']
   ];
   for(const [name,unit] of supportBonuses)register([effectKey(name,unit)],name+unit);
@@ -243,6 +243,7 @@ const StarroDamageLoadout = (() => {
       const current = panel.get(rule.key) || 0;
       if(rule.key==='spDrain' && current)return {...effect,note:'多張吸收效果的疊加方式待核對'};
       const amount = rule.key==='ignoreWeaponSize' ? 1
+        : rule.key==='擊退免疫%' ? Math.max(current,value)
         : rule.key==='nonStackingFixedCast' ? Math.min(current,value) : current+value;
       panel.set(rule.key,amount);
       if(rule.jroRank)return {...effect,jroRank:true,note:'已套用'};

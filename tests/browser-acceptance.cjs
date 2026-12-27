@@ -1705,6 +1705,36 @@ const server=http.createServer((req,res)=>{
           assert.equal(await p.locator('#damageAtk').inputValue(),'1000');
           assert.equal(await skill.inputValue(),'圓桌舞蹈');
         }
+        {
+          const choice=p.locator('#nightShadowChoice');
+          const total=key=>p.locator('#damageTotalValues [data-bonus-key="'+key+'"]').textContent();
+          for(const [preset,front,element,range] of [['almighty',1492,200,244],['mammoth',1462,182,254]]){
+            await choice.selectOption(preset);
+            await p.locator('#nightFull').click();
+            assert.match(await nightPanel.textContent(),new RegExp(front+' ＋ 2338'));
+            assert.equal(await total('element'),element+'%');
+            assert.equal(await total('range'),range+'%');
+            assert.equal(await total('size'),'389%');
+            assert.equal(await total('擊退免疫%'),'100%');
+            if(preset==='mammoth'){
+              const equip=value=>p.locator('#backSlot8').evaluate((input,v)=>{
+                input.value=v;
+                input.dispatchEvent(new Event('input',{bubbles:true}));
+              },value);
+              await equip('+9 影子神力猛瑪之力耳環');
+              assert.equal(await total('element'),'170%');
+              assert.equal(await total('range'),'253%');
+              await equip('24681');
+              assert.equal(await total('element'),'182%');
+              assert.equal(await total('range'),'254%');
+            }
+            assert.equal(await p.locator('#nightNeutral').isChecked(),false);
+            assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'6275');
+            await p.locator('#nightUndo').click();
+            assert.equal(await p.locator('#nightShadowRolls').isChecked(),false);
+          }
+          await choice.selectOption('');
+        }
         const high=await direct();
         assert.ok(high>0);
         await roundLevel.selectOption('1');
