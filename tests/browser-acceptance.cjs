@@ -1504,7 +1504,7 @@ const server=http.createServer((req,res)=>{
         for(const [id,expected] of Object.entries({frontVariant0:'400549',frontCard1:'65694',frontVariant2:'420270',
           'frontEnchant3-4':'29004','frontEnchant3-3':'67438','frontEnchant3-2':'310685',frontSlot3Affix1Value:'81',
           frontVariant4:'830010','frontEnchant4-3':'66593',frontSlot4Affix5Value:'18',frontCard6:'300675','frontEnchant7-4':'69437',
-          frontCard8:'65789','frontEnchant9-2':'jro:cri25'}))assert.equal(await p.locator('#'+id).inputValue(),expected,id);
+          frontCard8:'65789','frontEnchant9-2':'312395','frontEnchant9-3':'jro:heroic','frontEnchant9-4':'jro:cri25'}))assert.equal(await p.locator('#'+id).inputValue(),expected,id);
         const nightPanel=p.locator('#nightPanel');
         assert.equal(await p.locator('#damagePlan-level').inputValue(),'251');
         assert.ok(await p.locator('#damageFormulaMode').isHidden());
@@ -1523,7 +1523,50 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageHitSummary').textContent(),/× 1 下/);
         assert.match(await nightPanel.textContent(),/1438 ＋ 2371 · P.ATK 288 · POW 211 · CON 87/);
         const nightRank=p.locator('#damageTotalValues [data-bonus-key="rank"]');
-        assert.equal(await nightRank.textContent(),'61%');
+        assert.equal(await nightRank.textContent(),'71%');
+        {
+          const heroic=p.locator('#damageHeroicActive'),pow=p.locator('#damagePowActive');
+          const originalSkill=await p.locator('#skillMultiplierOriginal').inputValue();
+          const rank=p.locator('#damageTrainingRank'),original=await rank.inputValue();
+          const target=value=>rank.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));},value);
+          for(const hole of [2,3,4]){
+            const listed=await p.locator('#frontEnchant9-'+hole+' option').evaluateAll(list=>list.map(o=>o.value));
+            const special=hole===2?['312395']:hole===3?['jro:heroic']:['jro:grudge','jro:cri25'];
+            assert.deepEqual(listed,['',...special,...['STR','AGI','VIT','INT','DEX','LUK'].map(key=>'jro:'+key+7)]);
+          }
+          await target('normal');
+          const normal=await direct();
+          await heroic.check();
+          assert.equal(await direct(),normal);
+          await target('boss');
+          assert.equal(await nightRank.textContent(),'171%');
+          const rankInput=p.locator('#panel-rank');
+          const changeRank=v=>rankInput.evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}));},v);
+          const previousRank=await rankInput.inputValue();
+          await changeRank('5');
+          await heroic.uncheck();
+          assert.equal(await nightRank.textContent(),"76%");
+          await p.locator("#swapSlot9").evaluate(el=>el.click());
+          assert.equal(await nightRank.textContent(),"66%");
+          assert.ok(await heroic.isDisabled());
+          await p.locator("#swapSlot9").evaluate(el=>el.click());
+          await heroic.check();
+          assert.match(await p.locator('#damageProcStatus').textContent(),/76% → 176%/);
+          await changeRank(previousRank);
+          const heroicOnly=await direct();
+          await pow.check();
+          assert.ok(await direct()>heroicOnly);
+          assert.match(await nightPanel.textContent(),/1938 ＋ 2371 · P.ATK 321 · POW 311 · CON 87/);
+          assert.ok(await p.locator('#damageShoeAwakeningActive').isChecked());
+          await heroic.uncheck();
+          assert.equal(await nightRank.textContent(),'71%');
+          const powOnly=await direct();
+          await pow.uncheck();
+          assert.ok(await direct()<powOnly && await direct()<heroicOnly);
+          await target(original);
+          assert.equal(await direct(),autoNight);
+          assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),originalSkill);
+        }
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/繁星一般 ATK% 不計入傷害/);
         const equippedNight=await direct();
         assert.ok(equippedNight>0);
