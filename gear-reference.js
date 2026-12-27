@@ -9,7 +9,12 @@ const StarroGearReference = (()=>{
     ['1270164','影子雙重強運手套(物理)','影子手套'],['1270165','影子雙重強運神盾(物理)','影子盾牌'],
     ['1270166','影子雙重強運手套(魔法)','影子手套'],['1270167','影子雙重強運神盾(魔法)','影子盾牌']
   ];
-  const shadow = Object.fromEntries([...doubles,...fortune].map(([id,...item])=>[id,item]));
+  const mammoth = [
+    ['24679','影子神力猛瑪之力鎧甲','影子鎧甲'],['24680','影子神力猛瑪之力戰靴','影子鞋子'],
+    ['24681','影子神力猛瑪之力耳環','影子耳環'],['24682','影子神力猛瑪之力墜子','影子墜子']
+  ];
+  const almighty = [['24339','影子全能耳環','影子耳環'],['24340','影子全能墜子','影子墜子']];
+  const shadow = Object.fromEntries([...doubles,...fortune,...mammoth,...almighty].map(([id,...item])=>[id,item]));
   const choices = {
     頭上:['400368'],頭中:['19118'],頭下:['19095','19243',...balloons],鎧甲:['15186'],披肩:packs,
     鞋子:['470330','22101'],飾品左:['491106','490822'],飾品右:['490443'],盾牌:['460076']
@@ -63,6 +68,15 @@ const StarroGearReference = (()=>{
     add([22101,19118],[exp(4),drop(4),['固定詠唱',-0.4,'秒',{refineSlot:'鞋子',min:12}]]);
     item(460076,'強運鋼盾-LT',[['MDEF',10,''],exp(5,{grade:'D'}),pct('全體型傷害抗性',1,{grade:'C',step:2}),
       exp(5,{grade:'B'}),drop(5,{grade:'A'})],['各種族卡片的限定經驗加成'],{防具等級:2});
+    for(const [id,label,slot] of almighty)item(id,label,stats(basic,1,{step:1}),[],{slot},0);
+    for(const [id,label,slot] of mammoth)item(id,label,[
+      pct('ATK',3),pct('近/遠距離物理傷害',1,{step:2}),pct('MHP',3,{min:10})
+    ],[],{slot},0);
+    for(const pair of [mammoth.slice(0,2),mammoth.slice(2)]){
+      const refineSlots=pair.map(([, ,slot])=>slot);
+      add(pair.map(([id])=>id),[pct('ATK',2),pct('擊退免疫',100,{min:18,refineSlots}),
+        pct('屬性魔物物理',12,{min:20,refineSlots})]);
+    }
     for(const [id,label,slot] of fortune)item(id,label,[],[],{slot},0);
     add(fortune.map(([id])=>id),[drop(12,{refineSlots:fortune.map(([, ,slot])=>slot),min:40})]);
     for(const magic of [false,true]){
@@ -207,6 +221,6 @@ const StarroGearReference = (()=>{
     if(!physical && !magic && !card[2].length)return '（待核對）';
     return physical===magic?'（物／法）':physical?'（物）':'（法）';
   }
-  return {cardRole,create,choices,levels,gradeA,shadow,fortune,doubles};
+  return {cardRole,create,choices,levels,gradeA,shadow,fortune,doubles,mammoth,almighty};
 })();
 if(typeof module!=='undefined' && module.exports)module.exports=StarroGearReference;

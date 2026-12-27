@@ -1338,6 +1338,10 @@
       backSlots.find(row=>row.name===slot).equipment.value.trim()===label);
   }
 
+  const shadowRolls={
+    24679:[['STR',9],['全體型物理傷害',8,'%']],24680:[['MHP',15,'%']],
+    24339:[['爆擊傷害',5,'%']],24340:[['CRI',10],['CRT',1]]
+  };
   function shadowGearEffects(effects,groups){
     const worn = new Map();
     for(const row of backSlots){
@@ -1345,7 +1349,7 @@
       if(Object.hasOwn(StarroGearReference.shadow,id))worn.set(id,{slot:row.name,refine});
     }
     function add(entry,source,rows,refine){
-      for(const [name,n,unit,requirements={}] of rows){
+      for(const [name,n,unit='',requirements={}] of rows){
         const {step,min,refineSlots} = requirements;
         const level = refineSlots ? refine : Math.min(10,refine);
         const count = step ? Math.floor(level/step) : 1;
@@ -1359,6 +1363,9 @@
       const [name,,,rows] = frontReference.gear[id];
       const entry = statusView.group(groups,id,slot,name);
       add(entry,slot+' '+name,rows,refine);
+      if($('nightShadowRolls').checked && shadowRolls[id]){
+        add(entry,slot+' 實測詞條',shadowRolls[id],refine);
+      }
       if(!rows.length)statusView.record(entry,'單件未提供數值','pending','僅核對四件套裝');
     }
     for(const rule of setRules.match(worn)){
@@ -2996,6 +3003,7 @@
   }
 
   function setShadowPresetValues(values,shadow){
+    values.nightShadowRolls=false;
     for(const [index,row] of backSlots.entries()){
       const {id,equipment,enchants,crystalType,crystalLevel,legacyEnchant,legacyEnchantCustom,source} = row;
       const item = shadow[index];
@@ -3138,7 +3146,7 @@
       if(!input.closest('#damageLoadout .damage-equipment'))continue;
       values[input.id] = input.type==='checkbox' ? false : '';
     }
-    Object.assign(values,{damagePetLevel:'10',damagePetIntimacy:'close',damageLifeStarSoul:'0',damageStarSealProc:''});
+    Object.assign(values,{nightShadowRolls:false,damagePetLevel:'10',damagePetIntimacy:'close',damageLifeStarSoul:'0',damageStarSealProc:''});
     for(const {id} of crystalScalingGear)values[id] = '';
     for(const {crystalType,crystalLevel} of backSlots){
       values[crystalType.id] = '無';
@@ -3292,6 +3300,21 @@
     values.nightNeutral=full;
     if(full){
       for(const row of backSlots)values[row.id]=nightShadowNames[row.name] || '';
+      const choice=$('nightShadowChoice').value;
+      values.nightShadowRolls=Boolean(choice);
+      if(choice){
+        values.nightNeutral=false;
+        const {mammoth,almighty}=StarroGearReference;
+        const accessories=choice==='almighty' ? almighty : mammoth.slice(2);
+        for(const [index,[,label,slot]] of [...mammoth.slice(0,2),...accessories].entries()){
+          const row=backSlots.find(r=>r.name===slot);
+          values[row.id]='+10 '+label;
+          if(index<2 || choice==='almighty'){
+            values[row.crystalType.id]='元素物理';
+            values[row.crystalLevel.id]=index<2?'6':'7';
+          }
+        }
+      }
       for(const id of Object.values(consumables))values[id]=false;
       for(const input of Object.values(elementBonusInputs.physical))values[input.id]='0';
       for(const id of Object.keys(previousEquipment.hitInputs))$(id).value='';
@@ -3340,6 +3363,7 @@
       }
     }
     if(shadowMode){
+      values.nightShadowRolls=false;
       const magic = shadowMode==='magic';
       const pair = dropGear.doubles.slice(magic?2:0,magic?4:2);
       for(const [,label,slot] of [...pair,...dropGear.fortune]){
@@ -3790,7 +3814,7 @@
       gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
       if(huajin || /華麗金屬|華金/.test(item))huajinSlots.add(name);
       if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' ')+
-        (nightShadowNames[name]===item && hasNightPair() && weapon.nightPair ? '（套用夜行使實測組合）' : huajin ? '（繁星道具說明）' : Object.hasOwn(dropGear.shadow,itemId)?'（掉寶裝）' : /^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
+        (nightShadowNames[name]===item && hasNightPair() && weapon.nightPair ? '（套用夜行使實測組合）' : huajin ? '（繁星道具說明）' : Object.hasOwn(dropGear.shadow,itemId)?'（精煉 +'+Math.min(refine,10)+'）' : /^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
       if(huajin){
         effects.push(...huajin.effects.map(effect=>({...effect,source:name+'華金本體'})));
         if(huajin.note)records.push(name+'・'+huajin.note);
