@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=night-panel-fit"></script>
+  <script defer src="damage-calculator.js?v=physical-panel"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -286,13 +286,14 @@
           <button type="button" id="nightApply">一鍵套用夜行使正面裝備</button>
           <button type="button" class="wardrobe-link" id="nightUndo" hidden>復原套用</button>
           <label><input type="checkbox" id="nightPlan"> 同步 Base Lv.251（Job Lv.55） 配點與實測基準，清除手填攻擊力並自動推算面板</label>
+          <label><input type="checkbox" id="nightSilverBullet" data-damage-persist> 銀子彈（聖屬性，ATK +10）</label>
+          <p class="tiny">懺悔覺醒機關槍的圓桌與警惕每次計入一次彈藥 ATK，面板數字不變。已自行加上彈藥時請取消勾選。手選攻擊屬性與轉屬優先。</p>
           <label><input type="checkbox" id="nightMeasured" data-damage-persist> 夜行使實測基準（需套用 Lv.251 配點）</label>
           <details class="tiny">
             <summary>實測基準與適用範圍</summary>
             <p>空裝 ATK 923、POW 131、CON 11、P.ATK 50。已包含空裝加值，請勿再手填同一批加成。銅卡基本素質 1 點計一次。</p>
             <p>依單件實測，+20 SS 懺悔覺醒機關槍及超越鞋各加全特性 20，+20 S 巴克斯裝甲加 10。武器另計 P.ATK 80 和精煉 ATK 320。這些差額的來源仍待確認，僅限上述型號與等級。</p>
             <p>前段以空裝為起點，機關槍以 DEX 為主。後段以武器、精煉、卡裝及詞條推算，武器值最大化另計。武器攻擊力百分比暫按武器基礎 ATK 與固定 ATK 詞條合計後取整。拆裝會更新面板，手填前後段時優先採用手填值。</p>
-            <p>限 +20 SS 懺悔覺醒機關槍的圓桌舞蹈與夜裡的警惕。前段按兩倍估算，武器體型修正與浮動值算在後段。後段係數 1.5 由單武器與搭配頭中兩筆警惕實傷推估，尚未確認伺服器公式。只填一欄時沿用一般面板算法。</p>
           </details>
           <p id="nightPanel" class="tiny" hidden></p>
           <p class="tiny" id="nightStatus" role="status">替換一般裝備及卡片、附魔、詞條。保留特殊裝備與 BUFF。</p>
@@ -438,11 +439,11 @@
 
       <section class="card damage-section damage-character" aria-label="職業與傷害結果">
         <h2>測傷結果</h2>
-        <p id="nightFormula" class="tiny" hidden>夜行使物理傷害採面板公式。前後段 ATK 合計後套用對目標增傷。</p>
-        <label>試算公式
-          <select id="damageFormulaMode" aria-label="試算公式" data-damage-persist>
-            <option value="panel">面板公式（抄遊戲面板）</option>
-            <option value="detailed">六段公式（進階拆項）</option>
+        <p id="physicalFormula" class="tiny" hidden></p>
+        <label>攻擊力輸入方式
+          <select id="damageFormulaMode" aria-label="攻擊力輸入方式" data-damage-persist>
+            <option value="panel">面板輸入（抄遊戲面板）</option>
+            <option value="detailed">進階輸入（六段拆項）</option>
           </select>
         </label>
         <div id="damagePanelAttacks" class="damage-panel-attacks">
@@ -467,6 +468,7 @@
             </div>
           </fieldset>
         </div>
+        <p id="physicalBreakdown" class="tiny" hidden></p>
         <p id="damageMaximizeStatus" class="tiny" role="status" hidden></p>
         <p id="damagePanelAttackHint" class="tiny">照遊戲填前後段，後段為零請填 0。只填前段時，面板公式會把它當作加成前的基礎值。</p>
         <div id="damageMeasuredPoints" hidden>
@@ -487,6 +489,17 @@
           <p id="damageMeasuredPointsHint" class="tiny">直接填遊戲面板總值。留空時依配點與加成試算。</p>
           <p id="damageMeasuredSplHint" class="tiny" hidden>面板 SPL 請填兩段合計，僅用於技能倍率自動試算，不會再加裝備 SPL。S.MATK 請另外填寫。</p>
         </div>
+        <details class="damage-plan-group" id="physicalGains" hidden>
+          <summary>物理增傷比較</summary>
+          <p class="tiny">輸入相同成本可換到的增量。每次只比較一項，其他條件固定，不會更動配裝。P.ATK 與 C.RATE 請填換算後增加的面板點數。</p>
+          <div class="damage-fields">
+            <label>近／遠傷（百分點）<input id="gain-range" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-range"></span></label>
+            <label>爆傷（百分點）<input id="gain-crit" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-crit"></span></label>
+            <label>P.ATK（點）<input id="gain-patk" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-patk"></span></label>
+            <label>C.RATE（點）<input id="gain-crate" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-crate"></span></label>
+          </div>
+          <p class="tiny" id="gainSummary" role="status"></p>
+        </details>
         <p id="damageDetailedAttackHint" class="tiny" hidden><span id="damageDetailedAttackNote">六段公式會分別計算素質、武器與卡裝。</span> <a href="#damageDetailedFields" id="damageDetailedAttackLink">前往六段輸入</a></p>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
         <p class="tiny damage-effective-stat" id="damageEffectiveAttack" hidden></p>
@@ -779,13 +792,13 @@
           <div class="damage-fields" id="damageDetailedInputs"></div>
           <details data-damage-mode="physical">
             <summary>查看物理六段公式</summary>
-            <p class="tiny">正服公式參考。繁星與正服的差異待實測。 <a href="https://forum.gamer.com.tw/C.php?bsn=4212&amp;snA=436396" target="_blank" rel="noopener">正服公式文章</a></p>
+            <p class="tiny">前後段與面板輸入共用物理算法。後段 1.5 為夜行使估值，其他職業待實測。 <a href="https://forum.gamer.com.tw/C.php?bsn=4212&amp;snA=436396" target="_blank" rel="noopener">正服公式文章</a></p>
             <ol class="damage-formula-steps">
               <li>前段總 ATK＝（1 ＋ Base Lv. ÷ 4 ＋ STR ＋ DEX ÷ 5 ＋ LUK ÷ 3 ＋ POW × 5）× 2</li>
               <li>武器總 ATK＝武器基礎 ATK ×（1 ＋ STR ÷ 200 × 5 × 0.05）＋ 精煉 ATK</li>
-              <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）］</li>
+              <li>後段總 ATK＝（武器總 ATK ＋ 卡裝 ATK）× 1.5 ×［（1 ＋ 對屬性%）×（1 ＋ 對種族%）×（1 ＋ 對階級%）×（1 ＋ 對體型%）×（1 ＋ 屬性攻擊增傷%）×（1 ＋ 致命塗毒%）］</li>
               <li>繁星一般 ATK% 不計入傷害。JRO 裝備與卡片的 ATK% 加入對全階級物理傷害，手動輸入請填在對階級欄。</li>
-              <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK 面板 ÷ 100］×（1 ＋ 遠傷%）× 爆傷係數</li>
+              <li>全段總 ATK＝（前段總 ATK ＋ 後段總 ATK）×［1 ＋ PATK 面板 ÷ 100］×（1 ＋ 近遠傷%）× 爆傷係數</li>
               <li>技能傷害＝全段總 ATK × 技能倍率% ×（1 ＋ 特定技能增傷% ＋ 全技能增傷%）×（1 ＋ 技能平衡%）×（1 ＋ 物理範圍增傷%）×［1.4 ＋ CRATE 面板 ÷ 100］</li>
               <li>最終傷害＝技能傷害 ×（1 ＋ 全技能終傷%）×（1 ＋ 背刺終傷%）×（1 ＋ 反逆終傷%）×（1 ＋ 滲透終傷%）×（1 ＋ 物終傷%）×（1 ＋ 遠終傷%）×（1 ＋ 爆終傷%）×（1 ＋ 屬性終傷%）×（1 ＋ 種族終傷%）×（1 ＋ 階級終傷%）×（1 ＋ 體型終傷%）</li>
             </ol>

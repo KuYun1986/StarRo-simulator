@@ -403,8 +403,8 @@ test('JRO ATK% adds once to physical rank without converting other sources',()=>
 
 test('ordinary ATK percent does not change panel damage', () => {
   const estimate = damageEstimate({...base, mode:'physical'});
-  check(estimate.before,2904);
-  check(estimate.after,2178);
+  check(estimate.before,4356);
+  check(estimate.after,3267);
 });
 
 test('magic attack percent multiplies the separate target term', () => {
@@ -507,10 +507,10 @@ test('the six-stage physical formula keeps weapon ATK, skill balance and final c
     groups:[50,10],reduction:99.93,ranged:true
   };
   const result = detailedPhysicalDamage(scenario);
-  [502,1175,4594.59,9540.81648,49116.12323904,116497.304807598].forEach((expected,index)=>
+  [502,1175,6891.885,13841.35272,71255.28380256,169008.626269197].forEach((expected,index)=>
     check(result.stages[index],expected)
   );
-  check(result.after,81.5481133653186);
+  check(result.after,118.3060383884379);
   const hit=options=>detailedPhysicalDamage({...scenario,
     values:{...scenario.values,criticalMode:loadoutCritical(options).formula}}).before;
   const normal=hit({skill:'風暴衝擊'});
@@ -895,27 +895,24 @@ test('multi-hit references distinguish repeated, already summed and periodic ski
   }
 });
 
-test('night calibration requires the measured weapon, a paired ATK panel and a measured skill',()=>{
-  const {calibratedFront}=require('../damage-calculator.js');
-  const gun={id:'830010',refine:'20',grade:'SS'};
-  const auto={front:1073,rear:901};
-  const manual={hasInput:true,hasFront:true,hasRear:true,front:1194};
-  const read=(item=gun,skill='圓桌舞蹈',panel=auto,inputs={})=>calibratedFront(item,skill,panel,inputs);
-  assert.equal(read(),1073);
-  assert.equal(read(gun,'夜裡的警惕',auto,manual),1194);
-  for(const changes of [{grade:'S'},{refine:'19'},{id:'other'}])assert.equal(read({...gun,...changes}),null);
-  assert.equal(read(gun,'狂野射擊'),null);
-  assert.equal(read(gun,'圓桌舞蹈',null),null);
-  for(const key of ['hasRear','hasFront'])assert.equal(read(gun,'圓桌舞蹈',auto,{...manual,[key]:false}),null);
+test('physical panels use the same front term for any job and explicit zero rear',()=>{
+  const {panelFrontAtk}=require('../damage-calculator.js');
+  assert.equal(panelFrontAtk({hasInput:true,hasRear:true,front:800,rear:0}),800);
+  assert.equal(panelFrontAtk({hasInput:true,hasRear:true,front:800},{front:999}),800);
+  assert.equal(panelFrontAtk({hasInput:false},{front:1073}),1073);
+  assert.equal(panelFrontAtk({hasInput:true,hasRear:false,front:1000}),0);
+  assert.equal(panelFrontAtk({hasInput:false}),0);
 });
 
-test('night front bypasses target factors and only the rear receives weapon size and roll',()=>{
-  const args={...base,mode:'physical',skillPercent:100,attack:1000,nightFront:400,
+test('physical front bypasses target factors and only the rear receives weapon size and roll',()=>{
+  const args={...base,mode:'physical',skillPercent:100,attack:1000,frontAtk:400,
     weaponAttack:200,weaponRoll:60,weaponSizeMultiplier:0.5};
   const front=800, rear=(600-100+30)*1.5;
   check(damageEstimate(args).before,front+rear*1.2*1.1*1.1);
   check(damageEstimate({...args,values:{...args.values,size:200}}).before,front+rear*1.2*1.1*3*1.1);
-  check(damageEstimate({...args,nightFront:null}).before,930*1.2*1.1*1.1);
+  check(damageEstimate({...args,frontAtk:0}).before,930*1.5*1.2*1.1*1.1);
+  check(damageEstimate({...args,frontAtk:1000,weaponRoll:0}).before,2000);
+  check(damageEstimate({...args,mode:'magic'}).before,damageEstimate({...args,mode:'magic',frontAtk:0}).before);
 });
 
 test('weapon and mask use the same panel rule, with Round Trip as independent check',()=>{
@@ -923,7 +920,7 @@ test('weapon and mask use the same panel rule, with Round Trip as independent ch
     [1073,901,171,42,33,1201,8736],[1194,1091,179,57,248,2621,19787]
   ]){
     for(const vigil of [false,true]){
-      const estimate=damageEstimate({mode:'physical',attack:front+rear,nightFront:front,weaponRoll:65,
+      const estimate=damageEstimate({mode:'physical',attack:front+rear,frontAtk:front,weaponRoll:65,
         values:{...base.values,element:18,rank:0,race:14,size,elementAttack:0,range:25,patk},
         skillPercent:vigil ? (14000+3*con)*2.51*7.07 : 6275,
         extraMultiplier:1.18*(vigil?1.83:1.55),defMultiplier:vigil?1:0.9,reduction:99.93});
@@ -931,4 +928,47 @@ test('weapon and mask use the same panel rule, with Round Trip as independent ch
       assert.ok(Math.abs(ratio-1)<(vigil?0.006:0.035),String(ratio));
     }
   }
+});
+
+test('silver bullets add 10 equipment ATK once for the measured gun skills',()=>{
+  const {silverBulletAtk}=require('../damage-calculator.js');
+  const shot=(skill,weapon='830010',mode='physical',enabled=true)=>silverBulletAtk(enabled,mode,'夜行使',weapon,skill);
+  for(const skill of ['圓桌舞蹈','夜裡的警惕']){
+    assert.equal(shot(skill),10);
+    assert.equal(shot(skill,'830010','physical',false),0);
+    assert.equal(shot(skill,'830010','magic'),0);
+    assert.equal(shot(skill,''),0);
+  }
+  assert.equal(shot('狂野射擊'),0);
+});
+
+test('physical panel and component inputs agree for the same ATK across ranges',()=>{
+  for(const ranged of [true,false]){
+    const values={...base.values,range:25,patk:22,race:14,size:33,criticalMode:'none'};
+    const panel=damageEstimate({mode:'physical',attack:800,frontAtk:300,values,skillPercent:100,reduction:0});
+    const detailed=detailedPhysicalDamage({
+      inputs:{BLV:200,STR:0,DEX:195,LUK:30,POW:40,weaponAtk:350,refineAtk:100,cardAtk:50,
+        poison:0,specificSkill:0,allSkill:0,areaDamage:0},
+      values,skill:{original:100,balance:0,skillFinal:0},groups:[],reduction:0,ranged,meleeBonus:25
+    });
+    assert.deepEqual(panel.physical,detailed.physical);
+    check(panel.physical.front,600);
+    check(panel.physical.back,500*1.5*1.2*1.1*1.14*1.33*1.1);
+    check(panel.after,detailed.after);
+  }
+});
+
+test('four-factor upgrade comparison uses effective points and respects critical mode',()=>{
+  const {physicalGains}=require('../damage-calculator.js');
+  const compare=criticalMode=>physicalGains({range:25,crit:50,patk:171,crate:35,criticalMode},
+    {range:10,crit:10,patk:10,crate:10});
+  const regular=compare('none');
+  check(regular.current,1.25*2.71);
+  check(regular.gains.range,8);
+  check(regular.gains.patk,1000/271);
+  assert.equal(regular.gains.crit,0);
+  assert.equal(regular.gains.crate,0);
+  check(compare('skill').gains.crit,4);
+  check(compare('crit').gains.crit,1000/150);
+  check(compare('crit').gains.crate,1000/175);
 });
