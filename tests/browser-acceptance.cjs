@@ -324,7 +324,7 @@ const server=http.createServer((req,res)=>{
         const damageFormulas=panel.locator('.skill-damage-formulas');
         assert.ok(await damageFormulas.isVisible());
         assert.deepEqual(await damageFormulas.locator('dd').allTextContents(),[
-          'ATK ×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類',
+          '（前段 ATK × 2 ＋ 修正後段 ATK × 1.5 × 對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類',
           'MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類',
         ]);
         assert.equal(await panel.getByRole('link',{name:'查看舊版試算來源'}).count(),0);
@@ -1546,12 +1546,12 @@ const server=http.createServer((req,res)=>{
         await checkPanel(3,[1210,1271,186,176,57]);
         await checkPanel(2,[1194,1271,186,176,57]);
         await checkPanel(0,[1194,1091,179,176,57]);
-        const nightFormula=p.locator('#nightFormula');
-        assert.match(await nightFormula.textContent(),/後段 ATK × 1\.5/);
+        const physicalFormula=p.locator('#physicalFormula');
+        assert.match(await physicalFormula.textContent(),/後段 ATK × 1\.5/);
         assert.equal(await p.locator('#damageTotalValues [data-bonus-key=size]').textContent(),'248%');
         await checkPanel(1,[1073,901,171,161,42]);
         assert.equal(await p.locator('#damageTotalValues [data-bonus-key=size]').textContent(),'33%');
-        assert.match(await nightFormula.textContent(),/後段 ATK × 1\.5/);
+        assert.match(await physicalFormula.textContent(),/後段 ATK × 1\.5/);
         const bullet=p.locator('#nightSilverBullet');
         assert.ok(await bullet.isChecked());
         const ammo=p.locator('#damageTotalValues [data-bonus-key=ammoAtk]');
@@ -1565,7 +1565,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await direct(),withBullet);
         await checkPanel(4,[923,0,50,131,11]);
         assert.equal(await ammo.count(),0);
-        assert.doesNotMatch(await nightFormula.textContent(),/後段 ATK × 1\.5/);
+        assert.doesNotMatch(await physicalFormula.textContent(),/銀子彈/);
         await checkPanel(6,[994,150,59,136,11]);
         await checkPanel(7,[1094,473,77,156,31]);
         await p.locator('#nightUndo').click();
@@ -2116,7 +2116,7 @@ const server=http.createServer((req,res)=>{
         assert.equal(await total.locator('[data-bonus-key="attack"]').textContent(),'1,215');
         assert.equal(await total.locator('[data-bonus-key="patk"]').textContent(),'28');
         assert.equal(await total.locator('[data-bonus-key="final"]').textContent(),'30%');
-        const formulaMode=p.getByLabel('試算公式',{exact:true});
+        const formulaMode=p.getByLabel('攻擊力輸入方式',{exact:true});
         await formulaMode.selectOption('detailed');
         await p.locator('#damageDetailedFields > summary').click();
         await p.getByLabel('武器基礎 ATK',{exact:true}).fill('1000');
@@ -3203,6 +3203,14 @@ const server=http.createServer((req,res)=>{
         await atk.fill('800');
         await atkRear.fill('500');
         assert.equal(await p.locator('#damageAtkSum').textContent(),'1,300');
+        assert.match(await physicalFormula.textContent(),/後段 ATK × 1\.5/);
+        const physicalParts=p.locator('#physicalBreakdown');
+        assert.match(await physicalParts.textContent(),/前段 1,600/);
+        await atk.fill('700');
+        await atkRear.fill('600');
+        assert.match(await physicalParts.textContent(),/前段 1,400/);
+        await atk.fill('800');
+        await atkRear.fill('500');
         assert.equal(await attackTotal.textContent(),'1,300','the game panel already contains the flat ATK bonus');
         assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('starro_damage_loadout')).damageAtkRear),'500');
         await atkRear.clear();

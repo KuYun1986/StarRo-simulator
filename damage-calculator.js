@@ -132,46 +132,51 @@
       ? Math.floor(base*level/20) : null;
   }
 
-  // Lv.251 +20 SS 830010. With status ATK doubled, the two Vigilante
-  // observations imply rear coefficients 1.515 and 1.489. This is a local
-  // estimate, not a skill multiplier or an extra item stat.
-  const nightRearScale = 1.5;
+  // Estimated from Lv.251 Vigilante observations. Use one physical model
+  // across jobs and input methods, without changing the displayed panel.
+  const physicalRearScale = 1.5;
+  function physicalAttack(frontAtk,rearAtk,values,range=values.range,poison=0){
+    const front=frontAtk*2;
+    const back=rearAtk*physicalRearScale*factor(values.element)*factor(values.rank)*
+      factor(values.race)*factor(values.size)*factor(values.elementAttack)*factor(poison);
+    return {front,back,total:(front+back)*factor(range)*factor(values.patk)};
+  }
+
   function silverBulletAtk(enabled,mode,job,weaponId,skill){
     return enabled && mode==='physical' && job==='夜行使' && weaponId==='830010' &&
       ['圓桌舞蹈','夜裡的警惕'].includes(skill) ? 10 : 0;
   }
 
-  function calibratedFront(weapon,skill,nightPanel,attackPanel){
-    if(!nightPanel || weapon.id!=='830010' || Number(weapon.refine)!==20 || weapon.grade!=='SS' ||
-      !['夜裡的警惕','圓桌舞蹈'].includes(skill))return null;
-    if(!attackPanel.hasInput)return nightPanel.front;
-    return attackPanel.hasRear && attackPanel.hasFront ? attackPanel.front : null;
+  function panelFrontAtk(attackPanel,nightPanel){
+    if(!attackPanel.hasInput)return nightPanel?.front ?? 0;
+    // A legacy single input is base attack before gear, not a copied stat split.
+    return attackPanel.hasRear ? attackPanel.front : 0;
   }
 
   function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1,
-    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,weaponRoll=0,panelParts,nightFront=null}){
+    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,weaponRoll=0,panelParts,frontAtk=panelParts?.[0] ?? 0}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
       return null;
     }
-    const targetFactor = factor(values.element) * factor(values.rank) * factor(values.race) * factor(values.size);
     const {crit,crate} = damageCriticalFactors(values,values.criticalMode?140:100);
     const sharedFactor = crit * crate * factor(values.final);
-    const attackFactor = mode === 'magic'
-      ? factor(values.matkPercent) * targetFactor * factor(values.elementMagic) * factor(values.smatk)
-      : (targetFactor * factor(values.elementAttack)) *
-        factor(values.range) * factor(values.patk);
-    const adjustedAttack = mode==='physical' ? attack-weaponAttack*(1-weaponSizeMultiplier)+weaponRoll*weaponSizeMultiplier : attack;
-    let boostedAttack = adjustedAttack*attackFactor;
-    if(mode==='physical' && nightFront!==null){
-      // Only the rear receives target bonuses and the weapon roll.
-      const rear = (adjustedAttack-nightFront)*nightRearScale*targetFactor*factor(values.elementAttack);
-      boostedAttack = (2*nightFront+rear)*factor(values.range)*factor(values.patk);
+    let adjustedAttack=attack, boostedAttack, physical;
+    if(mode==='physical'){
+      if(!Number.isFinite(frontAtk) || frontAtk<0 || frontAtk>attack)return null;
+      const weaponBase=Math.min(weaponAttack,attack-frontAtk);
+      adjustedAttack=attack-weaponBase*(1-weaponSizeMultiplier)+weaponRoll*weaponSizeMultiplier;
+      physical=physicalAttack(frontAtk,adjustedAttack-frontAtk,values);
+      boostedAttack=physical.total;
+    }else{
+      const targetFactor = factor(values.element)*factor(values.rank)*factor(values.race)*factor(values.size);
+      boostedAttack=attack*(factor(values.matkPercent)*targetFactor*factor(values.elementMagic)*factor(values.smatk));
     }
     const before = boostedAttack * sharedFactor * (skillPercent / 100) * extraMultiplier *
       (mode==='magic' ? mdefMultiplier : defMultiplier);
     if(!Number.isFinite(before))return null;
     const result = {before,after:postReductionHit(before,reduction)};
+    if(physical)result.physical=physical;
     if(panelParts){
       result.stages = [...panelParts,adjustedAttack,boostedAttack,boostedAttack*skillPercent/100,before];
     }
@@ -215,18 +220,18 @@
     if(![BLV,STR,DEX,LUK,POW,weaponAtk,refineAtk,cardAtk,poison,specificSkill,
       allSkill,areaDamage,skill.original,skill.balance,skill.skillFinal,reduction,...groups].every(Number.isFinite) ||
       skill.original < 0 || reduction < 0 || reduction > 100)return null;
-    const front = (inputs.nightFront ?? (1+BLV/4+STR+DEX/5+LUK/3+POW*5))*2;
+    const statusAtk = 1+BLV/4+STR+DEX/5+LUK/3+POW*5;
     const weapon = (weaponAtk*(1+STR/200*5*0.05)+weaponRoll)*weaponSizeMultiplier+refineAtk;
-    const back = (weapon+cardAtk)*(factor(values.element)*factor(values.race)*factor(values.rank)*
-      factor(values.size)*factor(values.elementAttack)*factor(poison));
+    const physical=physicalAttack(statusAtk,weapon+cardAtk,values,ranged ? values.range : meleeBonus,poison);
+    const {front,back,total}=physical;
     const {crit,crate} = damageCriticalFactors(values);
-    const totalAtk = (front+back)*factor(values.patk)*factor(ranged ? values.range : meleeBonus)*crit;
+    const totalAtk = total*crit;
     const skillDamage = totalAtk*(skill.original/100)*factor(specificSkill+allSkill)*factor(skill.balance)*
       factor(areaDamage)*crate;
     const before = skillDamage*factor(skill.skillFinal)*factor(values.final)*
       groups.reduce((multiplier,bonus) => multiplier*factor(bonus),1)*hitMultiplier*defMultiplier;
     return Number.isFinite(before) ? {
-      before,after:postReductionHit(before,reduction),stages:[front,weapon,back,totalAtk,skillDamage,before]
+      before,after:postReductionHit(before,reduction),physical,stages:[front,weapon,back,totalAtk,skillDamage,before]
     } : null;
   }
 
@@ -301,7 +306,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {silverBulletAtk,calibratedFront,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {silverBulletAtk,panelFrontAtk,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -4243,7 +4248,7 @@
     const front = value(frontInput);
     const rear = value(rearInput);
     const sum = hasInput && frontInput.validity.valid && rearInput.validity.valid ? front+rear : NaN;
-    return {hasRear,hasFront:frontInput.value!=='',hasInput,front,rear,sum};
+    return {hasRear,hasInput,front,rear,sum};
   }
 
   function calculateDamage({mode,detailed,splitFormula,allocated,reduction,range,attackElement,matchup,target,attackPanel},gear,stats,skill,front=frontProfiles,preview=false){
@@ -4364,8 +4369,8 @@
     };
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
-    const nightFront=calibratedFront(gear.weapon,skill.skill,nightPanel,attackPanel);
-    const panelArgs={mode,nightFront,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
+    const frontAtk=panelFrontAtk(attackPanel,nightPanel);
+    const panelArgs={mode,frontAtk,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
       mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
       weaponRoll,weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
       panelParts:detailed ? [attackPanel.front,attackPanel.rear] : undefined};
@@ -4400,7 +4405,7 @@
     const {score,rate,dps}=instantCastDamage(dex,int,cast?.total,cooldown,aspd,timing);
     const limit=rate || timing.cycle!==null ? null
       : instantCastDamage(dex,int,cast?.total,cooldown,aspd,{...timing,noVariable:true});
-    return {result,profile,cast,limit,nightPanel,nightFront,ammoAtk,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    return {result,profile,cast,limit,nightPanel,ammoAtk,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -4495,7 +4500,7 @@
     // A saved detailed preference may still apply to other jobs.
     const panelOnly=nightPhysical(mode);
     formulaMode.parentElement.hidden=panelOnly;
-    $('nightFormula').hidden=!panelOnly;
+    $('physicalFormula').hidden=mode!=='physical';
     const detailed = Boolean(mode && !panelOnly && formulaMode.value==='detailed');
     const magic = mode==='magic';
     const allocated = allocatedCharacterStats();
@@ -4563,11 +4568,15 @@
     updateSkillBonuses(stats,skillPanelStats,gear.weapon);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
     const night=calculated.nightPanel;
-    const nightFormula=calculated.nightFront!==null
-      ? '懺悔機關槍實測估算：前段 ATK × 2 ＋ 修正後段 ATK × '+nightRearScale+' × 對目標增傷 × 屬性攻擊。近遠傷與 P.ATK 再乘合計。'
-      : '';
-    $('nightFormula').textContent=(nightFormula || '夜行使物理傷害採面板公式。前後段 ATK 合計後套用對目標增傷。')+
+    const physicalFormula='物理估算：前段 ATK × 2 ＋ 修正後段 ATK × '+physicalRearScale+
+      ' × 對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊。加總後再乘近遠傷與 P.ATK。';
+    $('physicalFormula').textContent=physicalFormula+' 係數來自夜行使實測，其他職業待驗證。'+
       (calculated.ammoAtk ? ' 銀子彈 ATK +10 已計入後段。' : '');
+    const parts=calculated.result?.physical;
+    const breakdown=$('physicalBreakdown');
+    breakdown.hidden=!parts;
+    breakdown.textContent=parts ? '修正後 ATK：前段 '+formatDamage(parts.front)+' ＋ 後段 '+formatDamage(parts.back)+
+      ' ＝ '+formatDamage(parts.front+parts.back)+'（未乘近遠傷與 P.ATK）' : '';
     $('nightPanel').hidden=!$('nightMeasured').checked;
     $('nightPanel').textContent=night
       ? '推算 ATK '+night.front+' ＋ '+night.rear+' · '+(!splitFormula && $('damageMeasured-patk').value ? '手填 ' : '')+'P.ATK '+calculated.values.patk+
@@ -4584,8 +4593,9 @@
     $('damageAtkRear').placeholder=autoPanel ? String(night.rear) : '';
     $('damageAtkSum').value = autoPanel ? displayNumber.format(night.front+night.rear)
       : Number.isFinite(atkPanel.sum) ? displayNumber.format(atkPanel.sum) : '—';
-    $('damagePanelAttackHint').textContent=night
-      ? '兩欄留空會依配裝自動推算。若要覆蓋，請填遊戲前後段，後段為零請填 0。'
+    $('damagePanelAttackHint').textContent=mode==='physical'
+      ? (night ? '兩欄留空會依配裝自動推算。' : '')+
+        '請填遊戲前後段，後段為零請填 0。只填前段會視為未加成的基礎 ATK，整筆按後段估算。'
       : '照遊戲填前後段，後段為零請填 0。只填前段時，面板公式會把它當作加成前的基礎值。';
     $('damageMatkSum').value = Number.isFinite(matkPanel.sum) ? displayNumber.format(matkPanel.sum) : '—';
     $('damageMatk').placeholder = allocated && !matkPanel.hasRear ? '依配點自動計算' : '';
@@ -4627,15 +4637,11 @@
     matkOutput.hidden = !magic || !allocated || (splitFormula ? Boolean($('detail-traitMatk').value) : matkPanel.hasInput);
     if(!matkOutput.hidden)matkOutput.textContent = '配點素質 MATK '+displayNumber.format(matkBase+(derived?.MATK||0));
 
-    $('damageActiveFormula').textContent = nightFormula || (detailedFromPanel ? '六段以面板公式為基礎，最後乘上額外增減傷。'
-      : splitFormula
-      ? magic ? '魔法六段公式以有效硬 MDEF 計算魔防倍率，各類終傷分別乘算。'
-        : '物理六段公式採正服參考。武器基礎 ATK 先乘體型倍率，再加精煉 ATK。'
-      : mode==='physical'
-        ? '物理傷害＝ATK（武器基礎 ATK 先乘體型倍率）×（對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊%）× 近遠傷 × 爆傷 × PATK × CRATE × 終傷類'
-        : mode==='magic'
-          ? '魔法傷害＝MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類 × 魔防倍率'
-          : '選擇物理或魔法以顯示公式。');
+    $('damageActiveFormula').textContent = mode==='physical' ? physicalFormula
+      : detailedFromPanel ? '六段以面板公式為基礎，最後乘上額外增減傷。'
+      : splitFormula ? '魔法六段公式以有效硬 MDEF 計算魔防倍率，各類終傷分別乘算。'
+      : magic ? '魔法傷害＝MATK × MATK% ×（對屬性 × 對階級 × 對種族 × 對體型）× 屬法傷 × 爆傷 × SMATK × CRATE × 終傷類 × 魔防倍率'
+      : '選擇物理或魔法以顯示公式。';
     const totals = $('damageTotalValues');
     totals.replaceChildren();
     if(mode){
