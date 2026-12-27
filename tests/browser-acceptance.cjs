@@ -1669,6 +1669,42 @@ const server=http.createServer((req,res)=>{
         await p.locator('#nightUndo').click();
         assert.equal(await p.locator('#damageAtk').inputValue(),'1000');
         assert.equal(await p.locator('#frontSlot4').inputValue(),'');
+        {
+          await p.locator('#nightFull').click();
+          const calibratedHit=async()=>Number((await p.locator('#damageAfter').getAttribute('title') ||
+            await p.locator('#damageAfter').textContent()).replaceAll(',',''));
+          const fit=p.locator('#nightNeutral');
+          for(const [name,hits,original] of [
+            ['圓桌舞蹈',[391938,428280,604707,658960],'6275'],
+            ['夜裡的警惕',[9094000,9937000,14031000,15284000],'35810.17']
+          ]){
+            await skill.selectOption(name);
+            for(const [index,game] of hits.entries()){
+              await p.locator('#damageHeroicActive').setChecked(Boolean(index&2));
+              await p.locator('#damagePowActive').setChecked(Boolean(index&1));
+              const panel=await nightPanel.textContent();
+              assert.match(panel,index&1 ? /1960 ＋ 2338 · P.ATK 325 · POW 313 · CON 89/ : /1460 ＋ 2338 · P.ATK 292 · POW 213 · CON 89/);
+              assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),original);
+              const hit=await calibratedHit();
+              assert.ok(Math.abs(hit/game-1)<.001,name+' '+index+' '+hit);
+              await fit.uncheck();
+              assert.ok(await calibratedHit()>hit);
+              assert.equal(await nightPanel.textContent(),panel);
+              assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),original);
+              await fit.check();
+            }
+          }
+          const changeElement=v=>p.locator('#damageTrainingElement').evaluate((el,value)=>{
+            el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));
+          },v);
+          await changeElement('water');
+          assert.ok(await p.locator('#nightRawHit').isHidden());
+          await changeElement('neutral');
+          assert.ok(await p.locator('#nightRawHit').isVisible());
+          await p.locator('#nightUndo').click();
+          assert.equal(await p.locator('#damageAtk').inputValue(),'1000');
+          assert.equal(await skill.inputValue(),'圓桌舞蹈');
+        }
         const high=await direct();
         assert.ok(high>0);
         await roundLevel.selectOption('1');

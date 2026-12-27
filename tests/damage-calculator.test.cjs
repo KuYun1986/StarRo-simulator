@@ -1006,3 +1006,16 @@ test('65512 實傷差額限夜行使實測配裝的 +20 SS 機關槍與武器最
     }
   }
 });
+
+test('無屬完整配裝校正保留技能與面板，忽略魔法，先校正再套最終減傷',()=>{
+  const options={...base,mode:'physical',reduction:99.93,defMultiplier:.9};
+  const original=damageEstimate(options);
+  const fit=damageEstimate({...options,neutralFit:{heroic:false}});
+  assert.equal(fit.uncalibrated,original.after);
+  assert.deepEqual(fit.physical,original.physical);
+  check(fit.after,fit.before*.0007);
+  const twice=damageEstimate({...options,skillPercent:options.skillPercent*2,neutralFit:{heroic:false}});
+  check(twice.after,fit.after*2);
+  const magic={...options,mode:'magic'};
+  assert.deepEqual(damageEstimate({...magic,neutralFit:{heroic:true}}),damageEstimate(magic));
+});

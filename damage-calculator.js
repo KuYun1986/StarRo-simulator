@@ -175,6 +175,22 @@
       Number(weapon.refine)===20 && weapon.grade==='SS' ? 39.8 : 0;
   }
 
+  // Paired neutral-boss observations at DEF 50, 99.93% reduction.
+  // Reference casts are untriggered. Triggered skill hits are held out.
+  // These ratios describe residuals, not the server's DEF or skill coefficients.
+  function neutralResidual(defMultiplier,heroic,physical,rank){
+    const bypass=9094000/9515967.53;
+    const defended=391938/397455.51;
+    const base=defMultiplier===1 ? bypass : defended;
+    if(!heroic)return base;
+    // Calibrate only the extra rear attack from the 100-point rank change.
+    const observedGain=12018/7789-1;
+    // At 76% rank, only the rear (140103.8 of 143023.8) gets the +100 points.
+    const modeledGain=(140103.8/143023.8)/1.76;
+    const extraShare=physical.back*100/(100+rank)/(physical.front+physical.back);
+    return base*(1+extraShare*(observedGain/modeledGain-1));
+  }
+
   function panelFrontAtk(attackPanel,nightPanel){
     if(!attackPanel.hasInput)return nightPanel?.front ?? 0;
     // A legacy single input is base attack before gear, not a copied stat split.
@@ -182,7 +198,7 @@
   }
 
   function damageEstimate({mode, skillPercent, reduction, attack, values, extraMultiplier = 1,
-    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,weaponRoll=0,cardResidual=0,panelParts,frontAtk=panelParts?.[0] ?? 0}){
+    mdefMultiplier=1,defMultiplier=1,weaponSizeMultiplier=1,weaponAttack=0,weaponRoll=0,cardResidual=0,neutralFit=null,panelParts,frontAtk=panelParts?.[0] ?? 0}){
     if(!['physical','magic'].includes(mode) || !Number.isFinite(skillPercent) || skillPercent < 0 ||
        !Number.isFinite(attack) || attack < 0 || !Number.isFinite(reduction) || reduction < 0 || reduction > 100){
       return null;
@@ -203,7 +219,13 @@
     const before = boostedAttack * sharedFactor * (skillPercent / 100) * extraMultiplier *
       (mode==='magic' ? mdefMultiplier : defMultiplier);
     if(!Number.isFinite(before))return null;
-    const result = {before,after:postReductionHit(before,reduction)};
+    const correction=physical && neutralFit && before>0
+      ? neutralResidual(defMultiplier,neutralFit.heroic,physical,values.rank) : 1;
+    const result = {before:before*correction,after:postReductionHit(before*correction,reduction)};
+    if(physical && neutralFit){
+      result.uncalibrated=postReductionHit(before,reduction);
+      result.correction=correction;
+    }
     if(physical)result.physical=physical;
     if(panelParts){
       result.stages = [...panelParts,adjustedAttack,boostedAttack,boostedAttack*skillPercent/100,before];
@@ -1310,6 +1332,12 @@
     }
   }
 
+  const nightShadowNames={'影子手套':'+10 影子雜念墮落手套','影子盾牌':'+10 影子腐朽墮落神盾'};
+  function hasNightPair(){
+    return Object.entries(nightShadowNames).every(([slot,label])=>
+      backSlots.find(row=>row.name===slot).equipment.value.trim()===label);
+  }
+
   function shadowGearEffects(effects,groups){
     const worn = new Map();
     for(const row of backSlots){
@@ -1439,6 +1467,17 @@
       read('nightMeasured') && (!weaponRow.equipment.value.trim() || worn.has('830010'));
     if(calibrated){
       weapon.night=true;
+      // Observed pair deltas. Use the measured 234% ranged total and
+      // avoid counting the tooltip's ranged bonus a second time.
+      if(hasNightPair()){
+        weapon.nightPair=true;
+        weapon.fullNight=Object.values(nightSlots).every(item=>worn.has(item.id));
+        const source='夜行使背面 +10 手套與神盾（實測）';
+        for(const [name,value,unit=''] of [['ATK',40],['全特殊屬性',2],['P.ATK',3],['CRT',4],
+          ['全種族物理傷害',5,'%'],['對首領類魔物的物理攻擊增加',5,'%']]){
+          effects.push({source,name,value,unit});
+        }
+      }
       weapon.hasOrcHero=worn.has('65512');
       const base={STR:4,AGI:6,VIT:7,INT:9,DEX:9,LUK:6,POW:11,STA:6,WIS:5,SPL:0,CON:11,CRT:5};
       for(const [name,amount] of Object.entries(base)){
@@ -1663,6 +1702,7 @@
         add(source,enchant[1],enchant[2],entry);
         if(!heroicApplied && select.value==='jro:heroic' && frontItemId(row)==='490367' && read('damageHeroicActive')){
           heroicApplied=true;
+          weapon.heroic=true;
           add(source+'（已觸發）',[['對首領類魔物的物理攻擊增加',100,'%']],[],entry);
           records.push('豪傑 #29509・完全迴避 +100，持續 10 秒，不疊加');
         }
@@ -3092,7 +3132,7 @@
     rememberPresetChange(values,true);
     finishRecommendation(values,hadGuideStats ? '已回復套用攻略前的角色素質。' : '已將角色素質回歸初始值，保留 Base Lv.。',stats);
   });
-  $('damageClearEquipment').addEventListener('click',()=>{
+  function emptyEquipmentValues(){
     const values = Object.fromEntries(Object.keys(legacyCostumeNames).map(key=>[key,'']));
     for(const input of savedFields){
       if(!input.closest('#damageLoadout .damage-equipment'))continue;
@@ -3105,12 +3145,19 @@
       values[crystalLevel.id] = '1';
     }
     for(const {levelSelect} of runeRows)values[levelSelect.id] = levelSelect.options[0].value;
+    return values;
+  }
+  $('damageClearEquipment').addEventListener('click',()=>{
+    const values=emptyEquipmentValues();
     rememberPresetChange(values,false);
     finishRecommendation(values,'已清空一般與特殊裝備選擇。',null);
   });
   undoPreset.addEventListener('click',() => {
     const {values,stats,skill} = previousEquipment;
     if(skill)chooseSkill(...skill);
+    if(previousEquipment?.hitInputs){
+      for(const [id,v] of Object.entries(previousEquipment.hitInputs))$(id).value=v;
+    }
     detached.clear();
     $('nightUndo').hidden=true;
     $('slotChanges').textContent='';
@@ -3202,12 +3249,18 @@
       $('slotChanges').textContent=changes.join(' · ');
     });
   }
-  $('nightApply').addEventListener('click',()=>{
+  $('nightApply').addEventListener('click',()=>applyNight(false));
+  $('nightFull').addEventListener('click',()=>applyNight(true));
+  function applyNight(full){
     const values=loadoutSnapshot();
-    const stats=$('nightPlan').checked ? {level:251,...nightBase} : null;
+    const stats=(full || $('nightPlan').checked) ? {level:251,...nightBase} : null;
     rememberPresetChange(values,stats);
     previousEquipment.skill=[$('skillMultiplierJob').value,$('skillMultiplierName').value];
     const skill=['圓桌舞蹈','夜裡的警惕'].includes(selectedSkill.skill)?selectedSkill.skill:'圓桌舞蹈';
+    if(full){
+      previousEquipment.hitInputs=Object.fromEntries(['damageHits','damageHitBasis','damageCastCycle'].map(id=>[id,$(id).value]));
+      Object.assign(values,emptyEquipmentValues());
+    }
     chooseSkill('夜行使',skill);
     for(const row of frontProfiles.slice(0,frontSlots.length)){
       const i=row.index;
@@ -3220,7 +3273,7 @@
       values['damageGrade'+i]=item.grade || '';
       row.cards.forEach((card,n)=>values[card.id]=item.cards?.[n] || '');
       for(const {hole,select} of row.enchants)values[select.id]=item.enchants?.[4-hole] || '';
-      const affixes=i===3 && $('nightArmorChoice').value==='crit'
+      const affixes=i===3 && (full || $('nightArmorChoice').value==='crit')
         ? [['爆擊傷害',19],['CRI',14]] : item.affixes;
       affixes?.forEach((pair,n)=>{
         if(!pair)return;
@@ -3236,11 +3289,26 @@
       Object.assign(values,{damageUseStatPlan:true,nightMeasured:true,damageFormulaMode:'panel',damageAtk:'',damageAtkRear:'',
         'damageMeasured-patk':'','damageMeasured-crate':'','detail-weaponAtk':'','detail-cardAtk':'0'});
     }else values.damageFormulaMode='panel';
+    values.nightNeutral=full;
+    if(full){
+      for(const row of backSlots)values[row.id]=nightShadowNames[row.name] || '';
+      for(const id of Object.values(consumables))values[id]=false;
+      for(const input of Object.values(elementBonusInputs.physical))values[input.id]='0';
+      for(const id of Object.keys(previousEquipment.hitInputs))$(id).value='';
+      for(const {toggle,entry} of pointBuffControls)values[toggle.id]=entry.id===61;
+      for(const {key,toggle} of vipControls)values[toggle.id]=key==='copper';
+      for(const [key] of panelFields)values['panel-'+key]='0';
+      Object.assign(values,{nightArmorChoice:'crit',damageUseNpcBuffs:true,damageUseVipBuffs:false,
+        damageUseCollection:false,damageUseResearch:false,damageOptimizePoints:false,damagePointBudget:'300',
+        damageTrainingRank:'boss',damageTrainingElement:'neutral',damageTargetDEF:'50',damageReduction:'99.93',
+        damageCriticalFormula:'none',damageAttackPosition:'front',damageAttackElement:'',damageConvertedElement:''});
+    }
     finishRecommendation(values,'已套用夜行使正面裝備。',stats);
     $('damageFrontTitle').click();
     $('nightUndo').hidden=false;
     nightStatus.textContent='已套用 9 件。點選部位可卸下或裝回。'+(values.damageAtkRear?'已保留面板後段，換裝後請更新實測值。':'');
-  });
+    if(full)nightStatus.textContent='已套用完整無屬實測。可切換豪傑和 POW +100 比較減傷後整招傷害。';
+  }
   $('nightUndo').addEventListener('click',()=>undoPreset.click());
 
   const dropMenus = new Map();
@@ -3722,7 +3790,7 @@
       gradeTotal += StarroDamageLoadout.shadowGrades.get(grade)||0;
       if(huajin || /華麗金屬|華金/.test(item))huajinSlots.add(name);
       if(item || grade)records.push(name+'・'+[item,grade&&grade+' 級'].filter(Boolean).join(' ')+
-        (huajin ? '（繁星道具說明）' : Object.hasOwn(dropGear.shadow,itemId)?'（掉寶裝）' : /^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
+        (nightShadowNames[name]===item && hasNightPair() && weapon.nightPair ? '（套用夜行使實測組合）' : huajin ? '（繁星道具說明）' : Object.hasOwn(dropGear.shadow,itemId)?'（掉寶裝）' : /^\+\d+ /.test(item) ? '（裝備基礎能力待確認）' : ''));
       if(huajin){
         effects.push(...huajin.effects.map(effect=>({...effect,source:name+'華金本體'})));
         if(huajin.note)records.push(name+'・'+huajin.note);
@@ -4414,7 +4482,16 @@
     const weaponAttack = mode==='physical' && Number.isFinite(baseAttack)
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
     const frontAtk=panelFrontAtk(attackPanel,nightPanel);
-    const panelArgs={mode,frontAtk,cardResidual,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
+    // Restricted to the same defense and target settings as the observation.
+    const neutralFit=$('nightNeutral').checked && gear.weapon.fullNight && automatic && !critical &&
+      target.rank==='boss' && target.element==='neutral' && attackElement==='holy' && targetDef===50 &&
+      reduction===99.93 && ammoAtk===10 && maximizing && $('damageUseNpcBuffs').checked &&
+      Number(gear.weapon.refine)===20 && gear.weapon.grade==='SS' && [0,100].includes(def.ignore) &&
+      values.elementAttack===0 && values.element===138 && values.range===234 && values.size===381 && values.race===89 &&
+      values.rank===(gear.weapon.heroic ? 176 : 76) && [1460,1960].includes(frontAtk) &&
+      [2291,2338].includes(nightPanel.rear) && values.patk===(frontAtk===1460 ? 292 : 325)
+      ? {heroic:Boolean(gear.weapon.heroic)} : null;
+    const panelArgs={mode,frontAtk,cardResidual,neutralFit,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
       mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
       weaponRoll,weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
       panelParts:detailed ? [attackPanel.front,attackPanel.rear] : undefined};
@@ -4815,6 +4892,12 @@
       );
     }
 
+    const calibrated=result?.uncalibrated!==undefined;
+    $('nightNeutralStatus').textContent=!$('nightNeutral').checked ? '' : calibrated
+      ? '已用未觸發整招校正，豪傑增幅參考普攻。只適用這套裝備與測試條件。'
+      : '未使用校正。請套用完整無屬實測，選圓桌或警惕並保留自動面板、無屬首領與預設減傷。';
+    $('nightRawHit').hidden=!calibrated;
+    $('nightRawHit').textContent=calibrated ? '原公式減傷後 '+formatDamage(result.uncalibrated)+' · 無屬實測校正 ×'+result.correction.toFixed(5) : '';
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
     const {cast,profile,limit}=calculated;
     $('damageHits').placeholder='自動 '+profile.hits+' 下';
