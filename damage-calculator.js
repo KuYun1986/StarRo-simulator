@@ -178,15 +178,25 @@
   // Paired neutral-boss observations at DEF 50, 99.93% reduction.
   // Reference casts are untriggered. Triggered skill hits are held out.
   // These ratios describe residuals, not the server's DEF or skill coefficients.
-  function neutralResidual(defMultiplier,heroic,physical,rank){
+  // Only Round Trip at rest and normal attacks with/without Heroic
+  // are fit for these two profiles. Vigilante and POW casts are holdouts.
+  const nightShadowFits=[
+    {accessories:['24339','24340'],crystal:7,front:1492,element:200,range:244,
+      scale:522597/522407,heroGain:16435/10621-1},
+    {accessories:['24681','24682'],crystal:0,front:1462,element:182,range:254,
+      scale:498228/505688.27,heroGain:15300/9902-1}
+  ];
+  function neutralResidual(defMultiplier,{heroic,shadow},physical,rank){
     const bypass=9094000/9515967.53;
     const defended=391938/397455.51;
-    const base=defMultiplier===1 ? bypass : defended;
+    const base=(shadow?.scale ?? defended)*(defMultiplier===1 ? bypass/defended : 1);
     if(!heroic)return base;
-    // Calibrate only the extra rear attack from the 100-point rank change.
-    const observedGain=12018/7789-1;
-    // At 76% rank, only the rear (140103.8 of 143023.8) gets the +100 points.
-    const modeledGain=(140103.8/143023.8)/1.76;
+    // Recover rear damage at the original +76% rank. POW only changes
+    // the front portion and P.ATK, so use the resting front for the fit.
+    const observedGain=shadow?.heroGain ?? (12018/7789-1);
+    const rear=shadow ? physical.back*176/(100+rank) : 140103.8;
+    const restingFront=shadow ? 2*shadow.front : 2920;
+    const modeledGain=rear/(rear+restingFront)/1.76;
     const extraShare=physical.back*100/(100+rank)/(physical.front+physical.back);
     return base*(1+extraShare*(observedGain/modeledGain-1));
   }
@@ -220,7 +230,7 @@
       (mode==='magic' ? mdefMultiplier : defMultiplier);
     if(!Number.isFinite(before))return null;
     const correction=physical && neutralFit && before>0
-      ? neutralResidual(defMultiplier,neutralFit.heroic,physical,values.rank) : 1;
+      ? neutralResidual(defMultiplier,neutralFit,physical,values.rank) : 1;
     const result = {before:before*correction,after:postReductionHit(before*correction,reduction)};
     if(physical && neutralFit){
       result.uncalibrated=postReductionHit(before,reduction);
@@ -1353,6 +1363,18 @@
   function hasNightPair(){
     return Object.entries(nightShadowNames).every(([slot,label])=>
       backSlots.find(row=>row.name===slot).equipment.value.trim()===label);
+  }
+
+  function matchesNightShadow(profile){
+    if(!$('nightShadowRolls').checked || backSlots.some(row=>$(row.id+'Grade').value ||
+      row.enchants.some(field=>field.select.value)))return false;
+    const ids=['24679',null,null,'24680',...profile.accessories];
+    return backSlots.every((row,index)=>{
+      const {id,refine}=selectedShadowEquipment(row);
+      const level=index===0 || index===3 ? 6 : index>=4 ? profile.crystal : 0;
+      return (!ids[index] || (id===ids[index] && refine===10)) &&
+        (level ? row.crystalType.value==='元素物理' && Number(row.crystalLevel.value)===level : row.crystalType.value==='無');
+    });
   }
 
   const shadowRolls={
@@ -3320,7 +3342,6 @@
       const choice=$('nightShadowChoice').value;
       values.nightShadowRolls=Boolean(choice);
       if(choice){
-        values.nightNeutral=false;
         const {mammoth,almighty}=StarroGearReference;
         const accessories=choice==='almighty' ? almighty : mammoth.slice(2);
         for(const [index,[,label,slot]] of [...mammoth.slice(0,2),...accessories].entries()){
@@ -4525,14 +4546,30 @@
       ? Math.min(baseAttack,weaponAtk)+weaponAttackBonus : 0;
     const frontAtk=panelFrontAtk(attackPanel,nightPanel);
     // Restricted to the same defense and target settings as the observation.
-    const neutralFit=$('nightNeutral').checked && gear.weapon.fullNight && automatic && !critical &&
+    const heroic=Boolean(gear.weapon.heroic);
+    const eligible=$('nightNeutral').checked && gear.weapon.fullNight && automatic && !critical &&
       target.rank==='boss' && target.element==='neutral' && attackElement==='holy' && targetDef===50 &&
       reduction===99.93 && ammoAtk===10 && maximizing && $('damageUseNpcBuffs').checked &&
       Number(gear.weapon.refine)===20 && gear.weapon.grade==='SS' && [0,100].includes(def.ignore) &&
-      values.elementAttack===0 && values.element===138 && values.range===234 && values.size===381 && values.race===89 &&
-      values.rank===(gear.weapon.heroic ? 176 : 76) && [1460,1960].includes(frontAtk) &&
-      [2291,2338].includes(nightPanel.rear) && values.patk===(frontAtk===1460 ? 292 : 325)
-      ? {heroic:Boolean(gear.weapon.heroic)} : null;
+      values.elementAttack===0 && values.race===89 && values.rank===(heroic ? 176 : 76) &&
+      !$('useGuild').checked && !costumeStoneIds.some(id=>$(id).value) && !$('damagePetUrStone').value &&
+      !affixFields.some(field=>field.source==='costume' && field.select.value);
+    const restingFront=frontAtk-(values.patk===325 ? 500 : 0);
+    // Only check the original output here. Never replace the skill multiplier.
+    const vigilance=skill.skill==='夜裡的警惕';
+    const measuredSkill=Math.abs(skill.original-(vigilance?35810.17:6275))<0.001;
+    let neutralFit=null;
+    if(eligible && [292,325].includes(values.patk)){
+      if(values.element===138 && values.range===234 && values.size===381 && restingFront===1460 &&
+        [2291,2338].includes(nightPanel.rear))neutralFit={heroic};
+      else if(measuredSkill && values.size===389 && nightPanel.rear===2338 && cardResidual && !applyCollection.checked &&
+        !applyResearch.checked && target.size==='medium' && target.race==='formless' && target.elementLevel===4 &&
+        def.ignore===(vigilance?100:0)){
+        const shadow=nightShadowFits.find(p=>p.front===restingFront && p.element===values.element &&
+          p.range===values.range && matchesNightShadow(p));
+        if(shadow)neutralFit={heroic,shadow};
+      }
+    }
     const panelArgs={mode,frontAtk,cardResidual,neutralFit,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
       mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
       weaponRoll,weaponAttack:measuredPanel ? Math.min(baseAttack,weaponAttack) : weaponAttack,
@@ -4937,7 +4974,7 @@
 
     const calibrated=result?.uncalibrated!==undefined;
     $('nightNeutralStatus').textContent=!$('nightNeutral').checked ? '' : calibrated
-      ? '已用未觸發整招校正，豪傑增幅參考普攻。只適用這套裝備與測試條件。'
+      ? '依未觸發基準和豪傑普攻差額估算，警惕沿用手盾組的防禦差額。僅適用相符的無屬實測配置。'
       : '未使用校正。請套用完整無屬實測，選圓桌或警惕並保留自動面板、無屬首領與預設減傷。';
     $('nightRawHit').hidden=!calibrated;
     $('nightRawHit').textContent=calibrated ? '原公式減傷後 '+formatDamage(result.uncalibrated)+' · 無屬實測校正 ×'+result.correction.toFixed(5) : '';
