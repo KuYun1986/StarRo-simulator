@@ -1747,13 +1747,31 @@ const server=http.createServer((req,res)=>{
               },value);
               await equip('+9 影子神力猛瑪之力耳環');
               assert.equal(await total('element'),'170%');
+              assert.ok(await p.locator('#nightRawHit').isHidden());
               assert.equal(await total('range'),'253%');
               await equip('24681');
               assert.equal(await total('element'),'182%');
               assert.equal(await total('range'),'254%');
             }
-            assert.equal(await p.locator('#nightNeutral').isChecked(),false);
-            assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'6275');
+            const fit=p.locator('#nightNeutral');
+            assert.ok(await fit.isChecked());
+            const samples=preset==='almighty'
+              ? [[522597,570038,808632],[12126000,13227000,18763000]]
+              : [[498228,543717,769840,838195],[11560000,12616000,17863000,19449000]];
+            for(const [k,name] of ['圓桌舞蹈','夜裡的警惕'].entries()){
+              await skill.selectOption(name);
+              for(let i=0;i<4;i++){
+                await p.locator('#damageHeroicActive').setChecked(Boolean(i&2));
+                await p.locator('#damagePowActive').setChecked(Boolean(i&1));
+                assert.ok(await p.locator('#nightRawHit').isVisible());
+                const output=p.locator('#damageAfter');
+                const hit=Number((await output.getAttribute('title')||await output.textContent()).replaceAll(',',''));
+                if(samples[k][i])assert.ok(Math.abs(hit/samples[k][i]-1)<.001,preset+' '+name+' '+i+' '+hit);
+                assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),k?'35810.17':'6275');
+              }
+            }
+            await fit.uncheck();
+            assert.ok(await p.locator('#nightRawHit').isHidden());
             await p.locator('#nightUndo').click();
             assert.equal(await p.locator('#nightShadowRolls').isChecked(),false);
           }
