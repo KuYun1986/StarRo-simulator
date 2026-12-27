@@ -29,11 +29,18 @@
       remaining:cooldownMargin===null ? null : Math.max(0,-cooldownMargin)
     };
   }
-  function instantCastDamage(dex,int,damage,cooldown=null,aspd=null,{fixed=0,after=0}={}){
+  function castDamage(amount,profile,hits=profile.hits,basis=''){
+    if(!Number.isInteger(hits) || hits<1 || hits>999 || !Number.isFinite(amount))return null;
+    const divisor=basis==='single' ? 1 : basis==='total' ? hits : profile.divisor;
+    const single=amount===0 ? 0 : Math.max(1,amount/divisor);
+    return {single,hits,total:single*hits,divisor};
+  }
+  function instantCastDamage(dex,int,damage,cooldown=null,aspd=null,{fixed=0,after=0,noVariable=false,cycle=null}={}){
     const score = 2*dex+int;
     if(!Number.isFinite(score))return {score:null,rate:null,dps:null};
     const interval = fixed+Math.max(1/7,cooldown ?? 0,after,Number.isFinite(aspd) ? (200-Math.floor(aspd))/50 : 0);
-    const rate = score>=castStatThreshold && Number.isFinite(interval) ? 1/interval : null;
+    const rate = cycle!==null ? (Number.isFinite(cycle) && cycle>0 ? 1/cycle : null)
+      : (noVariable || score>=castStatThreshold) && Number.isFinite(interval) ? 1/interval : null;
     const dps = rate && Number.isFinite(damage) ? rate*damage : null;
     return {score,rate,dps:Number.isFinite(dps) ? dps : null};
   }
@@ -171,11 +178,12 @@
     ...finalGroups.map(([key,label]) => [key,label+'（%）',0])
   ];
 
-  // Lv.285 character snapshot. Residuals are local to the measured loadout, not grade-wide rules.
+  // Lv.251 character snapshot. Residuals are local to the measured loadout, not grade-wide rules.
   const nightBase = {STR:130,AGI:11,VIT:1,INT:2,DEX:125,LUK:130,POW:120,STA:0,WIS:0,SPL:0,CON:0,CRT:80};
   function nightFrontAtk({STR,DEX,LUK,POW},gun){
-    const scaled=(main,sub,luk)=>Math.round(285/4+main+sub/5+luk/3);
-    return 923+5*(POW-131)+scaled(gun?DEX:STR,gun?STR:DEX,LUK)-scaled(134,134,136);
+    // The measured naked ATK already includes the level contribution.
+    const main=(gun?DEX:STR)-134, sub=(gun?STR:DEX)-134;
+    return 923+5*(POW-131)+Math.ceil(main+sub/5+(LUK-136)/3);
   }
   function nightWeaponBonus(base,flat,percent){
     return base ? Math.floor((base+flat)*percent/100) : 0;
@@ -272,7 +280,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -408,6 +416,7 @@
   const statusView = StarroEffectStatus;
   let selectedSkill = {};
   const equipmentJob = ()=>selectedSkill.job ?? skillCalculator.dataset.defaultJob;
+  const nightPhysical = mode=>mode==='physical' && equipmentJob()==='夜行使';
   let collectionTotals = new Map();
   let selectedCollections = new Set();
   let updatingSkillBonuses = false;
@@ -1370,7 +1379,7 @@
       });
     }
     const matchedSets = setRules.match(worn);
-    const calibrated=mode==='physical' && equipmentJob()==='夜行使' && allocated?.BLV===285 &&
+    const calibrated=mode==='physical' && equipmentJob()==='夜行使' && allocated?.BLV===251 &&
       read('nightMeasured') && (!weaponRow.equipment.value.trim() || worn.has('830010'));
     if(calibrated){
       weapon.night=true;
@@ -2726,7 +2735,7 @@
   function forecastStage(values,preset,profile,front){
     const mode = values.damageType;
     const plan = profile ? {BLV:profile.level,...profile} : applyStatPlan.checked && characterPlan?.valid ? characterPlan.stats : null;
-    const baseLevel = plan?.BLV ?? (formulaMode.value==='detailed' && mode==='physical'
+    const baseLevel = plan?.BLV ?? (formulaMode.value==='detailed' && mode==='physical' && !nightPhysical(mode)
       ? value($('detail-BLV'),skillPanelStats.BLV) : skillPanelStats.BLV);
     const effects = [];
     const petId = values.damagePetSelection;
@@ -3126,7 +3135,7 @@
   }
   $('nightApply').addEventListener('click',()=>{
     const values=loadoutSnapshot();
-    const stats=$('nightPlan').checked ? {level:285,...nightBase} : null;
+    const stats=$('nightPlan').checked ? {level:251,...nightBase} : null;
     rememberPresetChange(values,stats);
     previousEquipment.skill=[$('skillMultiplierJob').value,$('skillMultiplierName').value];
     const skill=['圓桌舞蹈','夜裡的警惕'].includes(selectedSkill.skill)?selectedSkill.skill:'圓桌舞蹈';
@@ -3155,9 +3164,9 @@
       damageShoeGearActive:false,damageShoeAwakeningActive:false,damageGeffenArmor:'',damageLifeStarSoul:'0',
       damageGraceStone0:false,damageGraceStone1:false,damageGraceNebula:''});
     if(stats){
-      Object.assign(values,{damageUseStatPlan:true,nightMeasured:true,'detail-refineAtk':'',damageFormulaMode:'detailed',damageAtk:'',damageAtkRear:'',
+      Object.assign(values,{damageUseStatPlan:true,nightMeasured:true,damageFormulaMode:'panel',damageAtk:'',damageAtkRear:'',
         'damageMeasured-patk':'','damageMeasured-crate':'','detail-weaponAtk':'','detail-cardAtk':'0'});
-    }else if(!values.damageAtk && !values.damageAtkRear)values.damageFormulaMode='detailed';
+    }else values.damageFormulaMode='panel';
     finishRecommendation(values,'已套用夜行使正面裝備。',stats);
     $('damageFrontTitle').click();
     $('nightUndo').hidden=false;
@@ -3980,12 +3989,15 @@
   }
 
   function castTiming(panel){
-    const fixedBase = value($('damageBaseFixedCast'),0);
-    const afterBase = value($('damageBaseAfterCast'),0);
+    // Renewal skill_db.yml 2565 and 5405 have no variable cast time.
+    const watch=selectedSkill.skill==='夜裡的警惕';
+    const noVariable=watch || selectedSkill.skill==='圓桌舞蹈';
+    const fixedBase = value($('damageBaseFixedCast'),watch ? 1.5 : 0);
+    const afterBase = value($('damageBaseAfterCast'),noVariable ? 1 : 0);
     const fixed = Math.max(0,fixedBase+(panel.get('固定詠唱秒')||0))*
       remainingFactor(Math.min(100,-(panel.get('固定詠唱%')||0)));
     const after = afterBase*remainingFactor(Math.min(100,-(panel.get('技能後延遲%')||0)));
-    return {fixed,after};
+    return {fixed,after,noVariable,cycle:value($('damageCastCycle'),null)};
   }
 
   function comparisonItems(row){
@@ -4126,8 +4138,10 @@
     const results = $('damageCompareDamage');
     results.replaceChildren();
     for(const [label,first,second] of [
-      ['減傷後單下',a.calculated.result?.after,b.calculated.result?.after],
-      ['每秒傷害（DPS）',a.calculated.dps,b.calculated.dps]
+      ['減傷後平均單下',a.calculated.cast?.single,b.calculated.cast?.single],
+      ['每秒傷害（DPS）',a.calculated.dps,b.calculated.dps],
+      ['每招段數',a.calculated.cast?.hits,b.calculated.cast?.hits],
+      ['每招總傷害',a.calculated.cast?.total,b.calculated.cast?.total]
     ]){
       const ratio = first>0 && Number.isFinite(second) ? (second/first-1)*100 : NaN;
       const cell = addComparisonRow(results,label,[
@@ -4157,6 +4171,7 @@
       (!a.calculated.result || !b.calculated.result) && '請確認目前的傷害類型、技能倍率和面板數值。',
       (a.calculated.dps===null || b.calculated.dps===null) && 'DPS 依目前的無詠唱及冷卻條件估算。',
       row.name==='武器' && (context.attackPanel.hasRear ? '兩件武器沿用目前填寫的遊戲面板。'
+        : nightPhysical(context.mode) ? '夜行使自動推算限實測機關槍及空裝，其他武器請手填面板。'
         : '手填面板數值共用。可用六段模式並留空武器基礎欄，帶入各自的武器基礎值。'),
       Number.isFinite(value($('damageMeasuredAspd'),null)) && '兩套沿用目前的實測 ASPD。'
     ].filter(Boolean).join(' ');
@@ -4216,8 +4231,6 @@
     const derived = allocated ? charPoints.traitPanel(allocated,stats) : null;
     const gearValue = key => gear.panel.get(key)||0;
     const matkBase = allocated ? charPoints.baseMatk(allocated,stats) : NaN;
-    const measuredPanel = attackPanel.hasRear;
-    const baseAttack = attackPanel.hasInput ? attackPanel.sum : magic ? matkBase+(gear.weapon.MATK||0) : NaN;
     const collection = collectionDamageValues(collectionTotals,mode,range);
     const fields = panelFields.filter(([, , fieldMode]) => !fieldMode || fieldMode === mode);
     const values = Object.fromEntries(fields.map(([key]) => [
@@ -4267,8 +4280,22 @@
     const maxMatkBonus = awakened
       ? manualUpperBonus ?? calibratedUpperBonus ?? renewalWeaponMatkUpperBonus(gear.weapon,manualWeaponMatk)
       : null;
-    // Equipped attack is already in a two-part panel. The NPC toggle models a fresh cast.
-    const panelAttack = measuredPanel ? baseAttack+gear.buffs.npcAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
+    // Rebuild the night panel on each gear change, without saving the numbers as manual inputs.
+    let nightPanel=null;
+    if(gear.weapon.night){
+      const front=nightFrontAtk({
+        STR:allocated.STR+stats.STR,DEX:allocated.DEX+stats.DEX,
+        LUK:allocated.LUK+stats.LUK,POW:allocated.POW+stats.POW
+      },gear.weapon.id==='830010');
+      const rear=weaponAtk+nightBonus+(gear.weapon.nightRefine||0)+gearValue('atk')+collection.attack;
+      nightPanel={front,rear};
+    }
+    const automatic=nightPanel && !attackPanel.hasInput;
+    const measuredPanel = attackPanel.hasRear || Boolean(automatic);
+    const baseAttack = automatic ? nightPanel.front+nightPanel.rear
+      : attackPanel.hasInput ? attackPanel.sum : magic ? matkBase+(gear.weapon.MATK||0) : NaN;
+    // Only a copied panel needs an extra NPC cast. The inferred panel already contains it.
+    const panelAttack = automatic ? baseAttack : measuredPanel ? baseAttack+gear.buffs.npcAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
     const attack = panelAttack+(splitFormula ? 0 : maxMatkBonus ?? 0);
     const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || splitFormula && magic)
       ? 0 : (splitFormula ? (advanced[key]??0) : 0)+gearValue(key);
@@ -4289,18 +4316,6 @@
       areaDamage:advanced.areaDamage+gearValue('areaDamage'),allSkill:advanced.allSkill+gearValue('allSkill'),
       specificSkill:advanced.specificSkill+gearValue('specificSkill')
     };
-    let nightPanel=null;
-    if(gear.weapon.night){
-      const front=nightFrontAtk(detailInputs,gear.weapon.id==='830010');
-      const refine=value($('detail-refineAtk'),gear.weapon.nightRefine || 0);
-      const rear=weaponAtk+nightBonus+refine+gearValue('atk')+collection.attack+(splitFormula?advanced.cardAtk:0);
-      nightPanel={front,rear};
-      if(splitFormula){
-        detailInputs.nightFront=front;
-        detailInputs.refineAtk=refine;
-        if(!$('detail-weaponAtk').value)detailInputs.weaponAtk=weaponAtk+nightBonus;
-      }
-    }
     const pointIncreases = {};
     const scaledCrystals = {};
     for(const [key] of pointIncreaseTerms){
@@ -4353,8 +4368,14 @@
     const {remaining} = castRequirements(dex,int,originalCooldown,reductionSeconds);
     const aspd = readBattleAspd(gear.buffs,front);
     const timing = castTiming(gear.panel);
-    const {score,rate,dps} = instantCastDamage(dex,int,result?.after,Number.isNaN(originalCooldown) ? NaN : remaining,aspd,timing);
-    return {result,nightPanel,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    const profile=STARRO_SKILL_COOLDOWNS.hitProfile(selectedSkill.skill,selectedSkill.level,frontReference.gear[gear.weapon.id]?.[0]);
+    const count=$('damageHits');
+    const cast=castDamage(result?.after,profile,count.validity.badInput ? NaN : value(count,profile.hits),$('damageHitBasis').value);
+    const cooldown=Number.isNaN(originalCooldown) ? NaN : remaining;
+    const {score,rate,dps}=instantCastDamage(dex,int,cast?.total,cooldown,aspd,timing);
+    const limit=rate || timing.cycle!==null ? null
+      : instantCastDamage(dex,int,cast?.total,cooldown,aspd,{...timing,noVariable:true});
+    return {result,profile,cast,limit,nightPanel,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -4446,7 +4467,11 @@
     const defaultMode = damageModes[selectedSkill.job] || (criticalSkills.has(id) ? 'physical' : '');
     const mode = type.value || defaultMode;
     type.options[0].textContent = '依職業預設'+(defaultMode ? '（'+(defaultMode==='magic'?'魔法':'物理')+'）' : '');
-    const detailed = Boolean(mode && formulaMode.value==='detailed');
+    // A saved detailed preference may still apply to other jobs.
+    const panelOnly=nightPhysical(mode);
+    formulaMode.parentElement.hidden=panelOnly;
+    $('nightFormula').hidden=!panelOnly;
+    const detailed = Boolean(mode && !panelOnly && formulaMode.value==='detailed');
     const magic = mode==='magic';
     const allocated = allocatedCharacterStats();
     const atkPanel = readPanelAttack('damageAtk');
@@ -4515,14 +4540,21 @@
     $('nightPanel').textContent=night
       ? '推算 ATK '+night.front+' ＋ '+night.rear+' · '+(!splitFormula && $('damageMeasured-patk').value ? '手填 ' : '')+'P.ATK '+calculated.values.patk+
         ' · POW '+(allocated.POW+stats.POW)+' · CON '+(allocated.CON+stats.CON)
-      : '實測基準未啟用。請確認夜行使、Lv.285 配點、物理、武器與裝備效果。';
+      : '實測基準未啟用。請確認夜行使、Lv.251 配點、物理、武器與裝備效果。';
     scheduleBestPoints(context,gear,calculated);
     showEffectStatus(gear,context);
     const {result,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate} = calculated;
     renderTraitPanel(stats);
-    $('damageAtkSum').value = Number.isFinite(atkPanel.sum) ? displayNumber.format(atkPanel.sum) : '—';
+    const autoPanel=night && !atkPanel.hasInput;
+    $('damageAtk').placeholder=autoPanel ? String(night.front) : '';
+    $('damageAtkRear').placeholder=autoPanel ? String(night.rear) : '';
+    $('damageAtkSum').value = autoPanel ? displayNumber.format(night.front+night.rear)
+      : Number.isFinite(atkPanel.sum) ? displayNumber.format(atkPanel.sum) : '—';
+    $('damagePanelAttackHint').textContent=night
+      ? '兩欄留空會依配裝自動推算。若要覆蓋，請填遊戲前後段，後段為零請填 0。'
+      : '照遊戲填前後段，後段為零請填 0。只填前段時，面板公式會把它當作加成前的基礎值。';
     $('damageMatkSum').value = Number.isFinite(matkPanel.sum) ? displayNumber.format(matkPanel.sum) : '—';
     $('damageMatk').placeholder = allocated && !matkPanel.hasRear ? '依配點自動計算' : '';
     $('detail-traitMatk').placeholder = magic && allocated ? '依配點自動計算' : '';
@@ -4647,6 +4679,18 @@
     }
 
     $('damageBefore').textContent = result ? displayNumber.format(result.before) : '—';
+    const {cast,profile,limit}=calculated;
+    $('damageHits').placeholder='自動 '+profile.hits+' 下';
+    $('damageBasisLabel').textContent=cast?.divisor>1
+      ? (cast.divisor===cast.hits ? '減傷後整招傷害' : '減傷後 '+cast.divisor+' 下傷害')
+      : '減傷後單下傷害';
+    $('damageHitSummary').textContent=cast
+      ? '平均單下 '+formatDamage(cast.single)+' × '+cast.hits+' 下 ＝ 每招 '+formatDamage(cast.total)
+      : result ? '請輸入 1～999 的整數段數。' : '';
+    const customHits=$('damageHits').value || $('damageHitBasis').value;
+    $('damageHitNote').textContent=!cast ? '' : customHits ? '已自訂段數或公式範圍' : profile.note;
+    $('damageDpsLimit').textContent=limit?.dps!=null
+      ? '未達無詠唱門檻。若無變動詠唱，上限約 '+formatDamage(limit.dps)+' DPS（每秒 '+displayNumber.format(limit.rate)+' 招）' : '';
     const hit=$('damageAfter');
     hit.textContent = result ? formatSingleHit(result.after) : '—';
     if(result?.after>=10_000_000)hit.title=formatDamage(result.after);
@@ -4664,15 +4708,17 @@
     renderBattleBuffs(gear.buffs,aspd);
     $('damageCastInputs').hidden = Boolean(allocated);
     $('damageDps').textContent = dps===null ? '—' : formatDamage(dps);
-    $('damageCastStatus').textContent = score===null ? '請確認 DEX 與 INT。'
-      : (score>=castStatThreshold ? '素質無變動詠唱' : '尚未達到素質無變動詠唱')+
-        ' · '+score+'／'+castStatThreshold+(rate ? ' · '+displayNumber.format(rate)+' 下／秒' : '');
+    const castState=timing.cycle!==null ? (rate ? '依實測施放間隔' : '請填正數秒數')
+      : timing.noVariable ? 'Renewal 參考無變動詠唱'
+      : score===null ? '請確認 DEX 與 INT。'
+      : (score>=castStatThreshold ? '素質無變動詠唱' : '尚未達到素質無變動詠唱')+' · '+score+'／'+castStatThreshold;
+    $('damageCastStatus').textContent=castState+(rate ? ' · '+displayNumber.format(rate)+' 招／秒'+(cast ? ' · '+displayNumber.format(rate*cast.hits)+' 下／秒' : '') : '');
     const cooldownBonus = reductionSeconds ? ' · 總調整 '+displayEffect.format(reductionSeconds)+' 秒' : '';
     $('damageCooldownStatus').textContent = Number.isNaN(originalCooldown) ? '請確認技能基礎冷卻。'
       : remaining===null ? '基礎冷卻待確認，顯示理論上限'+cooldownBonus
       : (remaining===0 ? '技能無冷卻' : '剩餘冷卻 '+remaining+' 秒')+cooldownBonus;
-    $('damageCastAssumption').hidden = !rate;
-    $('damageCastAssumption').textContent = $('damageBaseFixedCast').value || $('damageBaseAfterCast').value
+    $('damageCastAssumption').hidden = !rate || timing.cycle!==null;
+    $('damageCastAssumption').textContent = timing.noVariable || $('damageBaseFixedCast').value || $('damageBaseAfterCast').value
       ? '剩餘固定詠唱 '+displayNumber.format(timing.fixed)+' 秒 · 剩餘共同延遲 '+displayNumber.format(timing.after)+' 秒'
       : '固定詠唱及共同延遲以 0 秒估算。';
     const penetration = factor(finalBonus('penetrationFinal'));
@@ -4730,6 +4776,9 @@
     selectedSkill = next;
     if(changedJob || changedSkill){
       syncSkillCooldown();
+      $('damageCastCycle').value='';
+      $('damageHits').value='';
+      $('damageHitBasis').value='';
       $('damageBaseFixedCast').value = '';
       $('damageBaseAfterCast').value = '';
     }
@@ -4873,7 +4922,7 @@
     if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
     if(event.target === type || event.target.hasAttribute('data-damage-persist') ||
-      ['damageBaseFixedCast','damageBaseAfterCast','damageDropChance'].includes(event.target.id))renderDamage();
+      ['damageHits','damageHitBasis','damageCastCycle','damageBaseFixedCast','damageBaseAfterCast','damageDropChance'].includes(event.target.id))renderDamage();
   });
 
   function initEquipmentSearch(){
