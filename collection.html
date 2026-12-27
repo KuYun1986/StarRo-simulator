@@ -24,9 +24,9 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="guild.css?v=1">
+<link rel="stylesheet" href="guild.css?v=2">
 <script defer src="guild-collection.js?v=1"></script>
-<script defer src="guild-picker.js?v=1"></script>
+<script defer src="guild-picker.js?v=2"></script>
 </head>
 <body>
 <main class="catalog-app">
@@ -54,8 +54,9 @@
   <div><p class="catalog-eyebrow">STARRO COLLECTION INDEX</p><h1>收藏、裝備、轉蛋查詢。</h1><p>使用明亮柔和的圖鑑介面，查詢收藏條件、裝備詳情、其他收藏需求與轉蛋來源。</p></div>
   <div class="catalog-counts"><div><b id="catalogTotal">—</b><span>收藏項目</span></div><div><b id="catalogPoolTotal">—</b><span>轉蛋池</span></div></div>
  </section>
- <details id="guild">
-  <summary>公會收藏 <output></output></summary>
+ <section id="guild">
+  <button type="button" id="guildToggle" aria-expanded="false" aria-controls="guildBody">公會收藏 <span class="guild-count"></span></button>
+  <div id="guildBody" hidden>
   <nav aria-label="公會收藏分類"></nav>
   <div class="guild-actions">
    <button type="button" data-select="all">一鍵全選公會收藏</button>
@@ -65,7 +66,8 @@
    <a href="damage.html#guildDamage">前往測傷區開啟公會效果</a>
   </div>
   <div class="guild-list"></div>
- </details>
+  </div>
+ </section>
  <section class="catalog-simulation" aria-label="收藏效果統計">
   <div class="catalog-sim-title"><h2>收藏效果統計</h2><span>全站已勾選收藏即時統計</span></div>
   

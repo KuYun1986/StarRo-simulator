@@ -920,15 +920,15 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#catalogTabEquipment').count(),0);
         if(url==='collection.html'){
           const guild=p.locator('#guild');
-          await guild.locator(':scope > summary').click();
+          await guild.locator('#guildToggle').click();
           await guild.locator('[data-select=all]').click();
           for(const [group,count] of [['gem',22],['card',13],['gear',7]]){
             await guild.locator('[data-group='+group+']').click();
             assert.equal(await guild.locator('input:checked').count(),count);
             await guild.locator('[data-select=clear]').click();
           }
-          assert.equal(await guild.locator('output').textContent(),'0 / 42');
-          await guild.locator(':scope > summary').click();
+          assert.equal(await guild.locator('.guild-count').textContent(),'0 / 42');
+          await guild.locator('#guildToggle').click();
         }
         assert.equal(await p.locator('#catalogTabSpecial').getAttribute('aria-selected'),'true');
         assert.ok(await p.locator('.catalog-save-note').isVisible(),'inline save reminder missing');

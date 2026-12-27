@@ -6,7 +6,7 @@
   const tabs=root.querySelector('nav'),list=root.querySelector('.guild-list');
   const count=rows=>rows.filter(row=>selected.has(row.id)).length+' / '+rows.length;
   function refresh(){
-    root.querySelector('output').textContent=count(items);
+    root.querySelector('.guild-count').textContent=count(items);
     for(const [id,title] of groups){
       const button=tabs.querySelector('[data-group="'+id+'"]');
       button.textContent=title+'  '+count(subset(id));
@@ -63,5 +63,11 @@
     if(e.key===key||e.key===null){selected=read();refresh();}
   });
   show(category);
-  if(location.hash==='#guild')root.open=true;
+  const toggle=root.querySelector('#guildToggle'),body=root.querySelector('#guildBody');
+  function expand(open){
+    body.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+  }
+  toggle.onclick=()=>expand(body.hidden);
+  if(location.hash==='#guild')expand(true);
 })();
