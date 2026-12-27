@@ -482,9 +482,10 @@
   const lowerHeadgearChoices = ['420569','420160','420270',...lowerHeadgearSets];
   const basicHeadStats = ['STR','AGI','VIT','INT','DEX','LUK'];
   const nightAccessories=['490367','490404'];
+  const urStats=basicHeadStats.map(stat=>'jro:'+stat+7);
   const jroHeadEnchantHoles = {
     '420270':{4:['29725'],3:['jro:ignoreDef50'],2:['jro:ignoreDef50']},
-    '490367':{4:['312395'],3:['jro:heroic'],2:['jro:cri25']},
+    '490367':{2:['312395',...urStats],3:['jro:heroic',...urStats],4:['jro:grudge','jro:cri25',...urStats]},
     '410211':{4:basicHeadStats.map(stat=>'jro:'+stat+5),3:['jro:abyssKing'],
       2:['jro:overflow','jro:cast15','jro:delay15','jro:perfectHit25','jro:uninterruptible','311284']},
     '410247':{4:['jro:calamity'],3:basicHeadStats.map(stat=>'jro:'+stat+5),
@@ -503,7 +504,7 @@
   };
   const jroEnchantName = name=>name.normalize('NFKC').replace(/\s+/g,'')
     .replace(/^\(JRO\)/,'').replace('災厄的魔將','厄災的魔將');
-  const jroHoleEnchants = new Map(['hero','calamity','ruler'].map(id=>['jro:'+id,id]));
+  const jroHoleEnchants = new Map(['hero','calamity','ruler','grudge'].map(id=>['jro:'+id,id]));
   const jroItemKey = name=>name.normalize('NFKC').replace(/\s+/g,'').replace(/\[\d+\]$/,'').toUpperCase();
   const lifeCapeSeasonEnchants = {'480349':'312578','480350':'312598','480351':'312618','480352':'312638'};
   const sharedGear = StarroGearReference.create(STARRO_FRONT_REFERENCE,weaponReference,shoeEnchants,lifeCycle,STARRO_GEAR_SUPPLEMENT);
@@ -1349,6 +1350,7 @@
     }
     pairs.add(read('damageGraceNebula'));
     if(frontReference.families['善惡'].includes(frontItemId(weaponRow)))pairs.add('善惡武器系列');
+    let heroicApplied=false;
     const selectedJro = new Set(jroEnchantFields.filter(({input})=>read(input.id)).map(({id})=>id));
     const equippedNames = new Set();
     for(const row of profiles){
@@ -1650,6 +1652,11 @@
           continue;
         }
         add(source,enchant[1],enchant[2],entry);
+        if(!heroicApplied && select.value==='jro:heroic' && frontItemId(row)==='490367' && read('damageHeroicActive')){
+          heroicApplied=true;
+          add(source+'（已觸發）',[['對首領類魔物的物理攻擊增加',100,'%']],[],entry);
+          records.push('豪傑 #29509・完全迴避 +100，持續 10 秒，不疊加');
+        }
       }
       const pendingEnchants = [];
       for(const enchant of new Set(guideEnchants.value.split('、').map(label=>label.trim()).filter(Boolean))){
@@ -2280,6 +2287,13 @@
   }
 
   function restoreEquipment(values){
+    // Older Ur saves numbered the outer sockets in reverse, including partial builds.
+    for(const i of [8,9]){
+      const second='frontEnchant'+i+'-2', fourth='frontEnchant'+i+'-4';
+      if(values[second]==='jro:cri25' || values[fourth]==='312395'){
+        values={...values,[second]:values[fourth]||'',[fourth]:values[second]||''};
+      }
+    }
     if(usesRetiredFaithHead(values)){
       values = {...values,frontSlot0:convictionFamily,frontVariant0:'',frontCatalogId0:'',frontGuideEnchants0:'',
         frontCard0:'','frontEnchant0-2':'','frontEnchant0-3':'','frontEnchant0-4':''};
@@ -2608,7 +2622,7 @@
       damageType:presetType.value, damageUseGear:true,
       damageCriticalFormula:manualCritical,
       damageGraceStone0:false, damageGraceStone1:false, damageGraceNebula:'',damageGeffenArmor:'',
-      damageShoeAwakeningActive:false,damageShoeGearActive:false,damageLifeStarSoul:'0'
+      damageHeroicActive:false,damageShoeAwakeningActive:false,damageShoeGearActive:false,damageLifeStarSoul:'0'
     };
     for(const {input} of jroEnchantFields)values[input.id] = false;
     if($('damageRecommendConsumables').checked){
@@ -3113,7 +3127,7 @@
     7:{id:'470183',family:'超越',refine:'20',grade:'SS',cards:['65507'],
       enchants:['69437','69439'],affixes:[['SPL',3],['ATK',73]]},
     8:{id:'490404',cards:['65789']},
-    9:{id:'490367',cards:['65512'],enchants:['312395','jro:heroic','jro:cri25']}
+    9:{id:'490367',cards:['65512'],enchants:['jro:cri25','jro:heroic','312395']}
   };
   function slotFields(index){
     return savedFields.filter(el=>el.closest('#damageFrontSlots .damage-front-slot')===frontProfiles[index].equipment.closest('.damage-front-slot') ||
@@ -3206,7 +3220,7 @@
         values[key+'Value']=String(pair[1]);
       });
     }
-    Object.assign(values,{damageUseGear:true,nightSilverBullet:true,damageType:'physical',damageAttackRange:'遠距離',damageAttackArea:'area',
+    Object.assign(values,{damageUseGear:true,damageHeroicActive:false,nightSilverBullet:true,damageType:'physical',damageAttackRange:'遠距離',damageAttackArea:'area',
       damageShoeGearActive:false,damageShoeAwakeningActive:false,damageGeffenArmor:'',damageLifeStarSoul:'0',
       damageGraceStone0:false,damageGraceStone1:false,damageGraceNebula:''});
     if(stats){
@@ -4533,6 +4547,29 @@
       (best>0 ? ' 本次增幅最高為'+winners.join('、')+'。' : ' 目前無增幅。');
   }
 
+  // The quick switch mirrors the shoe editor. Only the editor's field is saved and evaluated.
+  $('damagePowActive').addEventListener('input',event=>{
+    const field=$('damageShoeAwakeningActive');
+    field.checked=event.target.checked;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+
+  function showEnchantTriggers(mode,rank){
+    const heroic=$('damageHeroicActive'),pow=$('damagePowActive');
+    const hasHeroic=frontProfiles.some(row=>row.name.startsWith('飾品') && frontItemId(row)==='490367' &&
+      row.enchants.some(({select})=>!select.disabled && select.value==='jro:heroic'));
+    const hasPow=shoeFamily(frontProfiles.find(row=>row.name==='鞋子'))==='超越' && $('frontEnchant7-3').value==='69439';
+    heroic.disabled=!hasHeroic || !applyGear.checked;
+    pow.disabled=!hasPow || !applyGear.checked;
+    if(!hasHeroic)heroic.checked=false;
+    pow.checked=hasPow && $('damageShoeAwakeningActive').checked;
+    const boss=mode==='physical' && $('damageTrainingRank').value==='boss';
+    const heroText=!hasHeroic?'需烏爾手鐲第 3 洞豪傑':!heroic.checked?'未觸發':
+      boss?'對 BOSS 物傷 '+displayNumber.format(rank-100)+'% → '+displayNumber.format(rank)+'%':'已觸發，目前目標或攻擊類型不適用增傷';
+    const powText=!hasPow?'需超越鞋第 3 洞覺醒餓熊威力':pow.checked?'已觸發（+100）':'未觸發';
+    $('damageProcStatus').textContent=applyGear.checked?'豪傑 · '+heroText+'。POW · '+powText+'。':'已暫停套用裝備效果。';
+  }
+
   function renderDamage(){
     updateSlotButtons();
     $('damageTargetRankLabel').textContent=$('damageTrainingRank').selectedOptions[0].textContent;
@@ -4612,6 +4649,7 @@
     const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
+    showEnchantTriggers(mode,calculated.values.rank);
     renderPhysicalGains(mode,calculated,range,splitFormula);
     const night=calculated.nightPanel;
     const physicalFormula='物理估算：前段 ATK × 2 ＋ 修正後段 ATK × '+physicalRearScale+

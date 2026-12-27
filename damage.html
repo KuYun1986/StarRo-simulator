@@ -29,7 +29,7 @@
   <script defer src="damage-point-buffs.js?v=vip-groups"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=sara4610"></script>
+  <script defer src="front-gear-reference.js?v=ur-procs"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=physical-panel"></script>
+  <script defer src="damage-calculator.js?v=ur-procs"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -297,6 +297,13 @@
           </details>
           <p id="nightPanel" class="tiny" hidden></p>
           <p class="tiny" id="nightStatus" role="status">替換一般裝備及卡片、附魔、詞條。保留特殊裝備與 BUFF。</p>
+        </div>
+        <div class="night-kit" role="group" aria-label="附魔觸發">
+          <strong>附魔觸發</strong>
+          <label><input type="checkbox" id="damageHeroicActive" data-damage-persist> 豪傑（10 秒）</label>
+          <label><input type="checkbox" id="damagePowActive"> POW +100（5 秒）</label>
+          <p class="tiny" id="damageProcStatus" role="status"></p>
+          <p class="tiny">勾選可試算效果重疊時的傷害。豪傑使完全迴避 +100，僅對首領增加 100% 階級物傷。手填前後段 ATK 或 P.ATK 時，請填該狀態下的面板值。</p>
         </div>
         <div class="wardrobe-header">
           <div class="wardrobe-tabs" role="group" aria-label="裝備分類">
