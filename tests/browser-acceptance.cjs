@@ -1623,6 +1623,29 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'234%');
         assert.equal(await p.locator('#damageTotalValues [data-bonus-key=crit]').textContent(),'170%');
         assert.match(await nightPanel.textContent(),/1438 ＋ 2273 · P.ATK 288 · POW 211 · CON 87/);
+        {
+          const copper=p.locator('#damageVip-copper'),max=p.locator('#damagePointBuff-61');
+          const originalCopper=await copper.isChecked();
+          const toggle=control=>control.evaluate(el=>el.click());
+          if(!originalCopper)await toggle(copper);
+          const bonus=p.locator('#damageTotalValues [data-bonus-key=cardResidual]');
+          const card=value=>p.locator('#frontCard9').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));},value);
+          const original=await direct();
+          assert.equal(await bonus.count(),0);
+          await toggle(max);
+          assert.match(await bonus.textContent(),/39\.8/);
+          const equipped=await direct();
+          await card('');
+          assert.equal(await bonus.count(),0);
+          assert.match(await nightPanel.textContent(),/1438 ＋ 2226/);
+          const gain=equipped/await direct()-1;
+          assert.ok(gain>0.035 && gain<0.038);
+          await card('65512');
+          assert.equal(await direct(),equipped);
+          await toggle(max);
+          assert.equal(await direct(),original);
+          if(!originalCopper)await toggle(copper);
+        }
         await skill.selectOption('夜裡的警惕');
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'35795.11');
         assert.match(await p.locator('#damageHitSummary').textContent(),/× 7 下/);

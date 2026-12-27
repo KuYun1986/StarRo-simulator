@@ -972,3 +972,37 @@ test('four-factor upgrade comparison uses effective points and respects critical
   check(compare('crit').gains.crit,1000/150);
   check(compare('crit').gains.crate,1000/175);
 });
+
+test('65512 實傷差額限夜行使實測配裝的 +20 SS 機關槍與武器最大化',()=>{
+  const {nightCardResidual}=require('../damage-calculator.js');
+  const gun={night:true,hasOrcHero:true,id:'830010',refine:'20',grade:'SS'};
+  const residual=nightCardResidual(gun,true);
+  assert.equal(nightCardResidual(gun,false),0);
+  for(const change of [{night:false},{hasOrcHero:false},{id:'other'},{grade:'S'},{refine:'19'}]){
+    assert.equal(nightCardResidual({...gun,...change},true),0);
+  }
+  const magic={...base,mode:'magic'};
+  assert.deepEqual(damageEstimate({...magic,cardResidual:residual}),damageEstimate(magic));
+  // Game panels 1460+2291 and 1460+2338, silver +10 and maximum roll +65.
+  // Fit only the first untriggered Round Trip pair. Other pairs test transfer.
+  for(const [hero,pow,pairs] of [
+    [false,false,[[378356,391938],[7519,7789],[8774,9094]]],
+    [true,false,[[583578,604707],[11598,12018],[13541,14031]]],
+    [true,true,[[636052,658960],[12641,13096],[14759,15284]]]
+  ]){
+    const frontAtk=1460+(pow?500:0);
+    const hit=(rear,cardResidual=0)=>damageEstimate({...base,mode:'physical',frontAtk,attack:frontAtk+rear+10,
+      weaponRoll:65,cardResidual,values:{...base.values,element:138,rank:hero?176:76,race:89,size:381,
+        elementAttack:0,range:234,patk:pow?325:292}}).before;
+    const off=hit(2291),old=hit(2338)/off,corrected=hit(2338,residual)/off;
+    if(!hero){
+      const inferred=(391938/378356-1)*47/(old-1)-47;
+      assert.equal(Math.round(inferred*10)/10,residual);
+    }
+    for(const [without,withCard] of pairs){
+      const gain=withCard/without;
+      assert.ok(Math.abs(corrected-gain)<0.0006);
+      assert.ok(Math.abs(corrected-gain)<Math.abs(old-gain));
+    }
+  }
+});
