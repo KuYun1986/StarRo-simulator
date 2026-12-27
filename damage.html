@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=orc-hero"></script>
+  <script defer src="damage-calculator.js?v=night-neutral"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -296,6 +296,10 @@
             <p>前段以空裝為起點，機關槍以 DEX 為主。後段以武器、精煉、卡裝及詞條推算，武器值最大化另計。武器攻擊力百分比暫按武器基礎 ATK 與固定 ATK 詞條合計後取整。拆裝會更新面板，手填前後段時優先採用手填值。</p>
             <p>+20 SS 懺悔覺醒機關槍使用武器值最大化時，無限獸人英雄卡片（65512）的實傷另依插拔卡實測估算。手填 ATK 請直接輸入當下遊戲面板。</p>
           </details>
+          <button type="button" id="nightFull">套用完整無屬實測</button>
+          <p class="tiny">套用 Lv.251、目前凱薩詞條（爆傷 19%、CRI 14）、正面九件、背面 +10 手套與神盾、銀彈、武器值最大化、NPC 輔助及無屬首領（DEF 50、減傷 99.93%）。會替換配裝與測試設定，可復原。</p>
+          <label><input type="checkbox" id="nightNeutral" data-damage-persist> 完整配裝無屬實傷校正</label>
+          <p class="tiny" id="nightNeutralStatus" role="status"></p>
           <p id="nightPanel" class="tiny" hidden></p>
           <p class="tiny" id="nightStatus" role="status">替換一般裝備及卡片、附魔、詞條。保留特殊裝備與 BUFF。</p>
         </div>
@@ -650,6 +654,7 @@
           <span id="damageBasisLabel">減傷後單下傷害</span>
           <output id="damageAfter">—</output>
           <small>最終減傷前 <span id="damageBefore">—</span> · 係數 <span id="damageCoefficient">×1.00</span></small>
+          <small id="nightRawHit" hidden></small>
           <small id="damageHitSummary"></small>
           <small id="damageHitNote"></small>
           <small id="damageDefenseStatus"></small>
