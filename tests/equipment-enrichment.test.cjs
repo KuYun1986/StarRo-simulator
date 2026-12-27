@@ -523,3 +523,13 @@ test('夜行使頭上和凱薩技能增傷不重算，超越套裝使用鞋子�
   assert.equal(matches(480312,470183).length,1);
   for(const id of [65516,65509,300675,65507,65512,65789])assert.ok(full.cards[id][2].length);
 });
+
+test('卸下烏爾會移除階級物傷 10 個百分點，手鐲不重複提供物理終傷',()=>{
+ const effects=full.gear['490367'][3].map(([name,value,unit])=>({name,value,unit}));
+ for(const rank of ['normal','boss']){
+   const {panel}=evaluateEffects(effects,{mode:'physical',rank});
+   assert.equal(panel.get('rank'),10);
+   assert.equal(panel.has('final'),false);
+ }
+ assert.equal(evaluateEffects(effects,{mode:'magic',rank:'boss'}).panel.has('rank'),false);
+});

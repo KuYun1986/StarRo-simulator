@@ -1523,7 +1523,7 @@ const server=http.createServer((req,res)=>{
         assert.match(await p.locator('#damageHitSummary').textContent(),/× 1 下/);
         assert.match(await nightPanel.textContent(),/1438 ＋ 2371 · P.ATK 288 · POW 211 · CON 87/);
         const nightRank=p.locator('#damageTotalValues [data-bonus-key="rank"]');
-        assert.equal(await nightRank.textContent(),'61%');
+        assert.equal(await nightRank.textContent(),'71%');
         {
           const heroic=p.locator('#damageHeroicActive'),pow=p.locator('#damagePowActive');
           const originalSkill=await p.locator('#skillMultiplierOriginal').inputValue();
@@ -1539,11 +1539,18 @@ const server=http.createServer((req,res)=>{
           await heroic.check();
           assert.equal(await direct(),normal);
           await target('boss');
-          assert.equal(await nightRank.textContent(),'161%');
+          assert.equal(await nightRank.textContent(),'171%');
           const rankInput=p.locator('#panel-rank');
           const changeRank=v=>rankInput.evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}));},v);
           const previousRank=await rankInput.inputValue();
-          await changeRank('15');
+          await changeRank('5');
+          await heroic.uncheck();
+          assert.equal(await nightRank.textContent(),"76%");
+          await p.locator("#swapSlot9").evaluate(el=>el.click());
+          assert.equal(await nightRank.textContent(),"66%");
+          assert.ok(await heroic.isDisabled());
+          await p.locator("#swapSlot9").evaluate(el=>el.click());
+          await heroic.check();
           assert.match(await p.locator('#damageProcStatus').textContent(),/76% → 176%/);
           await changeRank(previousRank);
           const heroicOnly=await direct();
@@ -1552,7 +1559,7 @@ const server=http.createServer((req,res)=>{
           assert.match(await nightPanel.textContent(),/1938 ＋ 2371 · P.ATK 321 · POW 311 · CON 87/);
           assert.ok(await p.locator('#damageShoeAwakeningActive').isChecked());
           await heroic.uncheck();
-          assert.equal(await nightRank.textContent(),'61%');
+          assert.equal(await nightRank.textContent(),'71%');
           const powOnly=await direct();
           await pow.uncheck();
           assert.ok(await direct()<powOnly && await direct()<heroicOnly);
