@@ -136,6 +136,11 @@
   // observations imply rear coefficients 1.515 and 1.489. This is a local
   // estimate, not a skill multiplier or an extra item stat.
   const nightRearScale = 1.5;
+  function silverBulletAtk(enabled,mode,job,weaponId,skill){
+    return enabled && mode==='physical' && job==='夜行使' && weaponId==='830010' &&
+      ['圓桌舞蹈','夜裡的警惕'].includes(skill) ? 10 : 0;
+  }
+
   function calibratedFront(weapon,skill,nightPanel,attackPanel){
     if(!nightPanel || weapon.id!=='830010' || Number(weapon.refine)!==20 || weapon.grade!=='SS' ||
       !['夜裡的警惕','圓桌舞蹈'].includes(skill))return null;
@@ -296,7 +301,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {calibratedFront,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {silverBulletAtk,calibratedFront,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -3176,7 +3181,7 @@
         values[key+'Value']=String(pair[1]);
       });
     }
-    Object.assign(values,{damageUseGear:true,damageType:'physical',damageAttackRange:'遠距離',damageAttackArea:'area',
+    Object.assign(values,{damageUseGear:true,nightSilverBullet:true,damageType:'physical',damageAttackRange:'遠距離',damageAttackArea:'area',
       damageShoeGearActive:false,damageShoeAwakeningActive:false,damageGeffenArmor:'',damageLifeStarSoul:'0',
       damageGraceStone0:false,damageGraceStone1:false,damageGraceNebula:''});
     if(stats){
@@ -4312,7 +4317,10 @@
       : attackPanel.hasInput ? attackPanel.sum : magic ? matkBase+(gear.weapon.MATK||0) : NaN;
     // Only a copied panel needs an extra NPC cast. The inferred panel already contains it.
     const panelAttack = automatic ? baseAttack : measuredPanel ? baseAttack+gear.buffs.npcAttack : baseAttack+attackBonus+(derived?.[magic?'MATK':'ATK']||0);
-    const attack = panelAttack+(splitFormula ? 0 : maxMatkBonus ?? 0);
+    // Ammo is a separate equipment attack contribution. Never include it
+    // in copied panel fields, weapon bonuses, or the base for weapon rolls.
+    const ammoAtk=silverBulletAtk($('nightSilverBullet').checked,mode,equipmentJob(),gear.weapon.id,skill.skill);
+    const attack = panelAttack+ammoAtk+(splitFormula ? 0 : maxMatkBonus ?? 0);
     const finalBonus = key => key==='critFinal' && !critical && (criticalMode==='none' || splitFormula && magic)
       ? 0 : (splitFormula ? (advanced[key]??0) : 0)+gearValue(key);
     const magicAmplificationBonus = magic && $('damageMagicAmplification').checked ? 50 : 0;
@@ -4392,7 +4400,7 @@
     const {score,rate,dps}=instantCastDamage(dex,int,cast?.total,cooldown,aspd,timing);
     const limit=rate || timing.cycle!==null ? null
       : instantCastDamage(dex,int,cast?.total,cooldown,aspd,{...timing,noVariable:true});
-    return {result,profile,cast,limit,nightPanel,nightFront,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    return {result,profile,cast,limit,nightPanel,nightFront,ammoAtk,maximizing,maxRoll,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -4519,7 +4527,9 @@
 
     const range = $('damageAttackRange').value;
     const skillElement = {'毀滅彗星':'neutral','神秘幻滅':'dark','冰刃斬':'water'}[selectedSkill.skill];
-    const sourceElement = $('damageAttackElement').value || skillElement || '';
+    const silver=applyGear.checked && $('nightSilverBullet').checked && nightPhysical(mode) &&
+      silverBulletAtk(true,mode,equipmentJob(),frontItemId(frontProfiles.find(row=>row.name==='武器')),selectedSkill.skill);
+    const sourceElement = $('damageAttackElement').value || skillElement || (silver ? 'holy' : '');
     const attackElement = $('damageConvertedElement').value || sourceElement;
     const target = damageTarget();
     const gear = loadoutEffects(mode,range,splitFormula,allocated,attackElement,target);
@@ -4556,7 +4566,8 @@
     const nightFormula=calculated.nightFront!==null
       ? '懺悔機關槍實測估算：前段 ATK × 2 ＋ 修正後段 ATK × '+nightRearScale+' × 對目標增傷 × 屬性攻擊。近遠傷與 P.ATK 再乘合計。'
       : '';
-    $('nightFormula').textContent=nightFormula || '夜行使物理傷害採面板公式。前後段 ATK 合計後套用對目標增傷。';
+    $('nightFormula').textContent=(nightFormula || '夜行使物理傷害採面板公式。前後段 ATK 合計後套用對目標增傷。')+
+      (calculated.ammoAtk ? ' 銀子彈 ATK +10 已計入後段。' : '');
     $('nightPanel').hidden=!$('nightMeasured').checked;
     $('nightPanel').textContent=night
       ? '推算 ATK '+night.front+' ＋ '+night.rear+' · '+(!splitFormula && $('damageMeasured-patk').value ? '手填 ' : '')+'P.ATK '+calculated.values.patk+
@@ -4634,6 +4645,7 @@
         if(magic)appendTotal(totals,'traitMatk','素質 MATK（含配點）',detailInputs.traitMatk);
       }
       else appendTotal(totals,'attack',mode==='magic'?'實際 MATK':'實際 ATK',attack+(calculated.maxRoll??0));
+      if(calculated.ammoAtk)appendTotal(totals,'ammoAtk','銀子彈 ATK',calculated.ammoAtk);
       if(calculated.maxRoll!=null)appendTotal(totals,'weaponRoll','武器值最大化追加 ATK',calculated.maxRoll);
       if(awakened && Number.isFinite(maxMatkBonus))appendTotal(totals,'weaponMatkUpper','魔法醒悟追加 MATK',maxMatkBonus);
       if(magicAmplificationBonus)appendTotal(totals,'magicAmplification','魔力增幅',magicAmplificationBonus,'%');

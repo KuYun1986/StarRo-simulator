@@ -49,7 +49,7 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=night-panel-fit"></script>
+  <script defer src="damage-calculator.js?v=silver-round"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -286,6 +286,8 @@
           <button type="button" id="nightApply">一鍵套用夜行使正面裝備</button>
           <button type="button" class="wardrobe-link" id="nightUndo" hidden>復原套用</button>
           <label><input type="checkbox" id="nightPlan"> 同步 Base Lv.251（Job Lv.55） 配點與實測基準，清除手填攻擊力並自動推算面板</label>
+          <label><input type="checkbox" id="nightSilverBullet" data-damage-persist> 銀子彈（聖屬性，ATK +10）</label>
+          <p class="tiny">懺悔覺醒機關槍的圓桌與警惕每次計入一次彈藥 ATK，面板數字不變。已自行加上彈藥時請取消勾選。手選攻擊屬性與轉屬優先。</p>
           <label><input type="checkbox" id="nightMeasured" data-damage-persist> 夜行使實測基準（需套用 Lv.251 配點）</label>
           <details class="tiny">
             <summary>實測基準與適用範圍</summary>

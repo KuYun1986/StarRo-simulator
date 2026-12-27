@@ -2,6 +2,12 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 夜行使銀子彈
+
+2026-12-27 · codex/night-silver
+- 依玩家提供的彈藥 ATK +10 另計後段，面板不變。可自行切換並保留手動轉屬。
+- 本機 176 項測試，手機、桌機各驗證兩套裝備共 70 組狀態及手填對照。部署以合併後 Pages 驗收為準。
+
 ## 懺悔覺醒機關槍的前後段 ATK
 
 2026-12-27 · codex/night-panel-calibration

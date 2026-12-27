@@ -932,3 +932,15 @@ test('weapon and mask use the same panel rule, with Round Trip as independent ch
     }
   }
 });
+
+test('silver bullets add 10 equipment ATK once for the measured gun skills',()=>{
+  const {silverBulletAtk}=require('../damage-calculator.js');
+  const shot=(skill,weapon='830010',mode='physical',enabled=true)=>silverBulletAtk(enabled,mode,'夜行使',weapon,skill);
+  for(const skill of ['圓桌舞蹈','夜裡的警惕']){
+    assert.equal(shot(skill),10);
+    assert.equal(shot(skill,'830010','physical',false),0);
+    assert.equal(shot(skill,'830010','magic'),0);
+    assert.equal(shot(skill,''),0);
+  }
+  assert.equal(shot('狂野射擊'),0);
+});
