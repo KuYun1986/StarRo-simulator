@@ -1019,3 +1019,31 @@ test('無屬完整配裝校正保留技能與面板，忽略魔法，先校正�
   const magic={...options,mode:'magic'};
   assert.deepEqual(damageEstimate({...magic,neutralFit:{heroic:true}}),damageEstimate(magic));
 });
+
+test('公會收藏 42 組的分類、門檻、觸發及物魔分流',()=>{
+  const guild=require('../guild-collection.js');
+  const {evaluateEffects}=require('../damage-loadout-effects.js');
+  const all=new Set(guild.items.map(x=>x.id));
+  assert.equal(all.size,42);
+  for(const item of guild.items)assert.ok(item.materials.length);
+  const totals=(level,proc=false,mode='physical',area='area')=>evaluateEffects(
+    guild.compute(all,level,proc),{mode,area,attackElement:'water',attackRange:'遠距離'}).panel;
+  assert.equal(totals(69).get('治癒量%'),undefined);
+  assert.equal(totals(70).get('治癒量%'),20);
+  assert.equal(totals(79).get('range'),15);
+  assert.equal(totals(80).get('range'),22);
+  assert.equal(totals(89).get('ignoreWeaponSize'),undefined);
+  assert.equal(totals(90).get('ignoreWeaponSize'),1);
+  const physical=totals(100);
+  assert.equal(physical.get('range'),24);
+  assert.equal(physical.get('element'),8);
+  assert.equal(physical.get('patk'),26);
+  assert.equal(physical.get('areaDamage'),8);
+  assert.equal(physical.get('ignoreDef'),3);
+  assert.equal(totals(100,true).get('range'),44);
+  assert.equal(totals(100,true,'magic','single').get('final'),8);
+  assert.equal(totals(100,false,'magic').get('elementMagic'),26);
+  assert.equal(totals(100,false,'magic').get('ignoreMdef'),3);
+  assert.equal(guild.compute(all,100).filter(e=>e.name==='Buff 積分上限').reduce((s,e)=>s+e.value,0),75);
+  assert.equal(guild.compute(new Set(),100,true).length,0);
+});

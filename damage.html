@@ -26,7 +26,7 @@
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
   <script defer src="damage-loadout-effects.js?v=mammoth"></script>
   <script defer src="gear-effect-status.js?v=atk-source"></script>
-  <script defer src="damage-point-buffs.js?v=vip-groups"></script>
+  <script defer src="damage-point-buffs.js?v=guild"></script>
   <script defer src="damage-talisman-enchants.js?v=cape-talismans"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
   <script defer src="front-gear-reference.js?v=ur-procs"></script>
@@ -49,7 +49,8 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=mammoth"></script>
+  <script defer src="guild-collection.js?v=1"></script>
+  <script defer src="damage-calculator.js?v=guild"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -654,7 +655,7 @@
           </details>
           <div id="damagePointBuffOptions"></div>
           <details><summary>試算說明</summary>
-          <p class="tiny">上限 300 點、10 招。按目前配裝、技能、爆擊及已套用的科技比較減傷後單下傷害。手動改選會暫停自動搭配。隨身技能不占名額。</p>
+          <p class="tiny">基礎上限 300 點、10 招，公會積分另加。按目前配裝、技能、爆擊及已套用的科技比較減傷後單下傷害。手動改選會暫停自動搭配。隨身技能不占名額。</p>
           <p class="tiny">右上角 BUFF 獨立計點，開關隨身 BUFF 不影響本區。依已勾選的 VIP 核對資格。59 招依台服圖鑑採最高等級試算，幻影步、魔法省悟採 Lv.1。手推車加速與奧丁系列沿用本站說明。四種靈魂擇一，依清單順序優先。武器值最大化需銅卡，原價 7 點。魔法省悟與手動醒悟只套用一次。布萊奇之詩與刺客的黃昏共用演奏效果，試算以布萊奇之詩優先。</p>
           <p class="tiny">技能圖示 © Gravity · <a href="https://www.divine-pride.net/" target="_blank" rel="noopener noreferrer">Divine Pride</a>。奧丁的祝福為示意圖。</p>
           </details>
@@ -710,6 +711,13 @@
           </select>
         </label>
       </div>
+      <section class="damage-collections" id="guildDamage" aria-label="公會收藏">
+        <label><input id="useGuild" type="checkbox" data-damage-persist> 套用公會收藏</label>
+        <label>公會等級 <input id="guildLevel" type="number" min="1" step="1" value="100" data-damage-persist></label>
+        <label><input id="guildBurst" type="checkbox" data-damage-persist> [UR]爆發攻擊觸發（10 秒）</label>
+        <a href="collection.html#guild">勾選公會收藏</a>
+        <p class="tiny" id="guildInfo" role="status"></p>
+      </section>
       <section class="damage-collections" aria-label="收藏套用">
         <label><input id="damageUseCollection" type="checkbox" checked data-damage-persist> 套用已勾選收藏</label>
         <p class="tiny">開啟時，請填尚未計入收藏的素質與加成前面板。輸入前、後段的 ATK 或 MATK 直接採用合計。</p>

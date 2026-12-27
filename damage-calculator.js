@@ -475,6 +475,23 @@
   let manualCritical = criticalMenu.value;
   const formulaMode = $('damageFormulaMode');
   const reductionSelect = $('damageReduction');
+  let guildEffects=[],guildBudget=0;
+  function refreshGuild(){
+    const ids=GuildCollection.read(),on=$('useGuild').checked;
+    const level=value($('guildLevel'),NaN);
+    const valid=Number.isSafeInteger(level) && level>0;
+    $('guildBurst').disabled=!on || !ids.has('gem-ur4');
+    guildEffects=on&&valid?GuildCollection.compute(ids,level,$('guildBurst').checked):[];
+    guildBudget=guildEffects.filter(e=>e.name==='Buff 積分上限').reduce((n,e)=>n+e.value,0);
+    const notes=[ids.size+' / '+GuildCollection.items.length+' 組',on?(valid?'公會 Lv.'+level:'請填入正整數，暫停套用'):'未套用'];
+    if(on && !ids.size)notes.push('請先在收藏區勾選');
+    if(guildBudget)notes.push('Buff 積分另加 '+guildBudget+' 點');
+    const res=guildEffects.filter(e=>e.name==='無視全種族物理抗性').reduce((n,e)=>n+e.value,0);
+    if(res)notes.push('無視物魔抗性 '+res+'%（僅列示）');
+    if(on && ids.has('card-13') && level>=90)notes.push('浸透勁僅列示');
+    if(on)notes.push('一般 ATK% 依現行規則不增傷，恢復與反射不計入輸出');
+    $('guildInfo').textContent=notes.join(' · ');
+  }
   const applyCollection = $('damageUseCollection');
   const applyResearch = $('damageUseResearch');
   const researchProfile = StarroResearchProfile;
@@ -2243,7 +2260,7 @@
     };
     show('正在比較可用的 BUFF 組合…');
     optimizationTimer=setTimeout(()=>{
-      const best=pointBuffs.optimize({vip,mode,critical,element:target.element,budget,discount,custom},project);
+      const best=pointBuffs.optimize({maxBudget:pointBuffs.defaultBudget+guildBudget,vip,mode,critical,element:target.element,budget,discount,custom},project);
       if(!best){show('無法試算，請核對技能和面板。');return;}
       const selected=new Set(best.ids);
       const changed=pointBuffControls.some(({entry,toggle})=>toggle.checked!==selected.has(entry.id));
@@ -2814,7 +2831,7 @@
     const enteredBudget = value($('damagePointBudget'),pointBuffs.defaultBudget);
     const portable = $('damageUseVipBuffs').checked ? vip.buffs : [];
     const points = pointBuffs.selection({
-      budget:Number.isFinite(enteredBudget)?Math.min(enteredBudget,pointBuffs.defaultBudget):pointBuffs.defaultBudget,vip:selectedVip,
+      budget:(Number.isFinite(enteredBudget)?Math.min(enteredBudget,pointBuffs.defaultBudget):pointBuffs.defaultBudget)+guildBudget,vip:selectedVip,
       discount:applyResearch.checked ? research.buffDiscount : 0,automatic:!trial && !autoPoints.checked && $('damageAutoPointBuffs').checked,
       mode:context.mode,element:context.element ?? damageTarget().element,critical:context.critical,
       selected:trial ?? new Map(pointBuffControls.filter(({toggle})=>toggle.checked)
@@ -3322,7 +3339,7 @@
       for(const {key,toggle} of vipControls)values[toggle.id]=key==='copper';
       for(const [key] of panelFields)values['panel-'+key]='0';
       Object.assign(values,{nightArmorChoice:'crit',damageUseNpcBuffs:true,damageUseVipBuffs:false,
-        damageUseCollection:false,damageUseResearch:false,damageOptimizePoints:false,damagePointBudget:'300',
+        useGuild:false,damageUseCollection:false,damageUseResearch:false,damageOptimizePoints:false,damagePointBudget:'300',
         damageTrainingRank:'boss',damageTrainingElement:'neutral',damageTargetDEF:'50',damageReduction:'99.93',
         damageCriticalFormula:'none',damageAttackPosition:'front',damageAttackElement:'',damageConvertedElement:''});
     }
@@ -3851,6 +3868,7 @@
     $('damageShadowGradeTotal').textContent = gradeTotal;
     crystalScalingEffects(effects,records);
     const linked = StarroDamageLoadout.shadowCollectionEffects(selectedCollections,{gradeTotal,huajinCount:huajinSlots.size});
+    linked.push(...guildEffects);
     const star = starSealBonuses.find(([id])=>id===$('damageStarSealProc').value);
     if(star){
       const [id,source,weapon,name] = star;
@@ -4682,6 +4700,7 @@
   }
 
   function renderDamage(){
+    refreshGuild();
     updateSlotButtons();
     $('damageTargetRankLabel').textContent=$('damageTrainingRank').selectedOptions[0].textContent;
     syncPresetButtons();
@@ -5061,6 +5080,7 @@
     refreshCollection();
   });
   window.addEventListener('storage',event => {
+    if(event.key===GuildCollection.key)renderDamage();
     if(event.key === charPoints.storageKey || event.key === null){
       readCharacterPlan();
       renderDamage();

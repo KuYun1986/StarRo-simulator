@@ -165,8 +165,8 @@ const STARRO_POINT_BUFFS = (() => {
   // the skill calculator. The other buffs modify additive damage inputs only.
   const statIds=new Set([2,3,4,6,7,8,9,18,26,40,50,51]);
   const attackIds=new Set([10,17,22,23,28,31,34,35,42,45,46,47,52,54,56,57,58,59,60,61]);
-  function optimize({vip,mode,critical,element,budget=defaultBudget,discount=0,custom=new Map()},project){
-    const limit=Math.round(Math.min(defaultBudget,budget)*100);
+  function optimize({maxBudget=defaultBudget,vip,mode,critical,element,budget=defaultBudget,discount=0,custom=new Map()},project){
+    const limit=Math.round(Math.min(maxBudget,budget)*100);
     const stats=[],direct=[],fillers=[];
     for(const entry of entries){
       const {id,tier}=entry;
