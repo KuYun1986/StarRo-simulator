@@ -1,0 +1,15 @@
+#guild{background:#f4f9fc;color:#19364a;border:1px solid #9ab8ca;border-radius:16px;padding:14px 18px;margin:12px 0;line-height:1.6}
+#guild summary{cursor:pointer;font-weight:700}
+#guild>summary{font-size:1.1rem}
+#guild output{margin-left:1em;color:#145675}
+#guild nav,#guild .guild-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+#guild button{background:white;border:1px solid #7897ac;color:#184762;border-radius:10px;padding:8px 12px;font:inherit;font-weight:650;cursor:pointer}
+#guild nav button{flex:1;white-space:nowrap}
+#guild button[aria-pressed=true],#guild button:hover{background:#155675;color:white}
+#guild .guild-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}
+#guild article{padding:14px;background:white;border:1px solid #cddde7;border-radius:12px}
+#guild article:has(:checked){background:#ecfbf6;border-color:#338775}
+#guild label{display:flex;align-items:center;gap:9px;font-weight:bold;cursor:pointer}
+#guild input{width:19px;height:19px;flex:none;accent-color:#176653}
+#guild p{margin:8px 0}
+#guild details{color:#24526c;font-size:.92rem}

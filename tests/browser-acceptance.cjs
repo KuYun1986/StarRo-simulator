@@ -918,6 +918,18 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#characterCalcDetails a').getAttribute('href'),'skills.html#characterCalcDetails');
         assert.equal(await p.getByRole('link',{name:'怪物圖鑑',exact:true}).count(),0);
         assert.equal(await p.locator('#catalogTabEquipment').count(),0);
+        if(url==='collection.html'){
+          const guild=p.locator('#guild');
+          await guild.locator(':scope > summary').click();
+          await guild.locator('[data-select=all]').click();
+          for(const [group,count] of [['gem',22],['card',13],['gear',7]]){
+            await guild.locator('[data-group='+group+']').click();
+            assert.equal(await guild.locator('input:checked').count(),count);
+            await guild.locator('[data-select=clear]').click();
+          }
+          assert.equal(await guild.locator('output').textContent(),'0 / 42');
+          await guild.locator(':scope > summary').click();
+        }
         assert.equal(await p.locator('#catalogTabSpecial').getAttribute('aria-selected'),'true');
         assert.ok(await p.locator('.catalog-save-note').isVisible(),'inline save reminder missing');
         await p.locator('#catalogTabCollection').click();
@@ -1671,6 +1683,18 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#frontSlot4').inputValue(),'');
         {
           await p.locator('#nightFull').click();
+          const guildToggle=p.locator('#useGuild');
+          assert.equal(await guildToggle.isChecked(),false);
+          assert.equal(await p.locator('#guildLevel').inputValue(),'100');
+          await p.evaluate(()=>localStorage.setItem(GuildCollection.key,JSON.stringify(GuildCollection.items.map(item=>item.id))));
+          await guildToggle.check();
+          assert.match(await p.locator('#damagePointBuffStatus').textContent(),/／375 點/);
+          assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'258%');
+          await p.locator('#guildBurst').check();
+          assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'278%');
+          await p.locator('#guildBurst').uncheck();
+          await guildToggle.uncheck();
+          await p.evaluate(()=>localStorage.removeItem(GuildCollection.key));
           const calibratedHit=async()=>Number((await p.locator('#damageAfter').getAttribute('title') ||
             await p.locator('#damageAfter').textContent()).replaceAll(',',''));
           const fit=p.locator('#nightNeutral');
