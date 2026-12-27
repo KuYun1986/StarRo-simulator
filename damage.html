@@ -489,6 +489,17 @@
           <p id="damageMeasuredPointsHint" class="tiny">直接填遊戲面板總值。留空時依配點與加成試算。</p>
           <p id="damageMeasuredSplHint" class="tiny" hidden>面板 SPL 請填兩段合計，僅用於技能倍率自動試算，不會再加裝備 SPL。S.MATK 請另外填寫。</p>
         </div>
+        <details class="damage-plan-group" id="physicalGains" hidden>
+          <summary>物理增傷比較</summary>
+          <p class="tiny">輸入相同成本可換到的增量。每次只比較一項，其他條件固定，不會更動配裝。P.ATK 與 C.RATE 請填換算後增加的面板點數。</p>
+          <div class="damage-fields">
+            <label>近／遠傷（百分點）<input id="gain-range" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-range"></span></label>
+            <label>爆傷（百分點）<input id="gain-crit" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-crit"></span></label>
+            <label>P.ATK（點）<input id="gain-patk" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-patk"></span></label>
+            <label>C.RATE（點）<input id="gain-crate" type="number" min="0" step="any" value="10" inputmode="decimal"><span id="gainResult-crate"></span></label>
+          </div>
+          <p class="tiny" id="gainSummary" role="status"></p>
+        </details>
         <p id="damageDetailedAttackHint" class="tiny" hidden><span id="damageDetailedAttackNote">六段公式會分別計算素質、武器與卡裝。</span> <a href="#damageDetailedFields" id="damageDetailedAttackLink">前往六段輸入</a></p>
         <p class="tiny" id="damageMatkEstimate" hidden></p>
         <p class="tiny damage-effective-stat" id="damageEffectiveAttack" hidden></p>

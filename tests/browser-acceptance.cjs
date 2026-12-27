@@ -1557,6 +1557,11 @@ const server=http.createServer((req,res)=>{
         const ammo=p.locator('#damageTotalValues [data-bonus-key=ammoAtk]');
         assert.equal(await ammo.textContent(),'10');
         const withBullet=await direct();
+        assert.equal(await p.locator('#gainResult-crate').textContent(),'傷害 0%');
+        assert.match(await p.locator('#gainSummary').textContent(),/遠距離傷害/);
+        await p.locator('#gain-patk').evaluate(el=>{el.value='100';el.dispatchEvent(new Event('input',{bubbles:true}));});
+        assert.match(await p.locator('#gainSummary').textContent(),/最高為P\.ATK/);
+        assert.equal(await direct(),withBullet);
         await bullet.evaluate(el=>el.click());
         assert.equal(await ammo.count(),0);
         assert.ok(await direct()<withBullet);

@@ -957,3 +957,18 @@ test('physical panel and component inputs agree for the same ATK across ranges',
     check(panel.after,detailed.after);
   }
 });
+
+test('four-factor upgrade comparison uses effective points and respects critical mode',()=>{
+  const {physicalGains}=require('../damage-calculator.js');
+  const compare=criticalMode=>physicalGains({range:25,crit:50,patk:171,crate:35,criticalMode},
+    {range:10,crit:10,patk:10,crate:10});
+  const regular=compare('none');
+  check(regular.current,1.25*2.71);
+  check(regular.gains.range,8);
+  check(regular.gains.patk,1000/271);
+  assert.equal(regular.gains.crit,0);
+  assert.equal(regular.gains.crate,0);
+  check(compare('skill').gains.crit,4);
+  check(compare('crit').gains.crit,1000/150);
+  check(compare('crit').gains.crate,1000/175);
+});

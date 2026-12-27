@@ -142,6 +142,26 @@
     return {front,back,total:(front+back)*factor(range)*factor(values.patk)};
   }
 
+  // Compare mutually exclusive upgrades at fixed attack and skill settings.
+  // Base values already include their applicable point conversions.
+  function physicalGains(values,deltas){
+    function product(v){
+      const {crit,crate}=damageCriticalFactors(v,140);
+      return factor(v.range)*factor(v.patk)*crit*crate;
+    }
+    const current=product(values);
+    if(!Number.isFinite(current) || current<=0)return null;
+    const gains={};
+    for(const key of ['range','crit','patk','crate']){
+      const delta=deltas[key];
+      if(!Number.isFinite(delta) || delta<0)return null;
+      const upgraded=product({...values,[key]:values[key]+delta});
+      if(!Number.isFinite(upgraded))return null;
+      gains[key]=(upgraded/current-1)*100;
+    }
+    return {current,gains};
+  }
+
   function silverBulletAtk(enabled,mode,job,weaponId,skill){
     return enabled && mode==='physical' && job==='夜行使' && weaponId==='830010' &&
       ['圓桌舞蹈','夜裡的警惕'].includes(skill) ? 10 : 0;
@@ -306,7 +326,7 @@
   }
 
   if(typeof module !== 'undefined' && module.exports){
-    module.exports = {silverBulletAtk,panelFrontAtk,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
+    module.exports = {physicalGains,silverBulletAtk,panelFrontAtk,castDamage,nightFrontAtk,nightWeaponBonus,weaponRollBonus,formatSingleHit,damageEstimate,detailedPhysicalDamage,detailedMagicDamage,magicDefense,renewalWeaponMatkUpperBonus,remainingFactor,collectionDamageValues,resolveCritical,loadoutCritical,instantCastDamage,castRequirements,collectionCooldown};
     return;
   }
 
@@ -4488,6 +4508,31 @@
     $('damageCollectionCritical').hidden = !progress.length;
   }
 
+  function renderPhysicalGains(mode,calculated,range,splitFormula){
+    $('physicalGains').hidden=mode!=='physical';
+    if(mode!=='physical')return;
+    const values={...calculated.values};
+    if(splitFormula && range==='近距離')values.range=calculated.gearValue('range');
+    const labels={range:range ? range+'傷害' : '近／遠傷',crit:'爆傷',patk:'P.ATK',crate:'C.RATE'};
+    const keys=Object.keys(labels);
+    const deltas=Object.fromEntries(keys.map(key=>[key,value($('gain-'+key),NaN)]));
+    const result=physicalGains(values,deltas);
+    for(const key of keys){
+      $('gainResult-'+key).textContent=result ? '傷害 '+displayEffect.format(result.gains[key])+'%' : '—';
+    }
+    const summary=$('gainSummary');
+    if(!result){
+      summary.textContent='請確認面板數值與四項非負增量。';
+      return;
+    }
+    const best=Math.max(...Object.values(result.gains));
+    const winners=keys.filter(key=>Math.abs(result.gains[key]-best)<1e-9).map(key=>labels[key]);
+    const note=values.criticalMode==='none' ? '未爆擊，爆傷與 C.RATE 不生效。'
+      : values.criticalMode==='skill' ? '技爆只計一半額外爆傷。' : '爆傷按全額計算。';
+    summary.textContent='目前四項合計 ×'+displayCoefficient.format(result.current)+'。'+note+
+      (best>0 ? ' 本次增幅最高為'+winners.join('、')+'。' : ' 目前無增幅。');
+  }
+
   function renderDamage(){
     updateSlotButtons();
     $('damageTargetRankLabel').textContent=$('damageTrainingRank').selectedOptions[0].textContent;
@@ -4567,6 +4612,7 @@
     const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
+    renderPhysicalGains(mode,calculated,range,splitFormula);
     const night=calculated.nightPanel;
     const physicalFormula='物理估算：前段 ATK × 2 ＋ 修正後段 ATK × '+physicalRearScale+
       ' × 對屬性 × 對階級 × 對種族 × 對體型 × 屬性攻擊。加總後再乘近遠傷與 P.ATK。';
@@ -4960,7 +5006,7 @@
     if(['damageAttackRange','damageTrainingElement','damageTrainingRank'].includes(event.target.id))previewRecommendation();
     if(['BLV','INT'].includes(event.target.name) && skillCalculator.contains(event.target))renderDamage();
     if($('damageRuneOptions').contains(event.target) && event.target.type === 'checkbox')renderRunes();
-    if(event.target === type || event.target.hasAttribute('data-damage-persist') ||
+    if(event.target === type || event.target.closest('#physicalGains') || event.target.hasAttribute('data-damage-persist') ||
       ['damageHits','damageHitBasis','damageCastCycle','damageBaseFixedCast','damageBaseAfterCast','damageDropChance'].includes(event.target.id))renderDamage();
   });
 
