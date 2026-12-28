@@ -195,6 +195,15 @@
     {accessories:['24681','24682'],crystal:0,front:1569,element:185,range:304,
       scale:781383/735318.63,heroGain:26349/17394-1,rank:84,vigilance:duckVigilance}
   ];
+  // Cumulative Lv.3 samples, not independent bonuses. The third stage
+  // keeps the original Duck cross-skill ratio, reserving Vigilante for validation.
+  const duckStones=['物理範圍石','屬性詛咒石','技能爆擊石'];
+  const duckUrFits=[
+    null,
+    {scale:1242000/1447605.91,vigilance:(31930000/34659831.95)/(1242000/1447605.91)},
+    {scale:2354000/1870907.86,vigilance:(55752000/44794893.07)/(2354000/1870907.86)},
+    {scale:16575000/10120208.35,vigilance:duckVigilance}
+  ];
   function neutralResidual(defMultiplier,{heroic,shadow},physical,rank){
     const bypass=9094000/9515967.53;
     const defended=391938/397455.51;
@@ -3390,7 +3399,12 @@
       for(const row of backSlots)values[row.id]=nightShadowNames[row.name] || '';
       const preset=$('nightShadowChoice').value;
       const duck=preset.startsWith('duck-');
-      const choice=preset.replace(/^duck-/,'');
+      const [choice,stage]=preset.replace(/^duck-/,'').split('-');
+      if(duck && stage){
+        duckStones.slice(0,Number(stage)).forEach((stone,i)=>{
+          values[costumeStoneIds[2-i]]=stone;
+        });
+      }
       values.nightShadowRolls=Boolean(choice);
       if(choice){
         const {mammoth,almighty}=StarroGearReference;
@@ -4602,11 +4616,17 @@
     const frontAtk=panelFrontAtk(attackPanel,nightPanel);
     // Restricted to the same defense and target settings as the observation.
     const heroic=Boolean(gear.weapon.heroic);
-    const baseline=$('nightNeutral').checked && gear.weapon.fullNight && automatic && !critical &&
+    const measuredTarget=$('nightNeutral').checked && gear.weapon.fullNight && automatic &&
       target.rank==='boss' && target.element==='neutral' && attackElement==='holy' && targetDef===50 &&
       reduction===99.93 && ammoAtk===10 && maximizing && $('damageUseNpcBuffs').checked &&
       Number(gear.weapon.refine)===20 && gear.weapon.grade==='SS' && values.elementAttack===0 &&
-      !costumeStoneIds.some(id=>$(id).value) && !$('damagePetUrStone').value;
+      !$('damagePetUrStone').value;
+    const stones=measuredTarget ? costumeStoneIds.map(id=>$(id).value).filter(Boolean) : [];
+    const baseline=measuredTarget && !critical && !stones.length;
+    const stage=stones.length;
+    const urFit=stage && stage<=duckStones.length && duckStones.slice(0,stage).every(name=>stones.includes(name)) &&
+      gearValue('stoneFinal')===90 && (stage===3 ? criticalMode==='skill' && values.crit===185 && values.crate===141 : !critical)
+      ? duckUrFits[stage] : null;
     const eligible=baseline && [0,100].includes(def.ignore) && values.race===89 && values.rank===(heroic ? 176 : 76) &&
       !$('festivalStone').checked && !$('useGuild').checked &&
       !affixFields.some(field=>field.source==='costume' && field.select.value);
@@ -4626,7 +4646,7 @@
         if(shadow)neutralFit={heroic,shadow};
       }
     }
-    if(baseline && range==='遠距離' && $('damageAttackArea').value==='area' && $('festivalStone').checked && $('useGuild').checked && $('guildSource').value==='duck' &&
+    if((baseline || urFit) && range==='遠距離' && $('damageAttackArea').value==='area' && $('festivalStone').checked && $('useGuild').checked && $('guildSource').value==='duck' &&
       value($('guildLevel'))===100 && !applyCollection.checked && !applyResearch.checked && !$('frontTalisman').value &&
       target.size==='medium' && target.race==='formless' && target.elementLevel===4 &&
       gearValue('specificSkill')===(vigilance?143:355) && gearValue('areaDamage')===3 &&
@@ -4634,10 +4654,10 @@
       [328,361].includes(values.patk) && def.ignore===(vigilance?100:3) &&
       Math.abs(skill.original-(vigilance?35953.24:6275))<0.001 &&
       Object.entries(duckAffixes()).every(([id,v])=>$(id).value===v)){
-      const shadow=duckFits.find(p=>p.front+(values.patk===361?500:0)===frontAtk &&
-        p.rank+(heroic?100:0)===values.rank && p.element===values.element &&
+      const shadow=duckFits.find(p=>(!urFit || p.crystal===7) && p.front+(values.patk===361?500:0)===frontAtk &&
+        p.rank+(heroic?100:0)===values.rank && p.element+(stage>=2?90:0)===values.element &&
         p.range+($('guildBurst').checked?20:0)===values.range && matchesNightShadow(p));
-      if(shadow)neutralFit={heroic,shadow};
+      if(shadow)neutralFit={heroic,shadow:urFit ? {...shadow,...urFit,stage} : shadow};
     }
     const panelArgs={mode,frontAtk,cardResidual,neutralFit,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
       mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
@@ -4674,7 +4694,7 @@
     const {score,rate,dps}=instantCastDamage(dex,int,cast?.total,cooldown,aspd,timing);
     const limit=rate || timing.cycle!==null ? null
       : instantCastDamage(dex,int,cast?.total,cooldown,aspd,{...timing,noVariable:true});
-    return {result,duckFit:Boolean(neutralFit?.shadow?.vigilance),profile,cast,limit,nightPanel,ammoAtk,maximizing,maxRoll,cardResidual,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    return {result,urStage:neutralFit?.shadow?.stage,duckFit:Boolean(neutralFit?.shadow?.vigilance),profile,cast,limit,nightPanel,ammoAtk,maximizing,maxRoll,cardResidual,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -5043,7 +5063,8 @@
 
     const calibrated=result?.uncalibrated!==undefined;
     $('nightNeutralStatus').textContent=!$('nightNeutral').checked ? '' : calibrated
-      ? calculated.duckFit ? 'Duck 競標校正已套用。豪傑依普攻增幅推估，警惕共用猛瑪兩招的相對差額。觸發組合為預估。'
+      ? calculated.urStage ? `Duck 競標校正已套用 · UR 累加 ${calculated.urStage} 顆。依未觸發實測估算，觸發組合待驗證。`
+      : calculated.duckFit ? 'Duck 競標校正已套用。豪傑依普攻增幅推估，警惕共用猛瑪兩招的相對差額。觸發組合為預估。'
       : '依未觸發基準和豪傑普攻差額估算，警惕沿用手盾組的防禦差額。僅適用相符的無屬實測配置。'
       : '未使用校正。請套用完整無屬實測，選圓桌或警惕並保留自動面板、無屬首領與預設減傷。';
     $('nightRawHit').hidden=!calibrated;

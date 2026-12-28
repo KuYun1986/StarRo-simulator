@@ -1807,6 +1807,24 @@ const server=http.createServer((req,res)=>{
             assert.ok(await p.locator('#nightRawHit').isHidden());
             await p.locator('#nightUndo').click();
           }
+          for(const [stage,round,watch] of [[1,1242000,31930000],[2,2354000,55752000],[3,16575000,401000000]]){
+            await choice.selectOption('duck-almighty-'+stage);
+            await p.locator('#nightFull').click();
+            for(const [name,observed,original] of [['圓桌舞蹈',round,'6275'],['夜裡的警惕',watch,'35953.24']]){
+              await skill.selectOption(name);
+              assert.ok((await p.locator('#nightNeutralStatus').textContent()).includes('UR 累加 '+stage+' 顆'));
+              const out=p.locator('#damageAfter');
+              const hit=Number((await out.getAttribute('title')||await out.textContent()).replaceAll(',',''));
+              assert.ok(Math.abs(hit/observed-1)<.001);
+              assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),original);
+            }
+            await p.locator('#damageCostume2UrStone').evaluate(el=>{
+              el.value='';
+              el.dispatchEvent(new Event('input',{bubbles:true}));
+            });
+            assert.equal(await p.locator('#nightRawHit').isHidden(),stage>1);
+            await p.locator('#nightUndo').click();
+          }
           await choice.selectOption('');
         }
         const high=await direct();
