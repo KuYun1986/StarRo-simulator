@@ -24,7 +24,7 @@
   <script defer src="huajin-affix-data.js?v=20261223"></script>
   <script defer src="equipment-affix-data.js?v=night-loadout"></script>
   <script defer src="pet-equipment-affixes.js?v=20261223"></script>
-  <script defer src="damage-loadout-effects.js?v=fortress"></script>
+  <script defer src="damage-loadout-effects.js?v=duck-costume"></script>
   <script defer src="gear-effect-status.js?v=atk-source"></script>
   <script defer src="damage-point-buffs.js?v=guild"></script>
   <script defer src="damage-talisman-enchants.js?v=fortress"></script>
@@ -50,7 +50,7 @@
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
   <script defer src="guild-collection.js?v=duck"></script>
-  <script defer src="damage-calculator.js?v=duck"></script>
+  <script defer src="damage-calculator.js?v=duck-costume"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -301,11 +301,14 @@
             <select id="nightShadowChoice">
               <option value="">手套與神盾</option>
               <option value="almighty">手盾＋猛瑪鎧靴＋全能飾品（元素 Lv.7 ×2）</option>
+              <option value="duck-almighty">Duck 100 等＋競標四件＋慶典石｜全能元素 7 ×2</option>
+              <option value="duck-mammoth">Duck 100 等＋競標四件＋慶典石｜乾淨猛瑪</option>
               <option value="mammoth">手盾＋猛瑪四件（飾品無結晶、無詞條）</option>
             </select>
           </label>
           <label><input type="checkbox" id="nightShadowRolls" data-damage-persist> 套用對應實測詞條（猛瑪鎧甲 STR +9、全體型物傷 +8%，戰靴 MHP +15%，全能耳環爆傷 +5%，墜子 CRI +10、CRT +1）</label>
-          <p class="tiny">兩套皆含鎧甲與戰靴元素 Lv.6 各一顆，套用時勾選上述詞條。猛瑪兩組各自達 +20 時共加 24% 對屬性物傷。兩套各用未觸發圓桌校正，勾選競標詞條、UR 石頭或公會收藏時停用。</p>
+          <p class="tiny">兩套皆含鎧甲與戰靴元素 Lv.6 各一顆，套用時勾選上述詞條。猛瑪兩組各自達 +20 時共加 24% 對屬性物傷。一般組與 Duck 組分開校正，換裝或加裝 UR 石頭後請核對下方校正狀態。</p>
+          <p class="tiny">Duck 組含四件競標詞條、頭上 RO 慶典頂級石與公會收藏 100 等。公會爆發預設關閉，可到公會收藏獨立勾選。無視抗性只列示，不影響測試魔物。</p>
           <button type="button" id="nightFull">套用完整無屬實測</button>
           <p class="tiny">套用 Lv.251、目前凱薩詞條（爆傷 19%、CRI 14）、正面九件、背面 +10 手套與神盾、銀彈、武器值最大化、NPC 輔助及無屬首領（DEF 50、減傷 99.93%）。會替換配裝與測試設定，可復原。</p>
           <label><input type="checkbox" id="nightNeutral" data-damage-persist> 完整配裝無屬實傷校正</label>

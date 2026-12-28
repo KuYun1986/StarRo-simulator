@@ -1785,6 +1785,28 @@ const server=http.createServer((req,res)=>{
             await p.locator('#nightUndo').click();
             assert.equal(await p.locator('#nightShadowRolls').isChecked(),false);
           }
+          for(const [preset,range,round,watch] of [
+            ['duck-almighty','294%',822328,19905000],['duck-mammoth','304%',781383,18914000]
+          ]){
+            await choice.selectOption(preset);
+            await p.locator('#nightFull').click();
+            assert.equal(await p.locator('#guildSource').inputValue(),'duck');
+            assert.equal(await p.locator('#guildLevel').inputValue(),'100');
+            assert.equal(await total('range'),range);
+            assert.equal(await total('無視所有種族物理抗性%'),'90%');
+            assert.equal(await total('卡片的基礎掉落率%'),'36%');
+            for(const [name,observed,original] of [['圓桌舞蹈',round,'6275'],['夜裡的警惕',watch,'35953.24']]){
+              await skill.selectOption(name);
+              assert.match(await p.locator('#nightNeutralStatus').textContent(),/Duck 競標校正已套用/);
+              const out=p.locator('#damageAfter');
+              const hit=Number((await out.getAttribute('title')||await out.textContent()).replaceAll(',',''));
+              assert.ok(Math.abs(hit/observed-1)<.0001);
+              assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),original);
+            }
+            await p.locator('#festivalStone').evaluate(el=>el.click());
+            assert.ok(await p.locator('#nightRawHit').isHidden());
+            await p.locator('#nightUndo').click();
+          }
           await choice.selectOption('');
         }
         const high=await direct();
@@ -2155,7 +2177,7 @@ const server=http.createServer((req,res)=>{
         assert.deepEqual(await bounds(affixValue),['5','25']);
         assert.equal(await affixValue.locator('option[value="26"]').count(),0);
         await affixValue.selectOption('25');
-        assert.equal(await book.locator('option').count(),13);
+        assert.equal(await book.locator('option').count(),14);
         await book.selectOption('UR服飾魔法書(冷卻)');
         assert.deepEqual(await bookValue.locator('option').allTextContents(),['0.3秒','0.4秒','0.5秒','0.6秒']);
         await bookValue.selectOption('0.6');

@@ -2,6 +2,12 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## Duck 競標四件與慶典石
+
+2026-12-28 · codex/duck-costume
+- 新增兩套無屬預設及獨立實傷校正。保留面板、技能原始倍率與既有預設，不推算其他未確認附魔。
+- 本機 187 項單元測試通過，Chromium 390、1440 寬檢查預設、切換、還原與移除石頭。CI 與部署見對應 PR 及 Pages 工作流程。
+
 ## Duck 公會收藏
 
 2026-12-28 · codex/duck-guild
