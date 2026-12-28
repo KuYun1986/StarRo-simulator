@@ -1105,3 +1105,16 @@ test('Duck 收藏只勾選已完成的 30 組，100 級保留主動爆發與冷�
   ids.clear();
   assert.equal(guild.duckPreset().size,30);
 });
+
+test('競標掉率及抗性獨立統計，不作防禦穿透或最終傷害',()=>{
+  const {evaluateEffects}=require('../damage-loadout-effects.js');
+  const effects=[
+    ...[12,30,19,29].map(value=>({name:'無視所有種族物理抗性',unit:'%',value})),
+    ...[5,14,7,10].map(value=>({name:'卡片的基礎掉落率',unit:'%',value})),
+    {name:'掉落率',unit:'%',value:10}
+  ];
+  const run=()=>evaluateEffects(effects,{mode:'physical'}).panel;
+  assert.deepEqual(Object.fromEntries(run()),{'無視所有種族物理抗性%':90,'卡片的基礎掉落率%':36,'掉寶率%':10});
+  effects.push({name:'無視所有種族物理抗性',unit:'%',value:30});
+  assert.equal(run().get('無視所有種族物理抗性%'),100);
+});

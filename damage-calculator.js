@@ -186,17 +186,27 @@
     {accessories:['24681','24682'],crystal:0,front:1462,element:182,range:254,
       scale:498228/505688.27,heroGain:15300/9902-1}
   ];
+  // Duck, Lv.100, four costumes. Calibrate resting Round Trip and use
+  // the Mammoth cross-skill ratio for both. No triggered skill hits used.
+  const duckVigilance=(18914000/17605634.23)/(781383/735318.63);
+  const duckFits=[
+    {accessories:['24339','24340'],crystal:7,front:1599,element:203,range:294,
+      scale:822328/761897.85,heroGain:28252/18627-1,rank:84,vigilance:duckVigilance},
+    {accessories:['24681','24682'],crystal:0,front:1569,element:185,range:304,
+      scale:781383/735318.63,heroGain:26349/17394-1,rank:84,vigilance:duckVigilance}
+  ];
   function neutralResidual(defMultiplier,{heroic,shadow},physical,rank){
     const bypass=9094000/9515967.53;
     const defended=391938/397455.51;
-    const base=(shadow?.scale ?? defended)*(defMultiplier===1 ? bypass/defended : 1);
+    const base=(shadow?.scale ?? defended)*(defMultiplier===1 ? (shadow?.vigilance ?? bypass/defended) : 1);
     if(!heroic)return base;
-    // Recover rear damage at the original +76% rank. POW only changes
+    // Recover rear damage at the resting rank. POW only changes
     // the front portion and P.ATK, so use the resting front for the fit.
     const observedGain=shadow?.heroGain ?? (12018/7789-1);
-    const rear=shadow ? physical.back*176/(100+rank) : 140103.8;
+    const baseRank=100+(shadow?.rank ?? 76);
+    const rear=shadow ? physical.back*baseRank/(100+rank) : 140103.8;
     const restingFront=shadow ? 2*shadow.front : 2920;
-    const modeledGain=rear/(rear+restingFront)/1.76;
+    const modeledGain=rear/(rear+restingFront)*100/baseRank;
     const extraShare=physical.back*100/(100+rank)/(physical.front+physical.back);
     return base*(1+extraShare*(observedGain/modeledGain-1));
   }
@@ -1522,6 +1532,7 @@
         weapon.fullNight=Object.values(nightSlots).every(item=>worn.has(item.id));
         const source='夜行使背面 +10 手套與神盾（實測）';
         for(const [name,value,unit=''] of [['ATK',40],['全特殊屬性',2],['P.ATK',3],['CRT',4],
+          ['無視所有種族物理抗性',12,'%'],['無視所有種族魔法抗性',12,'%'],
           ['全種族物理傷害',5,'%'],['對首領類魔物的物理攻擊增加',5,'%']]){
           effects.push({source,name,value,unit});
         }
@@ -1820,6 +1831,26 @@
     numberMenus.set(select,{config,pageIndex:currentPage,value:saved});
   }
 
+  const costumeDrop='卡片的基礎掉落率';
+  const duckCostumes=[
+    [['遠距離攻擊增加',15],['對首領類魔物的物理攻擊增加',7],['對種族魔物的物理攻擊增加',9],null,[costumeDrop,5]],
+    [['遠距離攻擊增加',12],['無視所有種族物理抗性',30],['掉落率',10],null,[costumeDrop,14]],
+    [['INT',1],['無視所有種族物理抗性',19],null,null,[costumeDrop,7]],
+    [['DEF',1],['無視所有種族物理抗性',29],null,null,[costumeDrop,10]]
+  ];
+  const festivalEffects=[
+    ['全特殊屬性',10],['P.ATK',10],['S.MATK',10],['技能後延遲',-10,'%'],
+    ['MHP',10,'%'],['MSP',10,'%'],['近/遠距離物理傷害',10,'%'],['MATK',10,'%']
+  ];
+  function duckAffixes(){
+    const fields={};
+    duckCostumes.forEach((rows,index)=>rows.forEach((pair,line)=>{
+      const id='damageCostume'+index+'Affix'+(line+1);
+      fields[id]=pair?.[0]||'';
+      fields[id+'Value']=pair?String(pair[1]):'';
+    }));
+    return fields;
+  }
   function addCostumeFields(parent,slotName,slotIndex){
     const details = document.createElement('details');
     const summary = document.createElement('summary');
@@ -1827,6 +1858,15 @@
     details.append(summary);
     for(let number=1;number<=5;number++){
       addAffixField(details,'damageCostume'+slotIndex+'Affix'+number,slotName,number,'costume');
+    }
+    if(slotIndex===0){
+      const festival=persistable(document.createElement('input'),'festivalStone');
+      festival.type='checkbox';
+      labeledControl(details,'RO 慶典頂級石（頭上）#314796',festival);
+      const info=document.createElement('p');
+      info.className='tiny';
+      info.textContent='全特性、P.ATK、S.MATK 各 +10，技能後延遲 −10%，MHP、MSP、近遠物傷、MATK 各 +10%。';
+      details.append(info);
     }
     const stone = selectField(details,'damageCostume'+slotIndex+'UrStone','UR 石頭',urStoneOptions);
     addStoneInfo(stone);
@@ -1907,7 +1947,11 @@
       const rows = source === 'pet' ? STARRO_PET_AFFIXES.pools[number-1].rows
         : STARRO_HUAJIN_AFFIXES[source]?.rows[number-1] ??
           STARRO_EQUIPMENT_AFFIXES[source==='frontArmor' && dragon?'dragonArmor':source]?.[number-1] ??
-          (number === 4 ? fourthAffixes : number === 5 ? urBooks : STARRO_AUCTION_NEEDLE.pool(number,config));
+          (number === 4 ? fourthAffixes : number === 5 ? [...urBooks] : STARRO_AUCTION_NEEDLE.pool(number,config));
+      if(source==='costume' && number===5){
+        const n=duckCostumes[costumeSlots.indexOf(field.slotName)][4][1];
+        rows.push([costumeDrop,n,n,'%']);
+      }
       const previousName = fixed ? rows[0][0] : saved?.[select.id] ?? select.value;
       const selected = source==='costume' && number===3 ? STARRO_AUCTION_NEEDLE.normalizeName(previousName) : previousName;
       const basic = source==='frontWeapon' && STARRO_EQUIPMENT_AFFIXES.basicWeapon[number-1];
@@ -1921,7 +1965,10 @@
         const choices = [];
         for(const row of rows){
           if(!Array.isArray(row) || typeof row[0] !== 'string' || !row[0])continue;
-          const [name,min,max,rawUnit,rawEffect] = row;
+          const [name,lower,max,rawUnit,rawEffect] = row;
+          // Known rolls on worn costumes do not change the needle simulator.
+          const min=source==='costume' && number===1 && name==='DEF' ? Math.min(lower,1)
+            : source==='costume' && number===2 && name==='無視所有種族物理抗性' ? Math.min(lower,19) : lower;
           const key = prefix+name+(source==='frontArmor' && rawUnit==='%' && ['ATK','MATK'].includes(name) ? '%' : '');
           if(options.has(key))continue;
           const unit = typeof rawUnit === 'string' ? rawUnit : '';
@@ -2797,7 +2844,7 @@
     const pet = preset.pet;
     const petStone = recommendedStone(preset.petStone) || '';
     Object.assign(values,{
-      damagePetSelection:pet?.id || (pet?.name ? 'custom' : ''),
+      festivalStone:false,damagePetSelection:pet?.id || (pet?.name ? 'custom' : ''),
       damagePetName:pet?.name || '',damagePetLevel:String(pet?.level ?? 10),
       damagePetEquipment:pet?.gear || '',damagePetRefine:'0',damagePetIntimacy:'close',
       damagePetUrStone:petStone,damagePetUrStoneProc:'',damagePetUrStoneStacks:String(recommendedStoneStacks(preset,petStone)),
@@ -3341,7 +3388,9 @@
     values.nightNeutral=full;
     if(full){
       for(const row of backSlots)values[row.id]=nightShadowNames[row.name] || '';
-      const choice=$('nightShadowChoice').value;
+      const preset=$('nightShadowChoice').value;
+      const duck=preset.startsWith('duck-');
+      const choice=preset.replace(/^duck-/,'');
       values.nightShadowRolls=Boolean(choice);
       if(choice){
         const {mammoth,almighty}=StarroGearReference;
@@ -3365,6 +3414,7 @@
         useGuild:false,damageUseCollection:false,damageUseResearch:false,damageOptimizePoints:false,damagePointBudget:'300',
         damageTrainingRank:'boss',damageTrainingElement:'neutral',damageTargetDEF:'50',damageReduction:'99.93',
         damageCriticalFormula:'none',damageAttackPosition:'front',damageAttackElement:'',damageConvertedElement:''});
+      if(duck)Object.assign(values,duckAffixes(),{festivalStone:true,useGuild:true,guildSource:'duck',guildLevel:'100',guildBurst:false});
     }
     finishRecommendation(values,'已套用夜行使正面裝備。',stats);
     $('damageFrontTitle').click();
@@ -3803,6 +3853,9 @@
     // 兩種石頭互斥。完整爆傷優先，C.RATE 只算一顆，結果不受插槽順序影響。
     const winner = critStones.find(item=>criticalStones.get(item.stone)==='crit') || critStones[0];
     if(winner)addStone('crate',30);
+    if($('festivalStone').checked){
+      for(const [name,value,unit=''] of festivalEffects)effects.push({name,value,unit,source:'競標頭上 RO 慶典頂級石'});
+    }
     const requiredDefenses = new Set([mode==='magic' ? 'MDEF' : 'DEF']);
     for(const field of affixFields){
       if(critBooks.includes(field))continue;
@@ -4549,12 +4602,13 @@
     const frontAtk=panelFrontAtk(attackPanel,nightPanel);
     // Restricted to the same defense and target settings as the observation.
     const heroic=Boolean(gear.weapon.heroic);
-    const eligible=$('nightNeutral').checked && gear.weapon.fullNight && automatic && !critical &&
+    const baseline=$('nightNeutral').checked && gear.weapon.fullNight && automatic && !critical &&
       target.rank==='boss' && target.element==='neutral' && attackElement==='holy' && targetDef===50 &&
       reduction===99.93 && ammoAtk===10 && maximizing && $('damageUseNpcBuffs').checked &&
-      Number(gear.weapon.refine)===20 && gear.weapon.grade==='SS' && [0,100].includes(def.ignore) &&
-      values.elementAttack===0 && values.race===89 && values.rank===(heroic ? 176 : 76) &&
-      !$('useGuild').checked && !costumeStoneIds.some(id=>$(id).value) && !$('damagePetUrStone').value &&
+      Number(gear.weapon.refine)===20 && gear.weapon.grade==='SS' && values.elementAttack===0 &&
+      !costumeStoneIds.some(id=>$(id).value) && !$('damagePetUrStone').value;
+    const eligible=baseline && [0,100].includes(def.ignore) && values.race===89 && values.rank===(heroic ? 176 : 76) &&
+      !$('festivalStone').checked && !$('useGuild').checked &&
       !affixFields.some(field=>field.source==='costume' && field.select.value);
     const restingFront=frontAtk-(values.patk===325 ? 500 : 0);
     // Only check the original output here. Never replace the skill multiplier.
@@ -4571,6 +4625,19 @@
           p.range===values.range && matchesNightShadow(p));
         if(shadow)neutralFit={heroic,shadow};
       }
+    }
+    if(baseline && range==='遠距離' && $('damageAttackArea').value==='area' && $('festivalStone').checked && $('useGuild').checked && $('guildSource').value==='duck' &&
+      value($('guildLevel'))===100 && !applyCollection.checked && !applyResearch.checked && !$('frontTalisman').value &&
+      target.size==='medium' && target.race==='formless' && target.elementLevel===4 &&
+      gearValue('specificSkill')===(vigilance?143:355) && gearValue('areaDamage')===3 &&
+      values.race===98 && values.size===389 && nightPanel.rear===2388 && cardResidual &&
+      [328,361].includes(values.patk) && def.ignore===(vigilance?100:3) &&
+      Math.abs(skill.original-(vigilance?35953.24:6275))<0.001 &&
+      Object.entries(duckAffixes()).every(([id,v])=>$(id).value===v)){
+      const shadow=duckFits.find(p=>p.front+(values.patk===361?500:0)===frontAtk &&
+        p.rank+(heroic?100:0)===values.rank && p.element===values.element &&
+        p.range+($('guildBurst').checked?20:0)===values.range && matchesNightShadow(p));
+      if(shadow)neutralFit={heroic,shadow};
     }
     const panelArgs={mode,frontAtk,cardResidual,neutralFit,skillPercent:skill.percent,reduction,attack,values,extraMultiplier,
       mdefMultiplier:mdef.multiplier,defMultiplier:def.multiplier,weaponSizeMultiplier,
@@ -4607,7 +4674,7 @@
     const {score,rate,dps}=instantCastDamage(dex,int,cast?.total,cooldown,aspd,timing);
     const limit=rate || timing.cycle!==null ? null
       : instantCastDamage(dex,int,cast?.total,cooldown,aspd,{...timing,noVariable:true});
-    return {result,profile,cast,limit,nightPanel,ammoAtk,maximizing,maxRoll,cardResidual,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
+    return {result,duckFit:Boolean(neutralFit?.shadow?.vigilance),profile,cast,limit,nightPanel,ammoAtk,maximizing,maxRoll,cardResidual,attack,attackBonus,baseAttack,measuredPanel,matkBase,derived,collection,fields,values,awakened,maxMatkBonus,manualUpperBonus,
       calibratedUpperBonus,magicAmplificationBonus,detailInputs,finalBonus,gearValue,pointIncreases,scaledCrystals,originalCooldown,remaining,
       reductionSeconds,timing,aspd,score,rate,dps,targetMdef,mdef,targetDef,def,sizeRate,appliedSizeRate};
   }
@@ -4976,7 +5043,8 @@
 
     const calibrated=result?.uncalibrated!==undefined;
     $('nightNeutralStatus').textContent=!$('nightNeutral').checked ? '' : calibrated
-      ? '依未觸發基準和豪傑普攻差額估算，警惕沿用手盾組的防禦差額。僅適用相符的無屬實測配置。'
+      ? calculated.duckFit ? 'Duck 競標校正已套用。豪傑依普攻增幅推估，警惕共用猛瑪兩招的相對差額。觸發組合為預估。'
+      : '依未觸發基準和豪傑普攻差額估算，警惕沿用手盾組的防禦差額。僅適用相符的無屬實測配置。'
       : '未使用校正。請套用完整無屬實測，選圓桌或警惕並保留自動面板、無屬首領與預設減傷。';
     $('nightRawHit').hidden=!calibrated;
     $('nightRawHit').textContent=calibrated ? '原公式減傷後 '+formatDamage(result.uncalibrated)+' · 無屬實測校正 ×'+result.correction.toFixed(5) : '';

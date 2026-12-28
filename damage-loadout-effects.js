@@ -56,6 +56,7 @@ const StarroDamageLoadout = (() => {
   register(['在魔物背後物理攻擊時最終傷害%'],'backFinal','physical','背面');
 
   const supportBonuses = [
+    ['卡片的基礎掉落率','%'],['無視所有種族物理抗性','%'],['無視所有種族魔法抗性','%'],
     ['掉寶率','%'],['擊殺經驗值','%'],['CRI',''],['HIT',''],['HIT','%'],['FLEE',''],['ASPD',''],['ASPD','%'],['DEF',''],['DEF','%'],['MDEF',''],['RES',''],['MRES',''],['H.PLUS',''],
     ['技能 SP 消耗','%'],['SP自然恢復速度','%'],['攻擊後延遲','%'],['技能後延遲','%'],
     ['變動詠唱','%'],['固定詠唱','秒'],['固定詠唱','%'],['全技能冷卻','秒'],['誘導攻擊機率','%'],
@@ -72,6 +73,7 @@ const StarroDamageLoadout = (() => {
   ];
   for(const [name,unit] of supportBonuses)register([effectKey(name,unit)],name+unit);
 
+  register(['掉落率%'],'掉寶率%');
   const attackElements = {
     neutral:'無',water:'水',earth:'地',fire:'火',wind:'風',poison:'毒',holy:'聖',dark:'闇',ghost:'念',undead:'不死'
   };
@@ -245,7 +247,8 @@ const StarroDamageLoadout = (() => {
       const amount = rule.key==='ignoreWeaponSize' ? 1
         : (rule.key==='擊退免疫%' || rule.key==='魔法免疫（含治癒術）%') ? Math.max(current,value)
         : rule.key==='nonStackingFixedCast' ? Math.min(current,value) : current+value;
-      panel.set(rule.key,amount);
+      const ignoreResistance=['無視所有種族物理抗性%','無視所有種族魔法抗性%'].includes(rule.key);
+      panel.set(rule.key,ignoreResistance?Math.min(100,amount):amount);
       if(rule.jroRank)return {...effect,jroRank:true,note:'已套用'};
       return {...effect,note:'已套用'};
     });
