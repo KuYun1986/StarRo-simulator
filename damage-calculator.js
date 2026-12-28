@@ -202,7 +202,7 @@
     null,
     {scale:1242000/1447605.91,vigilance:(31930000/34659831.95)/(1242000/1447605.91)},
     {scale:2354000/1870907.86,vigilance:(55752000/44794893.07)/(2354000/1870907.86)},
-    {scale:16575000/10120208.35,vigilance:duckVigilance}
+    {scale:16575000/10480358.11,vigilance:duckVigilance}
   ];
   function neutralResidual(defMultiplier,{heroic,shadow},physical,rank){
     const bypass=9094000/9515967.53;
@@ -3398,13 +3398,8 @@
     if(full){
       for(const row of backSlots)values[row.id]=nightShadowNames[row.name] || '';
       const preset=$('nightShadowChoice').value;
-      const duck=preset.startsWith('duck-');
-      const [choice,stage]=preset.replace(/^duck-/,'').split('-');
-      if(duck && stage){
-        duckStones.slice(0,Number(stage)).forEach((stone,i)=>{
-          values[costumeStoneIds[2-i]]=stone;
-        });
-      }
+      const auction=preset.startsWith('auction-');
+      const choice=preset.replace(/^auction-/,'');
       values.nightShadowRolls=Boolean(choice);
       if(choice){
         const {mammoth,almighty}=StarroGearReference;
@@ -3425,10 +3420,11 @@
       for(const {key,toggle} of vipControls)values[toggle.id]=key==='copper';
       for(const [key] of panelFields)values['panel-'+key]='0';
       Object.assign(values,{nightArmorChoice:'crit',damageUseNpcBuffs:true,damageUseVipBuffs:false,
-        useGuild:false,damageUseCollection:false,damageUseResearch:false,damageOptimizePoints:false,damagePointBudget:'300',
+        damageUseCollection:false,damageUseResearch:false,damageOptimizePoints:false,damagePointBudget:'300',
         damageTrainingRank:'boss',damageTrainingElement:'neutral',damageTargetDEF:'50',damageReduction:'99.93',
         damageCriticalFormula:'none',damageAttackPosition:'front',damageAttackElement:'',damageConvertedElement:''});
-      if(duck)Object.assign(values,duckAffixes(),{festivalStone:true,useGuild:true,guildSource:'duck',guildLevel:'100',guildBurst:false});
+      if(auction)Object.assign(values,duckAffixes());
+      else values.useGuild=false;
     }
     finishRecommendation(values,'已套用夜行使正面裝備。',stats);
     $('damageFrontTitle').click();
@@ -4625,7 +4621,7 @@
     const baseline=measuredTarget && !critical && !stones.length;
     const stage=stones.length;
     const urFit=stage && stage<=duckStones.length && duckStones.slice(0,stage).every(name=>stones.includes(name)) &&
-      gearValue('stoneFinal')===90 && (stage===3 ? criticalMode==='skill' && values.crit===185 && values.crate===141 : !critical)
+      gearValue('stoneFinal')===90 && (stage===3 ? criticalMode==='skill' && values.crit===185 && values.crate===151 : !critical)
       ? duckUrFits[stage] : null;
     const eligible=baseline && [0,100].includes(def.ignore) && values.race===89 && values.rank===(heroic ? 176 : 76) &&
       !$('festivalStone').checked && !$('useGuild').checked &&
