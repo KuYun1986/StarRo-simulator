@@ -49,8 +49,8 @@
   <script defer src="gear-set-rules.js?v=mask410544"></script>
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
-  <script defer src="guild-collection.js?v=1"></script>
-  <script defer src="damage-calculator.js?v=fortress"></script>
+  <script defer src="guild-collection.js?v=duck"></script>
+  <script defer src="damage-calculator.js?v=duck"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -713,6 +713,12 @@
       </div>
       <section class="damage-collections" id="guildDamage" aria-label="公會收藏">
         <label><input id="useGuild" type="checkbox" data-damage-persist> 套用公會收藏</label>
+        <label>公會收藏來源
+          <select id="guildSource" data-damage-persist>
+            <option value="local">收藏區勾選</option>
+            <option value="duck">Duck 收藏（寶石 10、卡片 13、裝備 7）</option>
+          </select>
+        </label>
         <label>公會等級 <input id="guildLevel" type="number" min="1" step="1" value="100" data-damage-persist></label>
         <label><input id="guildBurst" type="checkbox" data-damage-persist> [UR]爆發攻擊觸發（10 秒）</label>
         <a href="collection.html#guild">勾選公會收藏</a>

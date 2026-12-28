@@ -1082,3 +1082,26 @@ test('空中要塞護身符分洞、舊存檔、魔傷乘區與防禦門檻',()=
   assert.equal(steel.panel.get('受到的全屬性傷害%'),-20);
   assert.equal(totals(69965,'A',19).panel.get('受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率%'),14);
 });
+
+test('Duck 收藏只勾選已完成的 30 組，100 級保留主動爆發與冷卻追加',()=>{
+  const guild=require('../guild-collection.js');
+  const ids=guild.duckPreset();
+  const rows=guild.items.filter(item=>ids.has(item.id));
+  assert.deepEqual(['gem','card','gear'].map(group=>rows.filter(x=>x.id.startsWith(group+'-')).length),[10,13,7]);
+  assert.deepEqual(rows.filter(x=>x.id.startsWith('gem-')).map(x=>x.name),[
+    '樂園抵抗組合','樂園素質組合','祝福攻擊組合','祝福抵抗組合','祝福素質組合',
+    '[UR]冷卻速度組合','[UR]詛咒攻擊組合','[UR]爆發攻擊組合','[UR]範圍攻擊特效組合','[UR]冷卻速度組合(追加)'
+  ]);
+  const effects=guild.compute(ids,100);
+  assert.ok(!effects.some(x=>x.name.includes('積分上限')||x.name.includes('物理抗性')));
+  const panel=(burst,area)=>require('../damage-loadout-effects.js').evaluateEffects(guild.compute(ids,100,burst),{mode:'physical',area}).panel;
+  const base=panel(false,'area');
+  assert.equal(base.get('range'),13);
+  assert.equal(base.get('patk'),16);
+  assert.equal(base.get('areaDamage'),3);
+  assert.equal(base.get('element'),3);
+  assert.equal(panel(true,'single').get('range'),33);
+  assert.ok(!panel(false,'single').get('final'));
+  ids.clear();
+  assert.equal(guild.duckPreset().size,30);
+});

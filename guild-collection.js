@@ -67,6 +67,15 @@ const GuildCollection=(()=>{
     const stat=['S.MATK','P.ATK','C.RATE'][i];
     gear(i+5,'次元'+k,'全特殊屬性 +1，每 10 級 '+stat+' +1',['+20 (A級)次元'+k,'赫羅斯利亞世界之星 × 1000','赫羅斯利亞華麗金屬 × 1000','赫羅斯利亞的'+['信念','堅定','榮耀'][i]+' × 100'],a=>[[traits,1],[stat,a]]);
   });
+  // Keep the preset fixed when more collections are added to the catalog.
+  function duckPreset(){
+    return new Set([
+      'gem-a2','gem-a3','gem-b1','gem-b2','gem-b3',
+      'gem-ur2','gem-ur3','gem-ur4','gem-ur5','gem-ur2-plus',
+      ...Array.from({length:13},(_,i)=>'card-'+(8+i)),
+      ...Array.from({length:7},(_,i)=>'gear-'+(1+i))
+    ]);
+  }
   function read(){
     try{
       const ids=JSON.parse(localStorage.getItem(key));
@@ -83,6 +92,6 @@ const GuildCollection=(()=>{
     }
     return effects;
   }
-  return {items,key,read,compute};
+  return {items,key,read,compute,duckPreset};
 })();
 if(typeof module!=='undefined')module.exports=GuildCollection;
