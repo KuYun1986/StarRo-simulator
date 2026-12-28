@@ -2,6 +2,12 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## Duck 全能 UR 逐顆實傷
+
+2026-12-28 · codex/duck-ur
+- 原式三顆約低估 39%，加入三套累加預設與限定校正。三顆警惕獨立比對約 +0.053%，保留原式切換。
+- 本機 Node 22 通過 187 項測試，Chromium 390、1440 寬比對兩招。CI、部署見對應 PR 與 Pages 工作流程。
+
 ## Duck 競標四件與慶典石
 
 2026-12-28 · codex/duck-costume
