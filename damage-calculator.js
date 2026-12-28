@@ -487,13 +487,14 @@
   const reductionSelect = $('damageReduction');
   let guildEffects=[],guildBudget=0;
   function refreshGuild(){
-    const ids=GuildCollection.read(),on=$('useGuild').checked;
+    const duck=$('guildSource').value==='duck';
+    const ids=duck?GuildCollection.duckPreset():GuildCollection.read(),on=$('useGuild').checked;
     const level=value($('guildLevel'),NaN);
     const valid=Number.isSafeInteger(level) && level>0;
     $('guildBurst').disabled=!on || !ids.has('gem-ur4');
     guildEffects=on&&valid?GuildCollection.compute(ids,level,$('guildBurst').checked):[];
     guildBudget=guildEffects.filter(e=>e.name==='Buff 積分上限').reduce((n,e)=>n+e.value,0);
-    const notes=[ids.size+' / '+GuildCollection.items.length+' 組',on?(valid?'公會 Lv.'+level:'請填入正整數，暫停套用'):'未套用'];
+    const notes=[(duck?'Duck · ':'')+ids.size+' / '+GuildCollection.items.length+' 組',on?(valid?'公會 Lv.'+level:'請填入正整數，暫停套用'):'未套用'];
     if(on && !ids.size)notes.push('請先在收藏區勾選');
     if(guildBudget)notes.push('Buff 積分另加 '+guildBudget+' 點');
     const res=guildEffects.filter(e=>e.name==='無視全種族物理抗性').reduce((n,e)=>n+e.value,0);

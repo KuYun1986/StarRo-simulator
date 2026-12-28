@@ -48,19 +48,38 @@
   function update(ids,on){
     const next=new Set(selected);
     for(const id of ids)on?next.add(id):next.delete(id);
+    save(next);
+  }
+  const undo=root.querySelector('#guildUndo');
+  let previous=null;
+  function save(next,message='已儲存在本機'){
     try{
       localStorage.setItem(key,JSON.stringify([...next]));
       selected=next;
-      root.querySelector('[role=status]').textContent='已儲存在本機';
+      root.querySelector('[role=status]').textContent=message;
     }catch{root.querySelector('[role=status]').textContent='無法儲存，請檢查瀏覽器儲存設定';}
     refresh();
+    return selected===next;
   }
+  root.querySelector('#guildDuck').onclick=()=>{
+    const before=selected;
+    if(save(GuildCollection.duckPreset(),'已套用 Duck 收藏，可繼續勾選')){
+      previous ??= before;
+      undo.hidden=false;
+    }
+  };
+  undo.onclick=()=>{
+    if(previous && save(previous,'已還原套用前的勾選')){
+      previous=null;
+      undo.hidden=true;
+    }
+  };
   list.onchange=e=>update([e.target.value],e.target.checked);
   for(const button of root.querySelectorAll('[data-select]')){
     button.onclick=()=>update((button.dataset.select==='all'?items:subset(category)).map(x=>x.id),button.dataset.select!=='clear');
   }
   window.addEventListener('storage',e=>{
-    if(e.key===key||e.key===null){selected=read();refresh();}
+    if(e.key===key||e.key===null){selected=read();previous=null;undo.hidden=true;refresh();}
   });
   show(category);
   const toggle=root.querySelector('#guildToggle'),body=root.querySelector('#guildBody');

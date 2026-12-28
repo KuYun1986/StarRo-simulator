@@ -922,6 +922,10 @@ const server=http.createServer((req,res)=>{
           const guild=p.locator('#guild');
           await guild.locator('#guildToggle').click();
           await guild.locator('[data-select=all]').click();
+          await guild.locator('#guildDuck').click();
+          assert.equal(await guild.locator('input:checked').count(),10);
+          assert.equal(await guild.locator('.guild-count').textContent(),'30 / 42');
+          await guild.locator('#guildUndo').click();
           for(const [group,count] of [['gem',22],['card',13],['gear',7]]){
             await guild.locator('[data-group='+group+']').click();
             assert.equal(await guild.locator('input:checked').count(),count);
@@ -1693,6 +1697,12 @@ const server=http.createServer((req,res)=>{
           await p.locator('#guildBurst').check();
           assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'278%');
           await p.locator('#guildBurst').uncheck();
+          const guildSource=p.locator('#guildSource');
+          await guildSource.selectOption('duck');
+          assert.match(await p.locator('#damagePointBuffStatus').textContent(),/／300 點/);
+          assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'247%');
+          await guildSource.selectOption('local');
+          assert.equal(await p.locator('#damageTotalValues [data-bonus-key=range]').textContent(),'258%');
           await guildToggle.uncheck();
           await p.evaluate(()=>localStorage.removeItem(GuildCollection.key));
           const calibratedHit=async()=>Number((await p.locator('#damageAfter').getAttribute('title') ||
