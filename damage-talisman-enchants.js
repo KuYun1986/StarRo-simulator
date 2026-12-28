@@ -22,9 +22,30 @@ const STARRO_DAMAGE_TALISMANS = (() => {
     at('B','全種族物理傷害',10,'%'),at('B','全種族物理傷害',1,'%',step(1)),
     at('B',crit,10,'%'),at('B',crit,1,'%',step(1)),at('A','P.ATK',2,'%',step(1))
   ]];
-  enchants['fortress-spirit'] = ['要塞靈能之力',[]];
-  enchants['fortress-bulwark'] = ['要塞壁壘之力',[]];
-  enchants['air-steel'] = ['空中鋼魂 Lv.3',[]];
+  const legacyIds = {'fortress-spirit':'69955','fortress-bulwark':'69956','air-steel':'69965'};
+  const magic = '全屬性魔法傷害';
+  enchants['69955'] = ['要塞靈能之力',[
+    base(crit,10,'%'),base(magic,10,'%'),at('','S.MATK',1,'',step(1)),at('',magic,1,'%',step(1)),
+    at('D',delay,-25,'%'),
+    ...[magic,'屬性魔物魔法'].flatMap(name=>[at('C',name,10,'%'),at('C',name,1,'%',step(1))]),
+    ...['全種族魔法傷害',crit].flatMap(name=>[at('B',name,10,'%'),at('B',name,1,'%',step(1))]),
+    at('A','S.MATK',2,'%',step(1))
+  ]];
+  enchants['69956'] = ['要塞壁壘之力',[
+    base('MHP',10,'%'),base('H.PLUS',15),base('治癒量',10,'%'),base('RES',10),base('MRES',10),
+    at('','MHP',2,'%',step(1)),at('','治癒量',1,'%',step(1)),at('','RES',1,'',step(1)),at('','MRES',1,'',step(1)),
+    at('D',delay,-25,'%'),
+    ...['全體型傷害抗性','全階級傷害抗性'].map(name=>at('C',name,1,'%',step(1))),
+    ...['全種族傷害抗性','全屬性傷害抗性'].map(name=>at('B',name,1,'%',step(1))),
+    at('A','魔法免疫（含治癒術）',100,'%',min(20))
+  ]];
+  const dispel = '受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率';
+  enchants['69965'] = ['空中鋼魂 Lv.3',[
+    base(cast,-0.5,'秒'),at('D','MHP',2500,'',step(1)),
+    at('C','擊退免疫',100,'%'),at('C','MHP',6,'%',step(1)),
+    at('B',taken,-10,'%'),at('B',taken,-1,'%',step(2)),
+    at('A',dispel,5,'%'),at('A',dispel,1,'%',step(2))
+  ]];
 
   for(const [kind,attack,trait,damage,airId,nightId] of [
     ['怒焰','ATK','P.ATK','物理','69963',69898],
@@ -100,12 +121,12 @@ const STARRO_DAMAGE_TALISMANS = (() => {
 
   const items = {
     '空中要塞護身符':{
-      3:['69954','fortress-spirit','fortress-bulwark'],4:['69963','69964','air-steel']
+      3:['69954','69955','69956'],4:['69963','69964','69965']
     },
     '拜歐斯護身符':{
       3:Array.from({length:9},(_,index)=>String(69889+index)),
       4:Array.from({length:15},(_,index)=>String(69898+index))
     }
   };
-  return {maximumRefine,grades,items,enchants};
+  return {maximumRefine,grades,items,enchants,legacyIds};
 })();

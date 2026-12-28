@@ -3,6 +3,7 @@
 維護基準 2026-12-10，[fc1f9a3](https://github.com/KuYun1986/StarRo-simulator/commit/fc1f9a37d3244bbc63c9f1bbe6923d970674414f)。公開儲存庫。
 
 ## 系統與功能
+- 測傷區空中要塞護身符附魔已補齊，空中鋼魂按每兩精煉向下取整。要塞靈能的 S.MATK% 沿用結晶換算欄，防禦與觸發能力列入裝備加成。
 - 全能雙元素 7 與乾淨猛瑪各用未觸發圓桌定基準。沿用手盾組警惕相對係數約 0.96911，豪傑僅校正階級追加部分。保留可關閉的實傷校正、原公式值及自動面板。
 - 公會收藏在 collection.html 和 catalog.html 共用 guild-collection.js、guild-picker.js 與 guild.css。本機 starro.guild.v1 與個人收藏獨立，測傷可調公會等級與觸發，積分追加同步最佳化。
 - 夜行使完整無屬新增猛瑪鎧靴配全能雙 Lv.7 或乾淨猛瑪耳墜，皆用 Lv.6 鎧靴。可切換原公式與校正值。一般 ATK% 依既有規則只列示。

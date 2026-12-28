@@ -1243,7 +1243,8 @@
     if(talismanSettings){
       talismanSettings.hidden = !talisman;
       for(const {hole,select} of enchants){
-        const previous = preserve[select.id] ?? select.value;
+        const saved = preserve[select.id] ?? select.value;
+        const previous = capeTalismans.legacyIds[saved] ?? saved;
         const ids = talisman?.[hole] || [];
         select.replaceChildren(new Option('未附魔',''),...ids.map(id=>{
           const [label,rows] = capeTalismans.enchants[id];
