@@ -1047,3 +1047,38 @@ test('公會收藏 42 組的分類、門檻、觸發及物魔分流',()=>{
   assert.equal(guild.compute(all,100).filter(e=>e.name==='Buff 積分上限').reduce((s,e)=>s+e.value,0),75);
   assert.equal(guild.compute(new Set(),100,true).length,0);
 });
+
+test('空中要塞護身符分洞、舊存檔、魔傷乘區與防禦門檻',()=>{
+  const source=require('node:fs').readFileSync(require.resolve('../damage-talisman-enchants.js'),'utf8');
+  const {items,enchants,legacyIds,grades}=require('node:vm').runInNewContext(source+'\nSTARRO_DAMAGE_TALISMANS');
+  const pools=items['空中要塞護身符'];
+  assert.equal(pools[3].join(','),'69954,69955,69956');
+  assert.equal(pools[4].join(','),'69963,69964,69965');
+  assert.equal(legacyIds['air-steel'],'69965');
+  assert.equal(legacyIds['fortress-spirit'],'69955');
+  assert.equal(legacyIds['fortress-bulwark'],'69956');
+  function totals(id,grade='A',level=20){
+    const effects=[];
+    for(const [name,amount,unit,{grade:need,step,min=0}={}] of enchants[id][1]){
+      if(level<min || grades.indexOf(grade)<grades.indexOf(need))continue;
+      effects.push({name,value:amount*(step?Math.floor(level/step):1),unit});
+    }
+    return require('../damage-loadout-effects.js').evaluateEffects(effects,{mode:'magic'});
+  }
+  const {panel}=totals(69955);
+  for(const [key,n] of Object.entries({smatk:20,smatkIncrease:40,elementMagic:60,element:30,race:30,crit:40,'技能後延遲%':-25}))assert.equal(panel.get(key),n,key);
+  assert.equal(totals(69955,'D').panel.get('elementMagic'),30);
+  const wall=totals(69956);
+  assert.equal(wall.skill.get('MHP%'),50);
+  for(const key of ['全階級','全體型','全種族','全屬性'])assert.equal(wall.panel.get(key+'傷害抗性%'),20);
+  const immune='魔法免疫（含治癒術）%';
+  assert.equal(wall.panel.get(immune),100);
+  assert.ok(!totals(69956,'A',19).panel.has(immune));
+  assert.ok(!totals(69956,'B').panel.has(immune));
+  const steel=totals(69965);
+  assert.equal(steel.skill.get('MHP'),50000);
+  assert.equal(steel.skill.get('MHP%'),120);
+  assert.equal(steel.panel.get('擊退免疫%'),100);
+  assert.equal(steel.panel.get('受到的全屬性傷害%'),-20);
+  assert.equal(totals(69965,'A',19).panel.get('受物理／魔法攻擊時魔法效果解除 Lv.5 觸發機率%'),14);
+});

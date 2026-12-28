@@ -3729,6 +3729,15 @@ const server=http.createServer((req,res)=>{
         await p.getByLabel('護身符第 3 洞附魔',{exact:true}).selectOption('69954');
         await p.getByLabel('護身符第 4 洞附魔',{exact:true}).selectOption('69963');
         assert.match(await p.locator('#damageLoadoutEffects').textContent(),/空中怒焰 Lv\.3 D 級・ATK \+400（已套用）/);
+        await p.locator('#frontEnchant10-3').selectOption('69955');
+        await p.locator('#frontEnchant10-4').selectOption('69965');
+        const fortressTotals=()=>p.locator('#damageTotalValues').textContent();
+        assert.match(await fortressTotals(),/魔法效果解除 Lv.5 觸發機率15%/);
+        await p.locator('#frontEnchant10-3').selectOption('69956');
+        assert.match(await fortressTotals(),/魔法免疫（含治癒術）100%/);
+        await p.locator('#damageRefine10').selectOption('19');
+        assert.doesNotMatch(await fortressTotals(),/魔法免疫（含治癒術）/);
+        await p.locator('#damageRefine10').selectOption('20');
         await talisman.fill('拜歐斯護身符');
         assert.equal(await p.locator('#frontEnchant10-4').inputValue(),'');
         await p.locator('#frontEnchant10-4').selectOption('69902');
