@@ -1785,11 +1785,28 @@ const server=http.createServer((req,res)=>{
             await p.locator('#nightUndo').click();
             assert.equal(await p.locator('#nightShadowRolls').isChecked(),false);
           }
-          for(const [preset,range,round,watch] of [
-            ['duck-almighty','294%',822328,19905000],['duck-mammoth','304%',781383,18914000]
-          ]){
+          const applyAuction=async preset=>{
             await choice.selectOption(preset);
             await p.locator('#nightFull').click();
+            const toggle=async id=>p.locator('#'+id).evaluate(el=>el.click());
+            const select=async (id,val)=>p.locator('#'+id).evaluate((el,v)=>{
+              el.value=v;
+              el.dispatchEvent(new Event('input',{bubbles:true}));
+            },val);
+            assert.equal(await total('crate'),preset==='auction-almighty'?'99':'98');
+            await select('guildSource','duck');
+            if(!await p.locator('#useGuild').isChecked())await toggle('useGuild');
+            assert.equal(await p.locator('#festivalStone').isChecked(),false);
+            for(let i=0;i<4;i++)assert.equal(await p.locator('#damageCostume'+i+'UrStone').inputValue(),'');
+            assert.equal(await total('crate'),preset==='auction-almighty'?'118':'117');
+            await toggle('festivalStone');
+            assert.equal(await total('crate'),'121');
+            return select;
+          };
+          for(const [preset,range,round,watch] of [
+            ['auction-almighty','294%',822328,19905000],['auction-mammoth','304%',781383,18914000]
+          ]){
+            await applyAuction(preset);
             assert.equal(await p.locator('#guildSource').inputValue(),'duck');
             assert.equal(await p.locator('#guildLevel').inputValue(),'100');
             assert.equal(await total('range'),range);
@@ -1808,8 +1825,10 @@ const server=http.createServer((req,res)=>{
             await p.locator('#nightUndo').click();
           }
           for(const [stage,round,watch] of [[1,1242000,31930000],[2,2354000,55752000],[3,16575000,401000000]]){
-            await choice.selectOption('duck-almighty-'+stage);
-            await p.locator('#nightFull').click();
+            const select=await applyAuction('auction-almighty');
+            const stones=['物理範圍石','屬性詛咒石','技能爆擊石'];
+            for(let i=0;i<stage;i++)await select('damageCostume'+(2-i)+'UrStone',stones[i]);
+            assert.equal(await total('crate'),stage===3?'151':'121');
             for(const [name,observed,original] of [['圓桌舞蹈',round,'6275'],['夜裡的警惕',watch,'35953.24']]){
               await skill.selectOption(name);
               assert.ok((await p.locator('#nightNeutralStatus').textContent()).includes('UR 累加 '+stage+' 顆'));
@@ -1817,6 +1836,13 @@ const server=http.createServer((req,res)=>{
               const hit=Number((await out.getAttribute('title')||await out.textContent()).replaceAll(',',''));
               assert.ok(Math.abs(hit/observed-1)<.001);
               assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),original);
+            }
+            if(stage===3){
+              await select('guildSource','local');
+              await select('guildSource','duck');
+              assert.equal(await total('crate'),'151');
+              assert.equal(await p.locator('#damageCostume0UrStone').inputValue(),'技能爆擊石');
+              assert.ok(await p.locator('#festivalStone').isChecked());
             }
             await p.locator('#damageCostume2UrStone').evaluate(el=>{
               el.value='';

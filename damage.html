@@ -29,7 +29,7 @@
   <script defer src="damage-point-buffs.js?v=guild"></script>
   <script defer src="damage-talisman-enchants.js?v=fortress"></script>
   <script defer src="damage-shoe-enchants.js?v=guyun-shoe-mapping"></script>
-  <script defer src="front-gear-reference.js?v=ur-procs"></script>
+  <script defer src="front-gear-reference.js?v=ss-crate"></script>
   <script defer src="jro-mvp-data.js?v=shared"></script>
   <script defer src="damage-weapon-reference.js?v=defense-guide"></script>
   <script defer src="shadow-crystal-data.js?v=20261223"></script>
@@ -50,7 +50,7 @@
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
   <script defer src="guild-collection.js?v=duck"></script>
-  <script defer src="damage-calculator.js?v=duck-ur"></script>
+  <script defer src="damage-calculator.js?v=ss-crate"></script>
   <script defer src="skill-multipliers.js?v=round-trip"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
@@ -293,7 +293,7 @@
           <details class="tiny">
             <summary>實測基準與適用範圍</summary>
             <p>空裝 ATK 923、POW 131、CON 11、P.ATK 50。已包含空裝加值，請勿再手填同一批加成。銅卡基本素質 1 點計一次。</p>
-            <p>依單件實測，+20 SS 懺悔覺醒機關槍及超越鞋各加全特性 20，+20 S 巴克斯裝甲加 10。武器另計 P.ATK 80 和精煉 ATK 320。這些差額的來源仍待確認，僅限上述型號與等級。</p>
+            <p>依單件實測，+20 SS 懺悔覺醒機關槍及超越鞋各加全特性 20，+20 S 巴克斯裝甲加 10。武器另計 P.ATK 80 和精煉 ATK 320。懺悔覺醒機關槍 SS 以上每精煉 +2 加 1 點 C.RATE，+20 共加 10 點。這些差額的來源仍待確認，僅限上述型號與等級。</p>
             <p>前段以空裝為起點，機關槍以 DEX 為主。後段以武器、精煉、卡裝及詞條推算，武器值最大化另計。武器攻擊力百分比暫按武器基礎 ATK 與固定 ATK 詞條合計後取整。拆裝會更新面板，手填前後段時優先採用手填值。</p>
             <p>+20 SS 懺悔覺醒機關槍使用武器值最大化時，無限獸人英雄卡片（65512）的實傷另依插拔卡實測估算。手填 ATK 請直接輸入當下遊戲面板。</p>
           </details>
@@ -301,17 +301,14 @@
             <select id="nightShadowChoice">
               <option value="">手套與神盾</option>
               <option value="almighty">手盾＋猛瑪鎧靴＋全能飾品（元素 Lv.7 ×2）</option>
-              <option value="duck-almighty">Duck 100 等＋競標四件＋慶典石｜全能元素 7 ×2</option>
-              <option value="duck-almighty-1">Duck 全能｜UR 1 顆 · 物理範圍</option>
-              <option value="duck-almighty-2">Duck 全能｜UR 2 顆 · 物理範圍＋屬性詛咒</option>
-              <option value="duck-almighty-3">Duck 全能｜UR 3 顆 · 物理範圍＋屬性詛咒＋技能爆擊</option>
-              <option value="duck-mammoth">Duck 100 等＋競標四件＋慶典石｜乾淨猛瑪</option>
+              <option value="auction-almighty">競標四件｜全能元素 Lv.7 ×2</option>
+              <option value="auction-mammoth">競標四件｜乾淨猛瑪</option>
               <option value="mammoth">手盾＋猛瑪四件（飾品無結晶、無詞條）</option>
             </select>
           </label>
           <label><input type="checkbox" id="nightShadowRolls" data-damage-persist> 套用對應實測詞條（猛瑪鎧甲 STR +9、全體型物傷 +8%，戰靴 MHP +15%，全能耳環爆傷 +5%，墜子 CRI +10、CRT +1）</label>
-          <p class="tiny">兩套皆含鎧甲與戰靴元素 Lv.6 各一顆，套用時勾選上述詞條。猛瑪兩組各自達 +20 時共加 24% 對屬性物傷。一般組與 Duck 組分開校正，換裝或加裝 UR 石頭後請核對下方校正狀態。</p>
-          <p class="tiny">Duck 組含四件競標詞條、頭上 RO 慶典頂級石與公會收藏 100 等。公會爆發預設關閉，可到公會收藏獨立勾選。無視抗性只列示，不影響測試魔物。</p>
+          <p class="tiny">兩套皆含鎧甲與戰靴元素 Lv.6 各一顆，套用時勾選上述詞條。猛瑪兩組各自達 +20 時共加 24% 對屬性物傷。一般組與競標組分開校正，換裝或加裝 UR 石頭後請核對下方校正狀態。</p>
+          <p class="tiny">競標組只帶入四件競標詞條，保留公會設定。要重現競標實測，請另選 Duck 公會收藏 100 等並勾選頭上 RO 慶典頂級石。UR 石自行選配。無視抗性只列示，不影響測試魔物。</p>
           <button type="button" id="nightFull">套用完整無屬實測</button>
           <p class="tiny">套用 Lv.251、目前凱薩詞條（爆傷 19%、CRI 14）、正面九件、背面 +10 手套與神盾、銀彈、武器值最大化、NPC 輔助及無屬首領（DEF 50、減傷 99.93%）。會替換配裝與測試設定，可復原。</p>
           <label><input type="checkbox" id="nightNeutral" data-damage-persist> 完整配裝無屬實傷校正</label>
