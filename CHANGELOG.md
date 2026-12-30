@@ -2,6 +2,11 @@
 
 日期 Asia/Taipei（索引取 GitHub author date）。摘要是可查證的產品里程碑及歷史要求；完整 Git 索引含重複與 merge，不代表每次提交都正式上線。
 
+## 古雲目前評級拆分
+
+2026-12-30 · codex/grade-scroll
+- 預設無評級，拆分 D、C、B、A。逐級計算卷數，同步路線、複選總計及複製清單。桌機、手機驗收涵蓋七種起始評級，部署見 PR 與 Pages 工作流程。
+
 ## 古雲代敲材料
 
 2026-12-30 · codex/guyun-ids
