@@ -606,7 +606,8 @@
      return;
    }
    const s=sStep(label,which);
-   if(s) arr.push(s);
+   if(label==="敲+20") arr.unshift(s);
+   else arr.push(s);
  }
 
  function steps(){
@@ -668,7 +669,7 @@
 
    }else if(eq.value==="high"){
      if(rank[cg.value] <= 3 && needsRefine){
-       a.unshift(sStep("敲+20","firstS"));
+       pushS(a,"敲+20","firstS");
        if(needsS) a.push(["grade:S","評 S"]);
        if(needsS || needsSS) pushS(a,"敲 S","secondS");
      }else if(cg.value==="S" && needsRefine){
