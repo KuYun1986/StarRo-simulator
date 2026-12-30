@@ -538,6 +538,13 @@
   const storageKey = 'starro_damage_loadout';
   const statusView = StarroEffectStatus;
   let selectedSkill = {};
+  let attackProfile = STARRO_SKILL_COOLDOWNS.attackProfile('');
+  function skillMode(){
+    return attackProfile.mode || damageModes[selectedSkill.job] || '';
+  }
+  function attackRange(){
+    return $('damageAttackRange').value || attackProfile.range;
+  }
   const equipmentJob = ()=>selectedSkill.job ?? skillCalculator.dataset.defaultJob;
   const nightPhysical = mode=>mode==='physical' && equipmentJob()==='夜行使';
   let collectionTotals = new Map();
@@ -2690,7 +2697,7 @@
   let previousEquipment;
 
   function recommendedStone(name){
-    return name==='近距離物理終傷石' && $('damageAttackRange').value==='遠距離' ? '遠距離物理終傷石' : name;
+    return name==='近距離物理終傷石' && attackRange()==='遠距離' ? '遠距離物理終傷石' : name;
   }
 
   function recommendedStoneStacks(preset,stone){
@@ -2698,12 +2705,12 @@
   }
 
   function recommendedEnchants({enchants=[]}={}){
-    const ranged = $('damageAttackRange').value==='遠距離';
+    const ranged = attackRange()==='遠距離';
     return enchants.map(enchant => typeof enchant==='string' ? enchant : ranged ? enchant.ranged : enchant.melee);
   }
 
   function recommendedStatTargets(stage){
-    const style = presetType.value==='magic' ? 'magic' : $('damageAttackRange').value==='遠距離' ? 'ranged' : 'melee';
+    const style = presetType.value==='magic' ? 'magic' : attackRange()==='遠距離' ? 'ranged' : 'melee';
     return STARRO_DAMAGE_STAT_TARGETS[style][stage-1];
   }
 
@@ -2783,7 +2790,7 @@
       values.damageSpeedPotion = 'auto';
     }
     values.damageMeasuredAspd = '';
-    if(presetType.value==='physical' && stage===5 && !$('damageAttackRange').value){
+    if(presetType.value==='physical' && stage===5 && !attackRange()){
       values.damageAttackRange = '近距離';
     }
     const affixes = new Map(affixFields.map(field => [field.select.id,field]));
@@ -2979,7 +2986,7 @@
         if(!requirements)effects.push({name,value,unit});
       }
     }
-    const context = {mode,attackRange:values.damageAttackRange ?? $('damageAttackRange').value,size:damageTarget().size};
+    const context = {mode,attackRange:values.damageAttackRange || attackRange(),size:damageTarget().size};
     const gear = StarroDamageLoadout.evaluateEffects(effects,context);
     readBattleBuffs(gear,context,{proposed:values,plan,baseLevel,dex:value($('damageCastDex'),value($('detail-DEX'),skillPanelStats.DEX))});
     const bonuses = new Map(collectionTotals);
@@ -3123,7 +3130,7 @@
     }
   }
 
-  const shadowMode = ()=>$('damageShadowPresetType').value || type.value || damageModes[selectedSkill.job] || presetType.value;
+  const shadowMode = ()=>$('damageShadowPresetType').value || type.value || skillMode() || presetType.value;
   function syncPresetButtons(){
     $('damageApplyHeadgearPreset').disabled = !$('damageHeadgearPreset').value;
     const tier = $('damageShadowPreset').value;
@@ -3500,7 +3507,7 @@
     $('damageDrop'+(full?'Full':'Main')).addEventListener('click',()=>{
       changeDropGear(Object.fromEntries(Object.entries(dropGear.choices)
         .filter(([name])=>full || name!=='盾牌').map(([name,ids])=>[name,ids[0]])),
-        full ? type.value || damageModes[selectedSkill.job] || 'physical' : '');
+        full ? type.value || skillMode() || 'physical' : '');
     });
   }
   const dropShadow=document.createElement('select');
@@ -4828,9 +4835,11 @@
     syncPresetButtons();
     const id = skillId(selectedSkill.skill);
     $('damageNoonField').hidden = id!==5466;
-    const defaultMode = damageModes[selectedSkill.job] || (criticalSkills.has(id) ? 'physical' : '');
+    const defaultMode = skillMode();
     const mode = type.value || defaultMode;
-    type.options[0].textContent = '依職業預設'+(defaultMode ? '（'+(defaultMode==='magic'?'魔法':'物理')+'）' : '');
+    const autoRange=attackProfile.range;
+    $('damageAttackRange').options[0].textContent=autoRange ? '依技能（'+autoRange+'）' : '請選擇';
+    type.options[0].textContent = (selectedSkill.skill?'依技能':'依職業預設')+(defaultMode ? '（'+(defaultMode==='magic'?'魔法':'物理')+'）' : '');
     // A saved detailed preference may still apply to other jobs.
     const panelOnly=nightPhysical(mode);
     formulaMode.parentElement.hidden=panelOnly;
@@ -4864,7 +4873,7 @@
     const reduction = Number(reductionSelect.value);
     $('damageCoefficient').textContent = '×'+displayCoefficient.format(remainingFactor(reduction));
 
-    const range = $('damageAttackRange').value;
+    const range = attackRange();
     const skillElement = {'毀滅彗星':'neutral','神秘幻滅':'dark','冰刃斬':'water'}[selectedSkill.skill];
     const silver=applyGear.checked && $('nightSilverBullet').checked && nightPhysical(mode) &&
       silverBulletAtk(true,mode,equipmentJob(),frontItemId(frontProfiles.find(row=>row.name==='武器')),selectedSkill.skill);
@@ -5118,12 +5127,15 @@
     $('damageRecastExpected').textContent = result && recastChance ? formatDamage(result.after*factor(recastChance)) : '';
     const damageMessage = result ? (collection.needsRange ? '選擇近／遠距類型以套用對應收藏。' : '')
       : !selectedSkill.skill && !Number.isFinite(selectedSkill.original) ? '請選擇職業與技能，或手動填入技能倍率。'
+      : selectedSkill.skill==='消除噩夢' ? '此技能沒有傷害倍率。'
       : !mode ? '請選擇傷害類型。'
       : !Number.isFinite(splitFormula ? selectedSkill.original : selectedSkill.percent) ? '請在「技能倍率與角色素質」填入有效倍率。'
       : !splitFormula && !Number.isFinite(baseAttack) ? '填入面板數值以計算傷害。'
       : '請核對傷害面板數值。';
+    const manualMode=defaultMode && mode!==defaultMode ? '已手選'+(magic?'魔法':'物理')+'傷害。' : '';
+    const manualRange=!magic && autoRange && range!==autoRange ? '已手選'+range+'傷害。' : '';
     const gearMessage = applyGear.checked ? '' : '繁星技能平衡與裝備效果目前關閉。';
-    $('damageMessage').textContent = [gearMessage,damageMessage].filter(Boolean).join(' ');
+    $('damageMessage').textContent = [gearMessage,manualMode,manualRange,damageMessage].filter(Boolean).join(' ');
     renderCastComparison();
     renderEquipmentComparison(context,gear,calculated);
     equipmentPicker?.update();
@@ -5155,12 +5167,11 @@
     const changedJob = next.job !== selectedSkill.job;
     const changedSkill = next.skill !== selectedSkill.skill || next.level !== selectedSkill.level;
     if(['圓桌舞蹈','夜裡的警惕'].includes(next.skill) && next.skill!==selectedSkill.skill && skillCalculator.dataset.ready==='true'){
-      type.value = '';
-      $('damageAttackRange').value = '遠距離';
       $('damageAttackArea').value = 'area';
-      previewRecommendation();
     }
     selectedSkill = next;
+    attackProfile = STARRO_SKILL_COOLDOWNS.attackProfile(next.skill);
+    if(changedSkill && !changedJob)previewRecommendation();
     if(changedJob || changedSkill){
       syncSkillCooldown();
       $('damageCastCycle').value='';

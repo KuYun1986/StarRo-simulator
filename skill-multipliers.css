@@ -11,3 +11,8 @@
 #skillMultiplierCalculator .summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 #skillMultiplierCalculator .stat b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #skillMultiplierMethod{overflow-wrap:anywhere}
+#skillMatches:not([hidden]){grid-column:1/-1;order:1;display:flex;flex-wrap:wrap;gap:6px;max-height:13rem;overflow:auto;padding:4px}
+#skillMatches button,#skillRestore{min-height:40px;padding:7px 12px;border:1px solid #56857f;border-radius:8px;background:#eef8f5;color:#184b46;font:inherit;cursor:pointer;text-align:left}
+#skillMatches button:is(:hover,:focus-visible),#skillRestore:is(:hover,:focus-visible){background:#215e57;color:white}
+#skillOverview:not([hidden]){padding:6px 10px;border-left:3px solid #326a68;background:#eef8f5;color:#184b46;line-height:1.6;text-wrap:balance}
+@media(max-width:520px){#skillMatches:not([hidden]){order:0}}

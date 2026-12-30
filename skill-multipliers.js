@@ -274,6 +274,11 @@
     return Number.isFinite(percent) ? percent : null;
   }
 
+  if(typeof module!=='undefined' && module.exports){
+    module.exports={JOB_SKILLS,formulas,defaults,ninjaDefaults,finalMultiplier};
+    return;
+  }
+  const reference = STARRO_SKILL_COOLDOWNS;
   const root = document.getElementById('skillMultiplierCalculator');
   if(!root) return;
   root.jobSkillNames = job => (JOB_SKILLS[job]||[]).map(([name])=>name);
@@ -282,11 +287,14 @@
     '<label id="skillMultiplierEnergyLabel">武器第 4 洞能量<select id="skillMultiplierEnergy" aria-label="武器第 4 洞能量"></select></label>';
   const controls = `
 <div class="skill-multiplier-grid">
+  <label>跨職業搜尋<input id="skillSearch" type="search" autocomplete="off" placeholder="技能、職業或技能編號" aria-controls="skillMatches"></label>
+  <div id="skillMatches" hidden></div>
   <label><span id="skillMultiplierJobCaption">職業</span><select id="skillMultiplierJob" aria-labelledby="skillMultiplierJobCaption"></select></label>
   <label id="skillMultiplierNameLabel"><span id="skillMultiplierNameCaption">技能</span><select id="skillMultiplierName" aria-labelledby="skillMultiplierNameCaption"></select></label>
   <label id="roundTripLevelLabel" hidden>圓桌舞蹈等級<select id="roundTripLevel" aria-label="圓桌舞蹈等級"></select></label>
   ${energyControl}
 </div>
+<p class="tiny" id="skillOverview" role="status" hidden></p>
 <p class="tiny" id="roundTripStatus" role="status" hidden></p>
 <p class="tiny" id="skillMultiplierEnergyStatus" role="status" hidden></p>
 `;
@@ -308,6 +316,7 @@ ${characterFields}
   <label>繁星技能平衡加成（%）<input id="skillMultiplierBonus" type="number" step="any" aria-describedby="skillMultiplierBalanceEvidence"></label>
   <label>全技能最終傷害（%）<input id="skillMultiplierExtra" type="number" step="any"></label>
 </div>
+<button id="skillRestore" type="button" hidden>恢復自動倍率</button>
 <p class="tiny" id="skillMultiplierBalanceEvidence" hidden></p>
 <div class="summary" role="status">
   <div class="stat"><span class="label">平衡後技能倍率</span><b id="skillMultiplierPercent">—</b></div>
@@ -326,6 +335,10 @@ ${characterFields}
   const roundTripLevel = field('roundTripLevel');
   const roundTripStatus = field('roundTripStatus');
   for(let level=1;level<=10;level++)roundTripLevel.add(new Option('Lv. '+level,String(level)));
+  const overview = field('skillOverview');
+  const restore = field('skillRestore');
+  const search = field('skillSearch');
+  const matchesList = field('skillMatches');
   const energy = field('skillMultiplierEnergy');
   const energyStatus = field('skillMultiplierEnergyStatus');
   const original = field('skillMultiplierOriginal');
@@ -353,6 +366,7 @@ ${characterFields}
   const effectiveNotes = new WeakMap();
   const parameterValues = {general:{...defaults}, ninja:{...ninjaDefaults}};
   let activeFormula = null;
+  let availableEnergies = [];
   let values = parameterValues.general;
   let calculatedOriginal = '';
 
@@ -369,9 +383,29 @@ ${characterFields}
     };
   }
 
+  function showOverview(result){
+    const name=result.skill;
+    const automatic=activeFormula && !activeFormula.baseOnly;
+    restore.hidden=!automatic || original.value===calculatedOriginal;
+    overview.hidden=!name;
+    if(!name)return;
+    const {mode,range}=reference.attackProfile(name);
+    const cooldown=reference.lookup(name,result.level);
+    const invalidLevel=result.level!==undefined && result.level!==cooldown?.level;
+    const kind=original.disabled ? '無傷害倍率' : mode==='magic' ? '魔法' : mode ? range+'物理' : '類型自選';
+    const state=original.disabled ? '' : !Number.isFinite(result.original)
+      ? automatic ? '請檢查技能參數' : '請手填原始倍率'
+      : automatic && restore.hidden ? '自動倍率' : '手動倍率';
+    const timing=invalidLevel ? '請核對技能等級' : cooldown
+      ? 'Lv.'+cooldown.level+' 參考冷卻 '+cooldown.seconds+' 秒' : '冷卻待確認';
+    const text=[kind,timing,state].filter(Boolean).join(' · ');
+    if(overview.textContent!==text)overview.textContent=text;
+  }
+
   function renderResult(){
     const equipped = equipmentMode ? root.weaponSkillEnergy : energy.value;
     const result = skillResult(original.valueAsNumber,root.additionalBonuses,equipped);
+    showOverview(result);
     const {balance,skillFinal,percent:adjusted} = result;
     if(skill.value==='圓桌舞蹈'){
       const area = roundTripArea(values.SLV);
@@ -383,6 +417,7 @@ ${characterFields}
     times.textContent = adjusted===null ? '—' : '×'+format.format(1+(balance+skillFinal)/100);
     energyStatus.hidden = !skill.value || original.disabled;
     energyStatus.textContent = skill.value==='圓桌舞蹈' ? '尚無已核對的圓桌舞蹈繁星技能平衡，目前 +0%。'
+      : !availableEnergies.length ? '尚無已核對的對應能量，目前不套用繁星技能平衡。'
       : STARRO_WEAPON_ENERGIES.matches(equipped,skill.value)
       ? equipped+'已啟用繁星技能平衡 '+statFormat.format(balance)+'%。'
       : equipped ? equipped+'適用其他技能。繁星技能平衡 +0%。'
@@ -478,7 +513,9 @@ ${characterFields}
         label.textContent = key==='PRE' && activeFormula.prerequisite ? activeFormula.prerequisite+'等級' : config.label;
         input.type = 'number';
         input.min = config.min;
-        if(config.max!==undefined) input.max = config.max;
+        const levelTarget=key==='SLV' ? name : key==='PRE' ? activeFormula.prerequisite : null;
+        const max=(levelTarget && reference.lookup(levelTarget)?.level) ?? config.max;
+        if(max!==undefined)input.max=max;
         input.step = '1';
         if(Number.isFinite(values[key])) input.value = values[key];
       }
@@ -503,8 +540,22 @@ ${characterFields}
     return label;
   }
 
+  // Skill levels and prerequisite ranks are local to each ninja skill.
+  // Character stats remain shared, and the active ranks still use the saved schema.
+  const ninjaRanks=new Map();
+  let previousNinja='';
   function setSkill(){
     const name = skill.value;
+    clearSearch();
+    if(previousNinja){
+      const {SLV,PRE}=parameterValues.ninja;
+      ninjaRanks.set(previousNinja,{SLV,PRE});
+    }
+    previousNinja=values===parameterValues.ninja ? name : '';
+    if(previousNinja){
+      const {SLV,PRE}=ninjaRanks.get(name) || ninjaDefaults;
+      Object.assign(values,{SLV,PRE});
+    }
     const roundTrip = name==='圓桌舞蹈';
     field('roundTripLevelLabel').hidden = roundTripStatus.hidden = !roundTrip;
     if(roundTrip){
@@ -521,12 +572,12 @@ ${characterFields}
     bonus.value = entry ? presetBonus ?? 0 : '';
     if(!entry)extra.value = '';
     if(stats)stats.hidden = !entry;
+    availableEnergies = STARRO_WEAPON_ENERGIES.available(name);
     if(energy){
       const previous = energy.value;
-      const choices = STARRO_WEAPON_ENERGIES.available(name);
       field('skillMultiplierEnergyLabel').hidden = !name || original.disabled || roundTrip;
-      energy.replaceChildren(new Option('未選擇能量',''),...choices.map(label=>new Option(label,label)));
-      energy.value = choices.includes(previous) ? previous : '';
+      energy.replaceChildren(new Option('未選擇能量',''),...availableEnergies.map(label=>new Option(label,label)));
+      energy.value = availableEnergies.includes(previous) ? previous : '';
     }
     balanceEvidence.hidden = !entry;
     balanceEvidence.textContent = presetBonus==null
@@ -575,6 +626,47 @@ ${characterFields}
     }
   }
 
+  const normalize=text=>text.normalize('NFKC').replace(/[\s（）():–-]/g,'').toLowerCase();
+  const entries=Object.entries(JOB_SKILLS).flatMap(([profession,skills])=>skills.map(([name])=>{
+    const id=reference.skillId(name);
+    const title=profession+' · '+name;
+    const terms=[title,id,...STARRO_WEAPON_ENERGIES.available(name)].filter(Boolean).join(' ');
+    return {profession,name,title,terms:normalize(terms)};
+  }));
+  function clearSearch(){
+    search.value='';
+    matchesList.replaceChildren();
+    matchesList.hidden=true;
+  }
+  search.addEventListener('input',()=>{
+    const tokens=search.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+    matchesList.replaceChildren();
+    matchesList.hidden=!tokens.length;
+    if(!tokens.length)return;
+    for(const entry of entries){
+      if(!tokens.every(t=>entry.terms.includes(t)))continue;
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=entry.title;
+      button.addEventListener('click',()=>{
+        job.value=entry.profession;
+        setJob(entry.name);
+        skill.focus({preventScroll:true});
+      });
+      matchesList.append(button);
+    }
+    if(!matchesList.childElementCount)matchesList.textContent='查無符合的技能';
+  });
+  search.addEventListener('keydown',event=>{
+    if(event.key==='Escape')clearSearch();
+    if(event.key==='Enter' && !event.isComposing){
+      event.preventDefault();
+      if(matchesList.childElementCount===1)matchesList.firstElementChild.click();
+      else matchesList.firstElementChild?.focus();
+    }
+  });
+  restore.addEventListener('click',()=>{updateOriginal();original.focus();});
+
   job.add(new Option('選擇職業或自訂倍率',''));
   for(const name of Object.keys(JOB_SKILLS)) job.add(new Option(name,name));
   job.value = root.dataset.defaultJob || '';
@@ -615,6 +707,7 @@ ${characterFields}
       else if(key==='climax' && typeof value==='boolean')manual[key] = value;
     }
   }
+  if(savedSkill?.job==='月影忍者/疾風忍者')ninjaRanks.set(savedSkill.skill,{...parameterValues.ninja});
   setJob(savedSkill?.skill);
   if(savedSkill){
     if(typeof savedSkill.balance==='string')bonus.value = savedSkill.balance;
