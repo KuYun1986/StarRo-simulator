@@ -54,6 +54,7 @@
         <tbody>
           <tr><td><b>鐵匠的祝福#6635</b></td><td><input id="svcPriceBless" type="number" min="0" step="any" value="6"></td></tr>
           <tr><td><b>支票#60332</b></td><td><input id="svcPriceCheck" type="number" min="0" step="any" value="18"></td></tr>
+          <tr><td><b>評級升級卷#60673</b></td><td><input id="svcPriceScroll" type="number" min="0" step="any" value="800"></td></tr>
           <tr><td><b>大金#60687</b></td><td><input id="svcPriceBigGold" type="number" min="0" step="any" value="950"></td></tr>
           <tr><td><b>小金#60360</b></td><td><input id="svcPriceSmallGold" type="number" min="0" step="any" value="120"></td></tr>
           <tr><td><b>大灰#60685</b></td><td><input id="svcPriceBigGray" type="number" min="0" step="any" value="148"></td></tr>
@@ -100,7 +101,7 @@
     <div class="quick-calc-note" style="font-size:15px;line-height:1.9">
       <div style="color:#ffd36a;font-weight:900">先算 數量 與 價格，結果自動換算成紅。</div>
       <div style="color:#ff6b6f;font-weight:900">紅利可自行調整</div>
-      <div style="color:#68b1ff;font-weight:900">例：大金 8 把 × 800P ÷ 180P/紅 ＝ 35.56紅。</div>
+      <div style="color:#68b1ff;font-weight:900">例：大金#60687 8 把 × 800P ÷ 180P/紅 ＝ 35.56紅。</div>
     </div>
   </div>
 </section>
@@ -122,9 +123,9 @@
     <div class="auto-service-grid">
       <label>裝備種類<select id="autoEquipType"><option value="normal">1級防具／4級武器</option><option value="high" selected>2級防具／5級武器</option><option value="lt20">上LT+20</option></select></label>
       <label>目前精煉<select id="autoCurrentRefine"></select></label>
-      <label>目前評級<select id="autoCurrentGrade"><option value="A" selected>無～A</option><option>S</option><option>SS</option></select></label>
+      <label>目前評級<select id="autoCurrentGrade"><option value="none">無評級</option><option value="A" selected>D～A</option><option>S</option><option>SS</option></select></label>
       <label>目標精煉<select id="autoTargetRefine"></select></label>
-      <label>目標評級<select id="autoTargetGrade"><option value="A">無～A</option><option>S</option><option selected>SS</option></select></label>
+      <label>目標評級<select id="autoTargetGrade"><option value="none">無評級</option><option value="A">A</option><option>S</option><option selected>SS</option></select></label>
     </div>
     <div id="autoServiceRoute" style="margin-top:12px;color:#ffd36a;font-size:16px;font-weight:900"></div>
     <button id="autoApplyService" type="button" style="margin-top:10px;padding:9px 14px;border-radius:9px;border:1px solid #47658c;background:#17263a;color:#fff;font-weight:900;cursor:pointer">套用到下方試算</button>
@@ -133,7 +134,7 @@
   <div style="margin-top:18px;padding:16px;border:1px solid #28323e;border-radius:12px">
     <h3 style="margin:0 0 10px">複選總計</h3>
     <div class="tiny" style="margin-bottom:12px">
-      可同時勾選多個步驟。1級防具／4級武器由無～A起手需勾「敲 1級／4級」1次，升到 S 時還要再勾「敲 S」；2級防具／5級武器由無～A起手需把兩個「敲 S」都勾選。
+      無評級升到 A、S 或 SS，每件需評級升級卷#60673 共 4 張。已評級或只精煉不升級時不計。卷價預設依商城每張 800 P，可在材料價格調整。
     </div>
 
     <div id="serviceMultiOptions" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
@@ -160,6 +161,9 @@
         <span>敲+20<br><span class="tiny">2級防具、5級武器（原敲 S）</span></span>
       </label>
       <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #34404e;border-radius:10px">
+        <input type="checkbox" value="grade:A"> 無評級升 A（4 張）
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #34404e;border-radius:10px">
         <input type="checkbox" value="grade:S"> 評 S
       </label>
       <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #34404e;border-radius:10px">
@@ -180,7 +184,9 @@
       <div class="stat"><span class="label">代敲／代評費用</span><b id="multiRedFee">0 紅</b></div>
       <div class="stat"><span class="label">支票</span><b id="multiChecks">0 張</b></div>
       <div class="stat"><span class="label">鐵匠的祝福</span><b id="multiBless">0 個</b></div>
-      <div class="stat"><span class="label">大小金</span><b id="multiGold">大0／小0 把</b></div>
+      <div class="stat"><span class="label">評級升級卷#60673</span><b id="multiScroll">0 張</b></div>
+      <div class="stat"><span class="label">大金#60687</span><b id="multiGold">0 把</b></div>
+      <div class="stat"><span class="label">小金#60360</span><b id="multiSmallGold">0 把</b></div>
       <div class="stat"><span class="label">大小灰</span><b id="multiGray">大0／小0 把</b></div>
       <div class="stat"><span class="label">乙太塔菲石</span><b id="multiTaffy">0 個</b></div>
       <div class="stat"><span class="label">庇佑乙太星塵</span><b id="multiDust">0 個</b></div>
@@ -237,11 +243,11 @@
 <script id="serviceFeeScript">
 (function(){
   const DEFAULT_PRICES={
-    bless:6, check:18, bigGold:950, smallGold:120,
+    bless:6, check:18, scroll:800, bigGold:950, smallGold:120,
     bigGray:148, smallGray:1, taffy:40, dust:1, red:220
   };
   const PRICE_IDS={
-    bless:"svcPriceBless", check:"svcPriceCheck",
+    bless:"svcPriceBless", check:"svcPriceCheck", scroll:"svcPriceScroll",
     bigGold:"svcPriceBigGold", smallGold:"svcPriceSmallGold",
     bigGray:"svcPriceBigGray", smallGray:"svcPriceSmallGray",
     taffy:"svcPriceTaffy", dust:"svcPriceDust", red:"svcPriceRed"
@@ -362,7 +368,7 @@
 
     const sum={
       red:0,checks:0,bless:0,bigGold:0,smallGold:0,bigGray:0,smallGray:0,
-      taffy:0,dust:0
+      scroll:0,taffy:0,dust:0
     };
 
     const labels=[];
@@ -375,9 +381,7 @@
         sum.bigGold+=r.bigGold; sum.smallGold+=r.smallGold;
         sum.bigGray+=r.bigGray; sum.smallGray+=r.smallGray;
         // Keep each visible step's label consistent with the selected service.
-        const hammerLabel=(big,small)=>title==="敲+20"
-          ? "（大金"+big+"／小金"+small+"）"
-          : "（大"+big+"／小"+small+"）";
+        const hammerLabel=(big,small)=>"（大金#60687 × "+big+"／小金#60360 × "+small+"）";
         labels.push(
           type==="A-D" ? "敲 1級／4級" :
           type==="LT20" ? "敲+20①" :
@@ -390,6 +394,9 @@
           type==="S-ZERO" ? title+"（不計費）" :
           type==="S" ? title : "敲 "+type
         );
+      }else if(v==="grade:A"){
+        sum.scroll+=4;
+        labels.push("無評級升 A");
       }else if(kind==="grade" && GRADE_RULES[type]){
         const r=GRADE_RULES[type];
         sum.red+=r.red; sum.checks+=r.checks;
@@ -403,14 +410,16 @@
     document.getElementById("multiRedFee").textContent=fmt(sum.red)+" 紅";
     document.getElementById("multiChecks").textContent=fmt(sum.checks)+" 張";
     document.getElementById("multiBless").textContent=fmt(sum.bless)+" 個";
-    document.getElementById("multiGold").textContent=
-      "大"+fmt(sum.bigGold)+"／小"+fmt(sum.smallGold)+" 把";
+    document.getElementById("multiScroll").textContent=fmt(sum.scroll)+" 張";
+    document.getElementById("multiGold").textContent=fmt(sum.bigGold)+" 把";
+    document.getElementById("multiSmallGold").textContent=fmt(sum.smallGold)+" 把";
     document.getElementById("multiGray").textContent=
       "大"+fmt(sum.bigGray)+"／小"+fmt(sum.smallGray)+" 把";
     document.getElementById("multiTaffy").textContent=fmt(sum.taffy)+" 個";
     document.getElementById("multiDust").textContent=fmt(sum.dust)+" 個";
 
     const total=
+      sum.scroll*price("scroll") +
       sum.red*price("red") +
       sum.checks*price("check") +
       sum.bless*price("bless") +
@@ -427,7 +436,8 @@
     // Generate copyable requirements from the very same aggregated material totals.
     const materialNames=[
       ["checks","支票","張"],["bless","鐵匠的祝福","個"],
-      ["bigGold","大金","把"],["smallGold","小金","把"],
+      ["scroll","評級升級卷#60673","張"],
+      ["bigGold","大金#60687","把"],["smallGold","小金#60360","把"],
       ["bigGray","大灰","把"],["smallGray","小灰","把"],
       ["taffy","乙太塔菲石","個"],["dust","庇佑乙太星塵","個"]
     ];
@@ -481,7 +491,7 @@
     setTimeout(()=>{this.textContent="📋 複製材料清單";},1800);
   });
   Object.values(PRICE_IDS).forEach(id=>{
-    document.getElementById(id)?.addEventListener("input",()=>{renderRefine();renderGrade();});
+    document.getElementById(id)?.addEventListener("input",()=>{renderRefine();renderGrade();renderServiceMulti();});
   });
 
 
@@ -573,18 +583,18 @@
  tr.add(new Option("+0（只評級）","0",false,false));
  tr.add(new Option("+20","20",true,true)); // 目標精煉只提供 +0（只評級）與 +20
 
- const rank={D:0,C:1,B:2,A:3,S:4,SS:5};
+ const rank={none:-1,D:0,C:1,B:2,A:3,S:4,SS:5};
 
  // 所有「敲 S」步驟都套用目前精煉規則
  function sStep(label="敲 S", which="firstS"){
    const lv=+cr.value;
    if(lv>=20) return ["refine:S-ZERO",label+"（不計費）",which];
-   if(lv===19) return ["refine:S-BIG5",label+"（大5／小0）",which];
-   if(lv===18) return ["refine:S-BIG10",label+"（大10／小0）",which];
-   if(lv===17) return ["refine:S-BIG15",label+"（大15／小0）",which];
-   if(lv===16) return ["refine:S-BOTH5",label+"（大15／小5）",which];
-   if(lv===15) return ["refine:S-BOTH10",label+"（大15／小10）",which];
-   if(lv===14) return ["refine:S-BOTH15",label+"（大15／小15）",which];
+   if(lv===19) return ["refine:S-BIG5",label+"（大金#60687 × 5／小金#60360 × 0）",which];
+   if(lv===18) return ["refine:S-BIG10",label+"（大金#60687 × 10／小金#60360 × 0）",which];
+   if(lv===17) return ["refine:S-BIG15",label+"（大金#60687 × 15／小金#60360 × 0）",which];
+   if(lv===16) return ["refine:S-BOTH5",label+"（大金#60687 × 15／小金#60360 × 5）",which];
+   if(lv===15) return ["refine:S-BOTH10",label+"（大金#60687 × 15／小金#60360 × 10）",which];
+   if(lv===14) return ["refine:S-BOTH15",label+"（大金#60687 × 15／小金#60360 × 15）",which];
    return ["refine:S",label,which]; // +0～+14：完整敲S
  }
 
@@ -606,7 +616,10 @@
      return null;
    }
 
-   let a=[];
+   const a=[];
+   if(cg.value==="none" && tg.value!=="none"){
+     a.push(["grade:A","無評級升 A（評級升級卷#60673 每件 4 張）"]);
+   }
 
    // 目標精煉 +0 = 只評級：完全不加入任何精煉／敲裝費用與材料。
    if(gradeOnly){
@@ -643,7 +656,7 @@
    const needsRefine = +tr.value > +cr.value || needsS || needsSS;
 
    if(eq.value==="lt20"){
-     if(needsRefine) a.push(["refine:LT20","敲+20①"]);
+     if(needsRefine) a.unshift(["refine:LT20","敲+20①"]);
      if(needsS){
        pushS(a,"敲 S","firstS");
        a.push(["grade:S","評 S"]);
@@ -655,7 +668,7 @@
 
    }else if(eq.value==="high"){
      if(rank[cg.value] <= 3 && needsRefine){
-       pushS(a,"敲+20","firstS");
+       a.unshift(sStep("敲+20","firstS"));
        if(needsS) a.push(["grade:S","評 S"]);
        if(needsS || needsSS) pushS(a,"敲 S","secondS");
      }else if(cg.value==="S" && needsRefine){
@@ -693,7 +706,7 @@
 
    route.textContent=a.length
      ? "自動路線："+a.map(x=>x[1]).join(" → ")
-       +(eq.value==="lt20" ? "｜敲+20①材料：大小灰各 15 把＋大金 5 把" : "")
+       +(eq.value==="lt20" ? "｜敲+20①材料：大小灰各 15 把＋大金#60687 5 把" : "")
      : "目前已達目標";
    return a;
  }

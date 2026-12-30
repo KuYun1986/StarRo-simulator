@@ -584,6 +584,24 @@ const server=http.createServer((req,res)=>{
         await p.locator('#copyServiceMaterials').click();
         assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),materials);
         assert.equal(await p.locator('#quickCalcRedResult').textContent(),'= 35.5556 紅');
+        assert.match(materials,/大金#60687：65把/);
+        assert.match(materials,/小金#60360：65把/);
+        assert.doesNotMatch(materials,/60673/);
+        await p.locator('#autoCurrentGrade').selectOption('none');
+        await p.locator('#autoApplyService').click();
+        assert.equal(await p.locator('#multiTotalP').textContent(),'120,882 P');
+        assert.match(await p.locator('#serviceMaterialsText').inputValue(),/評級升級卷#60673：4張/);
+        await p.locator('#autoTargetRefine').selectOption('0');
+        await p.locator('#autoTargetGrade').selectOption('A');
+        await p.locator('#autoApplyService').click();
+        await p.locator('#serviceMultiQty').fill('2');
+        assert.equal(await p.locator('#multiScroll').textContent(),'8 張');
+        assert.equal(await p.locator('#multiTotalP').textContent(),'6,400 P');
+        await p.locator('#copyServiceMaterials').click();
+        assert.match(await p.evaluate(()=>navigator.clipboard.readText()),/評級升級卷#60673：8張/);
+        await p.locator('#autoTargetGrade').selectOption('none');
+        await p.locator('#autoApplyService').click();
+        assert.equal(await p.locator('#multiScroll').textContent(),'0 張');
       }
       if(url==='identify.html'){
         const weaponChip=p.locator('#weaponChipCard[data-cms-key="weaponChip"]');
