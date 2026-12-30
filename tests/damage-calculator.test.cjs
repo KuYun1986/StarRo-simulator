@@ -1118,3 +1118,65 @@ test('競標掉率及抗性獨立統計，不作防禦穿透或最終傷害',()=
   effects.push({name:'無視所有種族物理抗性',unit:'%',value:30});
   assert.equal(run().get('無視所有種族物理抗性%'),100);
 });
+
+test('每一職業的技能等級、段數、技能倍率與參考冷卻相容',()=>{
+  const {JOB_SKILLS,formulas,defaults,ninjaDefaults,finalMultiplier}=require('../skill-multipliers.js');
+  const {castDamage}=require('../damage-calculator.js');
+  const options=Object.values(JOB_SKILLS).flat();
+  assert.equal(Object.keys(JOB_SKILLS).length,20);
+  assert.equal(options.length,112);
+  assert.equal(options.filter(([skill])=>formulas.has(skill) && !formulas.get(skill).baseOnly).length,105);
+  for(const [job,skills] of Object.entries(JOB_SKILLS)){
+    assert.equal(new Set(skills.map(([name])=>name)).size,skills.length);
+    for(const [name,balance] of skills){
+      const {mode,range}=skillCooldowns.attackProfile(name);
+      const bounded=skillCooldowns.lookup(name);
+      if(!bounded)assert.equal(job,'阿莉緹亞');
+      const formula=formulas.get(name);
+      if(!mode)assert.ok(!formula,name);
+      if(range)assert.equal(mode,'physical',name);
+      for(let level=1;level<=bounded?.level;level++){
+        const cd=skillCooldowns.lookup(name,level);
+        assert.ok(cd.level===level && Number.isFinite(cd.seconds) && cd.seconds>=0,name);
+        const profile=skillCooldowns.hitProfile(name,level);
+        const cast=castDamage(1000,profile);
+        assert.ok(Number.isFinite(cast.total) && cast.total>0,name);
+        if(!formula || formula.baseOnly)continue;
+        const params={...(job.includes('忍者')?ninjaDefaults:defaults),SLV:level};
+        const raw=formula.evaluate(params);
+        assert.ok(raw>0 && Number.isFinite(finalMultiplier(raw,balance??0)),name);
+      }
+    }
+  }
+});
+
+test('技能分類以技能本身為準，近遠距離辨識武器與混合職業',()=>{
+  const profile=name=>skillCooldowns.attackProfile(name);
+  for(const name of ['爆炸炸藥','粉塵爆炸','聖光打擊(書)','滲透']){
+    assert.deepEqual(profile(name),{mode:'physical',range:'近距離'});
+  }
+  for(const name of ['強酸禁地','手推車加農砲','混亂的荊棘','聖光打擊(錘)','圓桌舞蹈']){
+    assert.deepEqual(profile(name),{mode:'physical',range:'遠距離'});
+  }
+  for(const name of ['致命融化','金屬狂怒','聖十字雨','神聖之花','深淵墜落']){
+    assert.deepEqual(profile(name),{mode:'magic',range:''});
+  }
+  assert.equal(profile('海市蜃樓').mode,'');
+  assert.equal(skillCooldowns.skillId('深淵墜落'),5321);
+  assert.equal(skillCooldowns.lookup('深淵墜落').seconds,3);
+  assert.equal(skillCooldowns.hitProfile('深淵墜落').hits,10);
+  assert.equal(skillCooldowns.skillId('凍僵術'),2204);
+  assert.equal(skillCooldowns.lookup('凍僵術').seconds,4);
+  assert.equal(skillCooldowns.hitProfile('凍僵術').divisor,5);
+});
+
+test('武器能量只比對相同技能編號的圖鑑別名',()=>{
+  const atlas=Object.values(require('../data/twro-atlas-skills.json').skills);
+  for(const name of ['天龍擊刺','光芒之矛','強力掃擊','能量加農砲','粉塵爆炸','節奏搖擺','超自然流動','神聖之花']){
+    const label=atlas.find(([id])=>id===skillCooldowns.skillId(name))[1];
+    const energies=weaponEnergies.available(name);
+    assert.ok(energies.length && energies.every(e=>e.endsWith('('+label+')')),name);
+  }
+  assert.equal(weaponEnergies.matches('善惡能量(烈焰爆彈)','烈火氣彈'),false);
+  assert.equal(weaponEnergies.matches('善惡能量(深淵之塔)','深淵火焰'),false);
+});

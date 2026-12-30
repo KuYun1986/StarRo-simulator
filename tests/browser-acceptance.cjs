@@ -119,6 +119,11 @@ const server=http.createServer((req,res)=>{
       const resp=await p.goto(base+'/'+url,{waitUntil:'domcontentloaded',timeout:35000});
       assert.equal(resp.status(),200);
       await p.waitForTimeout(350);
+      if(url==='skills.html' || url==='damage.html'){
+        await require('./skill-matrix.cjs')(p,url==='damage.html');
+        await p.evaluate(()=>localStorage.removeItem('starro_damage_loadout'));
+        await p.reload({waitUntil:'domcontentloaded'});
+      }
       await verifyUnifiedNav(p,url);
       assert.equal(await p.locator('link[href*="starro-polish.css"]').count(),1);
       const isCatalog=['collection.html','catalog.html','encyclopedia.html','equipment-atlas.html'].includes(url);
@@ -1510,7 +1515,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await p.locator('#skillMultiplierOriginal').inputValue(),'7125');
         assert.match(await p.locator('#roundTripStatus').textContent(),/13 × 13.*2,500%.*7,125%.*撞牆/);
         assert.equal(await p.locator('#damageBaseCooldown').inputValue(),'1');
-        assert.equal(await p.locator('#damageAttackRange').inputValue(),'遠距離');
+        assert.equal(await p.locator('#damageAttackRange').inputValue(),'');
+        assert.equal(await p.locator('#damageAttackRange option:checked').textContent(),'依技能（遠距離）');
         assert.equal(await p.locator('#damageAttackArea').inputValue(),'area');
         await p.locator('#damageAtk').fill('1000');
         const direct=async()=>Number((await p.locator('#damageBefore').textContent()).replaceAll(',',''));
