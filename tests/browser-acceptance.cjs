@@ -570,6 +570,19 @@ const server=http.createServer((req,res)=>{
       }
       if(url==='guyun.html'){
         assert.equal(await p.locator('#equipTabs').count(),0);
+        const grade=p.locator('#autoCurrentGrade');
+        assert.equal(await grade.inputValue(),'none');
+        for(const [from,count] of [['none',4],['D',3],['C',2],['B',1],['A',0],['S',0],['SS',0]]){
+          await grade.selectOption(from);
+          await p.locator('#autoApplyService').click();
+          assert.equal(await p.locator('#multiScroll').textContent(),count+' 張');
+          const list=await p.locator('#serviceMaterialsText').inputValue();
+          if(count){
+            assert.ok(list.includes('評級升級卷#60673：'+count+'張'));
+            assert.equal(await p.locator('#multiTotalP').textContent(),(117682+800*count).toLocaleString('zh-TW')+' P');
+          }else assert.doesNotMatch(list,/60673/);
+        }
+        await grade.selectOption('A');
         await p.locator('#autoCurrentRefine').selectOption('13');
         await p.locator('#autoTargetRefine').selectOption('20');
         await p.locator('#autoApplyService').click();

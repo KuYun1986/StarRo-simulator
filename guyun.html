@@ -123,7 +123,7 @@
     <div class="auto-service-grid">
       <label>裝備種類<select id="autoEquipType"><option value="normal">1級防具／4級武器</option><option value="high" selected>2級防具／5級武器</option><option value="lt20">上LT+20</option></select></label>
       <label>目前精煉<select id="autoCurrentRefine"></select></label>
-      <label>目前評級<select id="autoCurrentGrade"><option value="none">無評級</option><option value="A" selected>D～A</option><option>S</option><option>SS</option></select></label>
+      <label>目前評級<select id="autoCurrentGrade"><option value="none" selected>無評級</option><option>D</option><option>C</option><option>B</option><option>A</option><option>S</option><option>SS</option></select></label>
       <label>目標精煉<select id="autoTargetRefine"></select></label>
       <label>目標評級<select id="autoTargetGrade"><option value="none">無評級</option><option value="A">A</option><option>S</option><option selected>SS</option></select></label>
     </div>
@@ -134,7 +134,7 @@
   <div style="margin-top:18px;padding:16px;border:1px solid #28323e;border-radius:12px">
     <h3 style="margin:0 0 10px">複選總計</h3>
     <div class="tiny" style="margin-bottom:12px">
-      無評級升到 A、S 或 SS，每件需評級升級卷#60673 共 4 張。已評級或只精煉不升級時不計。卷價預設依商城每張 800 P，可在材料價格調整。
+      升到 A、S 或 SS 時，每件所需評級升級卷#60673 依目前評級計算。無評級 4 張、D 級 3 張、C 級 2 張、B 級 1 張，A 級以上免卷。卷價預設依商城每張 800 P，可在材料價格調整。
     </div>
 
     <div id="serviceMultiOptions" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
@@ -161,7 +161,7 @@
         <span>敲+20<br><span class="tiny">2級防具、5級武器（原敲 S）</span></span>
       </label>
       <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #34404e;border-radius:10px">
-        <input type="checkbox" value="grade:A"> 無評級升 A（4 張）
+        <input type="checkbox" value="grade:A" id="gradeScrollStep"> <span id="gradeScrollCaption"></span>
       </label>
       <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #34404e;border-radius:10px">
         <input type="checkbox" value="grade:S"> 評 S
@@ -241,6 +241,12 @@
 </div>
 
 <script id="serviceFeeScript">
+function serviceScrollStep(){
+  const grade=document.getElementById("autoCurrentGrade").value;
+  const count={none:4,D:3,C:2,B:1}[grade] || 0;
+  const name=grade==="none" ? "無評級" : grade+" 級";
+  return {count,label:name+"升 A"};
+}
 (function(){
   const DEFAULT_PRICES={
     bless:6, check:18, scroll:800, bigGold:950, smallGold:120,
@@ -352,6 +358,12 @@
 
   function renderServiceMulti(){
     const qty=q("serviceMultiQty");
+    const scroll=serviceScrollStep();
+    const step=document.getElementById("gradeScrollStep");
+    step.disabled=!scroll.count;
+    if(step.disabled)step.checked=false;
+    document.getElementById("gradeScrollCaption").textContent=scroll.count
+      ? scroll.label+"（每件 "+scroll.count+" 張）" : "A 級以上免卷";
     const selectedInputs=[...document.querySelectorAll('#serviceMultiOptions input[type="checkbox"]:checked')]
       .sort((a,b)=>{
         // The +20 refinement must precede S/SS hammering in service summaries.
@@ -395,8 +407,8 @@
           type==="S" ? title : "敲 "+type
         );
       }else if(v==="grade:A"){
-        sum.scroll+=4;
-        labels.push("無評級升 A");
+        sum.scroll+=scroll.count;
+        labels.push(scroll.label);
       }else if(kind==="grade" && GRADE_RULES[type]){
         const r=GRADE_RULES[type];
         sum.red+=r.red; sum.checks+=r.checks;
@@ -471,6 +483,7 @@
   document.querySelectorAll('#serviceMultiOptions input[type="checkbox"]').forEach(el=>{
     el.addEventListener("change",renderServiceMulti);
   });
+  document.getElementById("autoCurrentGrade").addEventListener("change",renderServiceMulti);
   document.getElementById("serviceMultiQty")?.addEventListener("input",renderServiceMulti);
   document.getElementById("copyServiceMaterials")?.addEventListener("click",async function(){
     const el=document.getElementById("serviceMaterialsText");
@@ -618,8 +631,9 @@
    }
 
    const a=[];
-   if(cg.value==="none" && tg.value!=="none"){
-     a.push(["grade:A","無評級升 A（評級升級卷#60673 每件 4 張）"]);
+   const scroll=serviceScrollStep();
+   if(scroll.count && rank[tg.value]>=rank.A){
+     a.push(["grade:A",scroll.label+"（評級升級卷#60673 每件 "+scroll.count+" 張）"]);
    }
 
    // 目標精煉 +0 = 只評級：完全不加入任何精煉／敲裝費用與材料。
