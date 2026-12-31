@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="starro-global-navigation.css?v=craft-atlas">
   <link rel="stylesheet" href="starro-contrast-aa.css?v=20261125-aa1">
   <link rel="stylesheet" href="skill-multipliers.css?v=all-skills">
-  <link rel="stylesheet" href="damage.css?v=night-loadout">
+  <link rel="stylesheet" href="damage.css?v=whole-set">
   <link rel="stylesheet" href="job-portraits.css?v=1">
   <link rel="stylesheet" href="gear-effect-status.css?v=1">
   <script defer src="starro-global-navigation.js?v=craft-atlas"></script>
@@ -50,8 +50,8 @@
   <script defer src="damage-equipment-picker.js?v=slot-side2"></script>
   <script defer src="job-portraits.js?v=1"></script>
   <script defer src="guild-collection.js?v=duck"></script>
-  <script defer src="damage-calculator.js?v=all-skills"></script>
-  <script defer src="skill-multipliers.js?v=all-skills"></script>
+  <script defer src="damage-calculator.js?v=whole-set"></script>
+  <script defer src="skill-multipliers.js?v=whole-set"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="collection-cloud.js?v=research-backup"></script>
   <script defer src="starro-polish.js?v=20261125"></script>
@@ -83,6 +83,7 @@
     </nav>
     <p id="collectionCloudStatus" class="tiny" role="status">登入 Google 後可備份裝備、素質、科技與收藏。</p>
     <p id="damageSaveError" class="tiny" role="alert" hidden>瀏覽器無法儲存這次配裝。請確認網站儲存權限和剩餘空間。</p>
+    <a class="damage-compare-link" href="#wholeSet">整套換裝</a>
     <a class="damage-compare-link" id="damageCompareTopLink" href="#damageEquipmentComparison">裝備比較</a>
 
     <section class="card damage-section" id="skillMultiplierCalculator" aria-labelledby="damageSkillTitle" data-compact>
@@ -202,6 +203,28 @@
       </details>
     </section>
 
+    <section class="card damage-section" id="wholeSet" aria-labelledby="wholeTitle">
+      <h2 id="wholeTitle">整套換裝模擬器</h2>
+      <p>以目前配裝為 A。複製後，在下方裝備欄編輯 B，再比較同職業各技能。</p>
+      <div class="whole-actions damage-preset-controls">
+        <button type="button" id="wholeCopy">複製 A 到 B 並編輯</button>
+        <button type="button" id="wholeSwitch" hidden>切回 A</button>
+        <button type="button" id="wholeRun" hidden>比較各技能</button>
+        <a class="damage-compare-link" href="#damageWardrobe">前往裝備欄</a>
+      </div>
+      <p role="status" id="wholeMessage">目前編輯 A。請先選好職業與配裝。</p>
+      <p class="tiny">兩套共用配點、技能設定、目標、收藏及外部 BUFF。裝備觸發與手填面板分開，換裝後請核對。B 只保留到本頁關閉或重新整理。</p>
+      <div id="wholeResults" hidden>
+        <p class="tiny" id="wholeNotice"></p>
+        <table class="damage-cast-comparison damage-compare-table">
+          <caption>整招傷害及每秒傷害｜B 相對 A</caption>
+          <thead><tr><th scope="col">技能</th><th scope="col">A</th><th scope="col">B</th><th scope="col">增減</th></tr></thead>
+          <tbody id="wholeRows"></tbody>
+        </table>
+        <p class="tiny">每招第一列為減傷後整招總傷害，第二列為 DPS。— 表示缺少倍率、面板、施放條件或基準為零。僅單邊符合校正時，兩套均採未校正值。</p>
+      </div>
+    </section>
+
     <details class="card damage-section damage-equipment-comparison" id="damageDropGear">
       <summary>掉寶裝試算　<span id="damageDropSummary"></span></summary>
       <div class="damage-drop-actions damage-preset-controls">
@@ -277,6 +300,7 @@
 
     <div class="damage-layout" id="damageLoadout">
       <section class="card damage-section damage-equipment" aria-label="裝備欄" id="damageWardrobe">
+        <a class="damage-compare-link" href="#wholeSet" id="wholeBack" hidden>正在編輯 B · 回整套比較</a>
         <div class="night-kit">
           <label>凱薩詞條
             <select id="nightArmorChoice" data-damage-persist>
@@ -319,6 +343,8 @@
         <div class="night-kit" role="group" aria-label="附魔觸發">
           <strong>附魔觸發</strong>
           <label><input type="checkbox" id="damageHeroicActive" data-damage-persist> 豪傑（10 秒）</label>
+          <label><input type="checkbox" id="damageTruthActive" data-damage-persist> 真理解放（法系）</label>
+          <p class="tiny">真理解放由玩家手動模擬，對首領魔法傷害 +100 個百分點，與物理豪傑分開計算。</p>
           <label><input type="checkbox" id="damagePowActive"> POW +100（5 秒）</label>
           <p class="tiny" id="damageProcStatus" role="status"></p>
           <p class="tiny">勾選可試算效果重疊時的傷害。豪傑使完全迴避 +100，僅對首領增加 100% 階級物傷。手填前後段 ATK 或 P.ATK 時，請填該狀態下的面板值。</p>

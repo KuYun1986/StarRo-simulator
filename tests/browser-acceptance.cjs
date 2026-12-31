@@ -5184,6 +5184,7 @@ const server=http.createServer((req,res)=>{
     }catch(e){failures.push(url+' '+mode+': '+e.stack)}
     await ctx.close();
   }
+  for(const width of [390,1440])await require("./whole-set.cjs")(browser,base,{width,height:900});
   for(const mode of ['desktop','mobile'])for(const page of pages)await check(page,mode);
   const redirectContext=await browser.newContext();
   await allowLocalRequests(redirectContext,base);

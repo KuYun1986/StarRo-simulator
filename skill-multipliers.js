@@ -544,9 +544,9 @@ ${characterFields}
   // Character stats remain shared, and the active ranks still use the saved schema.
   const ninjaRanks=new Map();
   let previousNinja='';
-  function setSkill(){
+  function setSkill(preview=false){
     const name = skill.value;
-    clearSearch();
+    if(preview!==true)clearSearch();
     if(previousNinja){
       const {SLV,PRE}=parameterValues.ninja;
       ninjaRanks.set(previousNinja,{SLV,PRE});
@@ -693,6 +693,38 @@ ${characterFields}
         : Object.hasOwn(JOB_SKILLS,savedSkill.job) && (savedSkill.skill==='' || root.jobSkillNames(savedSkill.job).includes(savedSkill.skill));
       if(!valid)savedSkill = null;
     }
+    // Use the existing skill selector and evaluator. Restore manual overrides
+    // even if a projected skill is incomplete or cannot be evaluated.
+    root.visitJobSkills = visit=>{
+      const current=root.cloudSkillProfile();
+      const savedRanks=new Map(ninjaRanks);
+      const savedOriginal=calculatedOriginal;
+      try{
+        if(current.skill)visit();
+        for(const name of root.jobSkillNames(current.job)){
+          if(name===current.skill)continue;
+          skill.value=name;
+          if(values!==parameterValues.ninja){
+            values.SLV=Math.min(current.values.SLV,reference.lookup(name)?.level ?? current.values.SLV);
+          }
+          setSkill(true);
+          visit();
+        }
+      }finally{
+        skill.value=current.skill;
+        Object.assign(values,current.values);
+        previousNinja='';
+        ninjaRanks.clear();
+        for(const [key,rank] of savedRanks)ninjaRanks.set(key,rank);
+        if(values===parameterValues.ninja && current.skill)ninjaRanks.set(current.skill,{SLV:values.SLV,PRE:values.PRE});
+        setSkill(true);
+        if(!activeFormula)calculatedOriginal=savedOriginal;
+        bonus.value=current.balance;
+        extra.value=current.extra;
+        if(current.original!==null)original.value=current.original;
+        renderResult();
+      }
+    };
     root.cloudSkillProfile = () => ({
       job:job.value,skill:skill.value,values:{...values},balance:bonus.value,extra:extra.value,
       original:original.value===calculatedOriginal ? null : original.value
