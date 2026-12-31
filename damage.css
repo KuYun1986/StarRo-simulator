@@ -371,3 +371,17 @@ body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, sans-serif; }
 .night-kit label {display:flex;align-items:center;gap:6px;font-size:.9rem}
 .night-kit p {flex-basis:100%;margin:0;text-align:start}
 #nightApply {background:#225753;color:#fff;border-color:#225753}
+
+#wholeSet { scroll-margin-top: 5rem; }
+#wholeSet h2 { margin: 0; font-size: 1.15rem; }
+.whole-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+#wholeSet [hidden], #wholeBack[hidden] { display: none; }
+#wholeMessage, #wholeBack { font-weight: 700; }
+#wholeResults table { width: 100%; table-layout: fixed; }
+#wholeRows tr:nth-child(4n+3), #wholeRows tr:nth-child(4n) { background: #e9f2f5; }
+#wholeRows tr:nth-child(odd) th { border-top: 2px solid #91b3be; }
+@media(max-width: 560px) {
+  #wholeResults :is(td,th) { padding: .45rem .16rem; font-size: .76rem; }
+  #wholeResults th:first-child { width: 26%; }
+  #wholeResults th:last-child { width: 21%; }
+}

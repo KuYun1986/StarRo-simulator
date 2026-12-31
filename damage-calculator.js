@@ -1460,6 +1460,9 @@
     }
     pairs.add(read('damageGraceNebula'));
     if(frontReference.families['善惡'].includes(frontItemId(weaponRow)))pairs.add('善惡武器系列');
+    if(read('damageTruthActive')){
+      effects.push({source:'真理解放（手動觸發）',name:'對首領類魔物的魔法攻擊增加',value:100,unit:'%'});
+    }
     let heroicApplied=false;
     const selectedJro = new Set(jroEnchantFields.filter(({input})=>read(input.id)).map(({id})=>id));
     const equippedNames = new Set();
@@ -2571,6 +2574,7 @@
   }
 
   function saveLoadout(){
+    if(whole.running || whole.side==='B')return;
     const skill = skillCalculator.cloudSkillProfile?.() ?? skillCalculator.savedSkill;
     const data = JSON.stringify({...loadoutSnapshot(),skill});
     try{
@@ -4374,6 +4378,125 @@
     return {gear,calculated:calculateDamage(context,gear,bonuses,skill,front)};
   }
 
+  // The ordinary editor owns the active side. Only equipment and measured
+  // panel inputs are swapped. Resolve both sides against today's shared buffs.
+  const whole = {side:'A',job:'',other:null,running:false};
+  function wholeSnapshot(){
+    const keys = new Set(Object.keys(emptyEquipmentValues()));
+    const values = loadoutSnapshot();
+    for(const id of Object.keys(values)){
+      if(!keys.has(id) && !/^(?:damage(?:Atk|Matk|Measured|HeroicActive|TruthActive)|detail-(?:weapon|card)|night(?:SilverBullet|Measured|ArmorChoice))/.test(id))delete values[id];
+    }
+    values.nightShadowChoice=$('nightShadowChoice').value;
+    return values;
+  }
+  function applyWhole(values){
+    for(const key of Object.keys(legacyCostumeNames))legacyCostumeNames[key]=values[key] ?? '';
+    restoreEquipment(values);
+    $('nightShadowChoice').value=values.nightShadowChoice;
+    renderRunes();
+  }
+  function wholeControls(){
+    const active=Boolean(whole.other);
+    const isB=whole.side==='B';
+    $('wholeSwitch').hidden=$('wholeRun').hidden=$('wholeBack').hidden=!active;
+    $('wholeCopy').hidden=isB;
+    $('wholeCopy').textContent=active?'重新複製 A 並覆蓋 B':'複製 A 到 B 並編輯';
+    $('wholeSwitch').textContent=isB?'切回 A':'切回 B';
+    $('wholeBack').textContent='正在編輯 '+whole.side+' · 回整套比較';
+    $('wholeResults').hidden=true;
+    $('wholeMessage').textContent='目前編輯 '+whole.side+'。'+(active?'換裝後按「比較各技能」更新。':'請先選好職業與配裝。');
+  }
+  $('wholeCopy').addEventListener('click',()=>{
+    if(!selectedSkill.job){
+      $('wholeMessage').textContent='請先選擇職業。';
+      return;
+    }
+    saveLoadout();
+    whole.job=selectedSkill.job;
+    whole.other=wholeSnapshot();
+    whole.side='B';
+    wholeControls();
+  });
+  $('wholeSwitch').addEventListener('click',()=>{
+    const active=wholeSnapshot();
+    applyWhole(whole.other);
+    whole.other=active;
+    whole.side=whole.side==='A'?'B':'A';
+    detached.clear();
+    previousEquipment=null;
+    undoPreset.hidden=$('damageDropUndo').hidden=$('nightUndo').hidden=true;
+    $('slotChanges').textContent=nightStatus.textContent='';
+    wholeControls();
+    renderDamage();
+    saveLoadout();
+  });
+
+  function wholeSkills(){
+    const results=new Map();
+    skillCalculator.visitJobSkills(()=>{
+      const {cast,dps,result,rate,profile}=renderDamage();
+      const raw=result?.uncalibrated;
+      const total=cast?.total;
+      const rawTotal=cast && Number.isFinite(raw)
+        ? castDamage(raw,profile,cast.hits,$('damageHitBasis').value)?.total : total;
+      results.set(selectedSkill.skill,{total,dps,calibrated:Number.isFinite(raw),rawTotal,
+        rawDps:rate && Number.isFinite(rawTotal)?rate*rawTotal:null});
+    });
+    return results;
+  }
+
+  function showWhole(a,b){
+    const body=$('wholeRows');
+    body.replaceChildren();
+    const fallback=[];
+    for(const [name,left] of a){
+      const right=b.get(name);
+      const raw=left.calibrated!==right.calibrated;
+      if(raw)fallback.push(name);
+      for(const [label,key] of [[name,raw?'rawTotal':'total'],['DPS',raw?'rawDps':'dps']]){
+        const first=left[key],second=right[key];
+        const ratio=first>0 && Number.isFinite(second)?(second/first-1)*100:NaN;
+        const cell=addComparisonRow(body,label,[
+          ...[first,second].map(n=>Number.isFinite(n)?formatDamage(n):'—'),
+          Number.isFinite(ratio)?(ratio>0?'+':'')+displayNumber.format(ratio)+'%':'—'
+        ]);
+        if(ratio)cell.dataset.direction=ratio>0?'up':'down';
+        if(label==='DPS')cell.parentElement.cells[0].setAttribute('aria-label',name+' DPS');
+      }
+    }
+    $('wholeNotice').textContent=whole.job+' · '+a.size+' 招。'+
+      (fallback.length?'兩套均改用未校正值：'+fallback.join('、')+'。':'')+
+      '目前技能沿用手填設定，其他技能使用自動倍率及段數。手選傷害類型、距離與技能範圍共用。';
+    $('wholeResults').hidden=false;
+    $('wholeMessage').textContent='目前編輯 '+whole.side+'。已更新 A、B 比較。';
+  }
+
+  const timingFields=['damageHits','damageHitBasis','damageCastCycle','damageBaseFixedCast','damageBaseAfterCast'];
+  $('wholeRun').addEventListener('click',()=>{
+    if(!applyGear.checked){
+      $('wholeMessage').textContent='請先開啟「繁星技能平衡」以套用裝備效果。';
+      return;
+    }
+    const active=wholeSnapshot();
+    const shared=Object.fromEntries([...timingFields,'damageAttackArea','damageBaseCooldown'].map(id=>[id,$(id).value]));
+    const results={};
+    whole.running=true;
+    try{
+      results[whole.side]=wholeSkills();
+      applyWhole(whole.other);
+      for(const [id,v] of Object.entries(shared))$(id).value=v;
+      results[whole.side==='B'?'A':'B']=wholeSkills();
+    }finally{
+      applyWhole(active);
+      syncSkillCooldown();
+      for(const [id,v] of Object.entries(shared))$(id).value=v;
+      whole.running=false;
+      renderDamage();
+    }
+    showWhole(results.A,results.B);
+  });
+
   function addComparisonRow(body,label,cells){
     const row = body.insertRow();
     const title = document.createElement('th');
@@ -4749,7 +4872,7 @@
     // Keep the derived view out of cloud profiles and comparison calculations.
     // Some input handlers save after rendering. Publish only the active tab's saved selection.
     queueMicrotask(()=>{
-      if(snapshot!==effectSnapshot || !lastLoadout || skillCalculator.dataset.ready!=='true')return;
+      if(whole.side==='B' || snapshot!==effectSnapshot || !lastLoadout || skillCalculator.dataset.ready!=='true')return;
       try{
         if(localStorage.getItem(storageKey)===lastLoadout)localStorage.setItem(statusView.storageKey,snapshot);
       }catch{
@@ -4824,8 +4947,12 @@
     const boss=mode==='physical' && $('damageTrainingRank').value==='boss';
     const heroText=!hasHeroic?'需烏爾手鐲第 3 洞豪傑':!heroic.checked?'未觸發':
       boss?'對 BOSS 物傷 '+displayNumber.format(rank-100)+'% → '+displayNumber.format(rank)+'%':'已觸發，目前目標或攻擊類型不適用增傷';
+    const truth=$('damageTruthActive');
+    truth.disabled=!applyGear.checked;
+    const truthText=!truth.checked?'未觸發':mode==='magic' && $('damageTrainingRank').value==='boss'
+      ? '對 BOSS 魔傷 '+displayNumber.format(rank-100)+'% → '+displayNumber.format(rank)+'%' : '目前目標或攻擊類型不適用增傷';
     const powText=!hasPow?'需超越鞋第 3 洞覺醒餓熊威力':pow.checked?'已觸發（+100）':'未觸發';
-    $('damageProcStatus').textContent=applyGear.checked?'豪傑 · '+heroText+'。POW · '+powText+'。':'已暫停套用裝備效果。';
+    $('damageProcStatus').textContent=applyGear.checked?'豪傑 · '+heroText+'。真理解放 · '+truthText+'。POW · '+powText+'。':'已暫停套用裝備效果。';
   }
 
   function renderDamage(){
@@ -4910,6 +5037,8 @@
     const stats = skillBonuses(gear.skill,context);
     updateSkillBonuses(stats,skillPanelStats,gear.weapon);
     const calculated = calculateDamage(context,gear,stats,selectedSkill);
+    if(whole.running)return calculated;
+    if(whole.other && !$('wholeResults').hidden)wholeControls();
     showEnchantTriggers(mode,calculated.values.rank);
     renderPhysicalGains(mode,calculated,range,splitFormula);
     const night=calculated.nightPanel;
@@ -5166,11 +5295,24 @@
     const next = event.detail;
     const changedJob = next.job !== selectedSkill.job;
     const changedSkill = next.skill !== selectedSkill.skill || next.level !== selectedSkill.level;
-    if(['圓桌舞蹈','夜裡的警惕'].includes(next.skill) && next.skill!==selectedSkill.skill && skillCalculator.dataset.ready==='true'){
+    if(!whole.running && ['圓桌舞蹈','夜裡的警惕'].includes(next.skill) && next.skill!==selectedSkill.skill && skillCalculator.dataset.ready==='true'){
       $('damageAttackArea').value = 'area';
     }
     selectedSkill = next;
     attackProfile = STARRO_SKILL_COOLDOWNS.attackProfile(next.skill);
+    if(whole.running){
+      if(changedSkill && !updatingSkillBonuses){
+        syncSkillCooldown();
+        for(const id of timingFields)$(id).value='';
+      }
+      return;
+    }
+    if(changedJob && whole.other){
+      whole.other=null;
+      whole.side='A';
+      wholeControls();
+      $('wholeMessage').textContent='已切換職業，請以目前配裝重新複製 A 到 B。';
+    }
     if(changedSkill && !changedJob)previewRecommendation();
     if(changedJob || changedSkill){
       syncSkillCooldown();
